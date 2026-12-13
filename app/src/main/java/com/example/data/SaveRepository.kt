@@ -1,0 +1,306 @@
+package com.example.data
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import com.example.graphics.MeshData
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.BufferedInputStream
+import java.io.BufferedOutputStream
+import java.io.DataInputStream
+import java.io.DataOutputStream
+import java.io.File
+import java.io.FileInputStream
+import java.io.FileOutputStream
+
+private val Context.candyDataStore: DataStore<Preferences> by preferencesDataStore(name = "candy_rush_save")
+
+data class SaveData(
+    val best: Int = 0,
+    val crowns: Int = 0,
+    val gems: Int = 0,
+    val skins: List<String> = listOf("puff", "plush"),
+    val trails: List<String> = listOf("none"),
+    val skin: String = "puff",
+    val trail: String = "none",
+    val maker: String = "",
+    val hasCustomSkin: Boolean = false,
+    val world: List<String> = emptyList(),
+    val sky: String = "pastel",
+    val coin: String = "star",
+    val gem: String = "spark",
+    val level: String = "lv1",
+    val levelBest: Map<String, Int> = emptyMap(),
+    val customCharacters: List<CustomCharacterDef> = emptyList()
+) {
+    fun currentLevel(): GameLevel = GameCatalog.LEVELS.find { it.id == level } ?: GameCatalog.LEVELS.first()
+    fun isLevelOpen(lv: GameLevel): Boolean = best >= lv.goal
+
+    fun activeCharacterName(): String {
+        customCharacters.find { it.id == skin }?.let { return it.name }
+        return GameCatalog.allSkins(hasCustomSkin).find { it.id == skin }?.name ?: "Puff"
+    }
+}
+
+class SaveRepository(private val context: Context) {
+    private val saveKey = stringPreferencesKey("save_json_v2")
+    private val customSkinFile: File get() = File(context.filesDir, "custom_uv_skin.png")
+    private val charsDir: File
+        get() = File(context.filesDir, "custom_chars").apply { if (!exists()) mkdirs() }
+
+    suspend fun load(): SaveData = withContext(Dispatchers.IO) {
+        val prefs = context.candyDataStore.data.first()
+        val raw = prefs[saveKey]
+        val parsed = if (raw.isNullOrBlank()) SaveData() else parseJson(raw)
+        sanitize(parsed)
+    }
+
+    suspend fun save(data: SaveData) = withContext(Dispatchers.IO) {
+        val clean = sanitize(data)
+        val json = toJson(clean)
+        context.candyDataStore.edit { prefs ->
+            prefs[saveKey] = json
+        }
+    }
+
+    suspend fun saveCustomSkinBitmap(bitmap: Bitmap): Boolean = withContext(Dispatchers.IO) {
+        runCatching {
+            FileOutputStream(customSkinFile).use { out ->
+                bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
+            }
+            true
+        }.getOrDefault(false)
+    }
+
+    suspend fun loadCustomSkinBitmap(): Bitmap? = withContext(Dispatchers.IO) {
+        if (!customSkinFile.exists()) return@withContext null
+        runCatching { BitmapFactory.decodeFile(customSkinFile.absolutePath) }.getOrNull()
+    }
+
+    suspend fun saveCharacterTexture(id: String, bitmap: Bitmap): String? = withContext(Dispatchers.IO) {
+        val fileName = "${id}_tex.png"
+        val target = File(charsDir, fileName)
+        val ok = runCatching {
+            FileOutputStream(target).use { out ->
+                bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
+            }
+            true
+        }.getOrDefault(false)
+        if (ok) fileName else null
+    }
+
+    suspend fun loadCharacterTexture(fileName: String?): Bitmap? = withContext(Dispatchers.IO) {
+        if (fileName.isNullOrBlank()) return@withContext null
+        val target = File(charsDir, fileName)
+        if (!target.exists()) return@withContext null
+        runCatching { BitmapFactory.decodeFile(target.absolutePath) }.getOrNull()
+    }
+
+    suspend fun saveCharacterMesh(id: String, mesh: MeshData): String? = withContext(Dispatchers.IO) {
+        val fileName = "${id}_mesh.cmesh"
+        val target = File(charsDir, fileName)
+        val ok = runCatching {
+            DataOutputStream(BufferedOutputStream(FileOutputStream(target))).use { dos ->
+                dos.writeInt(0x434D5348) // 'CMSH'
+                dos.writeInt(mesh.vertices.size)
+                dos.writeInt(mesh.indices.size)
+                for (f in mesh.vertices) dos.writeFloat(f)
+                for (idx in mesh.indices) dos.writeInt(idx)
+            }
+            true
+        }.getOrDefault(false)
+        if (ok) fileName else null
+    }
+
+    suspend fun loadCharacterMesh(fileName: String?): MeshData? = withContext(Dispatchers.IO) {
+        if (fileName.isNullOrBlank()) return@withContext null
+        val target = File(charsDir, fileName)
+        if (!target.exists()) return@withContext null
+        runCatching {
+            DataInputStream(BufferedInputStream(FileInputStream(target))).use { dis ->
+                val magic = dis.readInt()
+                if (magic != 0x434D5348) return@runCatching null
+                val vLen = dis.readInt()
+                val iLen = dis.readInt()
+                if (vLen <= 0 || vLen > 8_000_000 || iLen <= 0 || iLen > 8_000_000) return@runCatching null
+                val verts = FloatArray(vLen)
+                for (i in 0 until vLen) verts[i] = dis.readFloat()
+                val inds = IntArray(iLen)
+                for (i in 0 until iLen) inds[i] = dis.readInt()
+                MeshData(verts, inds)
+            }
+        }.getOrNull()
+    }
+
+    suspend fun deleteCharacterAssets(character: CustomCharacterDef) = withContext(Dispatchers.IO) {
+        character.meshFile?.let { runCatching { File(charsDir, it).delete() } }
+        character.texFile?.let { runCatching { File(charsDir, it).delete() } }
+    }
+
+    private fun sanitize(input: SaveData): SaveData {
+        val hasCustom = input.hasCustomSkin && customSkinFile.exists()
+        val validChars = input.customCharacters.filter { ch ->
+            val meshOk = ch.meshFile == null || File(charsDir, ch.meshFile).exists()
+            val texOk = ch.texFile == null || File(charsDir, ch.texFile).exists()
+            meshOk && texOk
+        }.map { ch ->
+            if (!ch.unlocked && ch.unlockType == UnlockRuleType.UNLOCKED) ch.copy(unlocked = true) else ch
+        }
+        val knownSkins = GameCatalog.allSkins(hasCustom).map { it.id }.toSet()
+        val knownCustomCharIds = validChars.filter { it.unlocked }.map { it.id }.toSet()
+        val knownTrails = GameCatalog.TRAILS.map { it.id }.toSet()
+
+        val skins = (input.skins.filter { it in knownSkins } + listOf("puff", "plush")).distinct()
+        val trails = (input.trails.filter { it in knownTrails } + "none").distinct()
+        val skin = if (input.skin in knownSkins || input.skin in knownCustomCharIds) input.skin else "puff"
+        val trail = if (input.trail in knownTrails) input.trail else "none"
+        val maker = if (GameCatalog.MAKER_SKINS.any { it.id == input.maker } || (input.maker == "custom" && hasCustom)) input.maker else ""
+
+        val world = input.world.filter { tag ->
+            val parts = tag.split(":")
+            if (parts.size != 2) return@filter false
+            when (parts[0]) {
+                "sky" -> GameCatalog.WORLD_SKY.any { it.id == parts[1] }
+                "coin" -> GameCatalog.WORLD_COIN.any { it.id == parts[1] }
+                "gem" -> GameCatalog.WORLD_GEM.any { it.id == parts[1] }
+                else -> false
+            }
+        }
+
+        val sky = if (GameCatalog.WORLD_SKY.any { it.id == input.sky }) input.sky else "pastel"
+        val coin = if (GameCatalog.WORLD_COIN.any { it.id == input.coin }) input.coin else "star"
+        val gem = if (GameCatalog.WORLD_GEM.any { it.id == input.gem }) input.gem else "spark"
+
+        val validLevel = GameCatalog.LEVELS.firstOrNull { it.id == input.level && input.best >= it.goal }
+            ?: GameCatalog.LEVELS.firstOrNull { input.best >= it.goal }
+            ?: GameCatalog.LEVELS.first()
+
+        return input.copy(
+            skins = skins,
+            trails = trails,
+            skin = skin,
+            trail = trail,
+            maker = maker,
+            hasCustomSkin = hasCustom,
+            world = world,
+            sky = sky,
+            coin = coin,
+            gem = gem,
+            level = validLevel.id,
+            customCharacters = validChars
+        )
+    }
+
+    private fun parseJson(raw: String): SaveData = runCatching {
+        val obj = JSONObject(raw)
+        val skins = obj.optJSONArray("skins").toStringList()
+        val trails = obj.optJSONArray("trails").toStringList()
+        val world = obj.optJSONArray("world").toStringList()
+        val levelBestObj = obj.optJSONObject("levelBest")
+        val levelBest = mutableMapOf<String, Int>()
+        if (levelBestObj != null) {
+            val keys = levelBestObj.keys()
+            while (keys.hasNext()) {
+                val k = keys.next()
+                levelBest[k] = levelBestObj.optInt(k, 0)
+            }
+        }
+        val charsArr = obj.optJSONArray("customCharacters")
+        val chars = mutableListOf<CustomCharacterDef>()
+        if (charsArr != null) {
+            for (i in 0 until charsArr.length()) {
+                val co = charsArr.optJSONObject(i) ?: continue
+                val id = co.optString("id")
+                if (id.isBlank()) continue
+                val kind = runCatching { CustomModelKind.valueOf(co.optString("modelKind")) }.getOrDefault(CustomModelKind.PUFF_BASE)
+                val unlockType = runCatching { UnlockRuleType.valueOf(co.optString("unlockType")) }.getOrDefault(UnlockRuleType.UNLOCKED)
+                chars.add(
+                    CustomCharacterDef(
+                        id = id,
+                        name = co.optString("name", "Custom Bro"),
+                        modelKind = kind,
+                        meshFile = co.optString("meshFile").ifBlank { null },
+                        texFile = co.optString("texFile").ifBlank { null },
+                        accentColor = co.optInt("accentColor", 0xB07CF0),
+                        unlockType = unlockType,
+                        unlockTarget = co.optInt("unlockTarget", 0),
+                        unlocked = co.optBoolean("unlocked", true)
+                    )
+                )
+            }
+        }
+        SaveData(
+            best = obj.optInt("best", 0),
+            crowns = obj.optInt("crowns", 0),
+            gems = obj.optInt("gems", 0),
+            skins = skins,
+            trails = trails,
+            skin = obj.optString("skin", "puff"),
+            trail = obj.optString("trail", "none"),
+            maker = obj.optString("maker", ""),
+            hasCustomSkin = obj.optBoolean("hasCustomSkin", false),
+            world = world,
+            sky = obj.optString("sky", "pastel"),
+            coin = obj.optString("coin", "star"),
+            gem = obj.optString("gem", "spark"),
+            level = obj.optString("level", "lv1"),
+            levelBest = levelBest,
+            customCharacters = chars
+        )
+    }.getOrDefault(SaveData())
+
+    private fun toJson(data: SaveData): String {
+        val obj = JSONObject()
+        obj.put("best", data.best)
+        obj.put("crowns", data.crowns)
+        obj.put("gems", data.gems)
+        obj.put("skins", JSONArray(data.skins))
+        obj.put("trails", JSONArray(data.trails))
+        obj.put("skin", data.skin)
+        obj.put("trail", data.trail)
+        obj.put("maker", data.maker)
+        obj.put("hasCustomSkin", data.hasCustomSkin)
+        obj.put("world", JSONArray(data.world))
+        obj.put("sky", data.sky)
+        obj.put("coin", data.coin)
+        obj.put("gem", data.gem)
+        obj.put("level", data.level)
+        val lb = JSONObject()
+        data.levelBest.forEach { (k, v) -> lb.put(k, v) }
+        obj.put("levelBest", lb)
+        val charsArr = JSONArray()
+        for (c in data.customCharacters) {
+            val co = JSONObject()
+            co.put("id", c.id)
+            co.put("name", c.name)
+            co.put("modelKind", c.modelKind.name)
+            co.put("meshFile", c.meshFile ?: "")
+            co.put("texFile", c.texFile ?: "")
+            co.put("accentColor", c.accentColor)
+            co.put("unlockType", c.unlockType.name)
+            co.put("unlockTarget", c.unlockTarget)
+            co.put("unlocked", c.unlocked)
+            charsArr.put(co)
+        }
+        obj.put("customCharacters", charsArr)
+        return obj.toString()
+    }
+
+    private fun JSONArray?.toStringList(): List<String> {
+        if (this == null) return emptyList()
+        val out = ArrayList<String>(length())
+        for (i in 0 until length()) {
+            out.add(optString(i))
+        }
+        return out
+    }
+}

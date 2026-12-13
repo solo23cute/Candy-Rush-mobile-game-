@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Candy Rush</string>
+    <string name="brand_candy">CANDY</string>
+    <string name="brand_rush">RUSH</string>
+    <string name="hint_place_finger">Place finger here</string>
+    <string name="controls_subtitle">Drag to steer · Swipe up to hop · Swipe down to slide or slam</string>
+    <string name="action_shop">Shop</string>
+    <string name="action_char_lab">Character Lab</string>
+    <string name="action_levels">Levels</string>
+    <string name="action_plinko">Plinko</string>
+    <string name="action_resume">Resume</string>
+    <string name="action_restart">Restart</string>
+    <string name="action_main_menu">Title Menu</string>
+    <string name="action_shop_from_pause">Shop &amp; Character Lab</string>
+    <string name="action_roll_again">Roll again</string>
+    <string name="action_drop_ball">Drop ball</string>
+    <string name="action_save_png">Save PNG</string>
+    <string name="label_paused">Paused</string>
+    <string name="label_score">Score</string>
+    <string name="label_best">Best</string>
+    <string name="label_gems">Gems</string>
+    <string name="label_character">Character</string>
+    <string name="label_candy_boost">CANDY\nBOOST</string>
+    <string name="label_levels">Levels</string>
+    <string name="label_shop">Shop</string>
+    <string name="label_plinko">Plinko</string>
+    <string name="label_char_lab">Character Lab</string>
+    <string name="label_char_lab_note">Import a 3D model, sculpt from any image, or style Puff UV.</string>
+    <string name="label_game_skin_code">Game Skin Code</string>
+    <string name="cd_pause">Pause game</string>
+    <string name="cd_back">Go back</string>
+    <string name="cd_close">Close</string>
+    <string name="cd_crown">Crowns</string>
+    <string name="cd_coin">Gems</string>
+</resources>

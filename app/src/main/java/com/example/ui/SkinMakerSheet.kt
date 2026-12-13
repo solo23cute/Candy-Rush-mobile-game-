@@ -1,0 +1,591 @@
+package com.example.ui
+
+import android.opengl.GLSurfaceView
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
+import com.example.R
+import com.example.data.CustomModelKind
+import com.example.data.GameCatalog
+import com.example.data.UnlockRuleType
+import com.example.engine.MakerPreviewGLRenderer
+import com.example.ui.theme.CandyPalette
+
+private val FUR_COLOR_SWATCHES = listOf(
+    0xFFB07CF0.toInt(), 0xFFFF5C8A.toInt(), 0xFFFF8F5A.toInt(), 0xFFFFD93D.toInt(),
+    0xFF5CE07A.toInt(), 0xFF5EEAD4.toInt(), 0xFF4DC3FF.toInt(), 0xFF3B2A6B.toInt(),
+    0xFF1A1A2E.toInt(), 0xFFFFF6E2.toInt()
+)
+
+private val SCORE_TARGETS = listOf(250, 500, 1000, 2500)
+private val GEM_TARGETS = listOf(150, 300, 500, 800)
+
+@Composable
+fun SkinMakerSheet(
+    uiState: CandyUiState,
+    makerRenderer: MakerPreviewGLRenderer,
+    onBack: () -> Unit,
+    onSetLabSourceMode: (LabSourceMode) -> Unit,
+    onSetLabName: (String) -> Unit,
+    onSetLabImageStyle: (CustomModelKind) -> Unit,
+    onSetLabUnlockType: (UnlockRuleType) -> Unit,
+    onSetLabUnlockTarget: (Int) -> Unit,
+    onToggleKeepOriginalTexture: (Boolean) -> Unit,
+    onPick3DModel: () -> Unit,
+    onPickImageTo3D: () -> Unit,
+    onPickAlbedo: () -> Unit,
+    onPickRough: () -> Unit,
+    onPickColor: (Int) -> Unit,
+    onSelectPalette: (String) -> Unit,
+    onApply: () -> Unit,
+    onSavePng: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .clip(RoundedCornerShape(16.dp))
+            .background(CandyPalette.MakerBg)
+            .padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        // Header
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            IconButton(
+                onClick = onBack,
+                modifier = Modifier
+                    .size(48.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(Color(0x24FFFFFF))
+                    .border(2.dp, Color.White, RoundedCornerShape(12.dp))
+                    .testTag("maker_close_button")
+            ) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                    contentDescription = stringResource(R.string.cd_back),
+                    tint = Color.White
+                )
+            }
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.label_char_lab),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = Color(0xFFDFF1FF)
+                )
+                Text(
+                    text = stringResource(R.string.label_char_lab_note),
+                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 11.sp),
+                    color = CandyPalette.MutedBlue
+                )
+            }
+        }
+
+        // Scrollable lab workspace
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            // Live 3D Character Lab preview
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(142.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .border(2.dp, Color(0x33FFFFFF), RoundedCornerShape(12.dp))
+            ) {
+                AndroidView(
+                    factory = { ctx ->
+                        GLSurfaceView(ctx).apply {
+                            setEGLContextClientVersion(3)
+                            setRenderer(makerRenderer)
+                            renderMode = GLSurfaceView.RENDERMODE_CONTINUOUSLY
+                        }
+                    },
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
+
+            // 3 Creation Source Pills
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                LabSourceChip(
+                    label = "Puff UV",
+                    active = uiState.labSourceMode == LabSourceMode.PUFF_UV,
+                    modifier = Modifier.weight(1f).testTag("lab_mode_puff"),
+                    onClick = { onSetLabSourceMode(LabSourceMode.PUFF_UV) }
+                )
+                LabSourceChip(
+                    label = "3D Model",
+                    active = uiState.labSourceMode == LabSourceMode.MODEL_3D,
+                    modifier = Modifier.weight(1f).testTag("lab_mode_3d"),
+                    onClick = { onSetLabSourceMode(LabSourceMode.MODEL_3D) }
+                )
+                LabSourceChip(
+                    label = "From Image",
+                    active = uiState.labSourceMode == LabSourceMode.FROM_IMAGE,
+                    modifier = Modifier.weight(1f).testTag("lab_mode_image"),
+                    onClick = { onSetLabSourceMode(LabSourceMode.FROM_IMAGE) }
+                )
+            }
+
+            // Source-specific controls
+            when (uiState.labSourceMode) {
+                LabSourceMode.MODEL_3D -> {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        MakerUploadButton(
+                            title = "Import 3D Model",
+                            subtitle = uiState.labModelLoadedName ?: "Pick .glb / .gltf / .obj",
+                            onClick = onPick3DModel,
+                            modifier = Modifier.weight(1f).testTag("lab_pick_3d_model")
+                        )
+                        MakerUploadButton(
+                            title = "Add Texture Image",
+                            subtitle = if (uiState.makerUploadedAlbedo) "Texture loaded" else "Choose PNG/JPG",
+                            onClick = onPickAlbedo,
+                            modifier = Modifier.weight(1f).testTag("maker_albedo_btn")
+                        )
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        LabChoiceChip(
+                            label = "Keep Original Tex",
+                            active = uiState.labKeepOriginalTexture,
+                            modifier = Modifier.weight(1f),
+                            onClick = { onToggleKeepOriginalTexture(true) }
+                        )
+                        LabChoiceChip(
+                            label = "Recolor / Tint",
+                            active = !uiState.labKeepOriginalTexture,
+                            modifier = Modifier.weight(1f),
+                            onClick = { onToggleKeepOriginalTexture(false) }
+                        )
+                    }
+                }
+
+                LabSourceMode.FROM_IMAGE -> {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        MakerUploadButton(
+                            title = "Pick Any Image -> 3D",
+                            subtitle = if (uiState.labImageSourceLoaded) "Image sculpted!" else "Choose photo or art",
+                            onClick = onPickImageTo3D,
+                            modifier = Modifier.weight(1f).testTag("lab_pick_image_3d")
+                        )
+                        MakerUploadButton(
+                            title = "Custom Texture",
+                            subtitle = if (uiState.makerUploadedAlbedo) "Texture loaded" else "Use sculpted art",
+                            onClick = onPickAlbedo,
+                            modifier = Modifier.weight(1f).testTag("maker_albedo_btn")
+                        )
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        LabChoiceChip(
+                            label = "3D Cutout",
+                            active = uiState.labImageStyle == CustomModelKind.IMAGE_3D_RELIEF,
+                            modifier = Modifier.weight(1f),
+                            onClick = { onSetLabImageStyle(CustomModelKind.IMAGE_3D_RELIEF) }
+                        )
+                        LabChoiceChip(
+                            label = "Plush Orb",
+                            active = uiState.labImageStyle == CustomModelKind.IMAGE_3D_ORB,
+                            modifier = Modifier.weight(1f),
+                            onClick = { onSetLabImageStyle(CustomModelKind.IMAGE_3D_ORB) }
+                        )
+                        LabChoiceChip(
+                            label = "Toy Block",
+                            active = uiState.labImageStyle == CustomModelKind.IMAGE_3D_BLOCK,
+                            modifier = Modifier.weight(1f),
+                            onClick = { onSetLabImageStyle(CustomModelKind.IMAGE_3D_BLOCK) }
+                        )
+                    }
+                }
+
+                LabSourceMode.PUFF_UV -> {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        MakerUploadButton(
+                            title = "UV texture image",
+                            subtitle = if (uiState.makerUploadedAlbedo) "Loaded" else "Choose photo",
+                            onClick = onPickAlbedo,
+                            modifier = Modifier.weight(1f).testTag("maker_albedo_btn")
+                        )
+                        MakerUploadButton(
+                            title = "Roughness scan",
+                            subtitle = if (uiState.makerUploadedRough) "Loaded" else "Choose photo",
+                            onClick = onPickRough,
+                            modifier = Modifier.weight(1f).testTag("maker_rough_btn")
+                        )
+                    }
+                }
+            }
+
+            // Fur / Tint color swatches
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(Color(0x12FFFFFF))
+                    .border(1.dp, Color(0x24FFFFFF), RoundedCornerShape(10.dp))
+                    .padding(horizontal = 8.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    text = if (uiState.labSourceMode == LabSourceMode.PUFF_UV) "Fur color" else "Tint",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = CandyPalette.IceBlue
+                )
+                LazyRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    items(FUR_COLOR_SWATCHES) { hex ->
+                        val selected = !uiState.labKeepOriginalTexture && uiState.makerSelection == "custom" && uiState.makerColorHex == hex
+                        Box(
+                            modifier = Modifier
+                                .size(26.dp)
+                                .clip(CircleShape)
+                                .background(Color(hex))
+                                .border(
+                                    width = if (selected) 2.5.dp else 1.dp,
+                                    color = if (selected) CandyPalette.GoldHighlight else Color.White.copy(alpha = 0.6f),
+                                    shape = CircleShape
+                                )
+                                .clickable { onPickColor(hex) }
+                        )
+                    }
+                }
+            }
+
+            Text(
+                text = uiState.makerStatus,
+                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 11.sp),
+                color = CandyPalette.MutedBlue
+            )
+
+            // UV Preset Swatches Carousel
+            val cards = GameCatalog.MAKER_SKINS.map { it.id to it.name } + ("custom" to "Custom Color")
+            LazyRow(
+                horizontalArrangement = Arrangement.spacedBy(7.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                items(cards, key = { it.first }) { (id, name) ->
+                    val active = !uiState.labKeepOriginalTexture && uiState.makerSelection == id
+                    val thumb = uiState.makerThumbs[id]
+                    Column(
+                        modifier = Modifier
+                            .width(72.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(if (active) Color(0x29FDE047) else Color(0x0FFFFFFF))
+                            .border(
+                                width = 2.dp,
+                                color = if (active) CandyPalette.GoldHighlight else Color(0x29FFFFFF),
+                                shape = RoundedCornerShape(10.dp)
+                            )
+                            .clickable { onSelectPalette(id) }
+                            .padding(5.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .aspectRatio(1f)
+                                .clip(RoundedCornerShape(7.dp))
+                                .background(Color.Black)
+                        ) {
+                            if (thumb != null) {
+                                Image(
+                                    bitmap = thumb.asImageBitmap(),
+                                    contentDescription = name,
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier.fillMaxSize()
+                                )
+                            }
+                        }
+                        Text(
+                            text = name,
+                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                            color = Color.White,
+                            textAlign = TextAlign.Center,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            }
+
+            // Character Name & Unlockability Configuration
+            OutlinedTextField(
+                value = uiState.labCharacterName,
+                onValueChange = onSetLabName,
+                singleLine = true,
+                label = { Text("Character Name", fontSize = 11.sp) },
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = CandyPalette.TealBright,
+                    unfocusedBorderColor = Color(0x40FFFFFF),
+                    focusedTextColor = Color.White,
+                    unfocusedTextColor = Color.White,
+                    focusedLabelColor = CandyPalette.TealBright,
+                    unfocusedLabelColor = CandyPalette.MutedBlue,
+                    cursorColor = CandyPalette.TealBright
+                ),
+                modifier = Modifier.fillMaxWidth().testTag("lab_name_input")
+            )
+
+            Text(
+                text = "Availability in Game",
+                style = MaterialTheme.typography.labelSmall,
+                color = CandyPalette.IceBlue
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                LabChoiceChip(
+                    label = "Play Now",
+                    active = uiState.labUnlockType == UnlockRuleType.UNLOCKED,
+                    modifier = Modifier.weight(1f).testTag("lab_unlock_now"),
+                    onClick = { onSetLabUnlockType(UnlockRuleType.UNLOCKED) }
+                )
+                LabChoiceChip(
+                    label = "Score Goal",
+                    active = uiState.labUnlockType == UnlockRuleType.SCORE,
+                    modifier = Modifier.weight(1f).testTag("lab_unlock_score"),
+                    onClick = { onSetLabUnlockType(UnlockRuleType.SCORE) }
+                )
+                LabChoiceChip(
+                    label = "Gem Unlock",
+                    active = uiState.labUnlockType == UnlockRuleType.GEMS,
+                    modifier = Modifier.weight(1f).testTag("lab_unlock_gems"),
+                    onClick = { onSetLabUnlockType(UnlockRuleType.GEMS) }
+                )
+            }
+
+            if (uiState.labUnlockType != UnlockRuleType.UNLOCKED) {
+                val options = if (uiState.labUnlockType == UnlockRuleType.SCORE) SCORE_TARGETS else GEM_TARGETS
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    options.forEach { target ->
+                        val suffix = if (uiState.labUnlockType == UnlockRuleType.SCORE) "pts" else "◆"
+                        LabChoiceChip(
+                            label = "$target $suffix",
+                            active = uiState.labUnlockTarget == target,
+                            modifier = Modifier.weight(1f),
+                            onClick = { onSetLabUnlockTarget(target) }
+                        )
+                    }
+                }
+            }
+        }
+
+        // Apply / Add Character & Save PNG
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Surface(
+                onClick = onApply,
+                modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("maker_apply_button"),
+                shape = RoundedCornerShape(10.dp),
+                border = BorderStroke(2.dp, Color.White),
+                color = Color.Transparent
+            ) {
+                Box(
+                    modifier = Modifier
+                        .background(Brush.linearGradient(listOf(CandyPalette.TealBright, CandyPalette.TealDeep)))
+                        .padding(horizontal = 8.dp, vertical = 10.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    val ctaText = when (uiState.labUnlockType) {
+                        UnlockRuleType.UNLOCKED -> "Add & Play Now"
+                        UnlockRuleType.SCORE -> "Add Unlockable (${uiState.labUnlockTarget} pts)"
+                        UnlockRuleType.GEMS -> "Add Unlockable (${uiState.labUnlockTarget} ◆)"
+                    }
+                    Text(
+                        text = ctaText,
+                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp),
+                        color = CandyPalette.TealText,
+                        textAlign = TextAlign.Center
+                    )
+                }
+            }
+            Surface(
+                onClick = onSavePng,
+                modifier = Modifier.weight(0.55f).heightIn(min = 48.dp).testTag("maker_save_button"),
+                shape = RoundedCornerShape(10.dp),
+                border = BorderStroke(2.dp, Color(0x38FFFFFF)),
+                color = Color(0x1AFFFFFF)
+            ) {
+                Box(
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 10.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = stringResource(R.string.action_save_png),
+                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp),
+                        color = Color.White
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun LabSourceChip(
+    label: String,
+    active: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    Surface(
+        onClick = onClick,
+        modifier = modifier.heightIn(min = 40.dp),
+        shape = RoundedCornerShape(10.dp),
+        border = BorderStroke(2.dp, if (active) CandyPalette.TealBright else Color(0x38FFFFFF)),
+        color = if (active) Color(0x332FE0D2) else Color(0x12FFFFFF)
+    ) {
+        Box(
+            modifier = Modifier.padding(horizontal = 6.dp, vertical = 6.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
+                color = if (active) CandyPalette.MintText else Color.White,
+                textAlign = TextAlign.Center,
+                maxLines = 1
+            )
+        }
+    }
+}
+
+@Composable
+private fun LabChoiceChip(
+    label: String,
+    active: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    Surface(
+        onClick = onClick,
+        modifier = modifier.heightIn(min = 36.dp),
+        shape = RoundedCornerShape(8.dp),
+        border = BorderStroke(1.5.dp, if (active) CandyPalette.GoldHighlight else Color(0x2EFFFFFF)),
+        color = if (active) Color(0x29FDE047) else Color(0x10FFFFFF)
+    ) {
+        Box(
+            modifier = Modifier.padding(horizontal = 6.dp, vertical = 5.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                color = if (active) CandyPalette.GoldHighlight else Color.White.copy(alpha = 0.9f),
+                textAlign = TextAlign.Center,
+                maxLines = 1
+            )
+        }
+    }
+}
+
+@Composable
+private fun MakerUploadButton(
+    title: String,
+    subtitle: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .heightIn(min = 48.dp)
+            .clip(RoundedCornerShape(10.dp))
+            .background(Color(0x12FFFFFF))
+            .border(1.dp, Color(0x24FFFFFF), RoundedCornerShape(10.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 8.dp, vertical = 6.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp)
+    ) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.labelSmall,
+            color = CandyPalette.IceBlue,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        Text(
+            text = subtitle,
+            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 11.sp),
+            color = Color(0xFF2FB2E0),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}

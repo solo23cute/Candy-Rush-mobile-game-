@@ -1,0 +1,442 @@
+package com.example.data
+
+import kotlin.math.abs
+
+enum class GameMode {
+    MENU, INTRO, PLAYING, PAUSED, FALLING, OVER, PLINKO
+}
+
+enum class TreeKind {
+    MACARON, CANE, GUM, CUPCAKE, LOLLIPOP
+}
+
+data class BiomeTheme(
+    val name: String,
+    val fogColor: Int,
+    val waterColor: Int,
+    val grassBase: Int,
+    val stripeColor: Int,
+    val sprinkles: List<Int>,
+    val sponge: Int,
+    val spongeLight: Int,
+    val spongeDark: Int,
+    val skyTint: Int,
+    val rail: Int,
+    val hurdle: Int,
+    val grav: Float,
+    val jump: Float
+)
+
+data class GameLevel(
+    val id: String,
+    val index: Int,
+    val name: String,
+    val themeIndex: Int,
+    val goal: Int,
+    val tintColor: Int
+)
+
+data class SkinDef(
+    val id: String,
+    val name: String,
+    val price: Int,
+    val color: Int,
+    val emissive: Int = 0,
+    val isPlushImage: Boolean = false,
+    val isCustom: Boolean = false
+)
+
+data class MakerSkinDef(
+    val id: String,
+    val name: String,
+    val hue: Float,
+    val satMult: Float,
+    val lightMult: Float,
+    val original: Boolean = false,
+    val rainbow: Boolean = false
+)
+
+enum class TrailKind {
+    NONE, DOT, BUBBLE, STAR, HEART, FIREWORK, DRIZZLE
+}
+
+data class TrailDef(
+    val id: String,
+    val name: String,
+    val price: Int,
+    val kind: TrailKind,
+    val colors: List<Int>,
+    val size: Float = 0.6f,
+    val life: Float = 0.65f,
+    val rate: Float = 0.03f
+)
+
+data class WorldItemDef(
+    val id: String,
+    val name: String,
+    val price: Int,
+    val tint: Int = 0xFFFFFF
+)
+
+enum class CustomModelKind {
+    PUFF_BASE,
+    IMPORTED_3D,
+    IMAGE_3D_RELIEF,
+    IMAGE_3D_ORB,
+    IMAGE_3D_BLOCK
+}
+
+enum class UnlockRuleType {
+    UNLOCKED,
+    GEMS,
+    SCORE
+}
+
+data class CustomCharacterDef(
+    val id: String,
+    val name: String,
+    val modelKind: CustomModelKind,
+    val meshFile: String? = null,
+    val texFile: String? = null,
+    val accentColor: Int = 0xB07CF0,
+    val unlockType: UnlockRuleType = UnlockRuleType.UNLOCKED,
+    val unlockTarget: Int = 0,
+    val unlocked: Boolean = true
+)
+
+object PhysicsConfig {
+    const val ROAD_W = 16f
+    const val HALF_W = ROAD_W / 2f
+    const val SEG_LEN = 20f
+    const val SEG_COUNT = 12
+    const val WORLD_START_Z = 12f
+
+    const val BALL_R = 0.9f
+    const val STEER_LIMIT = HALF_W + 3.4f
+    const val DECK_TOP = 1.1f
+    const val DECK_EDGE = HALF_W + 0.4f
+    const val CURB_WIDTH = 1.1f
+    const val DECK_SLOW = 0.84f
+
+    const val BASE_SPEED = 14f
+    const val MAX_SPEED = 35f
+    const val ACCELERATION = 18f
+    const val DECELERATION = 8f
+    const val TURN_SPEED = 120f
+    const val AIR_TURN_SPEED = 40f
+    const val AIR_CONTROL_PERCENT = 0.35f
+    const val SPEED_INCREASE_RATE = 0.15f
+    const val ANGULAR_SPEED_MULT = 1.0f
+    const val VISUAL_SPIN_MULT = 1.2f
+
+    const val GRAVITY = 30f
+    const val MAX_FALL_SPEED = -60f
+    const val HOP_VY = 14f
+    const val PAD_VY = 13f
+    const val RAMP_VY = 10f
+    const val SLAM_VY = 26f
+    const val COYOTE_TIME = 0.15f
+    const val JUMP_BUFFER = 0.10f
+    const val BOUNCE_MULTIPLIER = 0.3f
+
+    const val CAM_FOLLOW_DISTANCE = 8.0f
+    const val CAM_FOLLOW_HEIGHT = 4.0f
+    const val CAM_SMOOTHING = 0.15f
+    const val CAM_FOV = 68f
+
+    const val TIER_DIST = 300f
+    const val PICK_R = 1.5f
+    const val DUCK_TIME = 0.65f
+
+    const val SPAWN_SAFE_ZONE = 110f
+    const val SPAWN_MARGIN = 5.7f
+    const val SPAWN_GAP = 3.5f
+    const val SPAWN_LANE = 2.4f
+    const val SPAWN_Z_RANGE = 5f
+
+    const val INTRO_LOOK = 0.9f
+    const val INTRO_TURN = 0.6f
+    const val INTRO_TOTAL = 1.5f
+
+    fun groundY(x: Float): Float {
+        val ax = abs(x)
+        if (ax <= DECK_EDGE) return 0f
+        val t = ((ax - DECK_EDGE) / CURB_WIDTH).coerceIn(0f, 1f)
+        return DECK_TOP * t * t * (3f - 2f * t)
+    }
+}
+
+object GameCatalog {
+    val THEMES = listOf(
+        BiomeTheme(
+            name = "Pastel Cloudway",
+            fogColor = 0xFFF4CDE8.toInt(),
+            waterColor = 0xFFF5B8DA.toInt(),
+            grassBase = 0xFFFFD4E9.toInt(),
+            stripeColor = 0x29D858A0,
+            sprinkles = listOf(0xFFFFFFFF.toInt(), 0xFFFFD93D.toInt(), 0xFF7EE8FA.toInt(), 0xFFB07CFF.toInt(), 0xFFFF7EB3.toInt()),
+            sponge = 0xFFB06A42.toInt(), spongeLight = 0xFFC8875C.toInt(), spongeDark = 0xFF8F4F30.toInt(),
+            skyTint = 0xFFFFFFFF.toInt(), rail = 0xFFFF9EC7.toInt(), hurdle = 0xFFFF7EB3.toInt(),
+            grav = 1.0f, jump = 1.0f
+        ),
+        BiomeTheme(
+            name = "Berry Swirl Sunset",
+            fogColor = 0xFFFDC2CF.toInt(),
+            waterColor = 0xFFFB7185.toInt(),
+            grassBase = 0xFFFFC2D4.toInt(),
+            stripeColor = 0x26E11D48,
+            sprinkles = listOf(0xFFFFFFFF.toInt(), 0xFFE11D48.toInt(), 0xFFFBBF24.toInt(), 0xFFFB7185.toInt(), 0xFFF472B6.toInt()),
+            sponge = 0xFF7A3A52.toInt(), spongeLight = 0xFF96506A.toInt(), spongeDark = 0xFF5C2A3D.toInt(),
+            skyTint = 0xFFFFD7E0.toInt(), rail = 0xFFFB7185.toInt(), hurdle = 0xFFE11D48.toInt(),
+            grav = 1.04f, jump = 1.03f
+        ),
+        BiomeTheme(
+            name = "Chocolate Hills",
+            fogColor = 0xFFF0D2B4.toInt(),
+            waterColor = 0xFFC78A5C.toInt(),
+            grassBase = 0xFFF6C88A.toInt(),
+            stripeColor = 0x29BE6E28,
+            sprinkles = listOf(0xFFFFF6E0.toInt(), 0xFFFF8F5A.toInt(), 0xFFA5D76A.toInt(), 0xFF7C4A2C.toInt()),
+            sponge = 0xFF5C3320.toInt(), spongeLight = 0xFF7A4730.toInt(), spongeDark = 0xFF3F2114.toInt(),
+            skyTint = 0xFFFFE9CF.toInt(), rail = 0xFFFFD28A.toInt(), hurdle = 0xFFFF8F5A.toInt(),
+            grav = 1.03f, jump = 1.02f
+        ),
+        BiomeTheme(
+            name = "Starlight Cosmos",
+            fogColor = 0xFF4B2A8A.toInt(),
+            waterColor = 0xFF7C5CFF.toInt(),
+            grassBase = 0xFFD8B4FE.toInt(),
+            stripeColor = 0x2E7C3AED,
+            sprinkles = listOf(0xFFFFFFFF.toInt(), 0xFFA5F3FC.toInt(), 0xFFFBCFE8.toInt(), 0xFFFDE047.toInt(), 0xFFC7D2FE.toInt()),
+            sponge = 0xFF3B1D6E.toInt(), spongeLight = 0xFF553089.toInt(), spongeDark = 0xFF2A1450.toInt(),
+            skyTint = 0xFFC9B8FF.toInt(), rail = 0xFF5EEAD4.toInt(), hurdle = 0xFFA855F7.toInt(),
+            grav = 0.78f, jump = 0.96f
+        ),
+        BiomeTheme(
+            name = "Sugar Rush Grand Prix",
+            fogColor = 0xFFF3B6DD.toInt(),
+            waterColor = 0xFF2DD4BF.toInt(),
+            grassBase = 0xFFA5F3FC.toInt(),
+            stripeColor = 0x24F43F5E,
+            sprinkles = listOf(0xFFFFFFFF.toInt(), 0xFFF43F5E.toInt(), 0xFFFDE047.toInt(), 0xFFA855F7.toInt(), 0xFFBBF7D0.toInt()),
+            sponge = 0xFF7A2F5E.toInt(), spongeLight = 0xFF9C3F78.toInt(), spongeDark = 0xFF5C2146.toInt(),
+            skyTint = 0xFFFFD0EA.toInt(), rail = 0xFF2DD4BF.toInt(), hurdle = 0xFFF43F5E.toInt(),
+            grav = 1.12f, jump = 1.08f
+        ),
+        BiomeTheme(
+            name = "Lilac Puff",
+            fogColor = 0xFFE6D4FF.toInt(),
+            waterColor = 0xFFC7A8F5.toInt(),
+            grassBase = 0xFFE6D4FF.toInt(),
+            stripeColor = 0x298B5CF6,
+            sprinkles = listOf(0xFFFFFFFF.toInt(), 0xFFC4B5FD.toInt(), 0xFFF9A8D4.toInt(), 0xFFFDE047.toInt(), 0xFFA78BFA.toInt()),
+            sponge = 0xFF6D4FA8.toInt(), spongeLight = 0xFF8F6AC9.toInt(), spongeDark = 0xFF4C3278.toInt(),
+            skyTint = 0xFFE9D9FF.toInt(), rail = 0xFFC4B5FD.toInt(), hurdle = 0xFF8B5CF6.toInt(),
+            grav = 0.95f, jump = 1.02f
+        ),
+        BiomeTheme(
+            name = "Pastel Rainbow",
+            fogColor = 0xFFE9D5FF.toInt(),
+            waterColor = 0xFF9BE8FF.toInt(),
+            grassBase = 0xFFCDEFFF.toInt(),
+            stripeColor = 0x33FFFFFF,
+            sprinkles = listOf(0xFFFFFFFF.toInt(), 0xFFFFB6D9.toInt(), 0xFFFFE9C6.toInt(), 0xFFD6F7E8.toInt(), 0xFFD4ECFF.toInt(), 0xFFEAD4FF.toInt()),
+            sponge = 0xFF7A5AA8.toInt(), spongeLight = 0xFF9C7BC9.toInt(), spongeDark = 0xFF5A3F80.toInt(),
+            skyTint = 0xFFF7D9FF.toInt(), rail = 0xFFFFD1E6.toInt(), hurdle = 0xFFA78BFA.toInt(),
+            grav = 0.98f, jump = 1.04f
+        ),
+        BiomeTheme(
+            name = "Sprite Hollows",
+            fogColor = 0xFF2B1754.toInt(),
+            waterColor = 0xFF5B3FA0.toInt(),
+            grassBase = 0xFF8B6BD6.toInt(),
+            stripeColor = 0x1FFFFFFF,
+            sprinkles = listOf(0xFFFFFFFF.toInt(), 0xFF5EEAD4.toInt(), 0xFFF9A8D4.toInt(), 0xFFFDE047.toInt(), 0xFFC4B5FD.toInt()),
+            sponge = 0xFF2A144A.toInt(), spongeLight = 0xFF45266F.toInt(), spongeDark = 0xFF1A0D33.toInt(),
+            skyTint = 0xFF9B7AD8.toInt(), rail = 0xFF5EEAD4.toInt(), hurdle = 0xFFEC4899.toInt(),
+            grav = 0.85f, jump = 0.98f
+        ),
+        BiomeTheme(
+            name = "UV Prism",
+            fogColor = 0xFF2A1755.toInt(),
+            waterColor = 0xFF7C5CFF.toInt(),
+            grassBase = 0xFFB9A6FF.toInt(),
+            stripeColor = 0x245EEAD4,
+            sprinkles = listOf(0xFFFFFFFF.toInt(), 0xFF5EEAD4.toInt(), 0xFFFDE047.toInt(), 0xFFF9A8D4.toInt(), 0xFFA78BFA.toInt()),
+            sponge = 0xFF3A2166.toInt(), spongeLight = 0xFF56358C.toInt(), spongeDark = 0xFF251344.toInt(),
+            skyTint = 0xFFB8A6FF.toInt(), rail = 0xFFFDE047.toInt(), hurdle = 0xFF5EEAD4.toInt(),
+            grav = 0.88f, jump = 1.00f
+        )
+    )
+
+    private val LEVEL_NAMES = listOf(
+        "Pastel Cloudway","Berry Swirl","Chocolate Hills","Starlight Cosmos","Candy Corn Canyon",
+        "Gumdrop Grove","Cupcake Castle","Lollipop Lagoon","Sugar Sprinkle","Marshmallow Mist",
+        "Gummy Bear Gap","Peppermint Peak","Taffy Tunnel","Licorice Lagoon","Caramel Cliff",
+        "Fudge Falls","Buttercream Bend","Vanilla Vale","Cookie Crumble","Donut Drop",
+        "Ice Cream Island","Sundae Shore","Pudding Plaza","Jelly Junction","Molten Marsh",
+        "Frosting Field","Syrup Spiral","Cakewalk","Eclair Hill","Macaron Meadow",
+        "Truffle Terrace","Biscuit Bluff","Waffle Way","Pancake Pass","Cinnamon Cove",
+        "Honeycomb Hollow","Cocoa Canyon","Caramel Cove","Chocolate Chip","Cookie Crumb",
+        "Fudge Factory","Sundae Station","Pudding Park","Jellybean Junction","Marshmallow Mountain",
+        "Peppermint Pass","Taffy Tower","Licorice Lodge","Caramel Castle","Fudge Forest",
+        "Buttercream Bay","Vanilla Vale","Sugar Moon","Gumdrop Gap","Taffy Tunnel","Candy Cloud",
+        "Sweet Spot","Candy Creek","Candy Cane","Candy Cave","Candy Castle","Candy Circus",
+        "Candy Canyon","Candy Coast","Candy Cove","Candy Cross","Candy Chase","Candy Circuit",
+        "Candy Kingdom","Candy Kingdom 2","Candy Kingdom 3","Candy Kingdom 4","Candy Kingdom 5",
+        "Candy Kingdom 6","Candy Kingdom 7","Candy Kingdom 8","Candy Kingdom 9","Candy Kingdom 10",
+        "Candy Kingdom 11","Candy Kingdom 12","Candy Kingdom 13","Candy Kingdom 14","Candy Kingdom 15",
+        "Candy Kingdom 16","Candy Kingdom 17","Candy Kingdom 18","Candy Kingdom 19","Candy Kingdom 20",
+        "Candy Kingdom 21","Candy Kingdom 22","Candy Kingdom 23","Candy Kingdom 24","Candy Kingdom 25",
+        "Candy Kingdom 26","Candy Kingdom 27","Candy Kingdom 28","Candy Kingdom 29","Candy Kingdom 30",
+        "Candy Kingdom 31","Candy Kingdom 32",
+        "Lilac Puff Parade","Plush Cloud Climb","Purple Fur Falls","Violet Velvet Way","Lavender Lullaby",
+        "Soft Puff Summit","Fuzzy Fur Forest","Cuddle Cloud Cove","Lilac Lollipop Loop","Plush Peppermint Pass",
+        "Purple Sprinkle Slide","Velvet Violet Valley","Fluffy Frost Field","Lilac Licorice Lane","Puff Pastel Plaza",
+        "Cuddly Candy Canyon","Woolly Whipped Way","Lilac Lemon Loop","Purple Pudding Path","Fluffernut Freeway"
+    )
+
+    private val LEVEL_TINTS = listOf(
+        0xFFFFD4E9.toInt(), 0xFFFFC2D4.toInt(), 0xFFF6C88A.toInt(), 0xFFD8B4FE.toInt(),
+        0xFFFFD166.toInt(), 0xFF9BE8FF.toInt(), 0xFFFFB3D9.toInt(), 0xFFB6F0A0.toInt()
+    )
+
+    private val LEVEL_THEMES = listOf(0, 1, 2, 3, 4, 6, 7, 8)
+
+    val LEVELS: List<GameLevel> = LEVEL_NAMES.mapIndexed { i, name ->
+        GameLevel(
+            id = "lv${i + 1}",
+            index = i,
+            name = name,
+            themeIndex = if (i % 3 == 0) LEVEL_THEMES[(i / 3) % LEVEL_THEMES.size] else 5,
+            goal = if (i == 0) 0 else 100 + i * 1200,
+            tintColor = LEVEL_TINTS[i % LEVEL_TINTS.size]
+        )
+    }
+
+    val LEVEL_TREES = listOf(
+        TreeKind.MACARON, TreeKind.CANE, TreeKind.GUM, TreeKind.CUPCAKE, TreeKind.LOLLIPOP
+    )
+
+    val BASE_SKINS = listOf(
+        SkinDef("puff", "Puff", 0, 0xB07CF0, 0x7A5AA8),
+        SkinDef("plush", "Plush Puff", 0, 0x9A6CE0, 0x6A4A98, isPlushImage = true),
+        SkinDef("galaxy", "Galaxy", 300, 0x3B2A6B),
+        SkinDef("lava", "Lava", 320, 0x3A1A12, 0xFF4A00),
+        SkinDef("gold", "Gold", 400, 0xD8A93A),
+        SkinDef("mist", "Mist", 260, 0xCDEEF2),
+        SkinDef("cotton", "Cotton", 180, 0xFFC2E0),
+        SkinDef("ocean", "Ocean", 220, 0x1F8FA8),
+        SkinDef("slime", "Slime", 240, 0x8CF03A),
+        SkinDef("steam", "Steam", 200, 0x8A5A3A),
+        SkinDef("sunset", "Sunset", 280, 0xFF7A4A),
+        SkinDef("mush", "Mushroom", 220, 0xD83A3A),
+        SkinDef("neon", "Neon", 340, 0x1A1A2E, 0x00E5FF),
+        SkinDef("crystal", "Crystal", 360, 0x8A5AD8)
+    )
+
+    val SKIN_HUES = mapOf(
+        "puff" to 0.76f, "plush" to 0.75f, "galaxy" to 0.69f, "lava" to 0.02f, "gold" to 0.13f,
+        "mist" to 0.50f, "cotton" to 0.91f, "ocean" to 0.52f, "slime" to 0.34f, "steam" to 0.08f,
+        "sunset" to 0.07f, "mush" to 0.00f, "neon" to 0.50f, "crystal" to 0.52f
+    )
+    val SKIN_SAT = mapOf(
+        "puff" to 1.00f, "plush" to 1.10f, "galaxy" to 1.40f, "lava" to 1.45f, "gold" to 1.45f,
+        "mist" to 1.15f, "cotton" to 1.35f, "ocean" to 1.25f, "slime" to 1.25f, "steam" to 0.85f,
+        "sunset" to 1.40f, "mush" to 1.45f, "neon" to 0.45f, "crystal" to 1.35f
+    )
+    val SKIN_LIGHT = mapOf(
+        "puff" to 1.00f, "plush" to 0.98f, "galaxy" to 0.72f, "lava" to 0.92f, "gold" to 1.05f,
+        "mist" to 1.06f, "cotton" to 1.02f, "ocean" to 1.04f, "slime" to 0.96f, "steam" to 1.00f,
+        "sunset" to 1.00f, "mush" to 1.02f, "neon" to 0.34f, "crystal" to 1.12f
+    )
+
+    const val MAKER_SKIN_PRICE = 500
+    val MAKER_SKINS = listOf(
+        MakerSkinDef("original", "Original Purple", 0.76f, 1.00f, 1.00f, original = true),
+        MakerSkinDef("fire", "Fire Red", 0.02f, 1.45f, 0.92f),
+        MakerSkinDef("sunset", "Coral Sunset", 0.07f, 1.40f, 1.00f),
+        MakerSkinDef("electric", "Electric Gold", 0.13f, 1.45f, 1.05f),
+        MakerSkinDef("nature", "Clover Green", 0.34f, 1.25f, 0.96f),
+        MakerSkinDef("mint", "Mint Pastel", 0.46f, 1.15f, 1.06f),
+        MakerSkinDef("ice", "Frost Blue", 0.56f, 1.25f, 1.04f),
+        MakerSkinDef("crystal", "Crystal Cyan", 0.52f, 1.35f, 1.12f),
+        MakerSkinDef("berry", "Berry Pink", 0.91f, 1.35f, 1.02f),
+        MakerSkinDef("cosmic", "Cosmic Indigo", 0.69f, 1.40f, 0.72f),
+        MakerSkinDef("shadow", "Shadow Dark", 0.75f, 0.45f, 0.34f),
+        MakerSkinDef("rainbow", "Rainbow Prism", 0.00f, 1.45f, 1.02f, rainbow = true)
+    )
+
+    val TRAILS = listOf(
+        TrailDef("none", "No trail", 0, TrailKind.NONE, emptyList()),
+        TrailDef("sprinkle", "Sprinkles", 150, TrailKind.DOT, listOf(0xFFD93D, 0xFF5C8A, 0x5FD7FF, 0xB07CFF), 0.55f, 0.60f, 0.022f),
+        TrailDef("gum", "Bubblegum", 260, TrailKind.BUBBLE, listOf(0xFF7AC2, 0xFFB3E0), 0.90f, 0.85f, 0.040f),
+        TrailDef("star", "Star Dust", 320, TrailKind.STAR, listOf(0xFFF3A8, 0x9BE8FF), 0.85f, 0.70f, 0.030f),
+        TrailDef("heart", "Hearts", 280, TrailKind.HEART, listOf(0xFF5C8A, 0xFF8FB3, 0xFFC1D6), 0.80f, 0.75f, 0.028f),
+        TrailDef("firework", "Fireworks", 360, TrailKind.FIREWORK, listOf(0xFFD93D, 0xFF5C8A, 0x5FD7FF, 0xB07CFF, 0x5CE07A), 1.00f, 0.60f, 0.020f),
+        TrailDef("drizzle", "Chocolate Drizzle", 240, TrailKind.DRIZZLE, listOf(0x5A3318, 0x3A1F0F, 0x7A4A26), 0.90f, 0.90f, 0.025f),
+        TrailDef("rainbow", "Rainbow", 420, TrailKind.DOT, listOf(0xFF4D6D, 0xFFA53D, 0xFFE94D, 0x5CE07A, 0x4DC3FF, 0xB07CFF), 0.50f, 0.80f, 0.016f)
+    )
+
+    val WORLD_SKY = listOf(
+        WorldItemDef("pastel", "Pastel Sky", 0, 0xFFFFFF),
+        WorldItemDef("sunset", "Sunset Sky", 200, 0xFFB27A),
+        WorldItemDef("cosmos", "Cosmos Sky", 320, 0x8A7AD8)
+    )
+
+    val WORLD_COIN = listOf(
+        WorldItemDef("star", "Star Coin", 0),
+        WorldItemDef("heart", "Heart Coin", 160),
+        WorldItemDef("gem", "Gem Coin", 240)
+    )
+
+    val WORLD_GEM = listOf(
+        WorldItemDef("spark", "Sparkle", 0),
+        WorldItemDef("diamond", "Diamond", 180),
+        WorldItemDef("star", "Star Gem", 260)
+    )
+
+    val PLINKO_SKINS = listOf("galaxy", "lava", "gold", "neon")
+    val PLINKO_SKIN_NAMES = mapOf(
+        "galaxy" to "Galaxy",
+        "lava" to "Lava",
+        "gold" to "Gold",
+        "neon" to "Neon"
+    )
+    const val PLINKO_GEMS = 50
+
+    fun allSkins(hasCustomSkin: Boolean): List<SkinDef> =
+        if (hasCustomSkin) {
+            BASE_SKINS + SkinDef("custom", "My UV Skin", 0, 0xB07CF0, isCustom = true)
+        } else {
+            BASE_SKINS
+        }
+
+    fun generateSkinCode(skinId: String): String = buildString {
+        appendLine("// Candy Rush skin: $skinId")
+        appendLine("// Drop this file in your game: puffle_uv_$skinId.png")
+        appendLine("// The fur is recoloured; the white/black eye islands stay as they are.")
+        appendLine()
+        appendLine("import * as THREE from 'three';")
+        appendLine()
+        appendLine("const SKIN_FILES = {")
+        appendLine("  '$skinId': 'puffle_uv_$skinId.png',")
+        appendLine("};")
+        appendLine()
+        appendLine("const texLoader = new THREE.TextureLoader();")
+        appendLine()
+        appendLine("function applySkinToModel(modelScene, skinId = '$skinId') {")
+        appendLine("  const albedoTex = texLoader.load(SKIN_FILES[skinId] || SKIN_FILES['$skinId']);")
+        appendLine("  albedoTex.flipY = false;        // .gltf/.glb UVs are read bottom-up")
+        appendLine("  albedoTex.colorSpace = THREE.SRGBColorSpace;")
+        appendLine()
+        appendLine("  modelScene.traverse((node) => {")
+        appendLine("    if (node.isMesh && node.material) {")
+        appendLine("      node.material.map = albedoTex;")
+        appendLine("      node.material.color.setHex(0xffffff);")
+        appendLine("      node.material.needsUpdate = true;")
+        appendLine("    }")
+        appendLine("  });")
+        appendLine("}")
+    }
+}

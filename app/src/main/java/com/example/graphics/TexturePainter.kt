@@ -1,0 +1,590 @@
+package com.example.graphics
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.LinearGradient
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.PorterDuff
+import android.graphics.PorterDuffXfermode
+import android.graphics.RadialGradient
+import android.graphics.RectF
+import android.graphics.Shader
+import android.graphics.Typeface
+import com.example.data.BiomeTheme
+import com.example.data.GameCatalog
+import com.example.data.MakerSkinDef
+import com.example.data.SkinDef
+import com.example.data.TrailDef
+import com.example.data.TrailKind
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.roundToInt
+import kotlin.math.sin
+import kotlin.random.Random
+
+object TexturePainter {
+
+    fun loadAssetBitmap(context: Context, assetPath: String): Bitmap? = runCatching {
+        context.assets.open(assetPath).use { stream ->
+            BitmapFactory.decodeStream(stream)
+        }
+    }.getOrNull()
+
+    fun rgbToHsl(r: Int, g: Int, b: Int, out: FloatArray) {
+        val rf = r / 255f
+        val gf = g / 255f
+        val bf = b / 255f
+        val maxC = max(rf, max(gf, bf))
+        val minC = min(rf, min(gf, bf))
+        var h = 0f
+        var s = 0f
+        val l = (maxC + minC) * 0.5f
+        if (maxC != minC) {
+            val d = maxC - minC
+            s = if (l > 0.5f) d / (2f - maxC - minC) else d / (maxC + minC)
+            h = when (maxC) {
+                rf -> (gf - bf) / d + (if (gf < bf) 6f else 0f)
+                gf -> (bf - rf) / d + 2f
+                else -> (rf - gf) / d + 4f
+            }
+            h /= 6f
+        }
+        out[0] = h
+        out[1] = s
+        out[2] = l
+    }
+
+    private fun hue2rgb(p: Float, q: Float, tIn: Float): Float {
+        var t = tIn
+        if (t < 0f) t += 1f
+        if (t > 1f) t -= 1f
+        if (t < 1f / 6f) return p + (q - p) * 6f * t
+        if (t < 1f / 2f) return q
+        if (t < 2f / 3f) return p + (q - p) * (2f / 3f - t) * 6f
+        return p
+    }
+
+    fun hslToRgb(h: Float, s: Float, l: Float): Int {
+        val r: Float
+        val g: Float
+        val b: Float
+        if (s == 0f) {
+            r = l; g = l; b = l
+        } else {
+            val q = if (l < 0.5f) l * (1f + s) else l + s - l * s
+            val p = 2f * l - q
+            r = hue2rgb(p, q, h + 1f / 3f)
+            g = hue2rgb(p, q, h)
+            b = hue2rgb(p, q, h - 1f / 3f)
+        }
+        val ri = (r * 255f).roundToInt().coerceIn(0, 255)
+        val gi = (g * 255f).roundToInt().coerceIn(0, 255)
+        val bi = (b * 255f).roundToInt().coerceIn(0, 255)
+        return Color.argb(255, ri, gi, bi)
+    }
+
+    fun recolorSkinBitmap(source: Bitmap?, skin: SkinDef, size: Int = 512): Bitmap? {
+        if (source == null) return null
+        val scaled = Bitmap.createScaledBitmap(source, size, size, true)
+        val pixels = IntArray(size * size)
+        scaled.getPixels(pixels, 0, size, 0, 0, size, size)
+        val targetHue = GameCatalog.SKIN_HUES[skin.id]
+        val satMult = GameCatalog.SKIN_SAT[skin.id] ?: 1f
+        val lightMult = GameCatalog.SKIN_LIGHT[skin.id] ?: 1f
+        val hsl = FloatArray(3)
+        for (i in pixels.indices) {
+            val c = pixels[i]
+            val a = (c ushr 24) and 0xFF
+            val r = (c ushr 16) and 0xFF
+            val g = (c ushr 8) and 0xFF
+            val b = c and 0xFF
+            rgbToHsl(r, g, b, hsl)
+            val s = hsl[1]
+            val l = hsl[2]
+            if (s <= 0.11f || l <= 0.14f || l >= 0.90f) continue
+            val hue = targetHue ?: hsl[0]
+            val sat = (s * satMult).coerceAtMost(0.95f)
+            val lum = (l * lightMult).coerceIn(0.06f, 0.92f)
+            val rgb = hslToRgb(hue, sat, lum)
+            pixels[i] = (a shl 24) or (rgb and 0x00FFFFFF)
+        }
+        val out = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        out.setPixels(pixels, 0, size, 0, 0, size, size)
+        if (scaled !== source) scaled.recycle()
+        return out
+    }
+
+    fun recolorMakerBitmap(
+        source: Bitmap?,
+        makerSkin: MakerSkinDef?,
+        customColorHex: Int?,
+        size: Int = 512
+    ): Bitmap? {
+        if (source == null) return null
+        val out = Bitmap.createScaledBitmap(source, size, size, true).copy(Bitmap.Config.ARGB_8888, true)
+        if (makerSkin?.original == true) return out
+        val pixels = IntArray(size * size)
+        out.getPixels(pixels, 0, size, 0, 0, size, size)
+        val hsl = FloatArray(3)
+        val customHsl = FloatArray(3)
+        val isCustom = makerSkin == null && customColorHex != null
+        if (customColorHex != null) {
+            rgbToHsl(Color.red(customColorHex), Color.green(customColorHex), Color.blue(customColorHex), customHsl)
+        }
+
+        for (i in pixels.indices) {
+            val c = pixels[i]
+            val a = (c ushr 24) and 0xFF
+            val r = (c ushr 16) and 0xFF
+            val g = (c ushr 8) and 0xFF
+            val b = c and 0xFF
+            rgbToHsl(r, g, b, hsl)
+            val sat = hsl[1]
+            val lum = hsl[2]
+            if ((!isCustom && sat <= 0.11f) || lum <= 0.14f || lum >= 0.90f) continue
+            val px = i % size
+            val py = i / size
+            val hue: Float
+            val newSat: Float
+            val newLum: Float
+            if (isCustom) {
+                hue = customHsl[0]
+                newSat = customHsl[1]
+                newLum = (lum * (customHsl[2] / 0.5f)).coerceIn(0.08f, 0.88f)
+            } else {
+                val ms = makerSkin!!
+                hue = if (ms.rainbow) ((px.toFloat() / size) * 0.85f + (py.toFloat() / size) * 0.45f) % 1f else ms.hue
+                newSat = (sat * ms.satMult).coerceAtMost(0.95f)
+                newLum = (lum * ms.lightMult).coerceIn(0.06f, 0.92f)
+            }
+            val rgb = hslToRgb(hue, newSat, newLum)
+            pixels[i] = (a shl 24) or (rgb and 0x00FFFFFF)
+        }
+        out.setPixels(pixels, 0, size, 0, 0, size, size)
+        return out
+    }
+
+    fun drawnFurBitmap(colorRgb: Int, size: Int = 128): Bitmap {
+        val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bmp)
+        canvas.drawColor(0xFF000000.toInt() or (colorRgb and 0x00FFFFFF))
+        val rng = Random(colorRgb)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        val palette = intArrayOf(Color.WHITE, Color.BLACK, 0xFF000000.toInt() or (colorRgb and 0x00FFFFFF))
+        for (i in 0 until 10) {
+            paint.color = palette[i % 3]
+            paint.alpha = ((0.12f + rng.nextFloat() * 0.15f) * 255).toInt()
+            val r = size * (0.08f + rng.nextFloat() * 0.2f)
+            canvas.drawCircle(rng.nextFloat() * size, rng.nextFloat() * size, r, paint)
+        }
+        return bmp
+    }
+
+    fun frostingBitmap(theme: BiomeTheme): Bitmap {
+        val w = 256
+        val h = 256
+        val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val c = Canvas(bmp)
+        c.drawColor(theme.grassBase)
+        val p = Paint(Paint.ANTI_ALIAS_FLAG)
+        p.color = theme.stripeColor
+        for (i in 1 until 8 step 2) {
+            c.drawRect((i * w) / 8f, 0f, ((i + 1) * w) / 8f, h.toFloat(), p)
+        }
+        val rng = Random(theme.name.hashCode())
+        p.color = Color.argb(20, 255, 255, 255)
+        for (i in 0 until 34) {
+            c.drawCircle(rng.nextFloat() * w, rng.nextFloat() * h, 6f + rng.nextFloat() * 22f, p)
+        }
+        p.style = Paint.Style.STROKE
+        for (i in 0 until 9) {
+            p.color = if (i % 2 == 1) Color.argb(102, 255, 255, 255) else Color.argb(76, 255, 196, 230)
+            p.strokeWidth = 10f + (i % 3) * 6f
+            val bx = ((i + 0.5f) / 9f) * w
+            val path = Path()
+            for (y in 0..h step 8) {
+                val wave = sin((y.toFloat() / h) * PI * 4.0 + i * 0.8).toFloat() * 12f
+                if (y == 0) path.moveTo(bx + wave, 0f) else path.lineTo(bx + wave, y.toFloat())
+            }
+            c.drawPath(path, p)
+        }
+        p.style = Paint.Style.FILL
+        for (i in 0 until 230) {
+            c.save()
+            c.translate(rng.nextFloat() * w, rng.nextFloat() * h)
+            c.rotate(rng.nextFloat() * 180f)
+            p.color = theme.sprinkles[i % theme.sprinkles.size]
+            c.drawRect(-4f, -1.4f, 4f, 1.4f, p)
+            c.restore()
+        }
+        p.color = Color.argb(230, 255, 255, 255)
+        for (i in 0 until 40) {
+            c.drawCircle(rng.nextFloat() * w, rng.nextFloat() * h, 1f + rng.nextFloat() * 2f, p)
+        }
+        return bmp
+    }
+
+    fun spongeBitmap(theme: BiomeTheme): Bitmap {
+        val w = 256
+        val h = 256
+        val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val c = Canvas(bmp)
+        c.drawColor(theme.sponge)
+        val p = Paint()
+        for (i in 0 until 4) {
+            p.color = if (i % 2 == 1) theme.spongeDark else theme.spongeLight
+            c.drawRect(0f, (i * h) / 4f, w.toFloat(), (i * h) / 4f + h / 8f, p)
+        }
+        val rng = Random(theme.name.hashCode() + 99)
+        for (i in 0 until 750) {
+            p.color = if (rng.nextBoolean()) Color.argb(18, 255, 255, 255) else Color.argb(26, 60, 25, 8)
+            val x = rng.nextFloat() * w
+            val y = rng.nextFloat() * h
+            c.drawRect(x, y, x + 2f + rng.nextFloat() * 5f, y + 2f + rng.nextFloat() * 4f, p)
+        }
+        return bmp
+    }
+
+    fun waterBitmap(): Bitmap {
+        val w = 256
+        val h = 256
+        val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val c = Canvas(bmp)
+        c.drawColor(Color.WHITE)
+        val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
+        val streaks = intArrayOf(
+            Color.argb(115, 255, 255, 255),
+            Color.argb(178, 255, 255, 255),
+            Color.argb(36, 0, 0, 0)
+        )
+        val rng = Random(42)
+        for (i in 0 until 80) {
+            val y = rng.nextFloat() * h
+            p.color = streaks[i % 3]
+            p.strokeWidth = 1.5f + rng.nextFloat() * 4f
+            val path = Path()
+            path.moveTo(0f, y)
+            for (px in 0..w step 16) {
+                path.lineTo(px.toFloat(), y + sin(px * 0.05f + i) * 5f)
+            }
+            c.drawPath(path, p)
+        }
+        return bmp
+    }
+
+    fun waferBitmap(): Bitmap {
+        val w = 64
+        val h = 64
+        val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val c = Canvas(bmp)
+        c.drawColor(0xFFF6DDA8.toInt())
+        val p = Paint()
+        p.color = Color.argb(90, 176, 124, 60)
+        for (i in 0 until w step 10) c.drawRect(i.toFloat(), 0f, i + 4f, h.toFloat(), p)
+        for (j in 0 until h step 14) c.drawRect(0f, j.toFloat(), w.toFloat(), j + 3f, p)
+        return bmp
+    }
+
+    fun chocolateBitmap(): Bitmap {
+        val w = 128
+        val h = 128
+        val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val c = Canvas(bmp)
+        c.drawColor(0xFF5D321C.toInt())
+        val p = Paint()
+        val cell = 32
+        for (gy in 0 until h step cell) {
+            for (gx in 0 until w step cell) {
+                p.color = 0xFF7A4526.toInt()
+                c.drawRect(gx + 3f, gy + 3f, gx + cell - 3f, gy + cell - 3f, p)
+                p.color = Color.argb(26, 255, 255, 255)
+                c.drawRect(gx + 3f, gy + 3f, gx + cell - 3f, gy + 6f, p)
+            }
+        }
+        return bmp
+    }
+
+    fun stripeBitmap(colorA: Int, colorB: Int): Bitmap {
+        val w = 64
+        val h = 64
+        val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val c = Canvas(bmp)
+        c.drawColor(colorB)
+        val p = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = colorA
+            strokeWidth = 10f
+            style = Paint.Style.STROKE
+        }
+        for (i in -h until w + h step 22) {
+            c.drawLine(i.toFloat(), 0f, (i + h).toFloat(), h.toFloat(), p)
+        }
+        return bmp
+    }
+
+    fun discBitmap(colorA: Int, colorB: Int): Bitmap {
+        val w = 128
+        val h = 128
+        val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val c = Canvas(bmp)
+        val p = Paint(Paint.ANTI_ALIAS_FLAG)
+        var i = 0
+        var r = w / 2f
+        while (r > 0f) {
+            p.color = if (i % 2 == 1) colorA else colorB
+            c.drawCircle(w / 2f, h / 2f, r, p)
+            r -= 8f
+            i++
+        }
+        return bmp
+    }
+
+    fun signBitmap(name: String): Bitmap {
+        val w = 512
+        val h = 160
+        val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val c = Canvas(bmp)
+        val rect = RectF(8f, 8f, w - 8f, h - 8f)
+        val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = 0xFFFFF6E2.toInt()
+            style = Paint.Style.FILL
+        }
+        val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = 0xFFE0286A.toInt()
+            style = Paint.Style.STROKE
+            strokeWidth = 12f
+        }
+        c.drawRoundRect(rect, 44f, 44f, bgPaint)
+        c.drawRoundRect(rect, 44f, 44f, strokePaint)
+        val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = 0xFF8A2B52.toInt()
+            textSize = 52f
+            typeface = Typeface.DEFAULT_BOLD
+            textAlign = Paint.Align.CENTER
+        }
+        val y = h / 2f - (textPaint.descent() + textPaint.ascent()) / 2f
+        c.drawText(name, w / 2f, y, textPaint)
+        return bmp
+    }
+
+    fun coinBitmap(kind: String = "star"): Bitmap {
+        val w = 128f
+        val h = 128f
+        val bmp = Bitmap.createBitmap(128, 128, Bitmap.Config.ARGB_8888)
+        val c = Canvas(bmp)
+        val p = Paint(Paint.ANTI_ALIAS_FLAG)
+        p.shader = RadialGradient(
+            w * 0.38f, h * 0.3f, w * 0.52f,
+            intArrayOf(0xFFFFF6B8.toInt(), 0xFFFFD23A.toInt(), 0xFFD98600.toInt()),
+            floatArrayOf(0f, 0.45f, 1f),
+            Shader.TileMode.CLAMP
+        )
+        c.drawCircle(w / 2f, h / 2f, w * 0.47f, p)
+        p.shader = null
+        p.style = Paint.Style.STROKE
+        p.strokeWidth = 7f
+        p.color = 0xFFC47600.toInt()
+        c.drawCircle(w / 2f, h / 2f, w * 0.47f, p)
+        p.strokeWidth = 5f
+        p.color = 0xFFFFE98A.toInt()
+        c.drawCircle(w / 2f, h / 2f, w * 0.35f, p)
+
+        val path = Path()
+        p.style = Paint.Style.FILL
+        when (kind) {
+            "heart" -> {
+                p.shader = LinearGradient(0f, h * 0.3f, w, h * 0.75f, 0xFFFF9ECB.toInt(), 0xFFFF3D7F.toInt(), Shader.TileMode.CLAMP)
+                path.moveTo(w / 2f, h * 0.72f)
+                path.cubicTo(w * 0.08f, h * 0.46f, w * 0.26f, h * 0.18f, w / 2f, h * 0.38f)
+                path.cubicTo(w * 0.74f, h * 0.18f, w * 0.92f, h * 0.46f, w / 2f, h * 0.72f)
+            }
+            "gem" -> {
+                p.shader = LinearGradient(
+                    0f, h * 0.24f, w, h * 0.76f,
+                    intArrayOf(0xFFC8F6FF.toInt(), 0xFF4FC3FF.toInt(), 0xFF7A6BFF.toInt()),
+                    floatArrayOf(0f, 0.5f, 1f), Shader.TileMode.CLAMP
+                )
+                path.moveTo(w / 2f, h * 0.24f)
+                path.lineTo(w * 0.74f, h * 0.46f)
+                path.lineTo(w / 2f, h * 0.76f)
+                path.lineTo(w * 0.26f, h * 0.46f)
+                path.close()
+            }
+            else -> {
+                p.shader = LinearGradient(
+                    0f, 0f, w, h,
+                    intArrayOf(0xFFFF9EF0.toInt(), 0xFFFFD86B.toInt(), 0xFF7CF7C8.toInt(), 0xFF7FD8FF.toInt()),
+                    floatArrayOf(0f, 0.4f, 0.7f, 1f), Shader.TileMode.CLAMP
+                )
+                for (i in 0 until 10) {
+                    val r = if (i % 2 == 1) w * 0.12f else w * 0.26f
+                    val a = -PI / 2.0 + (i * PI) / 5.0
+                    val px = (w / 2f + cos(a) * r).toFloat()
+                    val py = (h / 2f + sin(a) * r).toFloat()
+                    if (i == 0) path.moveTo(px, py) else path.lineTo(px, py)
+                }
+                path.close()
+            }
+        }
+        c.drawPath(path, p)
+        p.shader = null
+        p.style = Paint.Style.STROKE
+        p.strokeWidth = 4f
+        p.color = Color.argb(230, 255, 255, 255)
+        c.drawPath(path, p)
+        return bmp
+    }
+
+    fun sparkBitmap(kind: String = "spark"): Bitmap {
+        val w = 128f
+        val h = 128f
+        val bmp = Bitmap.createBitmap(128, 128, Bitmap.Config.ARGB_8888)
+        val c = Canvas(bmp)
+        val p = Paint(Paint.ANTI_ALIAS_FLAG)
+        p.shader = RadialGradient(
+            w / 2f, h / 2f, w * 0.5f,
+            intArrayOf(Color.argb(250, 255, 255, 255), Color.argb(216, 255, 248, 180), Color.argb(115, 120, 200, 255), Color.TRANSPARENT),
+            floatArrayOf(0f, 0.3f, 0.65f, 1f), Shader.TileMode.CLAMP
+        )
+        c.drawCircle(w / 2f, h / 2f, w * 0.5f, p)
+        p.shader = null
+        p.color = 0xFFFFFBE0.toInt()
+        val path = Path()
+        when (kind) {
+            "diamond" -> {
+                path.moveTo(w / 2f, h * 0.1f)
+                path.lineTo(w * 0.8f, h * 0.42f)
+                path.lineTo(w / 2f, h * 0.9f)
+                path.lineTo(w * 0.2f, h * 0.42f)
+                path.close()
+                c.drawPath(path, p)
+                p.style = Paint.Style.STROKE
+                p.strokeWidth = 3f
+                p.color = Color.argb(230, 120, 220, 255)
+                c.drawPath(path, p)
+            }
+            "star" -> {
+                for (i in 0 until 10) {
+                    val r = if (i % 2 == 1) w * 0.2f else w * 0.42f
+                    val a = -PI / 2.0 + (i * PI) / 5.0
+                    val px = (w / 2f + cos(a) * r).toFloat()
+                    val py = (h / 2f + sin(a) * r).toFloat()
+                    if (i == 0) path.moveTo(px, py) else path.lineTo(px, py)
+                }
+                path.close()
+                c.drawPath(path, p)
+            }
+            else -> {
+                path.moveTo(w / 2f, h * 0.08f)
+                path.quadTo(w * 0.55f, h * 0.45f, w * 0.92f, h / 2f)
+                path.quadTo(w * 0.55f, h * 0.55f, w / 2f, h * 0.92f)
+                path.quadTo(w * 0.45f, h * 0.55f, w * 0.08f, h / 2f)
+                path.quadTo(w * 0.45f, h * 0.45f, w / 2f, h * 0.08f)
+                c.drawPath(path, p)
+            }
+        }
+        return bmp
+    }
+
+    fun trailBitmap(kind: TrailKind): Bitmap {
+        val w = 64f
+        val h = 64f
+        val bmp = Bitmap.createBitmap(64, 64, Bitmap.Config.ARGB_8888)
+        val c = Canvas(bmp)
+        val p = Paint(Paint.ANTI_ALIAS_FLAG)
+        when (kind) {
+            TrailKind.BUBBLE -> {
+                p.style = Paint.Style.STROKE
+                p.color = Color.argb(242, 255, 255, 255)
+                p.strokeWidth = w * 0.09f
+                c.drawCircle(w / 2f, h / 2f, w * 0.42f, p)
+                p.style = Paint.Style.FILL
+                c.drawCircle(w * 0.38f, h * 0.36f, w * 0.1f, p)
+            }
+            TrailKind.STAR -> {
+                p.color = Color.WHITE
+                val path = Path()
+                path.moveTo(w / 2f, h * 0.08f)
+                path.quadTo(w * 0.56f, h * 0.44f, w * 0.92f, h / 2f)
+                path.quadTo(w * 0.56f, h * 0.56f, w / 2f, h * 0.92f)
+                path.quadTo(w * 0.44f, h * 0.56f, w * 0.08f, h / 2f)
+                path.quadTo(w * 0.44f, h * 0.44f, w / 2f, h * 0.08f)
+                c.drawPath(path, p)
+            }
+            TrailKind.HEART -> {
+                p.color = Color.WHITE
+                val path = Path()
+                path.moveTo(w / 2f, h * 0.24f)
+                path.cubicTo(w * 0.20f, h * 0.05f, w * 0.05f, h * 0.35f, w / 2f, h * 0.88f)
+                path.cubicTo(w * 0.95f, h * 0.35f, w * 0.80f, h * 0.05f, w / 2f, h * 0.24f)
+                c.drawPath(path, p)
+            }
+            TrailKind.FIREWORK -> {
+                val cx = w / 2f; val cy = h / 2f
+                p.color = Color.WHITE
+                p.strokeCap = Paint.Cap.ROUND
+                for (i in 0 until 12) {
+                    val a = (i / 12f) * 2f * PI.toFloat()
+                    p.strokeWidth = if (i % 3 == 0) 2.6f else 1.6f
+                    c.drawLine(cx + cos(a) * w * 0.12f, cy + sin(a) * w * 0.12f, cx + cos(a) * w * 0.46f, cy + sin(a) * w * 0.46f, p)
+                }
+                p.style = Paint.Style.FILL
+                c.drawCircle(cx, cy, w * 0.14f, p)
+            }
+            TrailKind.DRIZZLE -> {
+                p.color = Color.WHITE
+                p.style = Paint.Style.STROKE
+                p.strokeCap = Paint.Cap.ROUND
+                p.strokeJoin = Paint.Join.ROUND
+                p.strokeWidth = w * 0.16f
+                val path = Path()
+                path.moveTo(w * 0.5f, h * 0.06f)
+                path.quadTo(w * 0.28f, h * 0.34f, w * 0.46f, h * 0.58f)
+                path.quadTo(w * 0.62f, h * 0.80f, w * 0.40f, h * 0.95f)
+                c.drawPath(path, p)
+                p.style = Paint.Style.FILL
+                c.drawCircle(w * 0.40f, h * 0.95f, w * 0.10f, p)
+                c.drawCircle(w * 0.72f, h * 0.72f, w * 0.07f, p)
+                c.drawCircle(w * 0.24f, h * 0.46f, w * 0.06f, p)
+            }
+            else -> {
+                p.shader = RadialGradient(
+                    w / 2f, h / 2f, w / 2f,
+                    intArrayOf(Color.WHITE, Color.argb(230, 255, 255, 255), Color.TRANSPARENT),
+                    floatArrayOf(0f, 0.55f, 1f), Shader.TileMode.CLAMP
+                )
+                c.drawCircle(w / 2f, h / 2f, w / 2f, p)
+            }
+        }
+        return bmp
+    }
+
+    fun trailPreviewBitmap(def: TrailDef): Bitmap? {
+        if (def.colors.isEmpty()) return null
+        val shape = trailBitmap(def.kind)
+        val out = Bitmap.createBitmap(96, 64, Bitmap.Config.ARGB_8888)
+        val c = Canvas(out)
+        val n = min(def.colors.size, 3)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        for (i in 0 until n) {
+            val tinted = Bitmap.createBitmap(40, 40, Bitmap.Config.ARGB_8888)
+            val tc = Canvas(tinted)
+            tc.drawBitmap(Bitmap.createScaledBitmap(shape, 40, 40, true), 0f, 0f, null)
+            paint.xfermode = PorterDuffXfermode(PorterDuff.Mode.SRC_IN)
+            paint.color = 0xFF000000.toInt() or (def.colors[i] and 0x00FFFFFF)
+            tc.drawRect(0f, 0f, 40f, 40f, paint)
+            paint.xfermode = null
+            val px = if (n == 1) 28f else 6f + i * 22f
+            val py = 10f + (i % 2) * 12f
+            c.drawBitmap(tinted, px, py, null)
+            tinted.recycle()
+        }
+        shape.recycle()
+        return out
+    }
+}
