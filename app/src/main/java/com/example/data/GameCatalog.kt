@@ -293,8 +293,24 @@ object GameCatalog {
             sponge = 0xFF7A5AA8.toInt(), spongeLight = 0xFF9C7BC9.toInt(), spongeDark = 0xFF5A3F80.toInt(),
             skyTint = 0xFFFFF4FF.toInt(), rail = 0xFFFF6FB5.toInt(), hurdle = 0xFFFF4D9E.toInt(),
             grav = 0.96f, jump = 1.10f
+        ),
+        BiomeTheme(
+            name = "Neon Starlight Night",
+            fogColor = 0xFF1A0B3D.toInt(),
+            waterColor = 0xFF2BD9FF.toInt(),
+            grassBase = 0xFF3A1F66.toInt(),
+            stripeColor = 0x3346F0FF,
+            sprinkles = listOf(0xFF46F0FF.toInt(), 0xFFFF57D8.toInt(), 0xFFFFE94D.toInt(), 0xFF9CFF57.toInt(), 0xFFB07CFF.toInt()),
+            sponge = 0xFF2C1560.toInt(), spongeLight = 0xFF4A2A8A.toInt(), spongeDark = 0xFF140830.toInt(),
+            skyTint = 0xFF3B2A78.toInt(), rail = 0xFF46F0FF.toInt(), hurdle = 0xFFFF57D8.toInt(),
+            grav = 0.92f, jump = 1.06f
         )
     )
+
+    /** Theme index of the Neon Starlight Night biome (the last entry in THEMES). */
+    const val NEON_THEME_INDEX = 10
+    /** First level index (0-based) that uses the neon night look. */
+    const val NEON_FIRST_INDEX = 150
 
     /** Every Nth level (1-based) is a Rainbow Candy level. */
     const val RAINBOW_EVERY = 6
@@ -331,7 +347,9 @@ object GameCatalog {
         "Licorice Loop","Sprinkle Storm","Candy Floss Falls","Malted Milk Mesa","Chewy Caramel Coast",
         "Gummy Glacier","Pretzel Passage","Cherry Cordial Cliffs","Lemon Drop Lane","Toffee Tide",
         "Sour Apple Shoals","Butterscotch Bay","Gingerbread Gully","Hard Candy Heights","Rock Candy Ridge",
-        "Sugar Cone Summit","Bubblegum Bluff","Caramel Comet","Honey Drizzle Dunes","Sweetheart Sky"
+        "Sugar Cone Summit","Bubblegum Bluff","Caramel Comet","Honey Drizzle Dunes","Sweetheart Sky",
+        "Neon Nebula Run","Starlight Sprint","Glow Gummy Grotto","Comet Candy Circuit","Aurora Arcade",
+        "Nightlight Licorice","Galaxy Gumball Gate","Neon Nougat Nebula","Starlit Sherbet Sprint","Cosmic Candy Crown"
     )
 
     private val LEVEL_TINTS = listOf(
@@ -349,6 +367,7 @@ object GameCatalog {
             name = if (rainbow) "Rainbow $name" else name,
             themeIndex = when {
                 rainbow -> RAINBOW_THEME_INDEX
+                i >= NEON_FIRST_INDEX -> NEON_THEME_INDEX
                 i % 3 == 0 -> LEVEL_THEMES[(i / 3) % LEVEL_THEMES.size]
                 else -> 5
             },
