@@ -807,11 +807,11 @@ private fun SoundCircleButton(
             Icon(
                 imageVector = when {
                     !soundEnabled -> Icons.AutoMirrored.Filled.VolumeOff
-                    !musicEnabled -> Icons.AutoMirrored.Filled.VolumeDown
                     else -> Icons.AutoMirrored.Filled.VolumeUp
                 },
                 contentDescription = stringResource(R.string.cd_sound_toggle),
-                tint = Color.White,
+                // Dimmed icon = effects only (music off)
+                tint = if (soundEnabled && !musicEnabled) Color.White.copy(alpha = 0.5f) else Color.White,
                 modifier = Modifier.size(22.dp)
             )
         }
