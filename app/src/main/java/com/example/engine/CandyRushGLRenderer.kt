@@ -787,6 +787,23 @@ class CandyRushGLRenderer(
                                 drawMesh(mSphere, tx = wx + cos(a) * 0.62f, ty = wy + bob + sin(a * 2f) * 0.12f, tz = wz + sin(a) * 0.62f, sx = 0.17f, sy = 0.17f, sz = 0.17f, colorHex = 0xFFE066, unlit = true)
                             }
                         }
+                        PowerUpKind.TURBO_TAFFY -> {
+                            // Twisted orange taffy ring with a yellow core: a speed pickup
+                            drawMesh(mTorusFull, tx = wx, ty = wy + bob, tz = wz, rx = 90f, ry = spin, sx = 0.72f, sy = 0.72f, sz = 0.72f, colorHex = 0xFF9A3C)
+                            drawMesh(mTorusFull, tx = wx, ty = wy + bob, tz = wz, rx = 0f, ry = spin * 1.4f, rz = 90f, sx = 0.5f, sy = 0.5f, sz = 0.5f, colorHex = 0xFFF0A0, unlit = true)
+                        }
+                        PowerUpKind.CANDY_COMET -> {
+                            // Glowing aqua comet with a trailing sparkle tail
+                            drawMesh(mSphere, tx = wx, ty = wy + bob, tz = wz, sx = 0.5f, sy = 0.5f, sz = 0.5f, colorHex = 0x7AF0FF, unlit = true)
+                            drawMesh(mSphere, tx = wx, ty = wy + bob + 0.05f, tz = wz + 0.5f, sx = 0.32f, sy = 0.32f, sz = 0.32f, colorHex = 0xBFFBFF, alpha = 0.8f, unlit = true)
+                            drawMesh(mSphere, tx = wx, ty = wy + bob, tz = wz + 0.95f, sx = 0.2f, sy = 0.2f, sz = 0.2f, colorHex = 0xFFFFFF, alpha = 0.6f, unlit = true)
+                        }
+                        PowerUpKind.SUGAR_WINGS -> {
+                            // Pastel sugar wings on a candy body, ready to fly
+                            drawMesh(mSphere, tx = wx, ty = wy + bob, tz = wz, sx = 0.4f, sy = 0.4f, sz = 0.4f, colorHex = 0xFFD6F5)
+                            drawMesh(mBox, tx = wx - 0.55f, ty = wy + bob + 0.1f, tz = wz, rz = 25f + sin(engine.t * 9f) * 18f, sx = 0.8f, sy = 0.14f, sz = 0.5f, colorHex = 0xB8F0FF, unlit = true)
+                            drawMesh(mBox, tx = wx + 0.55f, ty = wy + bob + 0.1f, tz = wz, rz = -25f - sin(engine.t * 9f) * 18f, sx = 0.8f, sy = 0.14f, sz = 0.5f, colorHex = 0xB8F0FF, unlit = true)
+                        }
                         PowerUpKind.CANE_COMBO_LOCK -> {
                             // Red padlock ring holding the combo streak in place
                             drawMesh(mTorusFull, tx = wx, ty = wy + bob, tz = wz, rx = 90f, ry = spin, sx = 0.78f, sy = 0.78f, sz = 0.78f, colorHex = 0xFF4D6D)
@@ -1121,6 +1138,15 @@ class CandyRushGLRenderer(
         }
         if (engine.isPowerUpActive(PowerUpKind.CANE_COMBO_LOCK)) {
             drawMesh(mTorusFull, tx = engine.ballX, ty = engine.heroRenderY, tz = engine.ballZ, rx = 20f, ry = engine.t * 120f, sx = heroR * 1.5f, sy = heroR * 1.5f, sz = heroR * 1.5f, colorHex = 0xFF4D6D, alpha = 0.6f, unlit = true)
+        }
+        if (engine.isPowerUpActive(PowerUpKind.TURBO_TAFFY)) {
+            drawMesh(mTorusFull, tx = engine.ballX, ty = engine.heroRenderY, tz = engine.ballZ, rx = 90f, ry = engine.t * 240f, sx = heroR * 1.55f, sy = heroR * 1.55f, sz = heroR * 1.55f, colorHex = 0xFF9A3C, alpha = 0.7f, unlit = true)
+        }
+        if (engine.isPowerUpActive(PowerUpKind.CANDY_COMET)) {
+            drawMesh(mSphere, tx = engine.ballX, ty = engine.heroRenderY, tz = engine.ballZ + heroR * 0.6f, sx = heroR * 1.3f, sy = heroR * 1.3f, sz = heroR * 1.3f, colorHex = 0x7AF0FF, alpha = 0.35f, unlit = true)
+        }
+        if (engine.isPowerUpActive(PowerUpKind.SUGAR_WINGS)) {
+            drawMesh(mTorusFull, tx = engine.ballX, ty = engine.heroRenderY + heroR * 0.9f, tz = engine.ballZ, rx = 90f, ry = engine.t * 90f, sx = heroR * 1.4f, sy = heroR * 1.4f, sz = heroR * 1.4f, colorHex = 0xB8F0FF, alpha = 0.7f, unlit = true)
         }
         if (engine.rainbowRun) {
             // Rainbow Candy level: a rainbow halo that always rides with the player

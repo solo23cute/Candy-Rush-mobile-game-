@@ -43,7 +43,10 @@ enum class PowerUpKind(
     JAWBREAKER("JAWBREAKER CRUSH!", "CRUSH", 7.5f, 0xFF3D7BFF, 0xFFE8F4FF),
     CARAMEL_GLIDE("CARAMEL GLIDE!", "GLIDE", 8.0f, 0xFFFFB347, 0xFFFFF3C4),
     TRIPLE_SPRINKLE("3X SPRINKLE FEVER!", "3X SPRINKLE", 8.0f, 0xFFFF6FD8, 0xFFFFE066),
-    CANE_COMBO_LOCK("CANE COMBO LOCK!", "COMBO LOCK", 9.0f, 0xFFFF4D6D, 0xFFFFFFFF)
+    CANE_COMBO_LOCK("CANE COMBO LOCK!", "COMBO LOCK", 9.0f, 0xFFFF4D6D, 0xFFFFFFFF),
+    TURBO_TAFFY("TAFFY TURBO!", "TURBO", 6.0f, 0xFFFF9A3C, 0xFFFFF0A0),
+    CANDY_COMET("CANDY COMET!", "COMET", 5.0f, 0xFF7AF0FF, 0xFFFFFFFF),
+    SUGAR_WINGS("SUGAR WINGS!", "WINGS", 4.0f, 0xFFB8F0FF, 0xFFFFD6F5)
 }
 
 data class ActivePowerUpHud(
@@ -206,6 +209,8 @@ class CandyRushEngine(
     var tier = 0
     /** True while playing a Rainbow Candy level: rainbow bounces, rainbow jellybeans, extra points. */
     var rainbowRun = false
+    /** Set by Sugar Wings when the next level is unlocked: the flight ends by warping into it. */
+    private var warpPending = false
     var gravMult = 1f
     var jumpMult = 1f
 
@@ -508,6 +513,7 @@ class CandyRushEngine(
         comboCalloutTimer = 0f
         tier = lv.themeIndex
         rainbowRun = lv.isRainbow
+        warpPending = false
         crashT = 0f
         runT = 0f
         lockTheme = true
@@ -644,7 +650,18 @@ class CandyRushEngine(
         val onDeck = abs(ballX) > PhysicsConfig.DECK_EDGE
         val chillScale = if (isPowerUpActive(PowerUpKind.PEPPERMINT_FREEZE)) 0.68f else 1f
         val rushActive = boost > 0f || isPowerUpActive(PowerUpKind.SUGAR_RUSH)
-        val spd = speed * (if (rushActive) 1.32f else 1f) * (if (onDeck) PhysicsConfig.DECK_SLOW else 1f) * chillScale
+        val turboK = when {
+            isPowerUpActive(PowerUpKind.TURBO_TAFFY) -> 1.6f
+            isPowerUpActive(PowerUpKind.CANDY_COMET) -> 1.45f
+            isPowerUpActive(PowerUpKind.SUGAR_WINGS) -> 1.3f
+            else -> 1f
+        }
+        val spd = speed * (if (rushActive) 1.32f else 1f) * (if (onDeck) PhysicsConfig.DECK_SLOW else 1f) * chillScale * turboK
+        if (warpPending && !isPowerUpActive(PowerUpKind.SUGAR_WINGS)) {
+            // Flight is over: land in the next level
+            warpPending = false
+            warpToNextLevel()
+        }
         activeForwardSpeed = spd
         val scoreDouble = scoreMultiplierInt().toFloat()
         score += spd * dt * (1f + (multiplier - 1) * 0.25f) * scoreDouble
@@ -891,6 +908,14 @@ class CandyRushEngine(
     }
 
     private fun updateVertical(dt: Float) {
+        if (isPowerUpActive(PowerUpKind.SUGAR_WINGS)) {
+            // Sugar Wings: glide high above the track, smoothly rising and steering
+            ballAir = true
+            ballSlam = false
+            ballVy = 0f
+            ballY += (6.0f - ballY) * min(1f, dt * 5f)
+            return
+        }
         if (!ballAir) return
         val gliding = isPowerUpActive(PowerUpKind.CARAMEL_GLIDE)
         val effGrav = gravMult *
@@ -942,7 +967,8 @@ class CandyRushEngine(
 
     private fun checkHits() {
         val crushActive = boost > 0.05f || ballSlam || isPowerUpActive(PowerUpKind.SUGAR_RUSH) ||
-            isPowerUpActive(PowerUpKind.JAWBREAKER)
+            isPowerUpActive(PowerUpKind.JAWBREAKER) || isPowerUpActive(PowerUpKind.CANDY_COMET) ||
+            isPowerUpActive(PowerUpKind.SUGAR_WINGS)
         val effJump = jumpMult * (if (isPowerUpActive(PowerUpKind.SUPER_JUMP)) 1.38f else 1f)
         val scoreDouble = scoreMultiplierInt()
         for (seg in segments) {
@@ -1082,6 +1108,10 @@ class CandyRushEngine(
         powerUpTimers[kind] = kind.durationSec
         when (kind) {
             PowerUpKind.MAGNET -> audio.sfxMagnet()
+            PowerUpKind.SUGAR_WINGS -> {
+                warpPending = nextLevelUnlocked()
+                audio.sfxPowerUp(kind.ordinal)
+            }
             PowerUpKind.SUGAR_RUSH -> {
                 boost = max(boost, kind.durationSec)
                 boostMeter = 0f
@@ -1128,6 +1158,28 @@ class CandyRushEngine(
                 p.z += dz * k
             }
         }
+    }
+
+    private fun nextLevelUnlocked(): Boolean {
+        val cur = save.currentLevel()
+        val next = GameCatalog.LEVELS.getOrNull(cur.index + 1) ?: return false
+        return save.isLevelOpen(next)
+    }
+
+    /** Moves the run into the next level without ending it: new biome, new track, same score. */
+    private fun warpToNextLevel() {
+        if (!nextLevelUnlocked()) return
+        val next = GameCatalog.LEVELS[save.currentLevel().index + 1]
+        save = save.copy(level = next.id)
+        rainbowRun = next.isRainbow
+        tier = next.themeIndex
+        applyTheme(next.themeIndex, silent = false)
+        ballX = 0f; ballY = PhysicsConfig.BALL_R; ballZ = 0f
+        ballVy = 0f; ballAir = false; ballSlam = false
+        targetX = 0f
+        resetWorld()
+        listener.onVibrate(45L)
+        spawnComboBurst(14)
     }
 
     private fun spawnCandyRainWave(count: Int, spreadAhead: Float) {
