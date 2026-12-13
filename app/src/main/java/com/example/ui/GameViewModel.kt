@@ -81,6 +81,7 @@ data class CandyUiState(
     val labUnlockType: UnlockRuleType = UnlockRuleType.UNLOCKED,
     val labUnlockTarget: Int = 500,
     val labKeepOriginalTexture: Boolean = true,
+    val labKeepModelEyes: Boolean = true,
     // 2D Pattern Lab state
     val patternId: String = "lilac_fur",
     val patternCategory: String = "All",
@@ -657,6 +658,12 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
         updateMakerPreviewModel()
     }
 
+    fun toggleLabKeepModelEyes() {
+        _uiState.update { it.copy(labKeepModelEyes = !it.labKeepModelEyes) }
+        rebuildMakerThumbs()
+        updateMakerPreviewModel()
+    }
+
     fun selectMakerPalette(id: String) {
         _uiState.update { it.copy(makerSelection = id, labKeepOriginalTexture = false) }
         updateMakerPreviewModel()
@@ -950,10 +957,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
         } else {
             val makerDef = GameCatalog.MAKER_SKINS.find { it.id == st.makerSelection }
             if (makerDef != null) {
-                TexturePainter.recolorMakerBitmap(source, makerDef, null, size)
+                TexturePainter.recolorMakerBitmap(source, makerDef, null, size, preserveEyes = st.labKeepModelEyes)
             } else {
                 val customCol = if (st.makerSelection == "custom") st.makerColorHex else null
-                TexturePainter.recolorMakerBitmap(source, null, customCol, size)
+                TexturePainter.recolorMakerBitmap(source, null, customCol, size, preserveEyes = st.labKeepModelEyes)
             }
         } ?: return null
         val rough = uploadedRoughBitmap
@@ -1000,7 +1007,16 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
                         resetToDefault = image3DHero == null
                     )
                 }
-                LabSourceMode.PUFF_UV, LabSourceMode.PATTERN_LAB -> {
+                LabSourceMode.PUFF_UV -> {
+                    // Show the UV skin on the model you loaded, so the eyes you see are its eyes.
+                    val hero = importedModelHero ?: image3DHero
+                    makerPreviewRenderer.updatePreviewModel(
+                        customHero = hero,
+                        texBmp = texBmp,
+                        resetToDefault = hero == null
+                    )
+                }
+                LabSourceMode.PATTERN_LAB -> {
                     makerPreviewRenderer.updatePreviewModel(
                         customHero = null,
                         texBmp = texBmp,
@@ -1027,6 +1043,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
             st.makerUploadedAlbedo && st.makerUploadedRough -> "Albedo + Roughness scans"
             st.makerUploadedAlbedo -> "Custom Albedo scan"
             st.makerUploadedRough -> "Game UV + Roughness"
+            st.labKeepModelEyes && !st.labKeepOriginalTexture -> "Body color changed, model eyes kept"
             st.labSourceMode == LabSourceMode.MODEL_3D && importedModelHero?.baseColor != null -> "Embedded texture"
             st.labSourceMode == LabSourceMode.FROM_IMAGE && st.labImageSourceLoaded -> "Image texture"
             else -> "Game UV texture"

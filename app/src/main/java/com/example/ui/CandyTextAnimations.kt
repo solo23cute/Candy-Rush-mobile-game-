@@ -239,7 +239,8 @@ fun CandyArcadeWaveText(
 fun CandyPopScoreText(
     score: Int,
     modifier: Modifier = Modifier,
-    fontSize: TextUnit = 22.sp
+    fontSize: TextUnit = 22.sp,
+    fontFamily: FontFamily = FredokaFontFamily
 ) {
     val nf = remember { NumberFormat.getIntegerInstance(Locale.US) }
     val animatedScore by animateIntAsState(
@@ -271,15 +272,16 @@ fun CandyPopScoreText(
     ) {
         CandyOutlinedText(
             text = "SCORE",
-            fontSize = (fontSize.value * 0.62f).sp,
+            fontSize = (fontSize.value * 0.68f).sp,
             fontFamily = FredokaFontFamily,
             fillColors = listOf(Color.White, Color(0xFFD8F0FF)),
             outlineColor = Color(0xFF1A2952),
-            strokeWidthDp = 2.8.dp
+            strokeWidthDp = 3.4.dp
         )
         CandyBouncingText(
             text = nf.format(animatedScore),
             fontSize = fontSize,
+            fontFamily = fontFamily,
             fillColors = if (popScale.value > 1.03f) {
                 listOf(Color.White, Color(0xFFFFF499))
             } else {

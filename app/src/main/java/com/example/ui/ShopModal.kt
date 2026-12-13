@@ -81,6 +81,7 @@ fun ShopOverlay(
     onCloseCode: () -> Unit,
     onChooseSkinOrTrail: (isSkin: Boolean, id: String) -> Unit,
     onDeleteCustomChar: (String) -> Unit,
+    onCreateFromImage: () -> Unit,
     onChooseWorld: (key: String, id: String) -> Unit,
     onSetLabSourceMode: (LabSourceMode) -> Unit,
     onSetLabName: (String) -> Unit,
@@ -88,6 +89,7 @@ fun ShopOverlay(
     onSetLabUnlockType: (UnlockRuleType) -> Unit,
     onSetLabUnlockTarget: (Int) -> Unit,
     onToggleKeepOriginalTexture: (Boolean) -> Unit,
+    onToggleLabKeepModelEyes: () -> Unit,
     onSelectMakerPalette: (String) -> Unit,
     onPickMakerColor: (Int) -> Unit,
     onPick3DModel: () -> Unit,
@@ -225,7 +227,7 @@ fun ShopOverlay(
 
                     // Content grid
                     when (uiState.shopTab) {
-                        ShopTab.SKINS -> SkinsGrid(uiState, onChooseSkinOrTrail, onDeleteCustomChar) {
+                        ShopTab.SKINS -> SkinsGrid(uiState, onChooseSkinOrTrail, onDeleteCustomChar, onCreateFromImage) {
                             onSelectTab(ShopTab.MAKER)
                         }
                         ShopTab.TRAILS -> TrailsGrid(uiState, onChooseSkinOrTrail)
@@ -246,6 +248,7 @@ fun ShopOverlay(
                         onSetLabUnlockType = onSetLabUnlockType,
                         onSetLabUnlockTarget = onSetLabUnlockTarget,
                         onToggleKeepOriginalTexture = onToggleKeepOriginalTexture,
+                        onToggleLabKeepModelEyes = onToggleLabKeepModelEyes,
                         onPick3DModel = onPick3DModel,
                         onPickImageTo3D = onPickImageTo3D,
                         onPickAlbedo = onPickAlbedoImage,
@@ -318,6 +321,7 @@ private fun SkinsGrid(
     uiState: CandyUiState,
     onChoose: (Boolean, String) -> Unit,
     onDeleteCustomChar: (String) -> Unit,
+    onCreateFromImage: () -> Unit,
     onOpenLab: () -> Unit
 ) {
     val baseSkins = GameCatalog.allSkins(uiState.save.hasCustomSkin)
@@ -349,6 +353,38 @@ private fun SkinsGrid(
                     )
                     Text(
                         text = "Import 3D models, turn any image into 3D, or set unlock goals",
+                        style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp),
+                        color = CandyPalette.IceBlue
+                    )
+                }
+                Text(
+                    text = "OPEN",
+                    style = MaterialTheme.typography.labelLarge.copy(fontSize = 14.sp),
+                    color = CandyPalette.GoldHighlight
+                )
+            }
+        }
+
+        item(span = { GridItemSpan(3) }) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(Brush.horizontalGradient(listOf(Color(0x33FFD93D), Color(0x33FF8FC2))))
+                    .border(2.dp, CandyPalette.GoldHighlight, RoundedCornerShape(14.dp))
+                    .clickable(onClick = onCreateFromImage)
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "+ Make a character from an image",
+                        style = MaterialTheme.typography.titleMedium.copy(fontSize = 16.sp),
+                        color = Color.White
+                    )
+                    Text(
+                        text = "Turn a photo into a playable 3D character. Set a score or gem goal to unlock it.",
                         style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp),
                         color = CandyPalette.IceBlue
                     )
@@ -744,7 +780,7 @@ private fun GameSkinCodeSheet(
         }
 
         Text(
-            text = "Save this as puffle_uv_<skin>.png in your game's textures folder, then call applySkinToModel(yourModel, 'skinId').",
+            text = "Save this as puffle_uv_<skin>.png in your game's textures folder, then call applySkinToModel(yourModel, 'skinId'). Make the skin in the Character Lab first: the PNG keeps the eyes of your 3D model, so only the body color changes.",
             style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.5.sp),
             color = CandyPalette.MutedBlue,
             fontWeight = FontWeight.Normal

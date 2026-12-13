@@ -90,6 +90,7 @@ import com.example.engine.ActivePowerUpHud
 import com.example.engine.PowerUpKind
 import com.example.ui.theme.CandyPalette
 import com.example.ui.theme.FredokaFontFamily
+import com.example.ui.theme.TitanOneFontFamily
 import java.text.NumberFormat
 import java.util.Locale
 import kotlin.math.ceil
@@ -293,6 +294,10 @@ fun CandyRushApp(
                 onCloseCode = { viewModel.closeCodeModal() },
                 onChooseSkinOrTrail = { isSkin, id -> viewModel.chooseSkinOrTrail(isSkin, id) },
                 onDeleteCustomChar = { viewModel.deleteCustomCharacter(it) },
+                onCreateFromImage = {
+                    viewModel.selectShopTab(ShopTab.MAKER)
+                    viewModel.setLabSourceMode(LabSourceMode.FROM_IMAGE)
+                },
                 onChooseWorld = { key, id -> viewModel.chooseWorldItem(key, id) },
                 onSetLabSourceMode = { viewModel.setLabSourceMode(it) },
                 onSetLabName = { viewModel.setLabCharacterName(it) },
@@ -300,6 +305,7 @@ fun CandyRushApp(
                 onSetLabUnlockType = { viewModel.setLabUnlockType(it) },
                 onSetLabUnlockTarget = { viewModel.setLabUnlockTarget(it) },
                 onToggleKeepOriginalTexture = { viewModel.setLabKeepOriginalTexture(it) },
+                onToggleLabKeepModelEyes = { viewModel.toggleLabKeepModelEyes() },
                 onSelectMakerPalette = { viewModel.selectMakerPalette(it) },
                 onPickMakerColor = { viewModel.setMakerColor(it) },
                 onPick3DModel = onPick3DModel,
@@ -383,15 +389,16 @@ private fun GameHud(
                 horizontalAlignment = Alignment.Start
             ) {
                 Surface(
-                    shape = RoundedCornerShape(999.dp),
-                    color = Color(0xF0A06BFF),
-                    border = BorderStroke(3.dp, Color.White),
-                    shadowElevation = 6.dp
+                    shape = RoundedCornerShape(24.dp),
+                    color = Color(0xF51B0F3A),
+                    border = BorderStroke(3.5.dp, Color(0xFFFFE98A)),
+                    shadowElevation = 8.dp
                 ) {
                     CandyPopScoreText(
                         score = hud.score,
-                        fontSize = 34.sp,
-                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)
+                        fontSize = 44.sp,
+                        fontFamily = TitanOneFontFamily,
+                        modifier = Modifier.padding(horizontal = 22.dp, vertical = 10.dp)
                     )
                 }
 

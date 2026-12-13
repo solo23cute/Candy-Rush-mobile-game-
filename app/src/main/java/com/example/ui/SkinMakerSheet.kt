@@ -83,6 +83,7 @@ fun SkinMakerSheet(
     onSetLabUnlockType: (UnlockRuleType) -> Unit,
     onSetLabUnlockTarget: (Int) -> Unit,
     onToggleKeepOriginalTexture: (Boolean) -> Unit,
+    onToggleLabKeepModelEyes: () -> Unit,
     onPick3DModel: () -> Unit,
     onPickImageTo3D: () -> Unit,
     onPickAlbedo: () -> Unit,
@@ -378,6 +379,25 @@ fun SkinMakerSheet(
             }
 
             if (uiState.labSourceMode != LabSourceMode.PATTERN_LAB) {
+                // Eyes stay as they are in the model texture unless you turn this off
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = "Eyes",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = CandyPalette.IceBlue
+                    )
+                    LabChoiceChip(
+                        label = if (uiState.labKeepModelEyes) "Keep model eyes" else "Recolor eyes too",
+                        active = uiState.labKeepModelEyes,
+                        modifier = Modifier.weight(1f).testTag("lab_keep_eyes_chip"),
+                        onClick = onToggleLabKeepModelEyes
+                    )
+                }
+
                 // Fur / Tint color swatches
                 Row(
                     modifier = Modifier

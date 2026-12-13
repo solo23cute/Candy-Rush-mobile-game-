@@ -25,6 +25,7 @@ import com.example.data.SkinDef
 import com.example.data.TrailDef
 import com.example.data.TrailKind
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.min
@@ -178,17 +179,54 @@ object TexturePainter {
         return out
     }
 
+    /** Hue buckets farther than this from the body hue are kept, so eyes keep their own color. */
+    private const val FEATURE_HUE_KEEP = 0.09f
+
+    /** Most common hue of the coloured pixels. This is the body hue of the 3D model texture. */
+    fun dominantHueOf(pixels: IntArray): Float? {
+        val buckets = FloatArray(36)
+        val hsl = FloatArray(3)
+        var counted = 0
+        for (c in pixels) {
+            val a = (c ushr 24) and 0xFF
+            if (a < 8) continue
+            val r = (c ushr 16) and 0xFF
+            val g = (c ushr 8) and 0xFF
+            val b = c and 0xFF
+            rgbToHsl(r, g, b, hsl)
+            if (hsl[1] <= 0.18f || hsl[2] <= 0.14f || hsl[2] >= 0.90f) continue
+            val slot = (hsl[0] * buckets.size).toInt().coerceIn(0, buckets.size - 1)
+            buckets[slot] += 1f
+            counted++
+        }
+        if (counted < pixels.size / 20) return null
+        var best = 0
+        for (i in buckets.indices) if (buckets[i] > buckets[best]) best = i
+        return (best + 0.5f) / buckets.size
+    }
+
+    private fun hueDistance(a: Float, b: Float): Float {
+        val d = abs(a - b) % 1f
+        return if (d > 0.5f) 1f - d else d
+    }
+
+    /**
+     * Recolors the body of a texture. With [preserveEyes] on, pixels that are grey, very dark,
+     * very bright, or a different hue from the body (eyes, mouths, badges) keep their color.
+     */
     fun recolorMakerBitmap(
         source: Bitmap?,
         makerSkin: MakerSkinDef?,
         customColorHex: Int?,
-        size: Int = 512
+        size: Int = 512,
+        preserveEyes: Boolean = true
     ): Bitmap? {
         if (source == null) return null
         val out = source.scale(size, size).copy(Bitmap.Config.ARGB_8888, true)
         if (makerSkin?.original == true) return out
         val pixels = IntArray(size * size)
         out.getPixels(pixels, 0, size, 0, 0, size, size)
+        val bodyHue = if (preserveEyes) dominantHueOf(pixels) else null
         val hsl = FloatArray(3)
         val customHsl = FloatArray(3)
         val isCustom = makerSkin == null && customColorHex != null
@@ -206,6 +244,7 @@ object TexturePainter {
             val sat = hsl[1]
             val lum = hsl[2]
             if ((!isCustom && sat <= 0.11f) || lum <= 0.14f || lum >= 0.90f) continue
+            if (preserveEyes && bodyHue != null && sat > 0.18f && hueDistance(hsl[0], bodyHue) > FEATURE_HUE_KEEP) continue
             val px = i % size
             val py = i / size
             val hue: Float
