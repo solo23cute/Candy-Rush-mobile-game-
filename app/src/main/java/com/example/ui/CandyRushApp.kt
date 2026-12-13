@@ -186,7 +186,8 @@ fun CandyRushApp(
                 onOpenShop = { viewModel.openShop(ShopTab.SKINS) },
                 onOpenCharacterLab = { viewModel.openShop(ShopTab.MAKER) },
                 onOpenLevels = { viewModel.openLevels() },
-                onStartPlinko = { viewModel.startPlinkoRun() }
+                onStartPlinko = { viewModel.startPlinkoRun() },
+                onStartGame = { viewModel.startGame() }
             )
         }
 

@@ -3,6 +3,7 @@
     <string name="app_name">Candy Rush</string>
     <string name="hint_place_finger">Place finger here</string>
     <string name="controls_subtitle">Drag to steer · Swipe up to hop · Swipe down to slide or slam</string>
+    <string name="action_start_game">START GAME</string>
     <string name="action_shop">Shop</string>
     <string name="action_char_lab">Character Lab</string>
     <string name="action_levels">Levels</string>

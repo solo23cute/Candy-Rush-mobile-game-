@@ -113,29 +113,15 @@ fun CandyPillButton(
     gradient: List<Color> = listOf(CandyPalette.PinkBright, CandyPalette.PinkDeep),
     textColor: Color = Color.White
 ) {
-    Surface(
+    PixelButton(
+        text = text,
         onClick = onClick,
-        modifier = modifier.heightIn(min = 48.dp),
-        shape = RoundedCornerShape(999.dp),
-        color = Color.Transparent,
-        border = BorderStroke(3.dp, Color.White),
-        shadowElevation = 6.dp
-    ) {
-        Box(
-            modifier = Modifier
-                .background(Brush.linearGradient(gradient))
-                .padding(horizontal = 14.dp, vertical = 10.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                text = text,
-                style = MaterialTheme.typography.labelLarge.copy(fontSize = 15.5.sp),
-                color = textColor,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-    }
+        modifier = modifier,
+        fill = gradient,
+        textFill = listOf(textColor, textColor),
+        textOutline = if (textColor == Color.White) Color(0xFF3A0B45) else Color.White,
+        fontSize = 16.sp
+    )
 }
 
 @Composable
@@ -146,37 +132,24 @@ fun CandyActionButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true
 ) {
-    Button(
+    PixelButton(
+        text = text,
         onClick = onClick,
+        modifier = modifier.fillMaxWidth(),
         enabled = enabled,
-        modifier = modifier
-            .fillMaxWidth()
-            .heightIn(min = 52.dp),
-        shape = RoundedCornerShape(18.dp),
-        border = BorderStroke(3.5.dp, Color.White),
-        colors = ButtonDefaults.buttonColors(
-            containerColor = if (primary) CandyPalette.TealBright else Color(0x29FFFFFF),
-            contentColor = if (primary) CandyPalette.TealText else Color.White
-        ),
-        contentPadding = PaddingValues(vertical = 10.dp)
-    ) {
-        if (primary) {
-            CandyOutlinedText(
-                text = text,
-                fontSize = 21.sp,
-                fontFamily = FredokaFontFamily,
-                fillColors = listOf(Color.White, Color(0xFFE0FFFA)),
-                outlineColor = Color(0xFF034E5C),
-                strokeWidthDp = 2.6.dp
-            )
+        fill = if (primary) {
+            listOf(Color(0xFF45F0DC), Color(0xFF0FA6BD))
         } else {
-            Text(
-                text = text,
-                style = MaterialTheme.typography.titleLarge,
-                color = Color.White
-            )
-        }
-    }
+            listOf(Color(0xFF4A5C8A), Color(0xFF2B3A62))
+        },
+        textFill = if (primary) {
+            listOf(Color(0xFFFFFFFF), Color(0xFFE0FFFA))
+        } else {
+            listOf(Color.White, Color(0xFFD8E4FF))
+        },
+        textOutline = if (primary) Color(0xFF034E5C) else Color(0xFF101A3A),
+        fontSize = 20.sp
+    )
 }
 
 @Composable
@@ -187,7 +160,8 @@ fun StartOverlay(
     onOpenShop: () -> Unit,
     onOpenCharacterLab: () -> Unit,
     onOpenLevels: () -> Unit,
-    onStartPlinko: () -> Unit
+    onStartPlinko: () -> Unit,
+    onStartGame: () -> Unit
 ) {
     val curLevel = save.currentLevel()
     val levelNum = curLevel.index + 1
@@ -210,84 +184,109 @@ fun StartOverlay(
         Column(
             modifier = Modifier
                 .align(Alignment.TopCenter)
-                .padding(top = 48.dp),
+                .padding(top = 20.dp)
+                .widthIn(max = 420.dp)
+                .fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            AnimatedCandyBrand()
+            PixelCandyTitle(
+                lines = listOf("CANDY", "RUSH"),
+                lineFills = listOf(
+                    listOf(Color(0xFFFF7AC8), Color(0xFFFFE066), Color(0xFF6EF0FF)),
+                    listOf(Color(0xFFFFF27A), Color(0xFFFFB02E), Color(0xFFFF8A00))
+                ),
+                fontSize = 60.sp
+            )
 
-            Surface(
-                shape = RoundedCornerShape(999.dp),
-                color = CandyPalette.NavyCard,
-                border = BorderStroke(3.dp, Color.White)
-            ) {
+            PixelPanel {
                 Text(
                     text = "Level $levelNum · ${curLevel.name} · Bro: $activeHero",
                     style = MaterialTheme.typography.labelLarge.copy(fontSize = 15.sp),
                     color = Color.White,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                    textAlign = TextAlign.Center
                 )
             }
 
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+            PixelButton(
+                text = stringResource(R.string.action_start_game),
+                onClick = onStartGame,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("start_game_button"),
+                fill = listOf(Color(0xFFFF4D7D), Color(0xFFB8124E)),
+                textFill = listOf(Color(0xFFFFF59A), Color(0xFFFFB92E)),
+                textOutline = Color(0xFF5A0A2A),
+                fontSize = 30.sp
+            )
+
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    CandyPillButton(
-                        text = stringResource(R.string.action_shop),
-                        onClick = onOpenShop,
-                        modifier = Modifier.testTag("shop_button")
+                CandyPillButton(
+                    text = stringResource(R.string.action_shop),
+                    onClick = onOpenShop,
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag("shop_button"),
+                    gradient = listOf(Color(0xFFB57BFF), Color(0xFF7A3FD6))
+                )
+                CandyPillButton(
+                    text = stringResource(R.string.action_char_lab),
+                    onClick = onOpenCharacterLab,
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag("title_char_lab_button"),
+                    gradient = listOf(CandyPalette.TealBright, CandyPalette.TealDeep),
+                    textColor = CandyPalette.TealText
+                )
+            }
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                CandyPillButton(
+                    text = stringResource(R.string.action_levels),
+                    onClick = onOpenLevels,
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag("levels_button"),
+                    gradient = listOf(Color(0xFF5EC8FF), Color(0xFF2D7FE0))
+                )
+                CandyPillButton(
+                    text = stringResource(R.string.action_plinko),
+                    onClick = onStartPlinko,
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag("plinko_button"),
+                    gradient = listOf(Color(0xFFFF8FC2), Color(0xFFE0457F))
+                )
+            }
+            Box(modifier = Modifier.fillMaxWidth()) {
+                CandyPillButton(
+                    text = if (dailyClaimable) "🎁 Daily Gift!" else "🎁 Daily",
+                    onClick = onOpenDailyAwards,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("daily_awards_button"),
+                    gradient = if (dailyClaimable) {
+                        listOf(CandyPalette.GoldTop, CandyPalette.GoldBottom)
+                    } else {
+                        listOf(Color(0xFF475C88), Color(0xFF2B3A5E))
+                    },
+                    textColor = if (dailyClaimable) Color(0xFF5A2A00) else Color.White
+                )
+                if (dailyClaimable) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .offset(x = 4.dp, y = (-4).dp)
+                            .size(16.dp)
+                            .clip(CircleShape)
+                            .background(Color(0xFFFF3366))
+                            .border(2.dp, Color.White, CircleShape)
                     )
-                    CandyPillButton(
-                        text = stringResource(R.string.action_char_lab),
-                        onClick = onOpenCharacterLab,
-                        gradient = listOf(CandyPalette.TealBright, CandyPalette.TealDeep),
-                        textColor = CandyPalette.TealText,
-                        modifier = Modifier.testTag("title_char_lab_button")
-                    )
-                }
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    CandyPillButton(
-                        text = stringResource(R.string.action_levels),
-                        onClick = onOpenLevels,
-                        modifier = Modifier.testTag("levels_button")
-                    )
-                    CandyPillButton(
-                        text = stringResource(R.string.action_plinko),
-                        onClick = onStartPlinko,
-                        modifier = Modifier.testTag("plinko_button")
-                    )
-                    Box {
-                        CandyPillButton(
-                            text = if (dailyClaimable) "🎁 Daily Gift!" else "🎁 Daily",
-                            onClick = onOpenDailyAwards,
-                            gradient = if (dailyClaimable) {
-                                listOf(CandyPalette.GoldTop, CandyPalette.GoldBottom)
-                            } else {
-                                listOf(Color(0xFF475C88), Color(0xFF2B3A5E))
-                            },
-                            textColor = if (dailyClaimable) Color(0xFF5A2A00) else Color.White,
-                            modifier = Modifier.testTag("daily_awards_button")
-                        )
-                        if (dailyClaimable) {
-                            Box(
-                                modifier = Modifier
-                                    .align(Alignment.TopEnd)
-                                    .offset(x = 2.dp, y = (-2).dp)
-                                    .size(14.dp)
-                                    .clip(CircleShape)
-                                    .background(Color(0xFFFF3366))
-                                    .border(2.dp, Color.White, CircleShape)
-                            )
-                        }
-                    }
                 }
             }
         }
@@ -295,34 +294,36 @@ fun StartOverlay(
         Column(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .padding(bottom = 32.dp),
+                .padding(bottom = 28.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Box(
                 modifier = Modifier
-                    .size((152 * ringScale).dp)
+                    .size((120 * ringScale).dp)
                     .clip(CircleShape)
                     .background(
                         Brush.radialGradient(
                             listOf(Color(0x28FFFFFF), Color.Transparent)
                         )
                     )
-                    .border(6.dp, Color(0x88FFFFFF), CircleShape)
+                    .border(5.dp, Color(0x88FFFFFF), CircleShape)
             )
-            CandyArcadeWaveText(
-                text = stringResource(R.string.hint_place_finger),
-                fontSize = 26.sp,
-                fontFamily = FredokaFontFamily,
-                primaryColors = listOf(Color.White, Color(0xFFFFD8EF)),
-                accentColors = listOf(Color(0xFFFFF59D), Color(0xFFFFBA32)),
-                outlineColor = Color(0xFF28164F),
-                waveAmplitudeDp = 1.0f,
-                tiltAmplitudeDeg = 0f,
-                squashStrength = 0f,
-                strokeWidthDp = 3.2.dp,
-                alternateOnSecondWord = false
-            )
+            PixelPanel {
+                CandyArcadeWaveText(
+                    text = stringResource(R.string.hint_place_finger),
+                    fontSize = 20.sp,
+                    fontFamily = FredokaFontFamily,
+                    primaryColors = listOf(Color.White, Color(0xFFFFD8EF)),
+                    accentColors = listOf(Color(0xFFFFF59D), Color(0xFFFFBA32)),
+                    outlineColor = Color(0xFF28164F),
+                    waveAmplitudeDp = 1.0f,
+                    tiltAmplitudeDeg = 0f,
+                    squashStrength = 0f,
+                    strokeWidthDp = 3.0.dp,
+                    alternateOnSecondWord = false
+                )
+            }
             Text(
                 text = stringResource(R.string.controls_subtitle),
                 style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp, fontWeight = FontWeight.Bold),
