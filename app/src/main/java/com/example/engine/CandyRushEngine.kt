@@ -1687,7 +1687,7 @@ class CandyRushEngine(
         }
 
         // Obstacles
-        addObstacles(seg, avoidX)
+        addObstacles(seg, avoidX, segIndex)
 
         // Entry bouncy cupcakes
         if (seg.z > -PhysicsConfig.SPAWN_SAFE_ZONE - 40f && seg.z < -PhysicsConfig.SPAWN_SAFE_ZONE + 40f) {
@@ -1699,8 +1699,11 @@ class CandyRushEngine(
         }
     }
 
-    private fun addObstacles(seg: TrackSegment, avoidX: Float?) {
+    private fun addObstacles(seg: TrackSegment, avoidX: Float?, segIndex: Int) {
+        // Every third segment stays clear, so the track stays easy to read.
+        if (segIndex % 3 == 2) return
         val diff = (score / 2600f).coerceIn(0f, 1f)
+        // One clear segment in three plus the usual counts gives about two thirds of the old density.
         val count = 1 +
             (if (Random.nextFloat() < 0.35f + diff * 0.45f) 1 else 0) +
             (if (Random.nextFloat() < diff * 0.35f) 1 else 0)
