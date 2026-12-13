@@ -56,6 +56,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
@@ -370,67 +372,57 @@ private fun GameHud(
                 StatPill(value = hud.gemsDisplay.toString(), icon = "🪙")
             }
         } else if (isInRun) {
-            // Top-Left Cluster
+            // Top-Left Cluster: purple SCORE pill, multiplier pill with candy icons, coin pill, power-ups
+            val multLabel = stringResource(R.string.label_multiplier)
             Column(
                 modifier = Modifier.align(Alignment.TopStart),
-                verticalArrangement = Arrangement.spacedBy(7.dp),
+                verticalArrangement = Arrangement.spacedBy(9.dp),
                 horizontalAlignment = Alignment.Start
             ) {
                 Surface(
                     shape = RoundedCornerShape(999.dp),
-                    color = Color(0x8C2A3B60),
-                    border = BorderStroke(2.5.dp, Color(0xCCFFFFFF)),
-                    shadowElevation = 5.dp
+                    color = Color(0xF0A06BFF),
+                    border = BorderStroke(3.dp, Color.White),
+                    shadowElevation = 6.dp
                 ) {
                     CandyPopScoreText(
                         score = hud.score,
                         fontSize = 34.sp,
-                        modifier = Modifier.padding(horizontal = 18.dp, vertical = 8.dp)
+                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)
                     )
                 }
 
-                // xN MULTIPLIER + 4 Wrapped Candy Icons + Streak Timer pill
                 val multBorderColor = when {
                     hud.candyCrushActive -> CandyPalette.GoldTop
                     hud.multiplier >= 4 -> Color(0xFFFF7AD9)
                     hud.multiplier >= 2 -> Color(0xFF6EF5A8)
-                    else -> Color(0x80FFFFFF)
+                    else -> Color.White
                 }
                 val multScale by animateFloatAsState(
-                    targetValue = if (hud.comboCalloutId > 0L && hud.comboStreak > 0) 1.03f else 1f,
+                    targetValue = if (hud.comboCalloutId > 0L && hud.comboStreak > 0) 1.04f else 1f,
                     animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy),
                     label = "multScale"
                 )
                 Surface(
-                    shape = RoundedCornerShape(20.dp),
-                    color = if (hud.candyCrushActive) Color(0xAA4A1B5C) else Color(0x8835466B),
-                    border = BorderStroke(if (hud.candyCrushActive || hud.multiplier >= 3) 2.dp else 1.5.dp, multBorderColor),
-                    shadowElevation = 4.dp,
-                    modifier = Modifier.testTag("combo_multiplier_card")
+                    shape = RoundedCornerShape(999.dp),
+                    color = if (hud.candyCrushActive) Color(0xF2FF4D9E) else Color(0xF0A06BFF),
+                    border = BorderStroke(3.dp, multBorderColor),
+                    shadowElevation = 5.dp,
+                    modifier = Modifier
+                        .testTag("combo_multiplier_card")
+                        .graphicsLayer {
+                            scaleX = multScale
+                            scaleY = multScale
+                        }
                 ) {
                     Column(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
                         verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(7.dp)
+                            horizontalArrangement = Arrangement.spacedBy(9.dp)
                         ) {
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                CandyMultiplierPopText(
-                                    multiplier = hud.multiplier,
-                                    candyCrushActive = hud.candyCrushActive,
-                                    modifier = Modifier.graphicsLayer {
-                                        scaleX = multScale
-                                        scaleY = multScale
-                                    }
-                                )
-                                Text(
-                                    text = stringResource(R.string.label_multiplier),
-                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 14.sp, lineHeight = 16.sp),
-                                    color = Color.White
-                                )
-                            }
                             val candyColors = listOf(
                                 Color(0xFFFF4D8D),
                                 Color(0xFFB366FF),
@@ -446,6 +438,17 @@ private fun GameHud(
                                     )
                                 }
                             }
+                            CandyBouncingText(
+                                text = "x${hud.multiplier} $multLabel",
+                                fontSize = 22.sp,
+                                fontFamily = FredokaFontFamily,
+                                fillColors = listOf(Color(0xFFFFF9AD), Color(0xFFFFC138)),
+                                outlineColor = Color(0xFF4A1242),
+                                bounceDp = 3f,
+                                tiltDeg = 6f,
+                                rainbow = hud.candyCrushActive,
+                                strokeWidthDp = 3.dp
+                            )
                             if (hud.comboStreak > 0) {
                                 Surface(
                                     shape = RoundedCornerShape(999.dp),
@@ -477,7 +480,7 @@ private fun GameHud(
                                             fontSize = 15.sp,
                                             fontWeight = FontWeight.Bold
                                         ),
-                                        color = if (hud.candyCrushActive) CandyPalette.GoldTop else Color(0xFF8CF7FF)
+                                        color = if (hud.candyCrushActive) CandyPalette.GoldTop else Color(0xFFE6FBFF)
                                     )
                                 }
                                 Box(
@@ -506,7 +509,7 @@ private fun GameHud(
                     }
                 }
 
-                // Gold Candy Coin Pill with pickup pop animation
+                // Lilac coin pill with gold coin and bouncing count
                 val gemPop = remember { Animatable(1f) }
                 LaunchedEffect(hud.gemsDisplay) {
                     if (hud.gemsDisplay > 0) {
@@ -516,21 +519,21 @@ private fun GameHud(
                 }
                 Surface(
                     shape = RoundedCornerShape(999.dp),
-                    color = Color(0x8835466B),
-                    border = BorderStroke(2.dp, Color(0xB3FFFFFF)),
-                    shadowElevation = 4.dp
+                    color = Color(0xF0C9A8FF),
+                    border = BorderStroke(3.dp, Color.White),
+                    shadowElevation = 5.dp
                 ) {
                     Row(
-                        modifier = Modifier.padding(start = 8.dp, end = 16.dp, top = 5.dp, bottom = 5.dp),
+                        modifier = Modifier.padding(start = 8.dp, end = 18.dp, top = 5.dp, bottom = 5.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        GoldCoinBadge(modifier = Modifier.size(32.dp))
+                        GoldCoinBadge(modifier = Modifier.size(36.dp))
                         CandyBouncingText(
                             text = nf.format(hud.gemsDisplay),
                             fontSize = 28.sp,
                             fillColors = listOf(Color.White, Color(0xFFFFEEA0)),
-                            outlineColor = Color(0xFF1F2B4D),
+                            outlineColor = Color(0xFF4B1F7A),
                             bounceDp = 3f,
                             tiltDeg = 5f,
                             strokeWidthDp = 3.5.dp,
@@ -555,64 +558,84 @@ private fun GameHud(
                 }
             }
 
-            // Top-Right Cluster: Distance Pill (1,340 m) + Sound Toggle + Sky-Blue Pause Circle
+            // Top-Right Cluster: blue distance pill + candy-cane pause ring
             Row(
                 modifier = Modifier.align(Alignment.TopEnd),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Surface(
-                    shape = RoundedCornerShape(999.dp),
-                    color = Color(0x8C2A3B60),
-                    border = BorderStroke(2.dp, Color(0xAAFFFFFF)),
-                    shadowElevation = 4.dp
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(
+                            Brush.horizontalGradient(listOf(Color(0xFFA8E6FF), Color(0xFF3FA9F5)))
+                        )
+                        .border(3.dp, Color.White, RoundedCornerShape(999.dp))
+                        .padding(horizontal = 20.dp, vertical = 6.dp)
                 ) {
                     CandyBouncingText(
                         text = "${nf.format(hud.distanceMeters)} m",
-                        fontSize = 26.sp,
-                        fillColors = listOf(Color.White, Color(0xFFC2EEFF)),
+                        fontSize = 28.sp,
+                        fillColors = listOf(Color.White, Color(0xFFE6F7FF)),
                         outlineColor = Color(0xFF1A2A54),
                         bounceDp = 3f,
                         tiltDeg = 5f,
-                        strokeWidthDp = 3.dp,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
+                        strokeWidthDp = 3.dp
                     )
                 }
-
-                SoundCircleButton(
-                    soundEnabled = uiState.save.soundEnabled,
-                    onClick = onToggleSound
-                )
 
                 Surface(
                     onClick = onPauseClick,
                     modifier = Modifier
-                        .size(60.dp)
+                        .size(64.dp)
                         .testTag("pause_button"),
                     shape = CircleShape,
-                    border = BorderStroke(3.dp, Color.White),
-                    shadowElevation = 6.dp,
-                    color = Color.Transparent
+                    color = Color.Transparent,
+                    shadowElevation = 6.dp
                 ) {
                     Box(
-                        modifier = Modifier.background(
-                            Brush.verticalGradient(listOf(Color(0xFF7DD8FF), Color(0xFF2D8CD8)))
-                        ),
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .drawBehind {
+                                // Red & white candy-cane ring around the button
+                                val ringWidth = 10.dp.toPx()
+                                val segments = 12
+                                val sweep = 360f / segments
+                                for (i in 0 until segments) {
+                                    drawArc(
+                                        color = if (i % 2 == 0) Color(0xFFE8334F) else Color.White,
+                                        startAngle = i * sweep,
+                                        sweepAngle = sweep,
+                                        useCenter = false,
+                                        style = Stroke(width = ringWidth)
+                                    )
+                                }
+                            },
                         contentAlignment = Alignment.Center
                     ) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                            Box(
-                                modifier = Modifier
-                                    .size(width = 7.dp, height = 21.dp)
-                                    .clip(RoundedCornerShape(4.dp))
-                                    .background(Color.White)
-                            )
-                            Box(
-                                modifier = Modifier
-                                    .size(width = 7.dp, height = 21.dp)
-                                    .clip(RoundedCornerShape(4.dp))
-                                    .background(Color.White)
-                            )
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize(0.74f)
+                                .clip(CircleShape)
+                                .background(
+                                    Brush.verticalGradient(listOf(Color(0xFF7DD8FF), Color(0xFF2D8CD8)))
+                                ),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(width = 6.dp, height = 18.dp)
+                                        .clip(RoundedCornerShape(4.dp))
+                                        .background(Color.White)
+                                )
+                                Box(
+                                    modifier = Modifier
+                                        .size(width = 6.dp, height = 18.dp)
+                                        .clip(RoundedCornerShape(4.dp))
+                                        .background(Color.White)
+                                )
+                            }
                         }
                     }
                 }
@@ -692,45 +715,60 @@ private fun GameHud(
                 }
             }
 
-            // Vertical Rainbow CANDY BOOST Capsule along Right Edge
+            // Right edge: candy icon, CANDY BOOST label and a rainbow thermometer gauge
             Column(
                 modifier = Modifier
                     .align(Alignment.CenterEnd)
-                    .padding(top = 60.dp),
+                    .padding(top = 40.dp, end = 4.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(6.dp)
+                verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
+                Text(text = "🍬", fontSize = 30.sp)
                 CandyShimmerLabel(
                     text = stringResource(R.string.label_candy_boost),
-                    fontSize = 16.sp
+                    fontSize = 15.sp
                 )
-                Box(
-                    modifier = Modifier
-                        .width(34.dp)
-                        .height(260.dp)
-                        .clip(RoundedCornerShape(999.dp))
-                        .background(Color(0x8C101830))
-                        .border(2.5.dp, Color.White, RoundedCornerShape(999.dp))
-                        .padding(3.dp),
-                    contentAlignment = Alignment.BottomCenter
-                ) {
-                    val fillFrac = (hud.boostPct / 100f).coerceIn(0.06f, 1f)
+                Box(modifier = Modifier.width(56.dp).height(290.dp)) {
                     Box(
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .fillMaxHeight(fillFrac)
+                            .align(Alignment.TopCenter)
+                            .width(32.dp)
+                            .height(246.dp)
                             .clip(RoundedCornerShape(999.dp))
-                            .background(
-                                Brush.verticalGradient(
-                                    listOf(
-                                        Color(0xFFFF7AE0),
-                                        Color(0xFFFFD84D),
-                                        Color(0xFF6EF5A8),
-                                        Color(0xFF4CD6FF),
-                                        Color(0xFFB366FF)
+                            .background(Color(0x8C101830))
+                            .border(3.dp, Color.White, RoundedCornerShape(999.dp))
+                            .padding(3.dp),
+                        contentAlignment = Alignment.BottomCenter
+                    ) {
+                        val fillFrac = (hud.boostPct / 100f).coerceIn(0.06f, 1f)
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .fillMaxHeight(fillFrac)
+                                .clip(RoundedCornerShape(999.dp))
+                                .background(
+                                    Brush.verticalGradient(
+                                        listOf(
+                                            Color(0xFFFF7AE0),
+                                            Color(0xFFFFD84D),
+                                            Color(0xFF6EF5A8),
+                                            Color(0xFF4CD6FF),
+                                            Color(0xFFB366FF)
+                                        )
                                     )
                                 )
+                        )
+                    }
+                    // Thermometer bulb at the bottom of the tube
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .size(56.dp)
+                            .clip(CircleShape)
+                            .background(
+                                Brush.verticalGradient(listOf(Color(0xFFFF7AE0), Color(0xFFB366FF)))
                             )
+                            .border(3.dp, Color.White, CircleShape)
                     )
                 }
             }
