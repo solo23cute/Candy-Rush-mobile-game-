@@ -104,6 +104,14 @@ data class CustomCharacterDef(
     val unlocked: Boolean = true
 )
 
+data class DailyRewardDef(
+    val day: Int,
+    val title: String,
+    val gems: Int,
+    val crowns: Int = 0,
+    val bonusSkinId: String? = null
+)
+
 object PhysicsConfig {
     const val ROAD_W = 16f
     const val HALF_W = ROAD_W / 2f
@@ -118,16 +126,16 @@ object PhysicsConfig {
     const val CURB_WIDTH = 1.1f
     const val DECK_SLOW = 0.84f
 
-    const val BASE_SPEED = 14f
-    const val MAX_SPEED = 35f
-    const val ACCELERATION = 18f
-    const val DECELERATION = 8f
-    const val TURN_SPEED = 120f
-    const val AIR_TURN_SPEED = 40f
-    const val AIR_CONTROL_PERCENT = 0.35f
-    const val SPEED_INCREASE_RATE = 0.15f
+    const val BASE_SPEED = 17.5f
+    const val MAX_SPEED = 46f
+    const val ACCELERATION = 24f
+    const val DECELERATION = 9f
+    const val TURN_SPEED = 135f
+    const val AIR_TURN_SPEED = 45f
+    const val AIR_CONTROL_PERCENT = 0.38f
+    const val SPEED_INCREASE_RATE = 0.42f
     const val ANGULAR_SPEED_MULT = 1.0f
-    const val VISUAL_SPIN_MULT = 1.2f
+    const val VISUAL_SPIN_MULT = 1.45f
 
     const val GRAVITY = 30f
     const val MAX_FALL_SPEED = -60f
@@ -170,13 +178,13 @@ object GameCatalog {
     val THEMES = listOf(
         BiomeTheme(
             name = "Pastel Cloudway",
-            fogColor = 0xFFF4CDE8.toInt(),
-            waterColor = 0xFFF5B8DA.toInt(),
-            grassBase = 0xFFFFD4E9.toInt(),
-            stripeColor = 0x29D858A0,
-            sprinkles = listOf(0xFFFFFFFF.toInt(), 0xFFFFD93D.toInt(), 0xFF7EE8FA.toInt(), 0xFFB07CFF.toInt(), 0xFFFF7EB3.toInt()),
-            sponge = 0xFFB06A42.toInt(), spongeLight = 0xFFC8875C.toInt(), spongeDark = 0xFF8F4F30.toInt(),
-            skyTint = 0xFFFFFFFF.toInt(), rail = 0xFFFF9EC7.toInt(), hurdle = 0xFFFF7EB3.toInt(),
+            fogColor = 0xFFFADAEF.toInt(),
+            waterColor = 0xFF6B3A23.toInt(), // Rich chocolate river!
+            grassBase = 0xFFFFB8DA.toInt(), // Lush pink frosted riverbanks
+            stripeColor = 0x26FF70B8,
+            sprinkles = listOf(0xFFFFFFFF.toInt(), 0xFFFFD93D.toInt(), 0xFF66E8FF.toInt(), 0xFFB07CFF.toInt(), 0xFFFF66A6.toInt()),
+            sponge = 0xFFC27B48.toInt(), spongeLight = 0xFFD99765.toInt(), spongeDark = 0xFF8C4E29.toInt(),
+            skyTint = 0xFFFFFFFF.toInt(), rail = 0xFF3BF4FF.toInt(), hurdle = 0xFFFF5CD1.toInt(),
             grav = 1.0f, jump = 1.0f
         ),
         BiomeTheme(
@@ -404,6 +412,16 @@ object GameCatalog {
         "neon" to "Neon"
     )
     const val PLINKO_GEMS = 50
+
+    val DAILY_REWARDS = listOf(
+        DailyRewardDef(day = 1, title = "Sugar Spark", gems = 50, crowns = 2),
+        DailyRewardDef(day = 2, title = "Wafer Gift", gems = 100, crowns = 4),
+        DailyRewardDef(day = 3, title = "Frosting Stash", gems = 160, crowns = 6),
+        DailyRewardDef(day = 4, title = "Gummy Bonus", gems = 240, crowns = 8),
+        DailyRewardDef(day = 5, title = "Lollipop Loot", gems = 350, crowns = 12),
+        DailyRewardDef(day = 6, title = "Candy Crown", gems = 500, crowns = 18),
+        DailyRewardDef(day = 7, title = "Grand Sugar Jackpot", gems = 1000, crowns = 30, bonusSkinId = "gold")
+    )
 
     fun allSkins(hasCustomSkin: Boolean): List<SkinDef> =
         if (hasCustomSkin) {

@@ -72,13 +72,60 @@ object GltfMeshLoader {
         )
     }
 
-    fun loadPuffHero(context: Context): LoadedGltfHero? = runCatching {
-        val gltfJson = context.assets.open("model2/optimized.gltf").bufferedReader().use { it.readText() }
-        val binBytes = context.assets.open("model2/buffer.bin").use { it.readBytes() }
-        val mesh = parseGltfInternal(JSONObject(gltfJson), binBytes) ?: return@runCatching null
-        val baseColor = TexturePainter.loadAssetBitmap(context, "model2/baseColor_1.jpg")
-        normalizeHeroMesh(mesh, baseColor)
-    }.getOrNull()
+    @Volatile
+    private var cachedPuffHero: LoadedGltfHero? = null
+
+    fun loadPuffHero(context: Context): LoadedGltfHero? {
+        cachedPuffHero?.let { return it }
+        return synchronized(this) {
+            cachedPuffHero?.let { return@synchronized it }
+            val loaded = runCatching {
+                val gltfJson = context.assets.open("model2/optimized.gltf").bufferedReader().use { it.readText() }
+                val root = JSONObject(gltfJson)
+                val accessors = root.getJSONArray("accessors")
+                val bufferViews = root.getJSONArray("bufferViews")
+                val idxAcc = accessors.getJSONObject(0)
+                val posAcc = accessors.getJSONObject(1)
+                val idxCount = idxAcc.getInt("count")
+                val vertCount = posAcc.getInt("count")
+                val idxBv = bufferViews.getJSONObject(idxAcc.getInt("bufferView"))
+                val vertBv = bufferViews.getJSONObject(posAcc.getInt("bufferView"))
+                val idxOffset = idxBv.optInt("byteOffset", 0)
+                val vertOffset = vertBv.optInt("byteOffset", 0)
+                val stride = vertBv.optInt("byteStride", 28)
+
+                val binBytes = context.assets.open("model2/buffer.bin").use { it.readBytes() }
+                val bb = ByteBuffer.wrap(binBytes).order(ByteOrder.LITTLE_ENDIAN)
+
+                val indices = IntArray(idxCount)
+                bb.position(idxOffset)
+                for (i in 0 until idxCount) {
+                    indices[i] = bb.int
+                }
+
+                val vertices = FloatArray(vertCount * 8)
+                for (i in 0 until vertCount) {
+                    val base = vertOffset + i * stride
+                    val uRaw = bb.getShort(base + 12).toInt() and 0xFFFF
+                    val vRaw = bb.getShort(base + 14).toInt() and 0xFFFF
+                    val o = i * 8
+                    vertices[o] = bb.getFloat(base)
+                    vertices[o + 1] = bb.getFloat(base + 4)
+                    vertices[o + 2] = bb.getFloat(base + 8)
+                    vertices[o + 3] = bb.getFloat(base + 16)
+                    vertices[o + 4] = bb.getFloat(base + 20)
+                    vertices[o + 5] = bb.getFloat(base + 24)
+                    vertices[o + 6] = uRaw / 65535f
+                    vertices[o + 7] = vRaw / 65535f
+                }
+
+                val baseColor = TexturePainter.loadAssetBitmap(context, "model2/baseColor_1.jpg", maxDim = 512)
+                normalizeHeroMesh(MeshData(vertices, indices), baseColor)
+            }.getOrNull()
+            cachedPuffHero = loaded
+            loaded
+        }
+    }
 
     fun loadCustomModelFromUri(context: Context, uri: Uri): LoadedGltfHero? = runCatching {
         val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: return@runCatching null

@@ -267,4 +267,36 @@ object MeshBuilder {
         addTri(-hw, 0f, -hl, hw, 0f, hl, hw, 0f, -hl)
         return MeshData(verts.toFloatArray(), inds.toIntArray())
     }
+
+    fun crystalShard(radius: Float = 0.45f, height: Float = 2.0f, sides: Int = 6): MeshData {
+        // Faceted hexagonal prism base + tapered crystal point
+        val verts = ArrayList<Float>()
+        val inds = ArrayList<Int>()
+        val midY = height * 0.68f
+        for (i in 0 until sides) {
+            val a0 = (i.toFloat() / sides) * 2f * PI.toFloat()
+            val a1 = ((i + 1).toFloat() / sides) * 2f * PI.toFloat()
+            val nx = cos((a0 + a1) * 0.5f)
+            val nz = sin((a0 + a1) * 0.5f)
+            val x0 = cos(a0) * radius; val z0 = sin(a0) * radius
+            val x1 = cos(a1) * radius; val z1 = sin(a1) * radius
+            val tx0 = x0 * 0.72f; val tz0 = z0 * 0.72f
+            val tx1 = x1 * 0.72f; val tz1 = z1 * 0.72f
+            val b = verts.size / 8
+            fun v(px: Float, py: Float, pz: Float, unx: Float, uny: Float, unz: Float, u: Float, vv: Float) {
+                verts.add(px); verts.add(py); verts.add(pz)
+                verts.add(unx); verts.add(uny); verts.add(unz)
+                verts.add(u); verts.add(vv)
+            }
+            v(x0, 0f, z0, nx, 0.1f, nz, 0f, 1f)
+            v(x1, 0f, z1, nx, 0.1f, nz, 1f, 1f)
+            v(tx1, midY, tz1, nx, 0.25f, nz, 1f, 0.3f)
+            v(tx0, midY, tz0, nx, 0.25f, nz, 0f, 0.3f)
+            v(0f, height, 0f, nx * 0.6f, 0.8f, nz * 0.6f, 0.5f, 0f)
+            inds.add(b); inds.add(b + 1); inds.add(b + 2)
+            inds.add(b); inds.add(b + 2); inds.add(b + 3)
+            inds.add(b + 3); inds.add(b + 2); inds.add(b + 4)
+        }
+        return MeshData(verts.toFloatArray(), inds.toIntArray())
+    }
 }

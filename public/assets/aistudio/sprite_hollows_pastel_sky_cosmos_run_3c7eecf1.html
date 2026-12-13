@@ -1,0 +1,2050 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Sprite Hollows: Pastel Sky & Cosmos Run</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Three.js r128 via CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    :root {
+      --font-main: 'Fredoka', system-ui, -apple-system, sans-serif;
+      --gold: #FFD43B;
+      --pink: #F472B6;
+      --teal: #2DD4BF;
+      --violet: #8B5CF6;
+      --glass: rgba(24, 15, 54, 0.82);
+      --glass-border: rgba(255, 255, 255, 0.24);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: var(--font-main);
+      background: #1a103c;
+      color: #ffffff;
+      touch-action: none;
+    }
+
+    #viewport {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    canvas#threeCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* =========================================================================
+       IN-GAME 3D HUD
+       ========================================================================= */
+    #hud {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      padding: 12px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .hud-col {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .hud-pill {
+      background: var(--glass);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 2px solid var(--glass-border);
+      border-radius: 999px;
+      padding: 6px 14px;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-weight: 700;
+      font-size: 0.98rem;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
+    }
+
+    .hud-pill.gold { color: #FDE047; border-color: rgba(253, 224, 71, 0.5); }
+    .hud-pill.pink { color: #F9A8D4; border-color: rgba(244, 114, 182, 0.5); }
+    .hud-pill.teal { color: #5EEAD4; border-color: rgba(45, 212, 191, 0.5); }
+
+    /* Center Level Progress & Holo Fever Stack */
+    #center-gauges {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      min-width: 185px;
+      max-width: 290px;
+      flex: 1;
+    }
+
+    .gauge-wrap {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .gauge-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.74rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      text-shadow: 0 2px 5px rgba(0, 0, 0, 0.65);
+    }
+
+    .bar-track {
+      width: 100%;
+      height: 11px;
+      background: rgba(12, 8, 30, 0.78);
+      border: 2px solid rgba(255, 255, 255, 0.32);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    #level-bar-fill {
+      width: 0%;
+      height: 100%;
+      background: linear-gradient(90deg, #38BDF8, #34D399, #FDE047);
+      border-radius: 999px;
+      transition: width 0.12s linear;
+    }
+
+    #fever-bar-fill {
+      width: 0%;
+      height: 100%;
+      background: linear-gradient(90deg, #2DD4BF, #A855F7, #EC4899, #FDE047);
+      background-size: 200% 100%;
+      animation: prismSlide 1.8s linear infinite;
+      border-radius: 999px;
+      transition: width 0.12s ease-out;
+    }
+
+    @keyframes prismSlide {
+      0% { background-position: 0% 50%; }
+      100% { background-position: 200% 50%; }
+    }
+
+    .hud-icon-btn {
+      pointer-events: auto;
+      cursor: pointer;
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      background: var(--glass);
+      backdrop-filter: blur(10px);
+      border: 2px solid var(--glass-border);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.28);
+      transition: transform 0.12s ease, background 0.2s ease;
+    }
+
+    .hud-icon-btn:hover {
+      transform: scale(1.08);
+      background: rgba(139, 92, 246, 0.65);
+    }
+
+    /* =========================================================================
+       OVERLAYS (CAMPAIGN LEVEL SELECT, WARDROBE, PET CARE, STAGE CLEAR / OVER)
+       ========================================================================= */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at center, rgba(30, 18, 68, 0.52) 0%, rgba(12, 7, 32, 0.88) 100%);
+      backdrop-filter: blur(7px);
+      -webkit-backdrop-filter: blur(7px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      z-index: 25;
+      transition: opacity 0.22s ease;
+    }
+
+    .overlay.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .panel-card {
+      width: 100%;
+      max-width: 760px;
+      max-height: 93vh;
+      overflow-y: auto;
+      background: linear-gradient(165deg, rgba(44, 24, 92, 0.95) 0%, rgba(20, 11, 48, 0.97) 100%);
+      border: 3px solid rgba(255, 255, 255, 0.24);
+      border-radius: 28px;
+      padding: 20px 22px;
+      box-shadow: 0 26px 65px rgba(0, 0, 0, 0.6), inset 0 2px 0 rgba(255, 255, 255, 0.22);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      text-align: center;
+    }
+
+    .panel-card::-webkit-scrollbar { width: 6px; }
+    .panel-card::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.25); border-radius: 999px; }
+
+    .title-main {
+      font-size: clamp(1.65rem, 4vw, 2.5rem);
+      font-weight: 700;
+      line-height: 1.08;
+      background: linear-gradient(180deg, #FFFFFF 15%, #F9A8D4 55%, #FDE047 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 4px 0 #3B0764);
+    }
+
+    .sub-bar {
+      font-size: 0.92rem;
+      color: #DDD6FE;
+      font-weight: 500;
+    }
+
+    .section-heading {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #C4B5FD;
+      font-weight: 700;
+      text-align: left;
+      margin-bottom: -6px;
+    }
+
+    /* 4-Level Campaign Selector Grid */
+    .levels-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 9px;
+    }
+
+    @media (max-width: 640px) {
+      .levels-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .level-card {
+      cursor: pointer;
+      position: relative;
+      background: rgba(255, 255, 255, 0.08);
+      border: 2px solid rgba(255, 255, 255, 0.18);
+      border-radius: 18px;
+      padding: 10px 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      transition: transform 0.14s ease, border-color 0.2s ease, background 0.2s ease;
+    }
+
+    .level-card:hover:not(.locked) {
+      transform: translateY(-3px);
+      background: rgba(255, 255, 255, 0.14);
+    }
+
+    .level-card.active {
+      border-color: #FDE047;
+      background: rgba(253, 224, 71, 0.18);
+      box-shadow: 0 0 18px rgba(253, 224, 71, 0.32);
+    }
+
+    .level-card.locked {
+      opacity: 0.52;
+      cursor: not-allowed;
+    }
+
+    .lvl-badge {
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.4);
+      color: #99F6E4;
+    }
+
+    .lvl-swatch {
+      width: 46px;
+      height: 28px;
+      border-radius: 10px;
+      border: 2px solid rgba(255, 255, 255, 0.65);
+    }
+
+    .lvl-title {
+      font-size: 0.84rem;
+      font-weight: 700;
+      line-height: 1.15;
+      color: #fff;
+    }
+
+    .lvl-meta {
+      font-size: 0.7rem;
+      color: #DDD6FE;
+    }
+
+    /* Pet Wardrobe & Virtual Care Row */
+    .pet-care-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      background: rgba(14, 8, 34, 0.58);
+      border: 2px solid rgba(255, 255, 255, 0.14);
+      border-radius: 20px;
+      padding: 12px;
+      text-align: left;
+    }
+
+    @media (max-width: 600px) {
+      .pet-care-row {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .fur-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 7px;
+      margin-top: 6px;
+    }
+
+    .fur-btn {
+      cursor: pointer;
+      font-family: var(--font-main);
+      background: rgba(255, 255, 255, 0.08);
+      border: 2px solid rgba(255, 255, 255, 0.18);
+      border-radius: 14px;
+      padding: 7px 8px;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      transition: transform 0.12s ease, border-color 0.2s ease;
+    }
+
+    .fur-btn:hover { transform: translateY(-2px); }
+    .fur-btn.selected {
+      border-color: #34D399;
+      background: rgba(16, 185, 129, 0.22);
+    }
+
+    .fur-dot {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      border: 2px solid #fff;
+    }
+
+    .fur-info {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.15;
+    }
+
+    .fur-name { font-size: 0.78rem; font-weight: 700; }
+    .fur-cost { font-size: 0.68rem; color: #FDE047; font-weight: 600; }
+
+    .care-stack {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .care-action-btn {
+      cursor: pointer;
+      font-family: var(--font-main);
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.15) 0%, rgba(255, 255, 255, 0.06) 100%);
+      border: 2px solid rgba(255, 255, 255, 0.22);
+      border-radius: 14px;
+      padding: 8px 12px;
+      color: #fff;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      transition: transform 0.12s ease, border-color 0.2s ease;
+    }
+
+    .care-action-btn:hover {
+      transform: translateY(-2px);
+      border-color: #FDE047;
+    }
+
+    .care-action-btn.active-buff {
+      border-color: #4ADE80;
+      background: rgba(34, 197, 94, 0.24);
+    }
+
+    /* Primary CTA Buttons */
+    .cta-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .btn-primary {
+      cursor: pointer;
+      font-family: var(--font-main);
+      flex: 2;
+      min-width: 200px;
+      font-size: 1.18rem;
+      font-weight: 700;
+      color: #1E1B4B;
+      background: linear-gradient(180deg, #FDE047 0%, #F59E0B 100%);
+      border: none;
+      border-radius: 999px;
+      padding: 13px 24px;
+      box-shadow: 0 5px 0 #B45309, 0 12px 24px rgba(245, 158, 11, 0.4);
+      transition: transform 0.1s ease, box-shadow 0.1s ease;
+    }
+
+    .btn-primary:hover { transform: translateY(-2px); }
+    .btn-primary:active { transform: translateY(3px); box-shadow: 0 2px 0 #B45309; }
+
+    .btn-secondary {
+      cursor: pointer;
+      font-family: var(--font-main);
+      flex: 1;
+      min-width: 140px;
+      font-size: 1rem;
+      font-weight: 700;
+      color: #fff;
+      background: linear-gradient(180deg, #EC4899 0%, #BE185D 100%);
+      border: none;
+      border-radius: 999px;
+      padding: 13px 18px;
+      box-shadow: 0 5px 0 #831843, 0 10px 20px rgba(236, 72, 153, 0.35);
+      transition: transform 0.1s ease;
+    }
+
+    .btn-secondary:hover { transform: translateY(-2px); }
+
+    /* Run Result Banner */
+    .result-banner {
+      background: rgba(15, 10, 38, 0.72);
+      border: 2px solid rgba(253, 224, 71, 0.45);
+      border-radius: 18px;
+      padding: 10px 14px;
+      display: none;
+      justify-content: space-around;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .res-stat {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .res-val { font-size: 1.25rem; font-weight: 700; color: #FDE047; }
+    .res-lbl { font-size: 0.72rem; color: #C4B5FD; text-transform: uppercase; font-weight: 600; }
+
+    /* Level Banner Toast in 3D Viewport */
+    #stage-announcement {
+      position: absolute;
+      top: 84px;
+      left: 50%;
+      transform: translateX(-50%) scale(0.9);
+      background: rgba(24, 15, 54, 0.85);
+      border: 2px solid #FDE047;
+      border-radius: 999px;
+      padding: 8px 22px;
+      font-weight: 700;
+      font-size: 1.05rem;
+      color: #FDE047;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 15;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      white-space: nowrap;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45);
+    }
+
+    #stage-announcement.show {
+      opacity: 1;
+      transform: translateX(-50%) scale(1);
+    }
+
+    .controls-footer {
+      font-size: 0.78rem;
+      color: #A78BFA;
+    }
+  </style>
+</head>
+<body>
+  <div id="viewport">
+    <canvas id="threeCanvas"></canvas>
+
+    <!-- In-Game 3D HUD -->
+    <div id="hud">
+      <div class="hud-col">
+        <div class="hud-pill teal">
+          <span id="hud-level-tag">LVL 1</span>
+        </div>
+        <div class="hud-pill gold">
+          <span>🪙</span>
+          <span id="hud-coins">0</span>
+        </div>
+        <div class="hud-pill pink">
+          <span>💎</span>
+          <span id="hud-gems">0</span>
+        </div>
+      </div>
+
+      <!-- Level Progress & Holo Fever -->
+      <div id="center-gauges">
+        <div class="gauge-wrap">
+          <div class="gauge-header">
+            <span id="hud-level-name" style="color:#BAE6FD;">Pastel Cloudway</span>
+            <span id="hud-progress-pct" style="color:#FDE047;">0%</span>
+          </div>
+          <div class="bar-track">
+            <div id="level-bar-fill"></div>
+          </div>
+        </div>
+        <div class="gauge-wrap">
+          <div class="gauge-header">
+            <span id="hud-fever-label" style="color:#F9A8D4;">HOLO FEVER</span>
+            <span id="hud-combo" style="color:#5EEAD4;">1x COMBO</span>
+          </div>
+          <div class="bar-track">
+            <div id="fever-bar-fill"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-col">
+        <div class="hud-pill">
+          <span id="hud-score">0</span>
+        </div>
+        <button id="btn-mute" class="hud-icon-btn" title="Toggle Sound">🔊</button>
+        <button id="btn-pause" class="hud-icon-btn" title="Pause / Menu">⏸️</button>
+      </div>
+    </div>
+
+    <div id="stage-announcement">Stage 1: Pastel Cloudway</div>
+
+    <!-- Main Campaign, Wardrobe & Virtual Pet Care Overlay -->
+    <div id="menu-overlay" class="overlay">
+      <div class="panel-card">
+        <div>
+          <h1 class="title-main">Sprite Hollows: Pastel Sky &amp; Cosmos Run</h1>
+          <p class="sub-bar">
+            Bank: <strong id="bank-coins" style="color:#FDE047;">0</strong> Coins &bull;
+            Gems: <strong id="bank-gems" style="color:#F472B6;">0</strong> &bull;
+            Best Score: <strong id="bank-best" style="color:#5EEAD4;">0</strong>
+          </p>
+        </div>
+
+        <!-- Run Outcome Summary Banner -->
+        <div id="result-banner" class="result-banner">
+          <div class="res-stat">
+            <span class="res-val" id="res-title">STAGE CLEAR!</span>
+            <span class="res-lbl" id="res-sub">Pastel Cloudway</span>
+          </div>
+          <div class="res-stat">
+            <span class="res-val" id="res-score">0</span>
+            <span class="res-lbl">Score</span>
+          </div>
+          <div class="res-stat">
+            <span class="res-val" id="res-coins">+0</span>
+            <span class="res-lbl">Coins</span>
+          </div>
+          <div class="res-stat">
+            <span class="res-val" id="res-gems">+0</span>
+            <span class="res-lbl">Gems</span>
+          </div>
+        </div>
+
+        <!-- 4-Level Campaign Selector (from levels.json) -->
+        <div class="section-heading">Select World Stage (levels.json Campaign)</div>
+        <div class="levels-grid" id="levels-grid"></div>
+
+        <!-- Fur Wardrobe & Virtual Pet Care Station -->
+        <div class="pet-care-row">
+          <div>
+            <div class="section-heading" style="margin-bottom:4px;">Sprite Fur Wardrobe</div>
+            <div class="fur-grid" id="fur-grid"></div>
+          </div>
+          <div class="care-stack">
+            <div class="section-heading" style="margin-bottom:0;">Virtual Pet Care Perks</div>
+            <button class="care-action-btn" id="btn-berry-treat">
+              <span><strong>🍓 Berry Treat</strong> (25 Coins)</span>
+              <span style="color:#FDE047;font-size:0.78rem;font-weight:700;" id="lbl-berry">+20% Jump</span>
+            </button>
+            <button class="care-action-btn" id="btn-brush-fur">
+              <span><strong>✨ Brush Fur</strong> (30 Coins)</span>
+              <span style="color:#5EEAD4;font-size:0.78rem;font-weight:700;" id="lbl-brush">Coin Magnet</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="cta-row">
+          <button class="btn-primary" id="btn-play-stage">▶ PLAY SELECTED STAGE</button>
+          <button class="btn-secondary" id="btn-play-campaign">🌈 FULL 4-STAGE TOUR</button>
+        </div>
+
+        <div class="controls-footer">
+          Move Lanes: <strong>Left / Right (A / D or Swipe)</strong> &bull;
+          Jump / Hover: <strong>Up / Space / W (Swipe Up)</strong> &bull;
+          Slide / Duck: <strong>Down / S (Swipe Down)</strong>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * =========================================================================
+     * 1. EXACT levels.json CAMPAIGN CONFIGURATION (SpriteHollow Project)
+     * =========================================================================
+     */
+    const LEVELS_JSON = [
+      {
+        id: 1,
+        key: 'pastel-cloudway',
+        name: 'Pastel Cloudway',
+        subtitle: 'Fluffy Cloud Islands & Rainbow Mist',
+        skyColor: 0x93C5FD,
+        horizonColor: 0xFBCFE8,
+        fogColor: 0xE0F2FE,
+        fogDensity: 0.0095,
+        groundColor: 0xF8FAFC,
+        laneTrimColor: 0xF472B6,
+        accentColor: 0x38BDF8,
+        hurdleColor: 0xEC4899,
+        speed: 26,
+        length: 950,
+        gravity: -46,
+        jumpForce: 17.5,
+        propTheme: 'clouds',
+        swatch: 'linear-gradient(135deg, #93C5FD, #FBCFE8, #FDE047)'
+      },
+      {
+        id: 2,
+        key: 'berry-swirl-sunset',
+        name: 'Berry Swirl Sunset',
+        subtitle: 'Warm Coral Arches & Candy Islands',
+        skyColor: 0xFB7185,
+        horizonColor: 0xFBBF24,
+        fogColor: 0xFDA4AF,
+        fogDensity: 0.0105,
+        groundColor: 0xFFF1F2,
+        laneTrimColor: 0xE11D48,
+        accentColor: 0xF59E0B,
+        hurdleColor: 0x9F1239,
+        speed: 31,
+        length: 1200,
+        gravity: -47,
+        jumpForce: 18.0,
+        propTheme: 'berry',
+        swatch: 'linear-gradient(135deg, #E11D48, #FB7185, #FBBF24)'
+      },
+      {
+        id: 3,
+        key: 'starlight-crochet-cosmos',
+        name: 'Starlight Crochet Cosmos',
+        subtitle: 'Yarn Rings, Low-Gravity & Holo Prisms',
+        skyColor: 0x1E1B4B,
+        horizonColor: 0x4C1D95,
+        fogColor: 0x2E1065,
+        fogDensity: 0.0085,
+        groundColor: 0x312E81,
+        laneTrimColor: 0xA855F7,
+        accentColor: 0x2DD4BF,
+        hurdleColor: 0xC084FC,
+        speed: 34,
+        length: 1450,
+        gravity: -35, // Low-gravity floaty jumps!
+        jumpForce: 16.8,
+        propTheme: 'cosmos',
+        swatch: 'linear-gradient(135deg, #1E1B4B, #7C3AED, #2DD4BF)'
+      },
+      {
+        id: 4,
+        key: 'sugar-rush-grand-prix',
+        name: 'Sugar Rush Grand Prix',
+        subtitle: 'Neon Candy Raceway & Mega Fever Chains',
+        skyColor: 0x2A0845,
+        horizonColor: 0xEC4899,
+        fogColor: 0x4A0E4E,
+        fogDensity: 0.009,
+        groundColor: 0x1E1B4B,
+        laneTrimColor: 0x2DD4BF,
+        accentColor: 0xFDE047,
+        hurdleColor: 0xF43F5E,
+        speed: 40,
+        length: 1750,
+        gravity: -50,
+        jumpForce: 18.8,
+        propTheme: 'grandprix',
+        swatch: 'linear-gradient(135deg, #2DD4BF, #EC4899, #FDE047)'
+      }
+    ];
+
+    /**
+     * =========================================================================
+     * 2. FUR FINISHES & PERSISTENT PLAYER PROFILE
+     * =========================================================================
+     */
+    const FUR_SKINS = [
+      {
+        id: 'classic',
+        name: 'Classic Puffle',
+        cost: 0,
+        bodyColor: 0x3B82F6,
+        earColor: 0x60A5FA,
+        emissive: 0x1D4ED8,
+        dotStyle: 'radial-gradient(circle at 30% 30%, #93C5FD, #2563EB)',
+        scoreMult: 1.0,
+        magnetRange: 2.2
+      },
+      {
+        id: 'rainbow',
+        name: 'Baby Rainbow',
+        cost: 60,
+        bodyColor: 0xF472B6,
+        earColor: 0xFDE047,
+        emissive: 0xEC4899,
+        dotStyle: 'conic-gradient(#F472B6, #FDE047, #34D399, #60A5FA, #F472B6)',
+        scoreMult: 1.15,
+        magnetRange: 2.8
+      },
+      {
+        id: 'glitter',
+        name: 'Glitter Swirl',
+        cost: 120,
+        bodyColor: 0x8B5CF6,
+        earColor: 0xF43F5E,
+        emissive: 0x6D28D9,
+        dotStyle: 'radial-gradient(circle at 30% 30%, #F43F5E, #6D28D9, #1E1B4B)',
+        scoreMult: 1.25,
+        magnetRange: 4.4
+      },
+      {
+        id: 'holo',
+        name: 'Holo Spectrum',
+        cost: 200,
+        bodyColor: 0x2DD4BF,
+        earColor: 0xFDE047,
+        emissive: 0x14B8A6,
+        dotStyle: 'linear-gradient(135deg, #2DD4BF, #F472B6, #FDE047)',
+        scoreMult: 1.4,
+        magnetRange: 3.8
+      }
+    ];
+
+    const Store = {
+      coins: 60,
+      gems: 0,
+      bestScore: 0,
+      unlockedLevel: 4, // All 4 campaign stages accessible, progressive tour supported
+      selectedLevelId: 1,
+      selectedFur: 'classic',
+      unlockedFurs: ['classic'],
+      buffJump: false,
+      buffMagnet: false,
+
+      load() {
+        try {
+          const raw = localStorage.getItem('sprite_hollows_3d_v1');
+          if (raw) {
+            const d = JSON.parse(raw);
+            if (typeof d.coins === 'number') this.coins = d.coins;
+            if (typeof d.gems === 'number') this.gems = d.gems;
+            if (typeof d.bestScore === 'number') this.bestScore = d.bestScore;
+            if (typeof d.selectedLevelId === 'number') this.selectedLevelId = d.selectedLevelId;
+            if (d.selectedFur) this.selectedFur = d.selectedFur;
+            if (Array.isArray(d.unlockedFurs)) this.unlockedFurs = d.unlockedFurs;
+          }
+        } catch (e) {}
+      },
+
+      save() {
+        try {
+          localStorage.setItem('sprite_hollows_3d_v1', JSON.stringify({
+            coins: this.coins,
+            gems: this.gems,
+            bestScore: this.bestScore,
+            selectedLevelId: this.selectedLevelId,
+            selectedFur: this.selectedFur,
+            unlockedFurs: this.unlockedFurs
+          }));
+        } catch (e) {}
+      }
+    };
+
+    /**
+     * =========================================================================
+     * 3. WEB AUDIO API PROCEDURAL SYNTHESIZER
+     * =========================================================================
+     */
+    class SoundFX {
+      constructor() {
+        this.ctx = null;
+        this.muted = false;
+      }
+
+      unlock() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+      }
+
+      playLaneWhoosh() {
+        if (this.muted) return;
+        this.unlock();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(280, now);
+        osc.frequency.exponentialRampToValueAtTime(520, now + 0.08);
+        gain.gain.setValueAtTime(0.11, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.1);
+      }
+
+      playJump(doubleJump = false) {
+        if (this.muted) return;
+        this.unlock();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = doubleJump ? 'triangle' : 'sine';
+        osc.frequency.setValueAtTime(doubleJump ? 360 : 240, now);
+        osc.frequency.exponentialRampToValueAtTime(doubleJump ? 780 : 560, now + 0.16);
+        gain.gain.setValueAtTime(0.18, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.19);
+      }
+
+      playCollect(type = 'coin') {
+        if (this.muted) return;
+        this.unlock();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const freqs = type === 'prism'
+          ? [659.25, 880, 1174.66, 1567.98]
+          : (type === 'gem' ? [880, 1318.51, 1760] : [987.77, 1318.51]);
+
+        freqs.forEach((f, idx) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          const t = now + idx * 0.04;
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(f, t);
+          gain.gain.setValueAtTime(0.13, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(t);
+          osc.stop(t + 0.23);
+        });
+      }
+
+      playBoostPad() {
+        if (this.muted) return;
+        this.unlock();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(190, now);
+        osc.frequency.exponentialRampToValueAtTime(980, now + 0.34);
+        gain.gain.setValueAtTime(0.16, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.37);
+      }
+
+      playLevelClear() {
+        if (this.muted) return;
+        this.unlock();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const chord = [523.25, 659.25, 783.99, 1046.5, 1318.51];
+        chord.forEach((f, i) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          const t = now + i * 0.07;
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(f, t);
+          gain.gain.setValueAtTime(0.16, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.38);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(t);
+          osc.stop(t + 0.4);
+        });
+      }
+
+      playCrash() {
+        if (this.muted) return;
+        this.unlock();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(180, now);
+        osc.frequency.exponentialRampToValueAtTime(48, now + 0.32);
+        gain.gain.setValueAtTime(0.22, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.35);
+      }
+    }
+
+    const audio = new SoundFX();
+
+    /**
+     * =========================================================================
+     * 4. LevelBuilder.js - 3D MODULAR TRACK, OBSTACLE & PROP GENERATOR
+     * =========================================================================
+     */
+    class LevelBuilder {
+      constructor(scene) {
+        this.scene = scene;
+        this.LANE_WIDTH = 3.2; // Lanes: -3.2 (Left), 0 (Center), +3.2 (Right)
+        this.SEGMENT_LEN = 36;
+        this.segments = [];
+        this.hurdles = [];
+        this.collectibles = [];
+        this.ramps = [];
+        this.decorProps = [];
+        this.finishGate = null;
+
+        // Shared reusable geometries for crisp 60fps performance
+        this.geo = {
+          coin: new THREE.CylinderGeometry(0.55, 0.55, 0.16, 18),
+          gem: new THREE.OctahedronGeometry(0.62, 0),
+          prism: new THREE.DodecahedronGeometry(0.72, 0),
+          lowHurdle: new THREE.BoxGeometry(2.5, 1.05, 0.65),
+          tallBlocker: new THREE.BoxGeometry(2.5, 2.8, 0.9),
+          highGateBeam: new THREE.BoxGeometry(2.7, 1.35, 0.7),
+          gatePillar: new THREE.CylinderGeometry(0.16, 0.16, 2.7, 10),
+          ramp: new THREE.BoxGeometry(2.5, 0.35, 3.2),
+          puff: new THREE.SphereGeometry(1, 14, 12),
+          torus: new THREE.TorusGeometry(2.6, 0.32, 12, 28)
+        };
+      }
+
+      clearWorld() {
+        const removeList = [
+          ...this.segments,
+          ...this.hurdles,
+          ...this.collectibles,
+          ...this.ramps,
+          ...this.decorProps
+        ];
+        removeList.forEach(obj => {
+          if (obj.mesh) this.scene.remove(obj.mesh);
+          else this.scene.remove(obj);
+        });
+        if (this.finishGate) {
+          this.scene.remove(this.finishGate);
+          this.finishGate = null;
+        }
+        this.segments = [];
+        this.hurdles = [];
+        this.collectibles = [];
+        this.ramps = [];
+        this.decorProps = [];
+      }
+
+      applyEnvironment(levelCfg) {
+        this.scene.background = new THREE.Color(levelCfg.skyColor);
+        this.scene.fog = new THREE.FogExp2(levelCfg.fogColor, levelCfg.fogDensity);
+      }
+
+      buildInitialTrack(levelCfg) {
+        this.clearWorld();
+        this.applyEnvironment(levelCfg);
+
+        // Build starting runway + ahead segments
+        const totalInitialSegments = 16;
+        for (let i = 0; i < totalInitialSegments; i++) {
+          const zStart = -i * this.SEGMENT_LEN;
+          const allowObstacles = i >= 3; // Safe starting zone
+          this.spawnSegment(zStart, levelCfg, allowObstacles);
+        }
+
+        // Build Finish Line Archway at -levelCfg.length
+        this.buildFinishGate(-levelCfg.length, levelCfg);
+      }
+
+      spawnSegment(zPos, levelCfg, allowObstacles = true) {
+        const group = new THREE.Group();
+        group.position.set(0, 0, zPos);
+
+        // Main 3-Lane Runway Deck
+        const deckW = this.LANE_WIDTH * 3 + 1.4;
+        const deckGeo = new THREE.BoxGeometry(deckW, 1.2, this.SEGMENT_LEN);
+        const deckMat = new THREE.MeshStandardMaterial({
+          color: levelCfg.groundColor,
+          roughness: 0.65,
+          metalness: levelCfg.key === 'sugar-rush-grand-prix' ? 0.35 : 0.05
+        });
+        const deck = new THREE.Mesh(deckGeo, deckMat);
+        deck.position.set(0, -0.6, -this.SEGMENT_LEN / 2);
+        deck.receiveShadow = true;
+        group.add(deck);
+
+        // Glowing Side Rails & Lane Divider Strips
+        const railGeo = new THREE.BoxGeometry(0.28, 0.35, this.SEGMENT_LEN);
+        const railMat = new THREE.MeshStandardMaterial({
+          color: levelCfg.laneTrimColor,
+          emissive: levelCfg.laneTrimColor,
+          emissiveIntensity: 0.35
+        });
+
+        [-deckW / 2 + 0.14, deckW / 2 - 0.14].forEach(rx => {
+          const rail = new THREE.Mesh(railGeo, railMat);
+          rail.position.set(rx, 0.15, -this.SEGMENT_LEN / 2);
+          group.add(rail);
+        });
+
+        // Subtle Dashed Lane Dividers
+        const divGeo = new THREE.PlaneGeometry(0.14, this.SEGMENT_LEN - 2);
+        const divMat = new THREE.MeshBasicMaterial({
+          color: levelCfg.accentColor,
+          transparent: true,
+          opacity: 0.45
+        });
+        [-this.LANE_WIDTH / 2, this.LANE_WIDTH / 2].forEach(dx => {
+          const div = new THREE.Mesh(divGeo, divMat);
+          div.rotation.x = -Math.PI / 2;
+          div.position.set(dx, 0.02, -this.SEGMENT_LEN / 2);
+          group.add(div);
+        });
+
+        this.scene.add(group);
+        this.segments.push({ mesh: group, z: zPos });
+
+        // Spawn Theme-Specific Sky & Side Props (Clouds, Berry Arches, Crochet Yarn Rings, Neon Pylons)
+        this.spawnThemeProps(zPos, levelCfg);
+
+        // Don't spawn hurdles right on top of the finish gate
+        if (allowObstacles && Math.abs(zPos) < levelCfg.length - 45) {
+          this.populateSegmentPatterns(zPos, levelCfg);
+        }
+      }
+
+      spawnThemeProps(zPos, levelCfg) {
+        const sides = [-11 - Math.random() * 6, 11 + Math.random() * 6];
+        sides.forEach(sx => {
+          const pz = zPos - Math.random() * this.SEGMENT_LEN;
+          const py = 1.5 + Math.random() * 8;
+
+          if (levelCfg.propTheme === 'clouds') {
+            // Fluffy Pastel Cloud Island
+            const cloud = new THREE.Group();
+            const mat = new THREE.MeshStandardMaterial({
+              color: 0xFFFFFF,
+              emissive: 0xFBCFE8,
+              emissiveIntensity: 0.2,
+              roughness: 0.9
+            });
+            for (let p = 0; p < 4; p++) {
+              const puff = new THREE.Mesh(this.geo.puff, mat);
+              puff.scale.set(1.6 + Math.random(), 1.1 + Math.random() * 0.5, 1.5);
+              puff.position.set((p - 1.5) * 1.4, (p % 2) * 0.45, 0);
+              cloud.add(puff);
+            }
+            cloud.position.set(sx, py, pz);
+            this.scene.add(cloud);
+            this.decorProps.push({ mesh: cloud, z: pz, rotSpeed: 0 });
+          } else if (levelCfg.propTheme === 'berry') {
+            // Berry Swirl Candy Ring / Island
+            const torusMat = new THREE.MeshStandardMaterial({
+              color: 0xFB7185,
+              emissive: 0xE11D48,
+              emissiveIntensity: 0.3,
+              roughness: 0.35
+            });
+            const ring = new THREE.Mesh(this.geo.torus, torusMat);
+            ring.position.set(sx, py + 1, pz);
+            ring.rotation.y = Math.random() * Math.PI;
+            this.scene.add(ring);
+            this.decorProps.push({ mesh: ring, z: pz, rotSpeed: 0.8 });
+          } else if (levelCfg.propTheme === 'cosmos') {
+            // Starlight Crochet Yarn Planet & Ring
+            const planetGroup = new THREE.Group();
+            const core = new THREE.Mesh(
+              this.geo.puff,
+              new THREE.MeshStandardMaterial({
+                color: 0x7C3AED,
+                emissive: 0x4C1D95,
+                emissiveIntensity: 0.45,
+                wireframe: Math.random() < 0.4 // Crochet yarn lattice aesthetic!
+              })
+            );
+            core.scale.setScalar(1.8);
+            const halo = new THREE.Mesh(
+              this.geo.torus,
+              new THREE.MeshBasicMaterial({ color: 0x2DD4BF })
+            );
+            halo.rotation.x = 1.1;
+            planetGroup.add(core, halo);
+            planetGroup.position.set(sx, py + 2, pz);
+            this.scene.add(planetGroup);
+            this.decorProps.push({ mesh: planetGroup, z: pz, rotSpeed: 1.1 });
+          } else {
+            // Sugar Rush Grand Prix Neon Boost Pylons
+            const pylon = new THREE.Mesh(
+              new THREE.OctahedronGeometry(1.6, 0),
+              new THREE.MeshStandardMaterial({
+                color: 0xFDE047,
+                emissive: 0xEC4899,
+                emissiveIntensity: 0.55
+              })
+            );
+            pylon.position.set(sx, py + 1, pz);
+            this.scene.add(pylon);
+            this.decorProps.push({ mesh: pylon, z: pz, rotSpeed: 1.8 });
+          }
+        });
+      }
+
+      populateSegmentPatterns(zPos, levelCfg) {
+        const lanes = [-1, 0, 1];
+        const rowZ1 = zPos - 11;
+        const rowZ2 = zPos - 27;
+
+        // Row 1: Hurdles + Collectible Arcs
+        const shuffled = [...lanes].sort(() => Math.random() - 0.5);
+        const blockerLane = shuffled[0];
+        const hurdleLane = shuffled[1];
+        const freeLane = shuffled[2];
+
+        // Tall Blocker in one lane (must switch lanes)
+        this.spawnHurdle(blockerLane, rowZ1, 'tall', levelCfg);
+
+        // Second lane gets either a Low Hurdle (jump over) or High Gate (slide under)
+        const hurdleKind = Math.random() < 0.55 ? 'low' : 'high';
+        this.spawnHurdle(hurdleLane, rowZ1, hurdleKind, levelCfg);
+
+        // Place Coins jumping over the low hurdle or sliding under the high gate
+        for (let c = -1; c <= 1; c++) {
+          const cz = rowZ1 + c * 2.4;
+          const cy = hurdleKind === 'low' ? (c === 0 ? 2.4 : 1.5) : 0.75;
+          this.spawnCollectible(hurdleLane, cy, cz, c === 0 ? 'gem' : 'coin');
+        }
+
+        // Free lane gets a Launcher Boost Ramp or Coin Line
+        if (Math.random() < 0.34) {
+          this.spawnLauncherRamp(freeLane, rowZ1, levelCfg);
+          for (let k = 0; k < 4; k++) {
+            this.spawnCollectible(freeLane, 2.8 + Math.sin((k / 3) * Math.PI) * 1.8, rowZ1 - 3 - k * 2.5, k === 2 ? 'prism' : 'coin');
+          }
+        } else {
+          for (let k = 0; k < 4; k++) {
+            this.spawnCollectible(freeLane, 0.9, rowZ1 - k * 2.4, 'coin');
+          }
+        }
+
+        // Row 2: Secondary staggered obstacle on higher speed levels
+        if (levelCfg.id >= 2 && Math.random() < 0.75) {
+          const lane2 = lanes[Math.floor(Math.random() * lanes.length)];
+          const kind2 = Math.random() < 0.5 ? 'low' : 'high';
+          this.spawnHurdle(lane2, rowZ2, kind2, levelCfg);
+        }
+      }
+
+      spawnHurdle(laneIdx, z, kind, levelCfg) {
+        const x = laneIdx * this.LANE_WIDTH;
+        const mat = new THREE.MeshStandardMaterial({
+          color: levelCfg.hurdleColor,
+          emissive: levelCfg.hurdleColor,
+          emissiveIntensity: 0.25,
+          roughness: 0.35
+        });
+
+        let mesh;
+        if (kind === 'low') {
+          mesh = new THREE.Mesh(this.geo.lowHurdle, mat);
+          mesh.position.set(x, 0.525, z);
+        } else if (kind === 'high') {
+          // Overhead Slide-Under Gate
+          mesh = new THREE.Group();
+          const beam = new THREE.Mesh(this.geo.highGateBeam, mat);
+          beam.position.set(0, 2.15, 0);
+          const pLeft = new THREE.Mesh(this.geo.gatePillar, mat);
+          pLeft.position.set(-1.25, 1.35, 0);
+          const pRight = new THREE.Mesh(this.geo.gatePillar, mat);
+          pRight.position.set(1.25, 1.35, 0);
+          mesh.add(beam, pLeft, pRight);
+          mesh.position.set(x, 0, z);
+        } else {
+          // Tall Full-Lane Blocker
+          mesh = new THREE.Mesh(this.geo.tallBlocker, mat);
+          mesh.position.set(x, 1.4, z);
+        }
+
+        mesh.castShadow = true;
+        this.scene.add(mesh);
+        this.hurdles.push({ mesh, lane: laneIdx, z, kind });
+      }
+
+      spawnLauncherRamp(laneIdx, z, levelCfg) {
+        const x = laneIdx * this.LANE_WIDTH;
+        const mat = new THREE.MeshStandardMaterial({
+          color: 0x2DD4BF,
+          emissive: 0x14B8A6,
+          emissiveIntensity: 0.55
+        });
+        const mesh = new THREE.Mesh(this.geo.ramp, mat);
+        mesh.position.set(x, 0.28, z);
+        mesh.rotation.x = 0.24;
+        this.scene.add(mesh);
+        this.ramps.push({ mesh, lane: laneIdx, z, triggered: false });
+      }
+
+      spawnCollectible(laneIdx, y, z, type = 'coin') {
+        const x = laneIdx * this.LANE_WIDTH;
+        let mesh;
+        if (type === 'prism') {
+          mesh = new THREE.Mesh(
+            this.geo.prism,
+            new THREE.MeshStandardMaterial({
+              color: 0x2DD4BF,
+              emissive: 0xEC4899,
+              emissiveIntensity: 0.65,
+              roughness: 0.15
+            })
+          );
+        } else if (type === 'gem') {
+          mesh = new THREE.Mesh(
+            this.geo.gem,
+            new THREE.MeshStandardMaterial({
+              color: 0xF472B6,
+              emissive: 0xDB2777,
+              emissiveIntensity: 0.5
+            })
+          );
+        } else {
+          mesh = new THREE.Mesh(
+            this.geo.coin,
+            new THREE.MeshStandardMaterial({
+              color: 0xFDE047,
+              emissive: 0xD97706,
+              emissiveIntensity: 0.35,
+              metalness: 0.5,
+              roughness: 0.25
+            })
+          );
+          mesh.rotation.x = Math.PI / 2;
+        }
+        mesh.position.set(x, y, z);
+        this.scene.add(mesh);
+        this.collectibles.push({ mesh, lane: laneIdx, y, z, type, collected: false });
+      }
+
+      buildFinishGate(zPos, levelCfg) {
+        const gate = new THREE.Group();
+        const mat = new THREE.MeshStandardMaterial({
+          color: 0xFDE047,
+          emissive: levelCfg.accentColor,
+          emissiveIntensity: 0.55
+        });
+
+        const pillarGeo = new THREE.CylinderGeometry(0.45, 0.55, 7.5, 16);
+        const leftP = new THREE.Mesh(pillarGeo, mat);
+        leftP.position.set(-5.2, 3.75, 0);
+        const rightP = new THREE.Mesh(pillarGeo, mat);
+        rightP.position.set(5.2, 3.75, 0);
+
+        const arch = new THREE.Mesh(new THREE.BoxGeometry(11.4, 1.2, 1.0), mat);
+        arch.position.set(0, 7.4, 0);
+
+        gate.add(leftP, rightP, arch);
+        gate.position.set(0, 0, zPos);
+        this.scene.add(gate);
+        this.finishGate = gate;
+      }
+    }
+
+    /**
+     * =========================================================================
+     * 5. 3D SPRITE MASCOT CHARACTER BUILDER
+     * =========================================================================
+     */
+    function createSpriteMascot(scene) {
+      const root = new THREE.Group();
+
+      const bodyMat = new THREE.MeshStandardMaterial({
+        color: 0x3B82F6,
+        emissive: 0x1D4ED8,
+        emissiveIntensity: 0.28,
+        roughness: 0.45
+      });
+
+      const earMat = new THREE.MeshStandardMaterial({
+        color: 0x60A5FA,
+        emissive: 0x2563EB,
+        emissiveIntensity: 0.25,
+        roughness: 0.4
+      });
+
+      // Fluffy Main Sphere Body
+      const body = new THREE.Mesh(new THREE.SphereGeometry(0.95, 24, 20), bodyMat);
+      body.position.y = 0.95;
+      body.castShadow = true;
+      root.add(body);
+
+      // Cute Bunny/Sprite Ears
+      const earGeo = new THREE.ConeGeometry(0.28, 0.85, 14);
+      const earL = new THREE.Mesh(earGeo, earMat);
+      earL.position.set(-0.42, 1.95, 0);
+      earL.rotation.z = 0.25;
+
+      const earR = new THREE.Mesh(earGeo, earMat);
+      earR.position.set(0.42, 1.95, 0);
+      earR.rotation.z = -0.25;
+      root.add(earL, earR);
+
+      // Expressive Eyes (Facing -Z forward along the track)
+      const scleraMat = new THREE.MeshBasicMaterial({ color: 0xFFFFFF });
+      const pupilMat = new THREE.MeshBasicMaterial({ color: 0x0F172A });
+      [-0.32, 0.32].forEach(ex => {
+        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 12), scleraMat);
+        eye.position.set(ex, 1.12, -0.82);
+        const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 10), pupilMat);
+        pupil.position.set(ex, 1.12, -0.96);
+        root.add(eye, pupil);
+      });
+
+      // Rosy Cheeks
+      const cheekMat = new THREE.MeshBasicMaterial({ color: 0xFB7185 });
+      [-0.52, 0.52].forEach(cx => {
+        const cheek = new THREE.Mesh(new THREE.SphereGeometry(0.14, 10, 10), cheekMat);
+        cheek.scale.set(1.2, 0.7, 0.5);
+        cheek.position.set(cx, 0.88, -0.82);
+        root.add(cheek);
+      });
+
+      // Ground Contact Shadow Blob
+      const shadowDisc = new THREE.Mesh(
+        new THREE.CircleGeometry(0.9, 20),
+        new THREE.MeshBasicMaterial({ color: 0x09051D, transparent: true, opacity: 0.35 })
+      );
+      shadowDisc.rotation.x = -Math.PI / 2;
+      shadowDisc.position.y = 0.03;
+      scene.add(shadowDisc);
+
+      scene.add(root);
+      return { root, body, bodyMat, earMat, earL, earR, shadowDisc };
+    }
+
+    /**
+     * =========================================================================
+     * 6. MAIN 3D GAME CONTROLLER & LOOP
+     * =========================================================================
+     */
+    const GameApp = {
+      scene: null,
+      camera: null,
+      renderer: null,
+      builder: null,
+      mascot: null,
+
+      state: 'MENU', // 'MENU' | 'PLAYING' | 'PAUSED' | 'SUMMARY'
+      campaignTour: false,
+      currentLevel: LEVELS_JSON[0],
+
+      // Player 3D Physics
+      lane: 0, // -1, 0, +1
+      targetX: 0,
+      playerX: 0,
+      playerY: 0,
+      vy: 0,
+      jumpsLeft: 2,
+      slideTimer: 0,
+      invulnTimer: 0,
+
+      // Run Metrics
+      distanceZ: 0,
+      score: 0,
+      runCoins: 0,
+      runGems: 0,
+      combo: 1,
+      fever: 0,
+      isFever: false,
+      feverTimer: 0,
+      clock: new THREE.Clock(),
+      elapsed: 0,
+
+      init() {
+        Store.load();
+        this.setupThree();
+        this.builder = new LevelBuilder(this.scene);
+        this.mascot = createSpriteMascot(this.scene);
+        this.applyFurSkin(Store.selectedFur);
+        this.currentLevel = LEVELS_JSON.find(l => l.id === Store.selectedLevelId) || LEVELS_JSON[0];
+        this.builder.buildInitialTrack(this.currentLevel);
+
+        this.bindEvents();
+        this.renderMenuUI();
+        this.animate();
+      },
+
+      setupThree() {
+        const canvas = document.getElementById('threeCanvas');
+        this.scene = new THREE.Scene();
+
+        this.camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.1, 220);
+        this.camera.position.set(0, 5.4, 9.2);
+        this.camera.lookAt(0, 1.8, -14);
+
+        this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+        this.renderer.setSize(window.innerWidth, window.innerHeight);
+        this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        this.renderer.shadowMap.enabled = true;
+
+        // Three-Point Soft Pastel & Rim Lighting
+        const hemiLight = new THREE.HemisphereLight(0xFFFFFF, 0x6D28D9, 0.95);
+        this.scene.add(hemiLight);
+
+        const dirLight = new THREE.DirectionalLight(0xFFFBEB, 0.9);
+        dirLight.position.set(12, 24, 14);
+        dirLight.castShadow = true;
+        this.scene.add(dirLight);
+      },
+
+      applyFurSkin(furId) {
+        const fur = FUR_SKINS.find(f => f.id === furId) || FUR_SKINS[0];
+        this.mascot.bodyMat.color.setHex(fur.bodyColor);
+        this.mascot.bodyMat.emissive.setHex(fur.emissive);
+        this.mascot.earMat.color.setHex(fur.earColor);
+        this.mascot.earMat.emissive.setHex(fur.emissive);
+      },
+
+      startStage(levelId, isTour = false) {
+        audio.unlock();
+        audio.playJump(false);
+
+        this.campaignTour = isTour;
+        this.currentLevel = LEVELS_JSON.find(l => l.id === levelId) || LEVELS_JSON[0];
+        Store.selectedLevelId = this.currentLevel.id;
+        Store.save();
+
+        this.state = 'PLAYING';
+        this.lane = 0;
+        this.targetX = 0;
+        this.playerX = 0;
+        this.playerY = 0;
+        this.vy = 0;
+        this.jumpsLeft = 2;
+        this.slideTimer = 0;
+        this.invulnTimer = 0;
+
+        this.distanceZ = 0;
+        this.score = 0;
+        this.runCoins = 0;
+        this.runGems = 0;
+        this.combo = 1;
+        this.fever = 0;
+        this.isFever = false;
+        this.feverTimer = 0;
+
+        this.applyFurSkin(Store.selectedFur);
+        this.builder.buildInitialTrack(this.currentLevel);
+
+        document.getElementById('menu-overlay').classList.add('hidden');
+        document.getElementById('result-banner').style.display = 'none';
+
+        this.announce(`Stage ${this.currentLevel.id}: ${this.currentLevel.name}`);
+        this.updateHUD();
+      },
+
+      announce(text) {
+        const el = document.getElementById('stage-announcement');
+        el.textContent = text;
+        el.classList.add('show');
+        clearTimeout(this._annTimer);
+        this._annTimer = setTimeout(() => el.classList.remove('show'), 2200);
+      },
+
+      // Player Movement Actions
+      moveLane(delta) {
+        if (this.state !== 'PLAYING') return;
+        const nextLane = Math.max(-1, Math.min(1, this.lane + delta));
+        if (nextLane !== this.lane) {
+          this.lane = nextLane;
+          this.targetX = this.lane * this.builder.LANE_WIDTH;
+          audio.playLaneWhoosh();
+        }
+      },
+
+      jump() {
+        if (this.state !== 'PLAYING') return;
+        if (this.playerY <= 0.05 || this.jumpsLeft > 0) {
+          const isDouble = this.playerY > 0.05;
+          const boostMult = Store.buffJump ? 1.2 : 1.0;
+          this.vy = this.currentLevel.jumpForce * (isDouble ? 0.92 : 1.0) * boostMult;
+          this.jumpsLeft--;
+          this.slideTimer = 0;
+          audio.playJump(isDouble);
+        }
+      },
+
+      slide() {
+        if (this.state !== 'PLAYING') return;
+        this.slideTimer = 0.65;
+        if (this.playerY > 0) {
+          this.vy = -34; // Fast-drop slam into slide
+        }
+        audio.playLaneWhoosh();
+      },
+
+      addFever(pts) {
+        if (this.isFever) return;
+        const fur = FUR_SKINS.find(f => f.id === Store.selectedFur) || FUR_SKINS[0];
+        const mult = fur.id === 'holo' ? 1.35 : 1.0;
+        this.fever = Math.min(100, this.fever + pts * mult);
+        if (this.fever >= 100) {
+          this.isFever = true;
+          this.feverTimer = 6.5;
+          audio.playBoostPad();
+          this.announce('✨ HOLO FEVER ACTIVATED! ✨');
+        }
+      },
+
+      completeStage() {
+        this.state = 'SUMMARY';
+        audio.playLevelClear();
+
+        const finalScore = Math.floor(this.score);
+        Store.coins += this.runCoins;
+        Store.gems += this.runGems;
+        if (finalScore > Store.bestScore) Store.bestScore = finalScore;
+        Store.buffJump = false;
+        Store.buffMagnet = false;
+
+        // If playing the 4-stage tour and not on stage 4, auto-advance!
+        if (this.campaignTour && this.currentLevel.id < 4) {
+          Store.save();
+          const nextId = this.currentLevel.id + 1;
+          this.announce(`Stage Clear! Advancing to Stage ${nextId}...`);
+          setTimeout(() => this.startStage(nextId, true), 1100);
+          return;
+        }
+
+        if (this.currentLevel.id < 4) {
+          Store.selectedLevelId = this.currentLevel.id + 1;
+        }
+        Store.save();
+
+        this.showSummaryBanner('STAGE CLEAR! 🏆', this.currentLevel.name, finalScore);
+      },
+
+      failStage() {
+        this.state = 'SUMMARY';
+        audio.playCrash();
+
+        const finalScore = Math.floor(this.score);
+        Store.coins += this.runCoins;
+        Store.gems += this.runGems;
+        if (finalScore > Store.bestScore) Store.bestScore = finalScore;
+        Store.buffJump = false;
+        Store.buffMagnet = false;
+        Store.save();
+
+        this.showSummaryBanner('OOPS! TRY AGAIN', this.currentLevel.name, finalScore);
+      },
+
+      showSummaryBanner(heading, sub, finalScore) {
+        const banner = document.getElementById('result-banner');
+        banner.style.display = 'flex';
+        document.getElementById('res-title').textContent = heading;
+        document.getElementById('res-sub').textContent = sub;
+        document.getElementById('res-score').textContent = finalScore.toLocaleString();
+        document.getElementById('res-coins').textContent = `+${this.runCoins}`;
+        document.getElementById('res-gems').textContent = `+${this.runGems}`;
+
+        this.renderMenuUI();
+        document.getElementById('menu-overlay').classList.remove('hidden');
+      },
+
+      // -----------------------------------------------------------------------
+      // FRAME UPDATE & 3D COLLISION DETECTION
+      // -----------------------------------------------------------------------
+      update(dt) {
+        this.elapsed += dt;
+
+        // Idle mascot animation when in Menu
+        if (this.state !== 'PLAYING') {
+          this.mascot.root.position.set(0, Math.abs(Math.sin(this.elapsed * 3.5)) * 0.35, 0);
+          this.mascot.root.rotation.y = Math.sin(this.elapsed * 1.4) * 0.3;
+          return;
+        }
+
+        const lvl = this.currentLevel;
+        const fur = FUR_SKINS.find(f => f.id === Store.selectedFur) || FUR_SKINS[0];
+
+        // Forward Speed & Fever Multiplier
+        const moveSpeed = lvl.speed * (this.isFever ? 1.38 : 1.0);
+        const stepZ = moveSpeed * dt;
+        this.distanceZ += stepZ;
+        this.score += stepZ * 2.5 * fur.scoreMult * this.combo * (this.isFever ? 2 : 1);
+
+        if (this.invulnTimer > 0) this.invulnTimer -= dt;
+
+        // Holo Fever Countdown & Rainbow Hue Cycle
+        if (this.isFever) {
+          this.feverTimer -= dt;
+          this.fever = Math.max(0, (this.feverTimer / 6.5) * 100);
+          this.mascot.bodyMat.color.setHSL((this.elapsed * 1.5) % 1, 0.85, 0.6);
+          if (this.feverTimer <= 0) {
+            this.isFever = false;
+            this.applyFurSkin(Store.selectedFur);
+          }
+        } else if (fur.id === 'rainbow' || fur.id === 'holo') {
+          this.mascot.bodyMat.color.setHSL((this.elapsed * 0.45) % 1, 0.8, 0.65);
+        }
+
+        // Smooth Horizontal Spring Interpolation across Lanes
+        this.playerX += (this.targetX - this.playerX) * Math.min(1, dt * 15);
+
+        // Vertical Jump & Gravity Physics
+        this.vy += lvl.gravity * dt;
+        this.playerY += this.vy * dt;
+        if (this.playerY <= 0) {
+          this.playerY = 0;
+          this.vy = 0;
+          this.jumpsLeft = 2;
+        }
+
+        // Slide Timer & Squash/Stretch Pose
+        if (this.slideTimer > 0) {
+          this.slideTimer -= dt;
+          this.mascot.root.scale.set(1.25, 0.52, 1.25);
+        } else {
+          const bounce = this.playerY === 0 ? Math.sin(this.elapsed * 18) * 0.08 : 0;
+          const stretchY = this.playerY > 0 ? 1.15 : 1 + bounce;
+          const stretchX = this.playerY > 0 ? 0.88 : 1 - bounce * 0.5;
+          this.mascot.root.scale.set(stretchX, stretchY, stretchX);
+        }
+
+        // Update Mascot Transform & Ground Shadow
+        const runHop = this.playerY === 0 && this.slideTimer <= 0 ? Math.abs(Math.sin(this.elapsed * 16)) * 0.22 : 0;
+        this.mascot.root.position.set(this.playerX, this.playerY + runHop, 0);
+        this.mascot.root.rotation.y = 0;
+        this.mascot.root.rotation.z = (this.playerX - this.targetX) * 0.12;
+
+        this.mascot.shadowDisc.position.set(this.playerX, 0.03, 0);
+        const shadowScale = Math.max(0.35, 1 - this.playerY * 0.12);
+        this.mascot.shadowDisc.scale.setScalar(shadowScale);
+
+        // Camera Follow with Smooth Sway & Speed FOV Boost
+        this.camera.position.x += (this.playerX * 0.48 - this.camera.position.x) * Math.min(1, dt * 8);
+        this.camera.position.y += (5.4 + this.playerY * 0.35 - this.camera.position.y) * Math.min(1, dt * 6);
+        const targetFov = this.isFever ? 72 : 62;
+        if (Math.abs(this.camera.fov - targetFov) > 0.1) {
+          this.camera.fov += (targetFov - this.camera.fov) * dt * 6;
+          this.camera.updateProjectionMatrix();
+        }
+
+        // Advance Track Segments & Recycle Behind Camera
+        let furthestZ = 0;
+        for (let i = this.builder.segments.length - 1; i >= 0; i--) {
+          const seg = this.builder.segments[i];
+          seg.z += stepZ;
+          seg.mesh.position.z = seg.z;
+          furthestZ = Math.min(furthestZ, seg.z);
+
+          if (seg.z - this.builder.SEGMENT_LEN > 22) {
+            this.scene.remove(seg.mesh);
+            this.builder.segments.splice(i, 1);
+          }
+        }
+        while (furthestZ > -420) {
+          const nextZ = furthestZ - this.builder.SEGMENT_LEN;
+          this.builder.spawnSegment(nextZ, lvl, true);
+          furthestZ = nextZ;
+        }
+
+        // Advance Decorative Sky Props
+        for (let i = this.builder.decorProps.length - 1; i >= 0; i--) {
+          const prop = this.builder.decorProps[i];
+          prop.z += stepZ;
+          prop.mesh.position.z = prop.z;
+          if (prop.rotSpeed) prop.mesh.rotation.y += prop.rotSpeed * dt;
+          if (prop.z > 24) {
+            this.scene.remove(prop.mesh);
+            this.builder.decorProps.splice(i, 1);
+          }
+        }
+
+        // Advance & Check Launcher Ramps
+        for (let i = this.builder.ramps.length - 1; i >= 0; i--) {
+          const ramp = this.builder.ramps[i];
+          ramp.z += stepZ;
+          ramp.mesh.position.z = ramp.z;
+
+          if (!ramp.triggered && Math.abs(ramp.z) < 1.5 && Math.abs(this.playerX - ramp.lane * this.builder.LANE_WIDTH) < 1.35 && this.playerY < 1.2) {
+            ramp.triggered = true;
+            this.vy = lvl.jumpForce * 1.48;
+            this.jumpsLeft = 2;
+            this.addFever(15);
+            audio.playBoostPad();
+          }
+
+          if (ramp.z > 20) {
+            this.scene.remove(ramp.mesh);
+            this.builder.ramps.splice(i, 1);
+          }
+        }
+
+        // Advance & Check Collectibles (with Coin Magnet!)
+        const magnetDist = fur.magnetRange + (Store.buffMagnet ? 3.5 : 0) + (this.isFever ? 6.0 : 0);
+        for (let i = this.builder.collectibles.length - 1; i >= 0; i--) {
+          const item = this.builder.collectibles[i];
+          item.z += stepZ;
+          item.mesh.position.z = item.z;
+          item.mesh.rotation.y += 3.2 * dt;
+
+          const dx = this.playerX - item.mesh.position.x;
+          const dy = (this.playerY + 0.8) - item.mesh.position.y;
+          const dz = 0 - item.z;
+          const dist = Math.hypot(dx, dy, dz);
+
+          if (dist < magnetDist && dist > 0.05) {
+            item.mesh.position.x += (dx / dist) * 26 * dt;
+            item.mesh.position.y += (dy / dist) * 26 * dt;
+            item.z += (dz / dist) * 26 * dt;
+          }
+
+          if (dist < 1.45) {
+            if (item.type === 'prism') {
+              this.runGems += 3;
+              this.score += 150 * fur.scoreMult;
+              this.addFever(25);
+            } else if (item.type === 'gem') {
+              this.runGems += 1;
+              this.score += 75 * fur.scoreMult;
+              this.addFever(12);
+            } else {
+              this.runCoins += 1;
+              this.score += 20 * fur.scoreMult;
+              this.addFever(4);
+            }
+            this.combo = Math.min(5, this.combo + 0.1);
+            audio.playCollect(item.type);
+            this.scene.remove(item.mesh);
+            this.builder.collectibles.splice(i, 1);
+            continue;
+          }
+
+          if (item.z > 18) {
+            this.scene.remove(item.mesh);
+            this.builder.collectibles.splice(i, 1);
+          }
+        }
+
+        // Advance & Check Hurdles
+        const playerHeight = this.slideTimer > 0 ? 0.85 : 1.85;
+        for (let i = this.builder.hurdles.length - 1; i >= 0; i--) {
+          const h = this.builder.hurdles[i];
+          h.z += stepZ;
+          h.mesh.position.z = h.z;
+
+          if (Math.abs(h.z) < 0.85 && Math.abs(this.playerX - h.lane * this.builder.LANE_WIDTH) < 1.15) {
+            let collided = false;
+            if (h.kind === 'low' && this.playerY < 0.95) collided = true;
+            if (h.kind === 'high' && (this.playerY + playerHeight) > 1.55) collided = true;
+            if (h.kind === 'tall' && this.playerY < 2.6) collided = true;
+
+            if (collided) {
+              if (this.isFever) {
+                // Smash right through obstacles during Holo Fever!
+                this.score += 60;
+                audio.playCollect('gem');
+                this.scene.remove(h.mesh);
+                this.builder.hurdles.splice(i, 1);
+                continue;
+              } else if (this.invulnTimer <= 0) {
+                this.failStage();
+                return;
+              }
+            }
+          }
+
+          if (h.z > 18) {
+            this.scene.remove(h.mesh);
+            this.builder.hurdles.splice(i, 1);
+          }
+        }
+
+        // Advance Finish Gate & Check Stage Completion
+        if (this.builder.finishGate) {
+          this.builder.finishGate.position.z += stepZ;
+          if (this.builder.finishGate.position.z >= 0) {
+            this.completeStage();
+            return;
+          }
+        }
+
+        this.updateHUD();
+      },
+
+      updateHUD() {
+        const pct = Math.min(100, Math.floor((this.distanceZ / this.currentLevel.length) * 100));
+        document.getElementById('hud-level-tag').textContent = `LVL ${this.currentLevel.id}`;
+        document.getElementById('hud-level-name').textContent = this.currentLevel.name;
+        document.getElementById('hud-progress-pct').textContent = `${pct}%`;
+        document.getElementById('level-bar-fill').style.width = `${pct}%`;
+
+        document.getElementById('hud-coins').textContent = this.runCoins;
+        document.getElementById('hud-gems').textContent = this.runGems;
+        document.getElementById('hud-score').textContent = Math.floor(this.score).toLocaleString();
+        document.getElementById('hud-combo').textContent = `${this.combo.toFixed(1)}x COMBO`;
+
+        document.getElementById('fever-bar-fill').style.width = `${Math.min(100, this.fever)}%`;
+        document.getElementById('hud-fever-label').textContent = this.isFever ? '✨ HOLO FEVER! ✨' : 'HOLO FEVER';
+      },
+
+      renderMenuUI() {
+        document.getElementById('bank-coins').textContent = Store.coins.toLocaleString();
+        document.getElementById('bank-gems').textContent = Store.gems.toLocaleString();
+        document.getElementById('bank-best').textContent = Store.bestScore.toLocaleString();
+
+        // Populate 4 Campaign Level Cards
+        const levelsGrid = document.getElementById('levels-grid');
+        levelsGrid.innerHTML = '';
+        LEVELS_JSON.forEach(lvl => {
+          const active = Store.selectedLevelId === lvl.id;
+          const card = document.createElement('div');
+          card.className = `level-card ${active ? 'active' : ''}`;
+          card.innerHTML = `
+            <span class="lvl-badge">STAGE ${lvl.id}</span>
+            <div class="lvl-swatch" style="background:${lvl.swatch};"></div>
+            <div class="lvl-title">${lvl.name}</div>
+            <div class="lvl-meta">${lvl.length}m &bull; Speed ${lvl.speed}</div>
+          `;
+          card.addEventListener('click', () => {
+            audio.unlock();
+            audio.playLaneWhoosh();
+            Store.selectedLevelId = lvl.id;
+            this.currentLevel = lvl;
+            this.builder.buildInitialTrack(lvl);
+            this.renderMenuUI();
+          });
+          levelsGrid.appendChild(card);
+        });
+
+        // Populate Fur Wardrobe Cards
+        const furGrid = document.getElementById('fur-grid');
+        furGrid.innerHTML = '';
+        FUR_SKINS.forEach(fur => {
+          const unlocked = Store.unlockedFurs.includes(fur.id);
+          const selected = Store.selectedFur === fur.id;
+          const btn = document.createElement('button');
+          btn.className = `fur-btn ${selected ? 'selected' : ''}`;
+          btn.innerHTML = `
+            <div class="fur-dot" style="background:${fur.dotStyle};"></div>
+            <div class="fur-info">
+              <span class="fur-name">${fur.name}</span>
+              <span class="fur-cost">${selected ? 'Equipped' : (unlocked ? 'Select' : `${fur.cost} Coins`)}</span>
+            </div>
+          `;
+          btn.addEventListener('click', () => {
+            audio.unlock();
+            if (unlocked) {
+              Store.selectedFur = fur.id;
+              Store.save();
+              this.applyFurSkin(fur.id);
+              audio.playCollect('coin');
+              this.renderMenuUI();
+            } else if (Store.coins >= fur.cost) {
+              Store.coins -= fur.cost;
+              Store.unlockedFurs.push(fur.id);
+              Store.selectedFur = fur.id;
+              Store.save();
+              this.applyFurSkin(fur.id);
+              audio.playCollect('prism');
+              this.renderMenuUI();
+            } else {
+              audio.playCrash();
+              this.announce(`Need ${fur.cost} Coins for ${fur.name}!`);
+            }
+          });
+          furGrid.appendChild(btn);
+        });
+
+        // Pet Care Buff Buttons
+        const btnBerry = document.getElementById('btn-berry-treat');
+        const btnBrush = document.getElementById('btn-brush-fur');
+        btnBerry.classList.toggle('active-buff', Store.buffJump);
+        btnBrush.classList.toggle('active-buff', Store.buffMagnet);
+        document.getElementById('lbl-berry').textContent = Store.buffJump ? 'READY!' : '+20% Jump';
+        document.getElementById('lbl-brush').textContent = Store.buffMagnet ? 'READY!' : 'Coin Magnet';
+      },
+
+      bindEvents() {
+        window.addEventListener('resize', () => {
+          this.camera.aspect = window.innerWidth / window.innerHeight;
+          this.camera.updateProjectionMatrix();
+          this.renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        document.getElementById('btn-play-stage').addEventListener('click', () => {
+          this.startStage(Store.selectedLevelId, false);
+        });
+
+        document.getElementById('btn-play-campaign').addEventListener('click', () => {
+          this.startStage(1, true);
+        });
+
+        document.getElementById('btn-mute').addEventListener('click', () => {
+          audio.muted = !audio.muted;
+          document.getElementById('btn-mute').textContent = audio.muted ? '🔇' : '🔊';
+        });
+
+        document.getElementById('btn-pause').addEventListener('click', () => {
+          if (this.state === 'PLAYING') {
+            this.state = 'MENU';
+            this.renderMenuUI();
+            document.getElementById('menu-overlay').classList.remove('hidden');
+          }
+        });
+
+        document.getElementById('btn-berry-treat').addEventListener('click', () => {
+          audio.unlock();
+          if (Store.buffJump) return;
+          if (Store.coins >= 25) {
+            Store.coins -= 25;
+            Store.buffJump = true;
+            Store.save();
+            audio.playCollect('gem');
+            this.renderMenuUI();
+          } else {
+            audio.playCrash();
+            this.announce('Need 25 Coins for Berry Treat!');
+          }
+        });
+
+        document.getElementById('btn-brush-fur').addEventListener('click', () => {
+          audio.unlock();
+          if (Store.buffMagnet) return;
+          if (Store.coins >= 30) {
+            Store.coins -= 30;
+            Store.buffMagnet = true;
+            Store.save();
+            audio.playCollect('gem');
+            this.renderMenuUI();
+          } else {
+            audio.playCrash();
+            this.announce('Need 30 Coins to Brush Fur!');
+          }
+        });
+
+        // Keyboard Controls
+        window.addEventListener('keydown', (e) => {
+          if (this.state !== 'PLAYING') return;
+          if (['ArrowLeft', 'KeyA'].includes(e.code)) this.moveLane(-1);
+          else if (['ArrowRight', 'KeyD'].includes(e.code)) this.moveLane(1);
+          else if (['ArrowUp', 'KeyW', 'Space'].includes(e.code)) {
+            e.preventDefault();
+            this.jump();
+          } else if (['ArrowDown', 'KeyS'].includes(e.code)) {
+            e.preventDefault();
+            this.slide();
+          }
+        });
+
+        // Touch Swipe Controls for Mobile
+        let touchStartX = 0;
+        let touchStartY = 0;
+        const viewport = document.getElementById('viewport');
+
+        viewport.addEventListener('touchstart', (e) => {
+          if (e.touches.length > 0) {
+            touchStartX = e.touches[0].clientX;
+            touchStartY = e.touches[0].clientY;
+          }
+        }, { passive: true });
+
+        viewport.addEventListener('touchend', (e) => {
+          if (this.state !== 'PLAYING' || e.changedTouches.length === 0) return;
+          const dx = e.changedTouches[0].clientX - touchStartX;
+          const dy = e.changedTouches[0].clientY - touchStartY;
+
+          if (Math.abs(dx) < 18 && Math.abs(dy) < 18) {
+            this.jump();
+            return;
+          }
+
+          if (Math.abs(dx) > Math.abs(dy)) {
+            this.moveLane(dx > 0 ? 1 : -1);
+          } else {
+            if (dy < 0) this.jump();
+            else this.slide();
+          }
+        }, { passive: true });
+      },
+
+      animate() {
+        requestAnimationFrame(() => this.animate());
+        const dt = Math.min(0.05, this.clock.getDelta());
+        this.update(dt);
+        this.renderer.render(this.scene, this.camera);
+      }
+    };
+
+    window.addEventListener('load', () => {
+      GameApp.init();
+    });
+  </script>
+</body>
+</html>

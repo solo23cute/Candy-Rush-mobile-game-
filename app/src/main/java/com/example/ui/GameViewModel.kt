@@ -78,13 +78,17 @@ data class CandyUiState(
     val labImageStyle: CustomModelKind = CustomModelKind.IMAGE_3D_RELIEF,
     val labUnlockType: UnlockRuleType = UnlockRuleType.UNLOCKED,
     val labUnlockTarget: Int = 500,
-    val labKeepOriginalTexture: Boolean = true
+    val labKeepOriginalTexture: Boolean = true,
+    // Daily awards state
+    val dailyOpen: Boolean = false,
+    val dailyClaimable: Boolean = false,
+    val dailyNextDayIndex: Int = 0
 )
 
 class GameViewModel(application: Application) : AndroidViewModel(application), EngineEventListener {
 
     private val repo = SaveRepository(application)
-    val audio = CandyAudio()
+    val audio = CandyAudio(application)
     val engine = CandyRushEngine(audio, this)
     val glRenderer = CandyRushGLRenderer(application, engine)
     val makerPreviewRenderer = MakerPreviewGLRenderer(application)
@@ -155,6 +159,11 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
                 }
             }
 
+            val today = currentLocalEpochDay()
+            val canClaim = loadedSave.canClaimDaily(today)
+            val nextIdx = loadedSave.nextDailyDayIndex(today)
+            audio.enabled = loadedSave.soundEnabled
+
             _uiState.update {
                 it.copy(
                     save = loadedSave,
@@ -164,7 +173,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
                     trailThumbs = trailThumbs,
                     worldThumbs = worldThumbs,
                     plushThumb = plushBmp,
-                    skyThumb = skyBmp
+                    skyThumb = skyBmp,
+                    dailyClaimable = canClaim,
+                    dailyNextDayIndex = nextIdx,
+                    dailyOpen = canClaim
                 )
             }
             engine.syncSave(loadedSave, resetTheme = true)
@@ -219,34 +231,121 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
         }
     }
 
+    fun playUiClick() {
+        audio.sfxUiClick()
+    }
+
+    fun toggleSound() {
+        val cur = _uiState.value.save
+        val next = !cur.soundEnabled
+        audio.enabled = next
+        val updated = cur.copy(soundEnabled = next)
+        updateSaveAndSync(updated)
+        if (next) audio.sfxUiClick()
+        showToast(if (next) "Sound effects on" else "Sound effects muted")
+    }
+
+    fun openDailyAwards() {
+        audio.sfxUiClick()
+        val cur = _uiState.value.save
+        val today = currentLocalEpochDay()
+        _uiState.update {
+            it.copy(
+                dailyOpen = true,
+                dailyClaimable = cur.canClaimDaily(today),
+                dailyNextDayIndex = cur.nextDailyDayIndex(today)
+            )
+        }
+    }
+
+    fun closeDailyAwards() {
+        audio.sfxUiClick()
+        _uiState.update { it.copy(dailyOpen = false) }
+    }
+
+    fun claimDailyReward() {
+        val cur = _uiState.value.save
+        val today = currentLocalEpochDay()
+        if (!cur.canClaimDaily(today)) {
+            showToast("Today's reward already claimed!")
+            return
+        }
+        val dayIdx = cur.nextDailyDayIndex(today)
+        val reward = GameCatalog.DAILY_REWARDS[dayIdx]
+        val newStreak = if (cur.lastClaimEpochDay >= 0L && today - cur.lastClaimEpochDay == 1L) {
+            cur.dailyStreak + 1
+        } else {
+            1
+        }
+        val bonusSkins = if (reward.bonusSkinId != null && reward.bonusSkinId !in cur.skins) {
+            cur.skins + reward.bonusSkinId
+        } else {
+            cur.skins
+        }
+        val updated = cur.copy(
+            gems = cur.gems + reward.gems,
+            crowns = cur.crowns + reward.crowns,
+            skins = bonusSkins,
+            dailyStreak = newStreak,
+            lastClaimEpochDay = today
+        )
+        audio.sfxDailyReward()
+        onVibrate(45L)
+        _uiState.update {
+            it.copy(
+                dailyClaimable = false,
+                dailyNextDayIndex = dayIdx,
+                dailyOpen = false
+            )
+        }
+        updateSaveAndSync(updated)
+        val bonusSuffix = if (reward.bonusSkinId != null) " + Gold Puff!" else ""
+        showToast("Day ${reward.day} Reward: +${reward.gems} ◆, +${reward.crowns} 👑$bonusSuffix")
+    }
+
+    private fun currentLocalEpochDay(): Long {
+        val cal = java.util.Calendar.getInstance()
+        val offsetMs = cal.timeZone.getOffset(cal.timeInMillis)
+        return (cal.timeInMillis + offsetMs) / 86_400_000L
+    }
+
     fun startGame() {
         shopOpenedFromPause = false
         shopWasPlaying = false
+        _uiState.update { it.copy(dailyOpen = false) }
         closeShop()
         closeLevels()
+        audio.sfxUiClick()
         engine.startGame()
     }
 
     fun startPlinkoRun() {
         shopOpenedFromPause = false
         shopWasPlaying = false
+        _uiState.update { it.copy(dailyOpen = false) }
         closeShop()
         closeLevels()
+        audio.sfxUiClick()
         engine.startPlinkoRun()
     }
 
     fun dropPlinkoBall() = engine.dropPlinko()
-    fun togglePause() = engine.togglePause()
+    fun togglePause() {
+        audio.sfxUiClick()
+        engine.togglePause()
+    }
     fun pauseIfPlaying() = engine.pauseIfPlaying()
 
     fun returnToMenu() {
         shopOpenedFromPause = false
         shopWasPlaying = false
-        _uiState.update { it.copy(shopOpen = false, levelsOpen = false, codeModalOpen = false) }
+        _uiState.update { it.copy(shopOpen = false, levelsOpen = false, codeModalOpen = false, dailyOpen = false) }
+        audio.sfxUiClick()
         engine.returnToMenu()
     }
 
     fun openLevels() {
+        audio.sfxUiClick()
         _uiState.update { it.copy(levelsOpen = true) }
     }
 
@@ -261,6 +360,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
             showToast("Reach ${lv.goal} to open")
             return
         }
+        audio.sfxUiClick()
         val updated = cur.copy(level = levelId)
         updateSaveAndSync(updated, resetTheme = true)
         closeLevels()
@@ -340,7 +440,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
         val owned = if (isSkin) cur.skins else cur.trails
         var gems = cur.gems
         var newOwned = owned
-        if (id !in owned) {
+        val purchased = id !in owned
+        if (purchased) {
             if (gems < price) {
                 _uiState.update { it.copy(walletShakeTick = it.walletShakeTick + 1) }
                 return
@@ -348,6 +449,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
             gems -= price
             newOwned = owned + id
         }
+        if (purchased) audio.sfxUnlock() else audio.sfxUiClick()
         val updated = if (isSkin) {
             cur.copy(gems = gems, skins = newOwned, skin = id, maker = "")
         } else {
@@ -383,7 +485,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
         val tag = "$key:$id"
         var gems = cur.gems
         var worldList = cur.world
-        if (tag !in worldList) {
+        val purchased = tag !in worldList
+        if (purchased) {
             if (gems < item.price) {
                 _uiState.update { it.copy(walletShakeTick = it.walletShakeTick + 1) }
                 return
@@ -391,6 +494,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
             gems -= item.price
             worldList = worldList + tag
         }
+        if (purchased) audio.sfxUnlock() else audio.sfxUiClick()
         val updated = when (key) {
             "sky" -> cur.copy(gems = gems, world = worldList, sky = id)
             "coin" -> cur.copy(gems = gems, world = worldList, coin = id)
@@ -610,6 +714,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
                 )
             }
             updateSaveAndSync(updated)
+            audio.sfxUnlock()
             if (unlockedNow) {
                 applyHeroSkin(updated)
                 showToast("Added & playing as $cleanName!")

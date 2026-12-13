@@ -3,7 +3,25 @@ package com.example.ui
 import android.annotation.SuppressLint
 import android.opengl.GLSurfaceView
 import android.view.MotionEvent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -13,32 +31,61 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.VolumeOff
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.runtime.LaunchedEffect
 import com.example.R
 import com.example.data.GameMode
+import com.example.engine.ActivePowerUpHud
+import com.example.engine.PowerUpKind
 import com.example.ui.theme.CandyPalette
+import com.example.ui.theme.TitanOneFontFamily
+import java.text.NumberFormat
+import java.util.Locale
+import kotlin.math.ceil
 
 @SuppressLint("ClickableViewAccessibility")
 @Composable
@@ -51,39 +98,69 @@ fun CandyRushApp(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val hud = uiState.hud
+    val isModalOpen by rememberUpdatedState(uiState.shopOpen || uiState.levelsOpen || uiState.dailyOpen)
+    val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+
+    val glView = remember(context) {
+        GLSurfaceView(context).apply {
+            setEGLContextClientVersion(3)
+            setRenderer(viewModel.glRenderer)
+            renderMode = GLSurfaceView.RENDERMODE_CONTINUOUSLY
+            setOnTouchListener { _, event ->
+                if (isModalOpen) return@setOnTouchListener false
+                when (event.actionMasked) {
+                    MotionEvent.ACTION_DOWN -> viewModel.engine.onTouchDown(event.x, event.y)
+                    MotionEvent.ACTION_MOVE -> viewModel.engine.onTouchMove(event.x, event.y)
+                    MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> viewModel.engine.onTouchUp()
+                }
+                true
+            }
+        }
+    }
+
+    DisposableEffect(lifecycleOwner, glView) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_RESUME -> glView.onResume()
+                Lifecycle.Event.ON_PAUSE -> glView.onPause()
+                else -> {}
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+            glView.onPause()
+        }
+    }
 
     Box(modifier = Modifier.fillMaxSize()) {
         // 3D OpenGL ES 3.0 Game Canvas
         AndroidView(
-            factory = { ctx ->
-                GLSurfaceView(ctx).apply {
-                    setEGLContextClientVersion(3)
-                    setRenderer(viewModel.glRenderer)
-                    renderMode = GLSurfaceView.RENDERMODE_CONTINUOUSLY
-                    setOnTouchListener { _, event ->
-                        if (uiState.shopOpen || uiState.levelsOpen) return@setOnTouchListener false
-                        when (event.actionMasked) {
-                            MotionEvent.ACTION_DOWN -> viewModel.engine.onTouchDown(event.x, event.y)
-                            MotionEvent.ACTION_MOVE -> viewModel.engine.onTouchMove(event.x, event.y)
-                            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> viewModel.engine.onTouchUp()
-                        }
-                        true
-                    }
-                }
-            },
+            factory = { glView },
             modifier = Modifier.fillMaxSize()
+        )
+
+        // Animated Candy Arcade Frame Overlay whenever any power-up or Candy Crush Boost is active
+        PowerUpScreenFrame(
+            activePowerUps = hud.activePowerUps,
+            candyCrushActive = hud.candyCrushActive,
+            visible = hud.mode == GameMode.PLAYING
         )
 
         // HUD Overlay
         GameHud(
             uiState = uiState,
-            onPauseClick = { viewModel.togglePause() }
+            onPauseClick = { viewModel.togglePause() },
+            onToggleSound = { viewModel.toggleSound() }
         )
 
         // Start Overlay
-        if (hud.mode == GameMode.MENU && !uiState.shopOpen && !uiState.levelsOpen) {
+        if (hud.mode == GameMode.MENU && !uiState.shopOpen && !uiState.levelsOpen && !uiState.dailyOpen) {
             StartOverlay(
                 save = uiState.save,
+                dailyClaimable = uiState.dailyClaimable,
+                onOpenDailyAwards = { viewModel.openDailyAwards() },
                 onOpenShop = { viewModel.openShop(ShopTab.SKINS) },
                 onOpenCharacterLab = { viewModel.openShop(ShopTab.MAKER) },
                 onOpenLevels = { viewModel.openLevels() },
@@ -92,13 +169,20 @@ fun CandyRushApp(
         }
 
         // Pause Overlay
-        if (hud.mode == GameMode.PAUSED && !uiState.shopOpen && !uiState.levelsOpen) {
+        if (hud.mode == GameMode.PAUSED && !uiState.shopOpen && !uiState.levelsOpen && !uiState.dailyOpen) {
+            val bestStreak = maxOf(uiState.save.bestStreak, hud.maxComboStreak)
             PauseOverlay(
                 score = hud.score,
                 best = hud.best,
                 runGems = hud.runGems,
+                maxStreak = hud.maxComboStreak,
+                bestStreak = bestStreak,
+                obstaclesCleared = hud.obstaclesCleared,
+                candiesCrushed = hud.candiesCrushed,
                 characterName = uiState.save.activeCharacterName(),
+                soundEnabled = uiState.save.soundEnabled,
                 onResume = { viewModel.togglePause() },
+                onToggleSound = { viewModel.toggleSound() },
                 onOpenShop = { viewModel.openShop(ShopTab.SKINS, fromPause = true) },
                 onRestart = { viewModel.startGame() },
                 onMainMenu = { viewModel.returnToMenu() }
@@ -106,12 +190,18 @@ fun CandyRushApp(
         }
 
         // Game Over Overlay
-        if (hud.mode == GameMode.OVER && !uiState.shopOpen && !uiState.levelsOpen) {
+        if (hud.mode == GameMode.OVER && !uiState.shopOpen && !uiState.levelsOpen && !uiState.dailyOpen) {
+            val bestStreak = maxOf(uiState.save.bestStreak, hud.maxComboStreak)
             GameOverOverlay(
                 title = hud.overTitle,
                 score = hud.score,
                 best = hud.best,
                 gems = hud.runGems,
+                maxStreak = hud.maxComboStreak,
+                bestStreak = bestStreak,
+                obstaclesCleared = hud.obstaclesCleared,
+                candiesCrushed = hud.candiesCrushed,
+                powerUpsCollected = hud.powerUpsCollected,
                 onAgain = { viewModel.startGame() },
                 onOpenShop = { viewModel.openShop(ShopTab.SKINS) },
                 onOpenLevels = { viewModel.openLevels() }
@@ -123,6 +213,17 @@ fun CandyRushApp(
             PlinkoOverlay(
                 hud = hud,
                 onDropBall = { viewModel.dropPlinkoBall() }
+            )
+        }
+
+        // Daily Awards Modal
+        if (uiState.dailyOpen) {
+            DailyAwardsOverlay(
+                streak = uiState.save.dailyStreak,
+                nextDayIndex = uiState.dailyNextDayIndex,
+                claimable = uiState.dailyClaimable,
+                onClaim = { viewModel.claimDailyReward() },
+                onClose = { viewModel.closeDailyAwards() }
             )
         }
 
@@ -172,131 +273,592 @@ fun CandyRushApp(
 @Composable
 private fun GameHud(
     uiState: CandyUiState,
-    onPauseClick: () -> Unit
+    onPauseClick: () -> Unit,
+    onToggleSound: () -> Unit
 ) {
     val hud = uiState.hud
     val isMenu = hud.mode == GameMode.MENU
-    val showPause = hud.mode != GameMode.MENU && hud.mode != GameMode.OVER
-    val showBoost = hud.mode == GameMode.INTRO || hud.mode == GameMode.PLAYING
-    val showProgress = hud.mode == GameMode.INTRO || hud.mode == GameMode.PLAYING
+    val isInRun = hud.mode == GameMode.INTRO || hud.mode == GameMode.PLAYING || hud.mode == GameMode.PAUSED || hud.mode == GameMode.FALLING
+    val nf = remember { NumberFormat.getIntegerInstance(Locale.US) }
 
     Box(
         modifier = Modifier
             .fillMaxSize()
             .statusBarsPadding()
-            .padding(horizontal = 14.dp, vertical = 14.dp)
+            .padding(horizontal = 14.dp, vertical = 12.dp)
     ) {
-        // Pause Button (shown during active run/pause, hidden on clean Title screen)
-        if (showPause) {
-            Surface(
-                onClick = onPauseClick,
-                modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .size(width = 62.dp, height = 54.dp)
-                    .testTag("pause_button"),
-                shape = RoundedCornerShape(16.dp),
-                border = BorderStroke(4.5.dp, Color.White),
-                shadowElevation = 6.dp,
-                color = Color.Transparent
+        if (isMenu) {
+            // Top-Left Sound button on Menu
+            SoundCircleButton(
+                soundEnabled = uiState.save.soundEnabled,
+                onClick = onToggleSound,
+                modifier = Modifier.align(Alignment.TopStart)
+            )
+            // Top-Right summary pills on Menu
+            Row(
+                modifier = Modifier.align(Alignment.TopEnd),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Box(
-                    modifier = Modifier.background(Brush.linearGradient(listOf(CandyPalette.TealBright, CandyPalette.TealDeep))),
-                    contentAlignment = Alignment.Center
+                CandyOutlinedText(
+                    text = "Best ${nf.format(hud.best)}",
+                    fontSize = 18.sp,
+                    fontFamily = TitanOneFontFamily,
+                    fillColors = listOf(Color.White, Color(0xFFFFF3B0)),
+                    outlineColor = Color(0xFF143566),
+                    strokeWidthDp = 3.dp
+                )
+                StatPill(value = hud.crowns.toString(), icon = "👑")
+                StatPill(value = hud.gemsDisplay.toString(), icon = "🪙")
+            }
+        } else if (isInRun) {
+            // Top-Left Cluster matching LEVEL_ui_29d5339c.jpeg:
+            // SCORE pill -> MULTIPLIER pill -> Coin count pill
+            Column(
+                modifier = Modifier.align(Alignment.TopStart),
+                verticalArrangement = Arrangement.spacedBy(7.dp),
+                horizontalAlignment = Alignment.Start
+            ) {
+                // SCORE: 12,450 pill with brick-breaker rolling & popping candy digits
+                Surface(
+                    shape = RoundedCornerShape(999.dp),
+                    color = Color(0x8835466B),
+                    border = BorderStroke(2.dp, Color(0x99FFFFFF)),
+                    shadowElevation = 4.dp
                 ) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Box(
-                            modifier = Modifier
-                                .size(width = 9.dp, height = 18.dp)
-                                .clip(RoundedCornerShape(5.dp))
-                                .background(Color.White)
+                    CandyPopScoreText(
+                        score = hud.score,
+                        fontSize = 19.sp,
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 5.dp)
+                    )
+                }
+
+                // xN MULTIPLIER + 4 Wrapped Candy Icons + Streak Timer pill
+                val multBorderColor = when {
+                    hud.candyCrushActive -> CandyPalette.GoldTop
+                    hud.multiplier >= 4 -> Color(0xFFFF7AD9)
+                    hud.multiplier >= 2 -> Color(0xFF6EF5A8)
+                    else -> Color(0x80FFFFFF)
+                }
+                val multScale by animateFloatAsState(
+                    targetValue = if (hud.comboCalloutId > 0L && hud.comboStreak > 0) 1.03f else 1f,
+                    animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy),
+                    label = "multScale"
+                )
+                Surface(
+                    shape = RoundedCornerShape(18.dp),
+                    color = if (hud.candyCrushActive) Color(0xAA4A1B5C) else Color(0x8835466B),
+                    border = BorderStroke(if (hud.candyCrushActive || hud.multiplier >= 3) 2.dp else 1.5.dp, multBorderColor),
+                    shadowElevation = 4.dp,
+                    modifier = Modifier.testTag("combo_multiplier_card")
+                ) {
+                    Column(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(7.dp)
+                        ) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                CandyMultiplierPopText(
+                                    multiplier = hud.multiplier,
+                                    candyCrushActive = hud.candyCrushActive,
+                                    modifier = Modifier.graphicsLayer {
+                                        scaleX = multScale
+                                        scaleY = multScale
+                                    }
+                                )
+                                Text(
+                                    text = stringResource(R.string.label_multiplier),
+                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.sp, lineHeight = 9.sp),
+                                    color = Color.White.copy(alpha = 0.92f)
+                                )
+                            }
+                            val candyColors = listOf(
+                                Color(0xFFFF4D8D),
+                                Color(0xFFB366FF),
+                                Color(0xFF4BE06F),
+                                Color(0xFF3FD4FF)
+                            )
+                            Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                                candyColors.forEachIndexed { idx, col ->
+                                    WrappedCandyGlyph(
+                                        color = col,
+                                        active = idx < hud.multiplierCandies,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                }
+                            }
+                            if (hud.comboStreak > 0) {
+                                Surface(
+                                    shape = RoundedCornerShape(999.dp),
+                                    color = if (hud.candyCrushActive) Color(0xFFFF4D8D) else Color(0x55FFFFFF)
+                                ) {
+                                    Text(
+                                        text = "${hud.comboStreak}🔥",
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            fontSize = 11.sp,
+                                            fontWeight = FontWeight.Bold
+                                        ),
+                                        color = Color.White,
+                                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                                    )
+                                }
+                            }
+                        }
+
+                        if (hud.comboRank.isNotEmpty() || hud.comboStreak > 0) {
+                            Row(
+                                modifier = Modifier.width(156.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                if (hud.comboRank.isNotEmpty()) {
+                                    Text(
+                                        text = hud.comboRank,
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            fontSize = 10.sp,
+                                            fontWeight = FontWeight.Bold
+                                        ),
+                                        color = if (hud.candyCrushActive) CandyPalette.GoldTop else Color(0xFF8CF7FF)
+                                    )
+                                }
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .padding(start = if (hud.comboRank.isNotEmpty()) 6.dp else 0.dp)
+                                        .height(5.dp)
+                                        .clip(RoundedCornerShape(999.dp))
+                                        .background(Color(0x440B1328))
+                                ) {
+                                    val timerFrac = hud.streakTimerRatio.coerceIn(0f, 1f)
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth(timerFrac)
+                                            .fillMaxHeight()
+                                            .clip(RoundedCornerShape(999.dp))
+                                            .background(
+                                                Brush.horizontalGradient(
+                                                    listOf(Color(0xFFFF7AE0), CandyPalette.GoldTop, Color(0xFF5EE8FF))
+                                                )
+                                            )
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Gold Candy Coin Pill with pickup pop animation
+                val gemPop = remember { Animatable(1f) }
+                LaunchedEffect(hud.gemsDisplay) {
+                    if (hud.gemsDisplay > 0) {
+                        gemPop.snapTo(1.22f)
+                        gemPop.animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy))
+                    }
+                }
+                Surface(
+                    shape = RoundedCornerShape(999.dp),
+                    color = Color(0x8835466B),
+                    border = BorderStroke(1.5.dp, Color(0x80FFFFFF)),
+                    shadowElevation = 3.dp
+                ) {
+                    Row(
+                        modifier = Modifier.padding(start = 6.dp, end = 14.dp, top = 4.dp, bottom = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(7.dp)
+                    ) {
+                        GoldCoinBadge(modifier = Modifier.size(24.dp))
+                        CandyOutlinedText(
+                            text = nf.format(hud.gemsDisplay),
+                            fontSize = 18.sp,
+                            fontFamily = TitanOneFontFamily,
+                            fillColors = listOf(Color.White, Color(0xFFFFEEA0)),
+                            outlineColor = Color(0xFF1F2B4D),
+                            strokeWidthDp = 2.8.dp,
+                            modifier = Modifier.graphicsLayer {
+                                scaleX = gemPop.value
+                                scaleY = gemPop.value
+                            }
                         )
+                    }
+                }
+
+                // Active Candy Power-Up Badges with live countdown timer bars
+                if (hud.activePowerUps.isNotEmpty()) {
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(5.dp),
+                        modifier = Modifier.testTag("active_powerups_column")
+                    ) {
+                        hud.activePowerUps.forEach { power ->
+                            ActivePowerUpBadge(power = power)
+                        }
+                    }
+                }
+            }
+
+            // Top-Right Cluster: Distance Pill (1,340 m) + Sound Toggle + Sky-Blue Pause Circle
+            Row(
+                modifier = Modifier.align(Alignment.TopEnd),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(999.dp),
+                    color = Color(0x8835466B),
+                    border = BorderStroke(2.dp, Color(0x99FFFFFF)),
+                    shadowElevation = 4.dp
+                ) {
+                    CandyOutlinedText(
+                        text = "${nf.format(hud.distanceMeters)} m",
+                        fontSize = 17.sp,
+                        fontFamily = TitanOneFontFamily,
+                        fillColors = listOf(Color.White, Color(0xFFC2EEFF)),
+                        outlineColor = Color(0xFF1A2A54),
+                        strokeWidthDp = 2.8.dp,
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 5.dp)
+                    )
+                }
+
+                SoundCircleButton(
+                    soundEnabled = uiState.save.soundEnabled,
+                    onClick = onToggleSound
+                )
+
+                Surface(
+                    onClick = onPauseClick,
+                    modifier = Modifier
+                        .size(48.dp)
+                        .testTag("pause_button"),
+                    shape = CircleShape,
+                    border = BorderStroke(3.dp, Color.White),
+                    shadowElevation = 6.dp,
+                    color = Color.Transparent
+                ) {
+                    Box(
+                        modifier = Modifier.background(
+                            Brush.verticalGradient(listOf(Color(0xFF7DD8FF), Color(0xFF2D8CD8)))
+                        ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Box(
+                                modifier = Modifier
+                                    .size(width = 5.5.dp, height = 16.dp)
+                                    .clip(RoundedCornerShape(4.dp))
+                                    .background(Color.White)
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .size(width = 5.5.dp, height = 16.dp)
+                                    .clip(RoundedCornerShape(4.dp))
+                                    .background(Color.White)
+                            )
+                        }
+                    }
+                }
+            }
+
+            // Top-Center Candy Crush Active Banner & Floating Combo Callouts
+            Column(
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .padding(top = 66.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                AnimatedVisibility(
+                    visible = hud.candyCrushActive,
+                    enter = fadeIn(tween(180)) + scaleIn(initialScale = 0.85f),
+                    exit = fadeOut(tween(220)) + scaleOut(targetScale = 0.9f)
+                ) {
+                    val pulse = rememberInfiniteTransition(label = "crushPulse")
+                    val alphaPulse by pulse.animateFloat(
+                        initialValue = 0.86f,
+                        targetValue = 1f,
+                        animationSpec = infiniteRepeatable(tween(420, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+                        label = "crushAlpha"
+                    )
+                    Surface(
+                        shape = RoundedCornerShape(999.dp),
+                        color = Color.Transparent,
+                        border = BorderStroke(2.dp, Color.White),
+                        shadowElevation = 6.dp
+                    ) {
                         Box(
                             modifier = Modifier
-                                .size(width = 9.dp, height = 18.dp)
-                                .clip(RoundedCornerShape(5.dp))
-                                .background(Color.White)
+                                .background(
+                                    Brush.horizontalGradient(
+                                        listOf(
+                                            Color(0xFFFF4D9E).copy(alpha = alphaPulse),
+                                            Color(0xFFFFB830).copy(alpha = alphaPulse),
+                                            Color(0xFF4BE0FF).copy(alpha = alphaPulse)
+                                        )
+                                    )
+                                )
+                                .padding(horizontal = 14.dp, vertical = 4.dp)
+                        ) {
+                            CandyArcadeWaveText(
+                                text = stringResource(R.string.label_candy_crush_active),
+                                fontSize = 13.sp,
+                                outlineColor = Color(0xFF4D093A),
+                                waveAmplitudeDp = 2.8f,
+                                tiltAmplitudeDeg = 5f,
+                                squashStrength = 0.09f,
+                                strokeWidthDp = 2.8.dp,
+                                rainbowCycle = true
+                            )
+                        }
+                    }
+                }
+
+                AnimatedVisibility(
+                    visible = !hud.comboCalloutText.isNullOrEmpty(),
+                    enter = fadeIn(tween(100)) + scaleIn(initialScale = 0.72f),
+                    exit = fadeOut(tween(220)) + scaleOut(targetScale = 0.9f)
+                ) {
+                    Surface(
+                        shape = RoundedCornerShape(999.dp),
+                        color = Color(0xBA21124A),
+                        border = BorderStroke(2.5.dp, CandyPalette.GoldTop),
+                        shadowElevation = 6.dp,
+                        modifier = Modifier.testTag("combo_callout_pill")
+                    ) {
+                        CandyBrickBreakCallout(
+                            text = hud.comboCalloutText.orEmpty(),
+                            calloutId = hud.comboCalloutId,
+                            candyCrushActive = hud.candyCrushActive,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
                         )
                     }
                 }
             }
-        }
 
-        // Candy Boost Meter
-        if (showBoost) {
+            // Vertical Rainbow CANDY BOOST Capsule along Right Edge matching LEVEL_ui_29d5339c.jpeg
             Column(
                 modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .padding(start = 74.dp),
+                    .align(Alignment.CenterEnd)
+                    .padding(top = 60.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(4.dp)
+                verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                Text(
+                CandyShimmerLabel(
                     text = stringResource(R.string.label_candy_boost),
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontSize = 10.sp,
-                        lineHeight = 11.sp,
-                        shadow = Shadow(Color(0x7314466E), Offset(0f, 2f), 1f)
-                    ),
-                    color = Color.White,
-                    textAlign = TextAlign.Center
+                    fontSize = 11.sp
                 )
                 Box(
                     modifier = Modifier
-                        .size(width = 96.dp, height = 16.dp)
+                        .width(24.dp)
+                        .height(210.dp)
                         .clip(RoundedCornerShape(999.dp))
-                        .background(Color(0x40FFFFFF))
+                        .background(Color(0x8C101830))
                         .border(2.5.dp, Color.White, RoundedCornerShape(999.dp))
+                        .padding(3.dp),
+                    contentAlignment = Alignment.BottomCenter
                 ) {
+                    val fillFrac = (hud.boostPct / 100f).coerceIn(0.06f, 1f)
                     Box(
                         modifier = Modifier
-                            .fillMaxHeight()
-                            .fillMaxWidth(fraction = (hud.boostPct / 100f).coerceIn(0f, 1f))
+                            .fillMaxWidth()
+                            .fillMaxHeight(fillFrac)
                             .clip(RoundedCornerShape(999.dp))
                             .background(
-                                Brush.horizontalGradient(
-                                    listOf(Color(0xFF7FF4FF), Color(0xFFFF8AD8), Color(0xFFFFE14D))
+                                Brush.verticalGradient(
+                                    listOf(
+                                        Color(0xFFFF7AE0),
+                                        Color(0xFFFFD84D),
+                                        Color(0xFF6EF5A8),
+                                        Color(0xFF4CD6FF),
+                                        Color(0xFFB366FF)
+                                    )
                                 )
                             )
                     )
                 }
             }
         }
+    }
+}
 
-        // Stats (Score / Best, Crowns, Gems)
-        Row(
-            modifier = Modifier.align(Alignment.TopEnd),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Text(
-                text = if (isMenu) "Best ${hud.best}" else hud.score.toString(),
-                style = MaterialTheme.typography.displayLarge.copy(
-                    fontSize = if (isMenu) 20.sp else 30.sp,
-                    shadow = Shadow(Color(0x7314466E), Offset(0f, 4f), 2f)
-                ),
-                color = Color.White
+@Composable
+private fun SoundCircleButton(
+    soundEnabled: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        onClick = onClick,
+        modifier = modifier
+            .size(48.dp)
+            .testTag("sound_toggle_button"),
+        shape = CircleShape,
+        color = Color(0x8835466B),
+        border = BorderStroke(2.5.dp, Color.White),
+        shadowElevation = 4.dp
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(
+                imageVector = if (soundEnabled) Icons.AutoMirrored.Filled.VolumeUp else Icons.AutoMirrored.Filled.VolumeOff,
+                contentDescription = stringResource(R.string.cd_sound_toggle),
+                tint = Color.White,
+                modifier = Modifier.size(22.dp)
             )
-            StatPill(value = hud.crowns.toString(), icon = "👑")
-            StatPill(value = hud.gemsDisplay.toString(), icon = "🪙")
         }
+    }
+}
 
-        // Level Progress Bar
-        if (showProgress) {
+@Composable
+private fun WrappedCandyGlyph(
+    color: Color,
+    active: Boolean,
+    modifier: Modifier = Modifier
+) {
+    Canvas(modifier = modifier) {
+        val fill = if (active) color else Color(0x55222C42)
+        val rim = if (active) Color.White else Color(0x44FFFFFF)
+        val cx = size.width / 2f
+        val cy = size.height / 2f
+        rotate(-30f, pivot = Offset(cx, cy)) {
+            val left = Path().apply {
+                moveTo(cx - size.width * 0.16f, cy)
+                lineTo(cx - size.width * 0.44f, cy - size.height * 0.22f)
+                lineTo(cx - size.width * 0.44f, cy + size.height * 0.22f)
+                close()
+            }
+            val right = Path().apply {
+                moveTo(cx + size.width * 0.16f, cy)
+                lineTo(cx + size.width * 0.44f, cy - size.height * 0.22f)
+                lineTo(cx + size.width * 0.44f, cy + size.height * 0.22f)
+                close()
+            }
+            drawPath(left, fill)
+            drawPath(right, fill)
+            drawRoundRect(
+                color = fill,
+                topLeft = Offset(cx - size.width * 0.24f, cy - size.height * 0.19f),
+                size = Size(size.width * 0.48f, size.height * 0.38f),
+                cornerRadius = CornerRadius(6f, 6f)
+            )
+            drawCircle(
+                color = rim,
+                radius = size.minDimension * 0.08f,
+                center = Offset(cx - size.width * 0.08f, cy - size.height * 0.06f)
+            )
+        }
+    }
+}
+
+@Composable
+private fun GoldCoinBadge(modifier: Modifier = Modifier) {
+    Canvas(modifier = modifier) {
+        val r = size.minDimension / 2f
+        val c = Offset(size.width / 2f, size.height / 2f)
+        drawCircle(
+            brush = Brush.radialGradient(
+                listOf(Color(0xFFFFF6B0), Color(0xFFFFC926), Color(0xFFD98200)),
+                center = Offset(c.x * 0.8f, c.y * 0.7f),
+                radius = r * 1.1f
+            ),
+            radius = r,
+            center = c
+        )
+        drawCircle(color = Color(0xFFFFEC85), radius = r * 0.72f, center = c, alpha = 0.75f)
+        drawCircle(color = Color(0xFFE08C00), radius = r * 0.42f, center = c)
+    }
+}
+
+@Composable
+private fun ActivePowerUpBadge(power: ActivePowerUpHud) {
+    val primaryColor = Color(power.kind.accentHex)
+    val secondaryColor = Color(power.kind.secondaryHex)
+    val glyph = when (power.kind) {
+        PowerUpKind.MAGNET -> "🧲"
+        PowerUpKind.SHIELD -> "🫧"
+        PowerUpKind.DOUBLE_SCORE -> "2×"
+        PowerUpKind.SUPER_JUMP -> "▲"
+        PowerUpKind.SUGAR_RUSH -> "🚀"
+        PowerUpKind.CANDY_RAIN -> "🍬"
+        PowerUpKind.PEPPERMINT_FREEZE -> "❄"
+    }
+    val secs = ceil(power.remainingSec).toInt().coerceAtLeast(1)
+    val inf = rememberInfiniteTransition(label = "badgeFrame_${power.kind.name}")
+    val pulse by inf.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = if (power.ratio < 0.25f) 300 else 850, easing = LinearEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "badgePulse"
+    )
+    val animatedFrameBrush = Brush.horizontalGradient(
+        colors = listOf(
+            primaryColor.copy(alpha = 0.65f + pulse * 0.35f),
+            Color.White.copy(alpha = 0.55f + pulse * 0.4f),
+            secondaryColor.copy(alpha = 0.65f + pulse * 0.35f)
+        )
+    )
+
+    Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = Color(0xAA19244A),
+        border = BorderStroke(2.2.dp, animatedFrameBrush),
+        shadowElevation = 6.dp,
+        modifier = Modifier.testTag("powerup_badge_${power.kind.name.lowercase()}")
+    ) {
+        Column(
+            modifier = Modifier
+                .width(138.dp)
+                .padding(horizontal = 9.dp, vertical = 4.dp),
+            verticalArrangement = Arrangement.spacedBy(3.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                ) {
+                    Text(
+                        text = glyph,
+                        fontSize = 13.sp,
+                        color = secondaryColor,
+                        fontWeight = FontWeight.ExtraBold
+                    )
+                    CandyOutlinedText(
+                        text = power.kind.shortLabel,
+                        fontSize = 11.sp,
+                        fontFamily = TitanOneFontFamily,
+                        fillColors = listOf(Color.White, secondaryColor),
+                        outlineColor = Color(0xFF280D3E),
+                        strokeWidthDp = 2.dp
+                    )
+                }
+                CandyOutlinedText(
+                    text = "${secs}s",
+                    fontSize = 11.sp,
+                    fontFamily = TitanOneFontFamily,
+                    fillColors = listOf(Color.White, primaryColor),
+                    outlineColor = Color(0xFF280D3E),
+                    strokeWidthDp = 2.dp
+                )
+            }
             Box(
                 modifier = Modifier
-                    .align(Alignment.TopCenter)
-                    .padding(top = 74.dp)
-                    .size(width = 200.dp, height = 20.dp)
+                    .fillMaxWidth()
+                    .height(4.dp)
                     .clip(RoundedCornerShape(999.dp))
-                    .background(Color(0x8C102040))
-                    .border(3.5.dp, Color.White, RoundedCornerShape(999.dp))
+                    .background(Color(0x550A1024))
             ) {
                 Box(
                     modifier = Modifier
+                        .fillMaxWidth(power.ratio.coerceIn(0.03f, 1f))
                         .fillMaxHeight()
-                        .fillMaxWidth(hud.progressRatio)
                         .clip(RoundedCornerShape(999.dp))
-                        .background(Brush.horizontalGradient(listOf(Color(0xFF2AF0D8), Color(0xFF11B9D6))))
+                        .background(Brush.horizontalGradient(listOf(primaryColor, secondaryColor)))
                 )
             }
         }

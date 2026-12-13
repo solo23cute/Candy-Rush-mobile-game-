@@ -33,4 +33,17 @@
     <string name="cd_close">Close</string>
     <string name="cd_crown">Crowns</string>
     <string name="cd_coin">Gems</string>
+    <string name="action_daily_awards">Daily Awards</string>
+    <string name="action_claim_daily">Claim Day %1$d</string>
+    <string name="label_daily_claimed">Claimed Today</string>
+    <string name="label_score_prefix">SCORE:</string>
+    <string name="label_multiplier">MULTIPLIER</string>
+    <string name="label_sound_on">Sound: On</string>
+    <string name="label_sound_off">Sound: Off</string>
+    <string name="cd_sound_toggle">Toggle sound effects</string>
+    <string name="label_candy_crush_active">CANDY CRUSH ACTIVE!</string>
+    <string name="label_candy_magnet">CANDY MAGNET</string>
+    <string name="label_powerups">Power-Ups</string>
+    <string name="label_best_streak">Best Streak</string>
+    <string name="label_cleared_crushed">Jumps / Crushed</string>
 </resources>

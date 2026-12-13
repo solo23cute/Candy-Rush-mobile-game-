@@ -156,13 +156,20 @@ fun ShopOverlay(
                                 tint = Color.White
                             )
                         }
-                        Text(
-                            text = stringResource(R.string.label_shop),
-                            style = MaterialTheme.typography.headlineMedium,
-                            color = Color.White,
+                        Box(
                             modifier = Modifier.weight(1f),
-                            textAlign = TextAlign.Center
-                        )
+                            contentAlignment = Alignment.Center
+                        ) {
+                            CandyArcadeWaveText(
+                                text = stringResource(R.string.label_shop),
+                                fontSize = 24.sp,
+                                primaryColors = listOf(Color.White, Color(0xFFFFC9EA)),
+                                outlineColor = Color(0xFF470B3D),
+                                waveAmplitudeDp = 3f,
+                                tiltAmplitudeDeg = 4.5f,
+                                strokeWidthDp = 3.5.dp
+                            )
+                        }
                         Surface(
                             modifier = Modifier.offset(x = walletShake.value.dp),
                             shape = RoundedCornerShape(999.dp),

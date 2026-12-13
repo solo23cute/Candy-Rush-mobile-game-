@@ -1,0 +1,1578 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Pastel Sky Runner 3D</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: linear-gradient(180deg, #b8a4e3 0%, #e9b7d6 55%, #fbe3d2 100%);
+            font-family: 'Fredoka', -apple-system, BlinkMacSystemFont, sans-serif;
+            touch-action: none;
+        }
+
+        #game-container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* HUD Overlay */
+        #hud {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            padding: env(safe-area-inset-top, 14px) 16px 14px 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        .hud-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .pill {
+            background: rgba(255, 255, 255, 0.78);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 2.5px solid #ffffff;
+            border-radius: 999px;
+            padding: 6px 14px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 6px 16px rgba(155, 114, 185, 0.22);
+            color: #6f4e8e;
+            font-weight: 700;
+            font-size: 16px;
+        }
+
+        .pill-label {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: #9c7bb8;
+            display: block;
+            line-height: 1;
+        }
+
+        .pill-val {
+            font-size: 18px;
+            line-height: 1.1;
+            color: #5e3d7d;
+        }
+
+        #mute-btn {
+            pointer-events: auto;
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.85);
+            border: 2.5px solid #ffffff;
+            box-shadow: 0 6px 16px rgba(155, 114, 185, 0.25);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-size: 20px;
+            transition: transform 0.15s ease;
+        }
+
+        #mute-btn:active {
+            transform: scale(0.9);
+        }
+
+        /* Center Screens (Start & Game Over) */
+        .overlay-screen {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 24px;
+            background: radial-gradient(circle at center, rgba(255, 240, 250, 0.45) 0%, rgba(169, 134, 212, 0.55) 100%);
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
+            z-index: 20;
+            transition: opacity 0.3s ease;
+        }
+
+        .hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .card {
+            width: 100%;
+            max-width: 360px;
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.94) 0%, rgba(255, 244, 252, 0.94) 100%);
+            border: 4px solid #ffffff;
+            border-radius: 32px;
+            padding: 28px 24px;
+            text-align: center;
+            box-shadow: 0 18px 40px rgba(128, 86, 168, 0.32), inset 0 -6px 0 rgba(235, 205, 245, 0.6);
+        }
+
+        .badge {
+            display: inline-block;
+            background: linear-gradient(90deg, #ff9ecb, #b69cff, #8ce0ff);
+            color: #ffffff;
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            padding: 5px 14px;
+            border-radius: 999px;
+            margin-bottom: 10px;
+            text-shadow: 0 1px 2px rgba(110, 68, 145, 0.35);
+        }
+
+        h1 {
+            font-size: 32px;
+            line-height: 1.08;
+            color: #6b4491;
+            margin-bottom: 8px;
+            text-shadow: 0 2px 0 #f6d8ff;
+        }
+
+        .subtitle {
+            font-size: 15px;
+            color: #8c6ba8;
+            margin-bottom: 20px;
+            line-height: 1.4;
+        }
+
+        .controls-guide {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin-bottom: 22px;
+        }
+
+        .ctrl-item {
+            background: #f8effc;
+            border: 2px solid #ecd9f7;
+            border-radius: 16px;
+            padding: 10px 6px;
+            font-size: 12px;
+            font-weight: 600;
+            color: #775299;
+        }
+
+        .ctrl-icon {
+            font-size: 20px;
+            display: block;
+            margin-bottom: 3px;
+        }
+
+        .play-btn {
+            width: 100%;
+            padding: 16px 24px;
+            border: none;
+            border-radius: 999px;
+            background: linear-gradient(135deg, #ff7eb9 0%, #ff9a8b 45%, #a18cd1 100%);
+            color: #ffffff;
+            font-family: 'Fredoka', sans-serif;
+            font-size: 22px;
+            font-weight: 700;
+            letter-spacing: 0.03em;
+            cursor: pointer;
+            box-shadow: 0 8px 0 #c9699e, 0 14px 24px rgba(212, 108, 165, 0.45);
+            transition: transform 0.12s ease, box-shadow 0.12s ease;
+        }
+
+        .play-btn:active {
+            transform: translateY(5px);
+            box-shadow: 0 3px 0 #c9699e, 0 6px 12px rgba(212, 108, 165, 0.4);
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin: 18px 0 22px 0;
+        }
+
+        .stat-box {
+            background: #f9f1fd;
+            border: 2px solid #ebd7f7;
+            border-radius: 18px;
+            padding: 12px 10px;
+        }
+
+        .stat-box-label {
+            font-size: 12px;
+            color: #9976b5;
+            text-transform: uppercase;
+            font-weight: 700;
+        }
+
+        .stat-box-val {
+            font-size: 24px;
+            color: #653f8a;
+            font-weight: 700;
+            margin-top: 2px;
+        }
+
+        #boost-banner {
+            position: absolute;
+            top: 86px;
+            left: 50%;
+            transform: translateX(-50%) scale(0.8);
+            background: linear-gradient(90deg, #ff8ec7, #ffd670, #7ee8fa);
+            color: #ffffff;
+            font-weight: 700;
+            font-size: 16px;
+            padding: 6px 18px;
+            border-radius: 999px;
+            border: 2px solid #ffffff;
+            box-shadow: 0 6px 18px rgba(164, 114, 212, 0.35);
+            text-shadow: 0 1px 3px rgba(105, 58, 138, 0.45);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s ease, transform 0.2s ease;
+            z-index: 15;
+        }
+
+        #boost-banner.active {
+            opacity: 1;
+            transform: translateX(-50%) scale(1);
+        }
+
+        /* On-screen Mobile Touch Pads (Optional Quick-Tap Fallback) */
+        #mobile-pad-hint {
+            position: absolute;
+            bottom: 16px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: rgba(255, 255, 255, 0.9);
+            font-size: 13px;
+            font-weight: 600;
+            text-shadow: 0 2px 6px rgba(122, 81, 158, 0.55);
+            pointer-events: none;
+            z-index: 10;
+        }
+    </style>
+</head>
+<body>
+<div id="game-container">
+    <canvas id="game-canvas"></canvas>
+
+    <!-- Top HUD -->
+    <div id="hud">
+        <div class="hud-group">
+            <div class="pill">
+                <span>✨</span>
+                <div>
+                    <span class="pill-label">Score</span>
+                    <span class="pill-val" id="score-val">0</span>
+                </div>
+            </div>
+            <div class="pill">
+                <span>💎</span>
+                <div>
+                    <span class="pill-label">Diamonds</span>
+                    <span class="pill-val" id="gems-val">0</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="hud-group" style="align-items: flex-end;">
+            <button id="mute-btn" aria-label="Toggle Sound">🔊</button>
+            <div class="pill">
+                <span>🌈</span>
+                <div>
+                    <span class="pill-label">Speed</span>
+                    <span class="pill-val" id="speed-val">1.0x</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="boost-banner">🌈 RAINBOW BOOST!</div>
+    <div id="mobile-pad-hint">Swipe Left/Right • Up to Jump • Down to Duck</div>
+
+    <!-- Start Overlay -->
+    <div id="start-screen" class="overlay-screen">
+        <div class="card">
+            <span class="badge">☁️ Kawaii Sky Edition</span>
+            <h1>Pastel Rainbow Runner</h1>
+            <p class="subtitle">Dash across the dreamy cloud track, bounce on fluffy rainbow pads, and collect sparkling gems!</p>
+
+            <div class="controls-guide">
+                <div class="ctrl-item">
+                    <span class="ctrl-icon">👈👉</span>
+                    Swipe L/R<br>Switch Lane
+                </div>
+                <div class="ctrl-item">
+                    <span class="ctrl-icon">👆</span>
+                    Swipe Up<br>Jump High
+                </div>
+                <div class="ctrl-item">
+                    <span class="ctrl-icon">👇</span>
+                    Swipe Down<br>Duck Low
+                </div>
+            </div>
+
+            <button id="start-btn" class="play-btn">PLAY ✨</button>
+        </div>
+    </div>
+
+    <!-- Game Over Overlay -->
+    <div id="gameover-screen" class="overlay-screen hidden">
+        <div class="card">
+            <span class="badge">🌙 Sweet Run!</span>
+            <h1>Oops! Bonk!</h1>
+            <p class="subtitle">You bumped into a candy treat on the skyway.</p>
+
+            <div class="stats-grid">
+                <div class="stat-box">
+                    <div class="stat-box-label">Final Score</div>
+                    <div class="stat-box-val" id="final-score">0</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-box-label">Diamonds</div>
+                    <div class="stat-box-val" id="final-gems">0</div>
+                </div>
+                <div class="stat-box" style="grid-column: span 2;">
+                    <div class="stat-box-label">Best Score</div>
+                    <div class="stat-box-val" id="best-score">0</div>
+                </div>
+            </div>
+
+            <button id="restart-btn" class="play-btn">PLAY AGAIN 🌈</button>
+        </div>
+    </div>
+</div>
+
+<script>
+/**
+ * ============================================================================
+ * PASTEL SKY RUNNER 3D - Complete Self-Contained Mobile Web Game
+ * Built with Three.js + Procedural Canvas Textures + Web Audio Synthesizer
+ * ============================================================================
+ */
+
+// ----------------------------------------------------------------------------
+// 1. WEB AUDIO SYNTHESIZER (Cute Kawaii SFX without external audio URLs)
+// ----------------------------------------------------------------------------
+class KawaiiAudio {
+    constructor() {
+        this.ctx = null;
+        this.muted = false;
+    }
+
+    init() {
+        if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            this.ctx = new AudioCtx();
+        }
+        if (this.ctx.state === 'suspended') {
+            this.ctx.resume();
+        }
+    }
+
+    toggleMute() {
+        this.muted = !this.muted;
+        return this.muted;
+    }
+
+    playTone(freq, endFreq, duration, type = 'sine', volume = 0.16, delay = 0) {
+        if (this.muted || !this.ctx) return;
+        try {
+            const now = this.ctx.currentTime + delay;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, now);
+            if (endFreq && endFreq !== freq) {
+                osc.frequency.exponentialRampToValueAtTime(endFreq, now + duration);
+            }
+            gain.gain.setValueAtTime(0.001, now);
+            gain.gain.linearRampToValueAtTime(volume, now + 0.015);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now);
+            osc.stop(now + duration + 0.02);
+        } catch (e) {
+            // Ignore audio errors on restricted devices
+        }
+    }
+
+    playLaneSwitch() {
+        this.playTone(380, 560, 0.11, 'triangle', 0.12);
+    }
+
+    playJump() {
+        this.playTone(320, 740, 0.22, 'sine', 0.16);
+    }
+
+    playDuck() {
+        this.playTone(460, 220, 0.16, 'triangle', 0.13);
+    }
+
+    playGem() {
+        this.playTone(880, 1174, 0.12, 'sine', 0.14, 0);
+        this.playTone(1318, 1760, 0.18, 'sine', 0.12, 0.06);
+    }
+
+    playBoost() {
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        notes.forEach((n, idx) => {
+            this.playTone(n, n * 1.15, 0.18, 'triangle', 0.13, idx * 0.05);
+        });
+    }
+
+    playHit() {
+        this.playTone(260, 95, 0.35, 'sawtooth', 0.16);
+        this.playTone(190, 75, 0.35, 'triangle', 0.16, 0.04);
+    }
+}
+
+const sfx = new KawaiiAudio();
+
+// ----------------------------------------------------------------------------
+// 2. PROCEDURAL PASTEL TEXTURE GENERATORS (Matches the Reference Artwork)
+// ----------------------------------------------------------------------------
+function createTrackTexture() {
+    const canvas = document.createElement('canvas');
+    canvas.width = 512;
+    canvas.height = 1024;
+    const ctx = canvas.getContext('2d');
+
+    // Soft pastel rainbow gradient base
+    const grad = ctx.createLinearGradient(0, 0, canvas.width, 0);
+    grad.addColorStop(0.0, '#ffd1e6');
+    grad.addColorStop(0.22, '#ffe9c6');
+    grad.addColorStop(0.45, '#d6f7e8');
+    grad.addColorStop(0.68, '#d4ecff');
+    grad.addColorStop(1.0, '#ead4ff');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    // Wavy marbled pastel ribbons flowing down the track
+    const ribbonColors = [
+        'rgba(255, 182, 217, 0.45)',
+        'rgba(181, 232, 255, 0.45)',
+        'rgba(255, 241, 184, 0.45)',
+        'rgba(218, 194, 255, 0.45)',
+        'rgba(255, 255, 255, 0.55)'
+    ];
+
+    for (let i = 0; i < 9; i++) {
+        ctx.beginPath();
+        ctx.strokeStyle = ribbonColors[i % ribbonColors.length];
+        ctx.lineWidth = 26 + (i % 3) * 12;
+        const baseX = (i / 8) * canvas.width;
+        for (let y = 0; y <= canvas.height; y += 16) {
+            const wave = Math.sin((y / canvas.height) * Math.PI * 4 + i) * 34;
+            if (y === 0) ctx.moveTo(baseX + wave, y);
+            else ctx.lineTo(baseX + wave, y);
+        }
+        ctx.stroke();
+    }
+
+    // Subtle sparkle dots along track
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+    for (let s = 0; s < 75; s++) {
+        const sx = (s * 73) % canvas.width;
+        const sy = (s * 137) % canvas.height;
+        const r = (s % 3) + 1.5;
+        ctx.beginPath();
+        ctx.arc(sx, sy, r, 0, Math.PI * 2);
+        ctx.fill();
+    }
+
+    // Crisp lane divider lines (3 lanes)
+    const dividers = [canvas.width * 0.333, canvas.width * 0.666];
+    dividers.forEach(dx => {
+        ctx.fillStyle = 'rgba(212, 165, 235, 0.75)';
+        ctx.fillRect(dx - 5, 0, 10, canvas.height);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+        ctx.fillRect(dx - 2, 0, 4, canvas.height);
+    });
+
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(1, 6);
+    return tex;
+}
+
+function createCandyStripeTexture(colors = ['#ff85b3', '#ffffff', '#8ce0ff', '#ffe27a']) {
+    const canvas = document.createElement('canvas');
+    canvas.width = 256;
+    canvas.height = 256;
+    const ctx = canvas.getContext('2d');
+
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, 256, 256);
+
+    const stripeCount = 8;
+    const step = 512 / stripeCount;
+    for (let i = -stripeCount; i < stripeCount * 2; i++) {
+        ctx.fillStyle = colors[Math.abs(i) % colors.length];
+        ctx.beginPath();
+        ctx.moveTo(i * step, 0);
+        ctx.lineTo(i * step + step * 0.55, 0);
+        ctx.lineTo(i * step + step * 0.55 - 256, 256);
+        ctx.lineTo(i * step - 256, 256);
+        ctx.closePath();
+        ctx.fill();
+    }
+
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    return tex;
+}
+
+function createCitrusTexture(rindColor, pulpColor, lightPulpColor) {
+    const canvas = document.createElement('canvas');
+    canvas.width = 256;
+    canvas.height = 256;
+    const ctx = canvas.getContext('2d');
+    const cx = 128, cy = 128;
+
+    // Outer rind
+    ctx.fillStyle = rindColor;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 124, 0, Math.PI * 2);
+    ctx.fill();
+
+    // White pith
+    ctx.fillStyle = '#fffdf7';
+    ctx.beginPath();
+    ctx.arc(cx, cy, 110, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Citrus segments
+    const segments = 10;
+    for (let i = 0; i < segments; i++) {
+        const a1 = (i / segments) * Math.PI * 2 + 0.04;
+        const a2 = ((i + 1) / segments) * Math.PI * 2 - 0.04;
+        ctx.fillStyle = i % 2 === 0 ? pulpColor : lightPulpColor;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.arc(cx, cy, 102, a1, a2);
+        ctx.closePath();
+        ctx.fill();
+    }
+
+    // Center pith dot
+    ctx.fillStyle = '#fffdf7';
+    ctx.beginPath();
+    ctx.arc(cx, cy, 14, 0, Math.PI * 2);
+    ctx.fill();
+
+    return new THREE.CanvasTexture(canvas);
+}
+
+function createFluffyRainbowPadTexture() {
+    const canvas = document.createElement('canvas');
+    canvas.width = 256;
+    canvas.height = 256;
+    const ctx = canvas.getContext('2d');
+
+    const grad = ctx.createLinearGradient(0, 0, 256, 256);
+    grad.addColorStop(0.0, '#ff99c8');
+    grad.addColorStop(0.25, '#fcf6bd');
+    grad.addColorStop(0.5, '#d0f4de');
+    grad.addColorStop(0.75, '#a9def9');
+    grad.addColorStop(1.0, '#e4c1f9');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 256, 256);
+
+    // Fuzzy yarn/fur strokes
+    for (let i = 0; i < 650; i++) {
+        const x = Math.random() * 256;
+        const y = Math.random() * 256;
+        ctx.strokeStyle = i % 2 === 0 ? 'rgba(255,255,255,0.45)' : 'rgba(255,180,220,0.35)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(x + (Math.random() - 0.5) * 14, y + (Math.random() - 0.5) * 14);
+        ctx.stroke();
+    }
+
+    return new THREE.CanvasTexture(canvas);
+}
+
+function createKawaiiFaceTexture(bgColor, blushColor = '#ff8fb8', isMoon = false) {
+    const canvas = document.createElement('canvas');
+    canvas.width = 256;
+    canvas.height = 256;
+    const ctx = canvas.getContext('2d');
+
+    ctx.fillStyle = bgColor;
+    ctx.fillRect(0, 0, 256, 256);
+
+    // Subtle knitted yarn pattern
+    ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+    ctx.lineWidth = 2;
+    for (let y = 0; y < 256; y += 12) {
+        for (let x = 0; x < 256; x += 14) {
+            ctx.beginPath();
+            ctx.arc(x, y, 5, 0, Math.PI);
+            ctx.stroke();
+        }
+    }
+
+    // Face positioned in center
+    const fx = isMoon ? 115 : 128;
+    const fy = 128;
+
+    // Cute eyes
+    ctx.fillStyle = '#3d2836';
+    ctx.beginPath();
+    ctx.arc(fx - 26, fy - 6, 8, 0, Math.PI * 2);
+    ctx.arc(fx + 26, fy - 6, 8, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Eye highlights
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(fx - 28, fy - 9, 3, 0, Math.PI * 2);
+    ctx.arc(fx + 24, fy - 9, 3, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Rosy cheeks
+    ctx.fillStyle = blushColor;
+    ctx.beginPath();
+    ctx.ellipse(fx - 38, fy + 10, 12, 7, 0, 0, Math.PI * 2);
+    ctx.ellipse(fx + 38, fy + 10, 12, 7, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Happy smile
+    ctx.strokeStyle = '#3d2836';
+    ctx.lineWidth = 4.5;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.arc(fx, fy + 6, 13, 0.15 * Math.PI, 0.85 * Math.PI);
+    ctx.stroke();
+
+    return new THREE.CanvasTexture(canvas);
+}
+
+// ----------------------------------------------------------------------------
+// 3. THREE.JS SCENE SETUP & ENVIRONMENT
+// ----------------------------------------------------------------------------
+const canvas = document.getElementById('game-canvas');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.shadowMap.enabled = false; // Crisp pastel look & locked 60fps on mobile
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.FogExp2(0xe9c8ec, 0.0085);
+
+const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.1, 260);
+camera.position.set(0, 5.4, 10.5);
+camera.lookAt(0, 2.2, -16);
+
+// Dreamy Pastel Lighting
+const hemiLight = new THREE.HemisphereLight(0xffffff, 0xf2b8e0, 1.05);
+scene.add(hemiLight);
+
+const dirLight = new THREE.DirectionalLight(0xfff6e5, 0.75);
+dirLight.position.set(12, 26, 14);
+scene.add(dirLight);
+
+// Sky Dome with Pastel Rainbow Gradient
+const skyGeo = new THREE.SphereGeometry(180, 32, 20);
+const skyCanvas = document.createElement('canvas');
+skyCanvas.width = 32;
+skyCanvas.height = 256;
+const sCtx = skyCanvas.getContext('2d');
+const skyGrad = sCtx.createLinearGradient(0, 0, 0, 256);
+skyGrad.addColorStop(0.0, '#9b87d9');
+skyGrad.addColorStop(0.32, '#c5a3e6');
+skyGrad.addColorStop(0.52, '#f5b8da');
+skyGrad.addColorStop(0.68, '#ffe2cc');
+skyGrad.addColorStop(1.0, '#fff4eb');
+sCtx.fillStyle = skyGrad;
+sCtx.fillRect(0, 0, 32, 256);
+const skyTex = new THREE.CanvasTexture(skyCanvas);
+const skyDome = new THREE.Mesh(skyGeo, new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, fog: false }));
+scene.add(skyDome);
+
+// Giant Glowing Rainbow Arc in the Sky
+const rainbowGroup = new THREE.Group();
+const rainbowBands = [
+    { r: 58, color: 0xff9ec7 },
+    { r: 55.6, color: 0xffcfa3 },
+    { r: 53.2, color: 0xfff5a8 },
+    { r: 50.8, color: 0xb5f5d1 },
+    { r: 48.4, color: 0xa6e1ff },
+    { r: 46.0, color: 0xd3b5ff }
+];
+rainbowBands.forEach(b => {
+    const arcGeo = new THREE.TorusGeometry(b.r, 1.25, 10, 64, Math.PI);
+    const arcMat = new THREE.MeshBasicMaterial({
+        color: b.color,
+        transparent: true,
+        opacity: 0.62,
+        fog: false
+    });
+    const arcMesh = new THREE.Mesh(arcGeo, arcMat);
+    rainbowGroup.add(arcMesh);
+});
+rainbowGroup.position.set(0, 4, -105);
+rainbowGroup.rotation.z = -0.06;
+scene.add(rainbowGroup);
+
+// Cute Smiling Sun & Crescent Moon in the Sky
+const sunTex = createKawaiiFaceTexture('#ffe6a3');
+const sunMesh = new THREE.Mesh(
+    new THREE.SphereGeometry(5.5, 24, 24),
+    new THREE.MeshBasicMaterial({ map: sunTex, fog: false })
+);
+sunMesh.rotation.y = -Math.PI / 2;
+sunMesh.position.set(18, 30, -88);
+// Sun petals
+for (let i = 0; i < 12; i++) {
+    const angle = (i / 12) * Math.PI * 2;
+    const petal = new THREE.Mesh(
+        new THREE.SphereGeometry(1.5, 12, 12),
+        new THREE.MeshBasicMaterial({ color: 0xffd57e, fog: false })
+    );
+    petal.position.set(Math.cos(angle) * 5.6, Math.sin(angle) * 5.6, 0);
+    sunMesh.add(petal);
+}
+scene.add(sunMesh);
+
+// Smiling Crescent Moon (Left Sky)
+const moonGroup = new THREE.Group();
+const moonTex = createKawaiiFaceTexture('#fff0c2', '#ff9ec2', true);
+const moonBody = new THREE.Mesh(
+    new THREE.SphereGeometry(5.2, 24, 24),
+    new THREE.MeshBasicMaterial({ map: moonTex, fog: false })
+);
+moonBody.rotation.y = -Math.PI / 2;
+moonGroup.add(moonBody);
+// Bow tie on moon
+const bowMat = new THREE.MeshBasicMaterial({ color: 0xff9ec7, fog: false });
+const bowL = new THREE.Mesh(new THREE.ConeGeometry(1.1, 1.8, 8), bowMat);
+bowL.rotation.z = -Math.PI / 2;
+bowL.position.set(-0.8, -3.6, 4.3);
+const bowR = new THREE.Mesh(new THREE.ConeGeometry(1.1, 1.8, 8), bowMat);
+bowR.rotation.z = Math.PI / 2;
+bowR.position.set(0.8, -3.6, 4.3);
+moonGroup.add(bowL, bowR);
+moonGroup.position.set(-19, 31, -86);
+scene.add(moonGroup);
+
+// Ringed Pastel Planets
+function createPastelPlanet(x, y, z, colorMain, colorRing) {
+    const pGroup = new THREE.Group();
+    const sphere = new THREE.Mesh(
+        new THREE.SphereGeometry(3.2, 20, 20),
+        new THREE.MeshLambertMaterial({ color: colorMain })
+    );
+    const ring = new THREE.Mesh(
+        new THREE.RingGeometry(4.1, 6.0, 32),
+        new THREE.MeshBasicMaterial({ color: colorRing, side: THREE.DoubleSide, transparent: true, opacity: 0.85 })
+    );
+    ring.rotation.x = Math.PI * 0.42;
+    ring.rotation.y = 0.25;
+    pGroup.add(sphere, ring);
+    pGroup.position.set(x, y, z);
+    scene.add(pGroup);
+    return pGroup;
+}
+const planetLeft = createPastelPlanet(-26, 22, -78, 0xc7b8ff, 0x9ce5ff);
+const planetRight = createPastelPlanet(27, 23, -80, 0xffb8d9, 0xfff0a6);
+
+// ----------------------------------------------------------------------------
+// 4. 3-LANE PASTEL TRACK & TWISTED CANDY RAILS
+// ----------------------------------------------------------------------------
+const LANE_WIDTH = 2.6;
+const LANES = [-LANE_WIDTH, 0, LANE_WIDTH];
+const TRACK_WIDTH = LANE_WIDTH * 3 + 0.8;
+const TRACK_LENGTH = 220;
+
+const trackTex = createTrackTexture();
+const trackGeo = new THREE.BoxGeometry(TRACK_WIDTH, 0.8, TRACK_LENGTH);
+const trackMat = new THREE.MeshLambertMaterial({ map: trackTex });
+const trackMesh = new THREE.Mesh(trackGeo, trackMat);
+trackMesh.position.set(0, -0.4, -TRACK_LENGTH / 2 + 18);
+scene.add(trackMesh);
+
+// Twisted Pastel Candy Side Rails
+const railTex = createCandyStripeTexture(['#ff9ec7', '#fff2a6', '#a8f0d8', '#a6d8ff', '#d8b5ff']);
+railTex.repeat.set(2, 36);
+const railGeo = new THREE.CylinderGeometry(0.36, 0.36, TRACK_LENGTH, 16);
+railGeo.rotateX(Math.PI / 2);
+const railMat = new THREE.MeshLambertMaterial({ map: railTex });
+
+const leftRail = new THREE.Mesh(railGeo, railMat);
+leftRail.position.set(-TRACK_WIDTH / 2 - 0.15, 0.28, -TRACK_LENGTH / 2 + 18);
+scene.add(leftRail);
+
+const rightRail = new THREE.Mesh(railGeo, railMat);
+rightRail.position.set(TRACK_WIDTH / 2 + 0.15, 0.28, -TRACK_LENGTH / 2 + 18);
+scene.add(rightRail);
+
+// ----------------------------------------------------------------------------
+// 5. FLOATING PASTEL CASTLES & PUFFY CLOUDS ON SIDES
+// ----------------------------------------------------------------------------
+const sceneryProps = [];
+
+function createFluffyCloud(scale = 1, withFace = false) {
+    const group = new THREE.Group();
+    const cloudMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
+    const puffs = [
+        [0, 0, 0, 1.3],
+        [-1.1, -0.2, 0.1, 0.95],
+        [1.1, -0.2, 0.1, 0.95],
+        [-0.55, 0.55, -0.1, 0.9],
+        [0.55, 0.55, -0.1, 0.9]
+    ];
+    puffs.forEach(([px, py, pz, pr]) => {
+        const m = new THREE.Mesh(new THREE.SphereGeometry(pr, 14, 14), cloudMat);
+        m.position.set(px, py, pz);
+        group.add(m);
+    });
+
+    if (withFace) {
+        const eyeMat = new THREE.MeshBasicMaterial({ color: 0x3d2836 });
+        const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.13, 8, 8), eyeMat);
+        eyeL.position.set(-0.36, 0.05, 1.24);
+        const eyeR = new THREE.Mesh(new THREE.SphereGeometry(0.13, 8, 8), eyeMat);
+        eyeR.position.set(0.36, 0.05, 1.24);
+
+        const cheekMat = new THREE.MeshBasicMaterial({ color: 0xff9ec7 });
+        const cheekL = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 8), cheekMat);
+        cheekL.scale.set(1.3, 0.7, 0.4);
+        cheekL.position.set(-0.56, -0.14, 1.18);
+        const cheekR = cheekL.clone();
+        cheekR.position.set(0.56, -0.14, 1.18);
+
+        group.add(eyeL, eyeR, cheekL, cheekR);
+    }
+
+    group.scale.setScalar(scale);
+    return group;
+}
+
+function createPastelCastle() {
+    const castle = new THREE.Group();
+
+    // Base cloud island
+    const baseCloud = createFluffyCloud(2.5, false);
+    baseCloud.position.y = -1.2;
+    castle.add(baseCloud);
+
+    const wallMat = new THREE.MeshLambertMaterial({ color: 0xfad2ea });
+    const towerMat = new THREE.MeshLambertMaterial({ color: 0xe6d4ff });
+    const roofPink = new THREE.MeshLambertMaterial({ color: 0xff9ec7 });
+    const roofBlue = new THREE.MeshLambertMaterial({ color: 0x9ce2ff });
+
+    // Main keep
+    const keep = new THREE.Mesh(new THREE.BoxGeometry(3.4, 3.2, 2.8), wallMat);
+    keep.position.y = 1.4;
+    castle.add(keep);
+
+    const keepRoof = new THREE.Mesh(new THREE.ConeGeometry(2.5, 2.4, 4), roofPink);
+    keepRoof.rotation.y = Math.PI / 4;
+    keepRoof.position.y = 4.2;
+    castle.add(keepRoof);
+
+    // Side turrets
+    const turretOffsets = [
+        [-1.9, 1.8, 0.8, roofBlue],
+        [1.9, 1.8, 0.8, roofBlue],
+        [-1.4, 2.5, -0.9, roofPink],
+        [1.4, 2.5, -0.9, roofPink]
+    ];
+    turretOffsets.forEach(([tx, th, tz, rMat]) => {
+        const cyl = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.85, th * 2, 14), towerMat);
+        cyl.position.set(tx, th, tz);
+        const cone = new THREE.Mesh(new THREE.ConeGeometry(0.95, 1.8, 14), rMat);
+        cone.position.set(tx, th * 2 + 0.9, tz);
+        castle.add(cyl, cone);
+    });
+
+    // Decorative pastel lollipops next to castle
+    const lolliTex = createCandyStripeTexture(['#ff85b3', '#ffe07d', '#8ce0ff', '#c9a6ff']);
+    [-3.1, 3.1].forEach(lx => {
+        const stick = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.08, 0.08, 2.4, 8),
+            new THREE.MeshBasicMaterial({ color: 0xffffff })
+        );
+        stick.position.set(lx, 1.0, 1.2);
+        const swirl = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.85, 0.85, 0.25, 20),
+            new THREE.MeshLambertMaterial({ map: lolliTex })
+        );
+        swirl.rotation.x = Math.PI / 2;
+        swirl.position.set(lx, 2.3, 1.2);
+        castle.add(stick, swirl);
+    });
+
+    return castle;
+}
+
+// Populate scrolling scenery along left and right sides
+for (let i = 0; i < 14; i++) {
+    const zPos = -i * 16 + 10;
+    const isCastle = i % 3 === 0;
+    [-1, 1].forEach(side => {
+        const obj = isCastle ? createPastelCastle() : createFluffyCloud(1.5 + (i % 2) * 0.5, i % 2 === 1);
+        const xOffset = side * (isCastle ? 11.5 : 8.5 + (i % 3) * 1.4);
+        const yOffset = isCastle ? 2.2 : 1.5 + (i % 3) * 2.2;
+        obj.position.set(xOffset, yOffset, zPos - (side === 1 ? 6 : 0));
+        scene.add(obj);
+        sceneryProps.push({
+            mesh: obj,
+            baseY: yOffset,
+            phase: i + side
+        });
+    });
+}
+
+// ----------------------------------------------------------------------------
+// 6. CUTE KAWAII PLAYER CHARACTER (Bouncy Cloud-Bunny / Star-Sprite)
+// ----------------------------------------------------------------------------
+const playerGroup = new THREE.Group();
+const playerVisual = new THREE.Group();
+playerGroup.add(playerVisual);
+
+// Fluffy pastel body
+const bodyMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
+const bodyMesh = new THREE.Mesh(new THREE.SphereGeometry(0.78, 20, 20), bodyMat);
+bodyMesh.scale.set(1.05, 0.95, 1.0);
+bodyMesh.position.y = 0.78;
+playerVisual.add(bodyMesh);
+
+// Cute bunny/cat ears with pink inner tips
+const earGeo = new THREE.ConeGeometry(0.24, 0.75, 12);
+const earMat = new THREE.MeshLambertMaterial({ color: 0xffb3d9 });
+const earL = new THREE.Mesh(earGeo, earMat);
+earL.position.set(-0.32, 1.55, 0);
+earL.rotation.z = 0.18;
+const earR = new THREE.Mesh(earGeo, earMat);
+earR.position.set(0.32, 1.55, 0);
+earR.rotation.z = -0.18;
+playerVisual.add(earL, earR);
+
+// Rainbow backpack / tail puff
+const tailMesh = new THREE.Mesh(
+    new THREE.SphereGeometry(0.32, 14, 14),
+    new THREE.MeshLambertMaterial({ color: 0xffd1ea })
+);
+tailMesh.position.set(0, 0.65, 0.72);
+playerVisual.add(tailMesh);
+
+// Cute little feet
+const footMat = new THREE.MeshLambertMaterial({ color: 0xa6e1ff });
+const footL = new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 12), footMat);
+footL.position.set(-0.32, 0.22, -0.1);
+const footR = new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 12), footMat);
+footR.position.set(0.32, 0.22, -0.1);
+playerVisual.add(footL, footR);
+
+playerGroup.position.set(0, 0, 2.5);
+scene.add(playerGroup);
+
+// ----------------------------------------------------------------------------
+// 7. OBSTACLES, BOOST PADS, DIAMONDS & SPARKLE PARTICLES
+// ----------------------------------------------------------------------------
+const activeItems = []; // { mesh, type, lane, z, radius, height, collected, hit }
+const particles = [];   // { mesh, vx, vy, vz, life }
+
+const candyBarrierTex = createCandyStripeTexture(['#ff7eb3', '#ffffff', '#7ee8fa', '#ffd670']);
+const padTex = createFluffyRainbowPadTexture();
+const citrusTextures = [
+    createCitrusTexture('#ff9933', '#ffae42', '#ffc978'), // Orange
+    createCitrusTexture('#ff758f', '#ff6b8b', '#ffa3b8'), // Grapefruit
+    createCitrusTexture('#7bc950', '#9be564', '#c5f59b')  // Lime
+];
+
+function createCandyHurdle(isHighBar = false) {
+    const group = new THREE.Group();
+    const postMat = new THREE.MeshLambertMaterial({ map: candyBarrierTex });
+    const baseMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
+
+    const height = isHighBar ? 2.35 : 1.15;
+
+    [-0.95, 0.95].forEach(px => {
+        const foot = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.18, 0.55), baseMat);
+        foot.position.set(px, 0.09, 0);
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, height, 14), postMat);
+        post.position.set(px, height / 2, 0);
+        group.add(foot, post);
+    });
+
+    const crossbar = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 2.2, 16), postMat);
+    crossbar.rotation.z = Math.PI / 2;
+    crossbar.position.set(0, isHighBar ? 2.05 : 0.95, 0);
+    group.add(crossbar);
+
+    return group;
+}
+
+function createCitrusObstacle() {
+    const tex = citrusTextures[Math.floor(Math.random() * citrusTextures.length)];
+    const mesh = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.95, 0.95, 0.34, 24),
+        new THREE.MeshLambertMaterial({ map: tex })
+    );
+    mesh.rotation.x = Math.PI / 2;
+    mesh.position.y = 0.98;
+    return mesh;
+}
+
+function createRainbowBoostPad() {
+    const group = new THREE.Group();
+    const pad = new THREE.Mesh(
+        new THREE.BoxGeometry(1.9, 0.26, 2.3),
+        new THREE.MeshLambertMaterial({ map: padTex })
+    );
+    pad.position.y = 0.13;
+    group.add(pad);
+    return group;
+}
+
+function createDiamondGem() {
+    const group = new THREE.Group();
+    const gemGeo = new THREE.OctahedronGeometry(0.55, 0);
+    const gemMat = new THREE.MeshPhongMaterial({
+        color: 0x9cf6ff,
+        emissive: 0xd980ff,
+        emissiveIntensity: 0.35,
+        shininess: 100,
+        flatShading: true
+    });
+    const gem = new THREE.Mesh(gemGeo, gemMat);
+    gem.scale.set(1.0, 1.25, 1.0);
+    gem.position.y = 1.05;
+    group.add(gem);
+    return group;
+}
+
+function spawnSparkles(x, y, z, colors = [0xff9ec7, 0x9cf6ff, 0xfff08a, 0xd8b5ff], count = 14) {
+    for (let i = 0; i < count; i++) {
+        const mat = new THREE.MeshBasicMaterial({ color: colors[i % colors.length] });
+        const p = new THREE.Mesh(new THREE.OctahedronGeometry(0.16, 0), mat);
+        p.position.set(x, y, z);
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 2.5 + Math.random() * 5.5;
+        scene.add(p);
+        particles.push({
+            mesh: p,
+            vx: Math.cos(angle) * speed,
+            vy: 3.0 + Math.random() * 5.0,
+            vz: Math.sin(angle) * speed,
+            life: 0.55 + Math.random() * 0.25
+        });
+    }
+}
+
+function spawnRow(zPos) {
+    // Choose a pattern so every row is 100% fair and navigable!
+    const safeLane = Math.floor(Math.random() * 3);
+
+    for (let lane = 0; lane < 3; lane++) {
+        const x = LANES[lane];
+
+        if (lane === safeLane) {
+            // Safe lane gets either a Rainbow Boost Pad (especially in center lane) or line of Diamonds
+            const roll = Math.random();
+            if (lane === 1 && roll < 0.38) {
+                const pad = createRainbowBoostPad();
+                pad.position.set(x, 0, zPos);
+                scene.add(pad);
+                activeItems.push({ mesh: pad, type: 'boost', lane, z: zPos });
+            } else if (roll < 0.85) {
+                for (let g = 0; g < 3; g++) {
+                    const gemZ = zPos - g * 2.4;
+                    const gem = createDiamondGem();
+                    gem.position.set(x, 0, gemZ);
+                    scene.add(gem);
+                    activeItems.push({ mesh: gem, type: 'gem', lane, z: gemZ });
+                }
+            }
+        } else {
+            // Other lanes may spawn obstacles or occasional bonus gems
+            const obsRoll = Math.random();
+            if (obsRoll < 0.36) {
+                // Low candy hurdle (jump over)
+                const hurdle = createCandyHurdle(false);
+                hurdle.position.set(x, 0, zPos);
+                scene.add(hurdle);
+                activeItems.push({ mesh: hurdle, type: 'low_obstacle', lane, z: zPos });
+            } else if (obsRoll < 0.62) {
+                // Citrus slice blocker (jump over or switch lane)
+                const citrus = createCitrusObstacle();
+                citrus.position.set(x, 0, zPos);
+                scene.add(citrus);
+                activeItems.push({ mesh: citrus, type: 'citrus', lane, z: zPos });
+            } else if (obsRoll < 0.80) {
+                // High candy arch (duck/slide under!)
+                const highHurdle = createCandyHurdle(true);
+                highHurdle.position.set(x, 0, zPos);
+                scene.add(highHurdle);
+                activeItems.push({ mesh: highHurdle, type: 'high_obstacle', lane, z: zPos });
+            } else if (obsRoll < 0.92) {
+                const gem = createDiamondGem();
+                gem.position.set(x, 0, zPos);
+                scene.add(gem);
+                activeItems.push({ mesh: gem, type: 'gem', lane, z: zPos });
+            }
+        }
+    }
+}
+
+// ----------------------------------------------------------------------------
+// 8. GAME STATE & MOBILE TOUCH / KEYBOARD CONTROLS
+// ----------------------------------------------------------------------------
+const state = {
+    playing: false,
+    gameOver: false,
+    currentLane: 1, // 0 = Left, 1 = Center, 2 = Right
+    targetX: 0,
+    playerY: 0,
+    velY: 0,
+    isJumping: false,
+    duckTimer: 0,
+    boostTimer: 0,
+    baseSpeed: 22,
+    speedMultiplier: 1.0,
+    score: 0,
+    diamonds: 0,
+    bestScore: Number(localStorage.getItem('pastel_runner_best') || 0),
+    nextSpawnZ: -26,
+    runTime: 0
+};
+
+// UI Elements
+const scoreEl = document.getElementById('score-val');
+const gemsEl = document.getElementById('gems-val');
+const speedEl = document.getElementById('speed-val');
+const boostBanner = document.getElementById('boost-banner');
+const startScreen = document.getElementById('start-screen');
+const gameoverScreen = document.getElementById('gameover-screen');
+const finalScoreEl = document.getElementById('final-score');
+const finalGemsEl = document.getElementById('final-gems');
+const bestScoreEl = document.getElementById('best-score');
+const muteBtn = document.getElementById('mute-btn');
+
+function moveLeft() {
+    if (!state.playing) return;
+    if (state.currentLane > 0) {
+        state.currentLane--;
+        state.targetX = LANES[state.currentLane];
+        sfx.playLaneSwitch();
+    }
+}
+
+function moveRight() {
+    if (!state.playing) return;
+    if (state.currentLane < 2) {
+        state.currentLane++;
+        state.targetX = LANES[state.currentLane];
+        sfx.playLaneSwitch();
+    }
+}
+
+function doJump(boostJump = false) {
+    if (!state.playing) return;
+    if (!state.isJumping || boostJump) {
+        state.isJumping = true;
+        state.duckTimer = 0;
+        state.velY = boostJump ? 18.5 : 13.8;
+        if (!boostJump) sfx.playJump();
+    }
+}
+
+function doDuck() {
+    if (!state.playing) return;
+    state.duckTimer = 0.65;
+    if (state.isJumping) {
+        // Fast-drop if airborne!
+        state.velY = -22;
+    }
+    sfx.playDuck();
+}
+
+// Touch Swipe Gestures (Optimized for responsive mobile play)
+let touchStartX = 0;
+let touchStartY = 0;
+let swipeHandled = false;
+
+window.addEventListener('touchstart', (e) => {
+    if (e.touches.length > 0) {
+        touchStartX = e.touches[0].clientX;
+        touchStartY = e.touches[0].clientY;
+        swipeHandled = false;
+    }
+}, { passive: true });
+
+window.addEventListener('touchmove', (e) => {
+    if (!state.playing || swipeHandled || e.touches.length === 0) return;
+    const dx = e.touches[0].clientX - touchStartX;
+    const dy = e.touches[0].clientY - touchStartY;
+    const threshold = 26;
+
+    if (Math.abs(dx) > threshold || Math.abs(dy) > threshold) {
+        swipeHandled = true;
+        if (Math.abs(dx) > Math.abs(dy)) {
+            if (dx < 0) moveLeft();
+            else moveRight();
+        } else {
+            if (dy < 0) doJump(false);
+            else doDuck();
+        }
+    }
+}, { passive: true });
+
+// Keyboard Controls (Arrow Keys + WASD)
+window.addEventListener('keydown', (e) => {
+    if (!state.playing) {
+        if (e.code === 'Space' || e.code === 'Enter') {
+            startGame();
+        }
+        return;
+    }
+    switch (e.code) {
+        case 'ArrowLeft':
+        case 'KeyA':
+            moveLeft();
+            break;
+        case 'ArrowRight':
+        case 'KeyD':
+            moveRight();
+            break;
+        case 'ArrowUp':
+        case 'KeyW':
+        case 'Space':
+            doJump(false);
+            break;
+        case 'ArrowDown':
+        case 'KeyS':
+            doDuck();
+            break;
+    }
+});
+
+// Button Listeners
+document.getElementById('start-btn').addEventListener('click', () => {
+    sfx.init();
+    startGame();
+});
+
+document.getElementById('restart-btn').addEventListener('click', () => {
+    sfx.init();
+    startGame();
+});
+
+muteBtn.addEventListener('click', () => {
+    sfx.init();
+    const isMuted = sfx.toggleMute();
+    muteBtn.textContent = isMuted ? '🔇' : '🔊';
+});
+
+function clearLevelItems() {
+    for (let i = activeItems.length - 1; i >= 0; i--) {
+        scene.remove(activeItems[i].mesh);
+    }
+    activeItems.length = 0;
+
+    for (let i = particles.length - 1; i >= 0; i--) {
+        scene.remove(particles[i].mesh);
+    }
+    particles.length = 0;
+}
+
+function startGame() {
+    clearLevelItems();
+
+    state.playing = true;
+    state.gameOver = false;
+    state.currentLane = 1;
+    state.targetX = 0;
+    state.playerY = 0;
+    state.velY = 0;
+    state.isJumping = false;
+    state.duckTimer = 0;
+    state.boostTimer = 0;
+    state.speedMultiplier = 1.0;
+    state.score = 0;
+    state.diamonds = 0;
+    state.runTime = 0;
+    state.nextSpawnZ = -28;
+
+    playerGroup.position.set(0, 0, 2.5);
+    playerVisual.scale.set(1, 1, 1);
+
+    // Pre-populate upcoming track rows
+    for (let z = -28; z >= -160; z -= 16) {
+        spawnRow(z);
+        state.nextSpawnZ = z - 16;
+    }
+
+    startScreen.classList.add('hidden');
+    gameoverScreen.classList.add('hidden');
+    boostBanner.classList.remove('active');
+    updateHUD();
+}
+
+function triggerGameOver() {
+    state.playing = false;
+    state.gameOver = true;
+    sfx.playHit();
+    spawnSparkles(playerGroup.position.x, playerGroup.position.y + 0.8, playerGroup.position.z, [0xff7eb3, 0xffffff, 0xffd166], 22);
+
+    const finalScore = Math.floor(state.score);
+    if (finalScore > state.bestScore) {
+        state.bestScore = finalScore;
+        localStorage.setItem('pastel_runner_best', String(state.bestScore));
+    }
+
+    finalScoreEl.textContent = finalScore;
+    finalGemsEl.textContent = state.diamonds;
+    bestScoreEl.textContent = state.bestScore;
+    boostBanner.classList.remove('active');
+    gameoverScreen.classList.remove('hidden');
+}
+
+function updateHUD() {
+    scoreEl.textContent = Math.floor(state.score);
+    gemsEl.textContent = state.diamonds;
+    const displayMult = state.speedMultiplier + (state.boostTimer > 0 ? 0.45 : 0);
+    speedEl.textContent = displayMult.toFixed(1) + 'x';
+}
+
+// ----------------------------------------------------------------------------
+// 9. MAIN 60FPS ANIMATION & GAMEPLAY LOOP
+// ----------------------------------------------------------------------------
+let lastTime = performance.now();
+
+function animate(now) {
+    requestAnimationFrame(animate);
+
+    const dt = Math.min((now - lastTime) / 1000, 0.05);
+    lastTime = now;
+
+    // Gentle idle sky animations (always running for visual charm)
+    sunMesh.rotation.z = Math.sin(now * 0.0012) * 0.12;
+    moonGroup.position.y = 31 + Math.sin(now * 0.0015) * 0.6;
+    planetLeft.rotation.y += dt * 0.25;
+    planetRight.rotation.y -= dt * 0.22;
+
+    // Update particles
+    for (let i = particles.length - 1; i >= 0; i--) {
+        const pt = particles[i];
+        pt.life -= dt;
+        pt.mesh.position.x += pt.vx * dt;
+        pt.mesh.position.y += pt.vy * dt;
+        pt.mesh.position.z += pt.vz * dt;
+        pt.vy -= 14 * dt;
+        pt.mesh.scale.setScalar(Math.max(0.01, pt.life * 1.6));
+        if (pt.life <= 0) {
+            scene.remove(pt.mesh);
+            particles.splice(i, 1);
+        }
+    }
+
+    if (!state.playing) {
+        // Cute bounce on start screen
+        if (!state.gameOver) {
+            playerVisual.position.y = Math.abs(Math.sin(now * 0.004)) * 0.28;
+        }
+        renderer.render(scene, camera);
+        return;
+    }
+
+    state.runTime += dt;
+
+    // Gradually ramp up speed for exciting endless progression
+    state.speedMultiplier = Math.min(2.35, 1.0 + state.runTime * 0.016);
+    if (state.boostTimer > 0) {
+        state.boostTimer -= dt;
+        if (state.boostTimer <= 0) {
+            boostBanner.classList.remove('active');
+        }
+    }
+
+    const activeBoostMult = state.boostTimer > 0 ? 1.42 : 1.0;
+    const forwardSpeed = state.baseSpeed * state.speedMultiplier * activeBoostMult;
+
+    // Scroll track texture & twisted candy rails
+    trackTex.offset.y -= forwardSpeed * dt * 0.027;
+    railTex.offset.y -= forwardSpeed * dt * 0.16;
+
+    // Scroll floating castles & clouds
+    sceneryProps.forEach(item => {
+        item.mesh.position.z += forwardSpeed * dt * 0.72;
+        item.mesh.position.y = item.baseY + Math.sin(state.runTime * 2.0 + item.phase) * 0.28;
+        if (item.mesh.position.z > 22) {
+            item.mesh.position.z -= 224;
+        }
+    });
+
+    // Smooth horizontal lane interpolation
+    playerGroup.position.x += (state.targetX - playerGroup.position.x) * Math.min(1, dt * 16);
+    const tiltX = (state.targetX - playerGroup.position.x) * -0.18;
+    playerVisual.rotation.z = tiltX;
+
+    // Vertical jump & gravity physics
+    if (state.isJumping) {
+        state.playerY += state.velY * dt;
+        state.velY -= 36 * dt;
+        if (state.playerY <= 0) {
+            state.playerY = 0;
+            state.velY = 0;
+            state.isJumping = false;
+        }
+    }
+    playerGroup.position.y = state.playerY;
+
+    // Ducking / sliding squash animation vs running hop
+    if (state.duckTimer > 0) {
+        state.duckTimer -= dt;
+        playerVisual.scale.set(1.25, 0.52, 1.2);
+        playerVisual.position.y = 0;
+    } else {
+        playerVisual.scale.lerp(new THREE.Vector3(1, 1, 1), Math.min(1, dt * 18));
+        if (!state.isJumping) {
+            playerVisual.position.y = Math.abs(Math.sin(state.runTime * 14)) * 0.16;
+            footL.position.z = Math.sin(state.runTime * 14) * 0.26;
+            footR.position.z = -Math.sin(state.runTime * 14) * 0.26;
+        } else {
+            playerVisual.position.y = 0;
+        }
+    }
+
+    // Move & check collisions for obstacles, boost pads, and diamonds
+    const playerZ = playerGroup.position.z;
+    const playerX = playerGroup.position.x;
+    const isDucking = state.duckTimer > 0;
+
+    for (let i = activeItems.length - 1; i >= 0; i--) {
+        const item = activeItems[i];
+        item.z += forwardSpeed * dt;
+        item.mesh.position.z = item.z;
+
+        // Item animations
+        if (item.type === 'gem') {
+            item.mesh.rotation.y += dt * 3.2;
+            item.mesh.position.y = Math.sin(state.runTime * 4 + item.z) * 0.15;
+        } else if (item.type === 'citrus') {
+            item.mesh.rotation.z += dt * 2.5;
+        }
+
+        // Collision detection near player Z
+        const dz = Math.abs(item.z - playerZ);
+        const dx = Math.abs(item.mesh.position.x - playerX);
+
+        if (!item.collected && dz < 1.05 && dx < 0.92) {
+            if (item.type === 'gem') {
+                item.collected = true;
+                state.diamonds += 1;
+                state.score += 50;
+                sfx.playGem();
+                spawnSparkles(item.mesh.position.x, state.playerY + 1.1, item.z, [0x9cf6ff, 0xff9ec7, 0xffffff], 12);
+                scene.remove(item.mesh);
+                activeItems.splice(i, 1);
+                continue;
+            } else if (item.type === 'boost') {
+                if (state.playerY < 0.9) {
+                    item.collected = true;
+                    state.boostTimer = 2.6;
+                    state.score += 100;
+                    boostBanner.classList.add('active');
+                    sfx.playBoost();
+                    doJump(true);
+                    spawnSparkles(item.mesh.position.x, 0.5, item.z, [0xff9ec7, 0xfff08a, 0x9cf6ff, 0xd8b5ff], 20);
+                }
+            } else if (item.type === 'low_obstacle' || item.type === 'citrus') {
+                // Must jump above ~1.15m to clear
+                if (state.playerY < 1.1) {
+                    triggerGameOver();
+                    return;
+                }
+            } else if (item.type === 'high_obstacle') {
+                // Must duck under the high candy bar (or jump super high over 2.3m)
+                if (!isDucking && state.playerY < 2.25) {
+                    triggerGameOver();
+                    return;
+                }
+            }
+        }
+
+        // Remove items once well behind camera
+        if (item.z > 16) {
+            scene.remove(item.mesh);
+            activeItems.splice(i, 1);
+        }
+    }
+
+    // Spawn new rows ahead
+    state.nextSpawnZ += forwardSpeed * dt;
+    while (state.nextSpawnZ > -165) {
+        spawnRow(state.nextSpawnZ);
+        state.nextSpawnZ -= 16;
+    }
+
+    // Score increments continuously with distance
+    state.score += forwardSpeed * dt * 1.4;
+    updateHUD();
+
+    renderer.render(scene, camera);
+}
+
+// ----------------------------------------------------------------------------
+// 10. RESPONSIVE VIEWPORT RESIZING (Portrait Mobile & Desktop)
+// ----------------------------------------------------------------------------
+function handleResize() {
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    camera.aspect = w / h;
+    // Slightly wider FOV on narrow portrait screens so all 3 lanes stay crystal clear
+    camera.fov = w < 520 ? 68 : 60;
+    camera.updateProjectionMatrix();
+    renderer.setSize(w, h);
+}
+
+window.addEventListener('resize', handleResize);
+window.onload = function () {
+    handleResize();
+    requestAnimationFrame(animate);
+};
+</script>
+</body>
+</html>

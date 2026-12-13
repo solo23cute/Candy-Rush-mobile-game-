@@ -30,11 +30,65 @@ import kotlin.random.Random
 
 object TexturePainter {
 
-    fun loadAssetBitmap(context: Context, assetPath: String): Bitmap? = runCatching {
+    fun loadAssetBitmap(context: Context, assetPath: String, maxDim: Int = 512): Bitmap? = runCatching {
+        val opts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         context.assets.open(assetPath).use { stream ->
-            BitmapFactory.decodeStream(stream)
+            BitmapFactory.decodeStream(stream, null, opts)
+        }
+        var sample = 1
+        while (opts.outWidth / sample > maxDim || opts.outHeight / sample > maxDim) {
+            sample *= 2
+        }
+        val decodeOpts = BitmapFactory.Options().apply { inSampleSize = sample }
+        context.assets.open(assetPath).use { stream ->
+            BitmapFactory.decodeStream(stream, null, decodeOpts)
         }
     }.getOrNull()
+
+    fun loadMaskedIconBitmap(
+        context: Context,
+        assetPath: String,
+        size: Int = 128,
+        circleClip: Boolean = true,
+        darkCutoff: Int = 48
+    ): Bitmap? {
+        val raw = loadAssetBitmap(context, assetPath, maxDim = size * 2) ?: return null
+        val scaled = Bitmap.createScaledBitmap(raw, size, size, true)
+        if (raw !== scaled) raw.recycle()
+        val pixels = IntArray(size * size)
+        scaled.getPixels(pixels, 0, size, 0, 0, size, size)
+        val half = size / 2f
+        val maxR = half * 0.94f
+        for (y in 0 until size) {
+            for (x in 0 until size) {
+                val idx = y * size + x
+                val c = pixels[idx]
+                val r = (c ushr 16) and 0xFF
+                val g = (c ushr 8) and 0xFF
+                val b = c and 0xFF
+                val luma = (r * 3 + g * 6 + b) / 10
+                val dx = x - half
+                val dy = y - half
+                val dist = kotlin.math.sqrt(dx * dx + dy * dy)
+                var alpha = (c ushr 24) and 0xFF
+                if (circleClip && dist > maxR) {
+                    alpha = 0
+                } else if (circleClip && dist > maxR * 0.88f) {
+                    val f = ((maxR - dist) / (maxR * 0.12f)).coerceIn(0f, 1f)
+                    alpha = (alpha * f).toInt()
+                }
+                if (luma < darkCutoff) {
+                    val f = ((luma - (darkCutoff * 0.35f)) / (darkCutoff * 0.65f)).coerceIn(0f, 1f)
+                    alpha = (alpha * f).toInt()
+                }
+                pixels[idx] = (alpha shl 24) or (c and 0x00FFFFFF)
+            }
+        }
+        val out = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        out.setPixels(pixels, 0, size, 0, 0, size, size)
+        scaled.recycle()
+        return out
+    }
 
     fun rgbToHsl(r: Int, g: Int, b: Int, out: FloatArray) {
         val rf = r / 255f
@@ -279,15 +333,67 @@ object TexturePainter {
     }
 
     fun waferBitmap(): Bitmap {
-        val w = 64
-        val h = 64
+        val w = 128
+        val h = 128
         val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         val c = Canvas(bmp)
-        c.drawColor(0xFFF6DDA8.toInt())
+        c.drawColor(0xFFF3CFA0.toInt())
+        val p = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = 0xFFB87946.toInt()
+            strokeWidth = 14f
+            style = Paint.Style.STROKE
+        }
+        for (i in -h until w + h step 36) {
+            c.drawLine(i.toFloat(), 0f, (i + h).toFloat(), h.toFloat(), p)
+        }
+        val seam = Paint().apply { color = 0x55753F1C }
+        c.drawRect(0f, 0f, w.toFloat(), 5f, seam)
+        c.drawRect(0f, h - 4f, w.toFloat(), h.toFloat(), seam)
+        return bmp
+    }
+
+    fun chocoRoadBitmap(): Bitmap {
+        val w = 128
+        val h = 128
+        val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val c = Canvas(bmp)
+        c.drawColor(0xFF7B4830.toInt())
         val p = Paint()
-        p.color = Color.argb(90, 176, 124, 60)
-        for (i in 0 until w step 10) c.drawRect(i.toFloat(), 0f, i + 4f, h.toFloat(), p)
-        for (j in 0 until h step 14) c.drawRect(0f, j.toFloat(), w.toFloat(), j + 3f, p)
+        // Beveled segmented chocolate slabs
+        p.color = 0xFF91573B.toInt()
+        c.drawRect(6f, 6f, w - 6f, h / 2f - 5f, p)
+        c.drawRect(6f, h / 2f + 5f, w - 6f, h - 6f, p)
+        p.color = 0x40FFFFFF
+        c.drawRect(6f, 6f, w - 6f, 11f, p)
+        c.drawRect(6f, h / 2f + 5f, w - 6f, h / 2f + 10f, p)
+        p.color = 0xFF512B1A.toInt()
+        c.drawRect(0f, h / 2f - 4f, w.toFloat(), h / 2f + 4f, p)
+        c.drawRect(0f, 0f, 6f, h.toFloat(), p)
+        c.drawRect(w - 6f, 0f, w.toFloat(), h.toFloat(), p)
+        return bmp
+    }
+
+    fun waffleConeBitmap(): Bitmap {
+        val w = 128
+        val h = 128
+        val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val c = Canvas(bmp)
+        c.drawColor(0xFFD99A5B.toInt())
+        val p = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = 0xFFA66630.toInt()
+            strokeWidth = 6f
+            style = Paint.Style.STROKE
+        }
+        val step = 24
+        for (i in -h until w + h step step) {
+            c.drawLine(i.toFloat(), 0f, (i + h).toFloat(), h.toFloat(), p)
+            c.drawLine((i + h).toFloat(), 0f, i.toFloat(), h.toFloat(), p)
+        }
+        p.color = 0x35FFE4B8
+        p.strokeWidth = 3f
+        for (i in -h until w + h step step) {
+            c.drawLine(i + 4f, 0f, (i + h + 4f), h.toFloat(), p)
+        }
         return bmp
     }
 
@@ -318,11 +424,129 @@ object TexturePainter {
         c.drawColor(colorB)
         val p = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = colorA
-            strokeWidth = 10f
+            strokeWidth = 11f
             style = Paint.Style.STROKE
         }
         for (i in -h until w + h step 22) {
             c.drawLine(i.toFloat(), 0f, (i + h).toFloat(), h.toFloat(), p)
+        }
+        return bmp
+    }
+
+    fun peppermintPinwheelBitmap(): Bitmap {
+        val w = 128
+        val h = 128
+        val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val c = Canvas(bmp)
+        c.drawColor(0xFFFFF8F6.toInt())
+        val p = Paint(Paint.ANTI_ALIAS_FLAG)
+        val wedges = 12
+        val cx = w / 2f
+        val cy = h / 2f
+        for (k in 0 until wedges step 2) {
+            p.color = 0xFFE62744.toInt()
+            val path = Path()
+            path.moveTo(cx, cy)
+            val a0 = (k.toFloat() / wedges) * 2f * PI.toFloat()
+            val a1 = ((k + 1).toFloat() / wedges) * 2f * PI.toFloat()
+            val steps = 8
+            for (s in 0..steps) {
+                val u = s.toFloat() / steps
+                val ang = a0 + u * 0.75f
+                val r = u * w * 0.52f
+                path.lineTo(cx + cos(ang) * r, cy + sin(ang) * r)
+            }
+            for (s in steps downTo 0) {
+                val u = s.toFloat() / steps
+                val ang = a1 + u * 0.75f
+                val r = u * w * 0.52f
+                path.lineTo(cx + cos(ang) * r, cy + sin(ang) * r)
+            }
+            path.close()
+            c.drawPath(path, p)
+        }
+        return bmp
+    }
+
+    fun rainbowDiscBitmap(): Bitmap {
+        val w = 128
+        val h = 128
+        val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val c = Canvas(bmp)
+        val cols = intArrayOf(
+            0xFFFF5C8D.toInt(), 0xFFFFB240.toInt(), 0xFFFFEA59.toInt(),
+            0xFF6EF094.toInt(), 0xFF4CD6FF.toInt(), 0xFFB07CFF.toInt()
+        )
+        val p = Paint(Paint.ANTI_ALIAS_FLAG)
+        var i = 0
+        var r = w / 2f
+        while (r > 0f) {
+            p.color = cols[i % cols.size]
+            c.drawCircle(w / 2f, h / 2f, r, p)
+            r -= 8f
+            i++
+        }
+        return bmp
+    }
+
+    fun donutGlazeBitmap(): Bitmap {
+        val w = 128
+        val h = 128
+        val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val c = Canvas(bmp)
+        // Warm golden-brown fried dough base
+        c.drawColor(0xFFD68D4A.toInt())
+        val p = Paint(Paint.ANTI_ALIAS_FLAG)
+        // Thick chocolate glaze over top & outer arch
+        p.color = 0xFF532B19.toInt()
+        c.drawRect(0f, 0f, w.toFloat(), h * 0.62f, p)
+        for (i in 0 until 8) {
+            val dx = (i + 0.5f) * (w / 8f)
+            c.drawCircle(dx, h * 0.62f + (i % 2) * 5f, 10f, p)
+        }
+        // Highlight sheen on glaze
+        p.color = 0x33FFFFFF
+        c.drawRect(0f, 8f, w.toFloat(), 18f, p)
+        // Colorful sprinkles on glaze
+        val sprinkleCols = intArrayOf(0xFFFFFFFF.toInt(), 0xFFFF66A6.toInt(), 0xFF5EE8FF.toInt(), 0xFFFFE04D.toInt(), 0xFF8BE06A.toInt())
+        val rng = Random(31)
+        for (i in 0 until 45) {
+            c.save()
+            c.translate(rng.nextFloat() * w, rng.nextFloat() * (h * 0.55f))
+            c.rotate(rng.nextFloat() * 180f)
+            p.color = sprinkleCols[i % sprinkleCols.size]
+            c.drawRect(-5f, -2f, 5f, 2f, p)
+            c.restore()
+        }
+        return bmp
+    }
+
+    fun chevronPadBitmap(): Bitmap {
+        val w = 128
+        val h = 128
+        val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val c = Canvas(bmp)
+        c.drawColor(0xFF2B3446.toInt())
+        val p = Paint(Paint.ANTI_ALIAS_FLAG)
+        p.style = Paint.Style.STROKE
+        p.strokeWidth = 7f
+        p.color = 0xFF7ADCF2.toInt()
+        c.drawRoundRect(RectF(6f, 6f, w - 6f, h - 6f), 14f, 14f, p)
+        // Dual glowing golden chevrons pointing toward top (-Z)
+        p.strokeWidth = 14f
+        p.strokeCap = Paint.Cap.ROUND
+        p.strokeJoin = Paint.Join.ROUND
+        for (yOff in floatArrayOf(46f, 84f)) {
+            p.color = 0xFFFFB830.toInt()
+            val path = Path()
+            path.moveTo(28f, yOff + 16f)
+            path.lineTo(w / 2f, yOff - 14f)
+            path.lineTo(w - 28f, yOff + 16f)
+            c.drawPath(path, p)
+            p.color = 0xFFFFF199.toInt()
+            p.strokeWidth = 6f
+            c.drawPath(path, p)
+            p.strokeWidth = 14f
         }
         return bmp
     }
@@ -392,7 +616,7 @@ object TexturePainter {
         c.drawCircle(w / 2f, h / 2f, w * 0.47f, p)
         p.strokeWidth = 5f
         p.color = 0xFFFFE98A.toInt()
-        c.drawCircle(w / 2f, h / 2f, w * 0.35f, p)
+        c.drawCircle(w / 2f, h / 2f, w * 0.36f, p)
 
         val path = Path()
         p.style = Paint.Style.FILL
@@ -416,19 +640,34 @@ object TexturePainter {
                 path.close()
             }
             else -> {
-                p.shader = LinearGradient(
-                    0f, 0f, w, h,
-                    intArrayOf(0xFFFF9EF0.toInt(), 0xFFFFD86B.toInt(), 0xFF7CF7C8.toInt(), 0xFF7FD8FF.toInt()),
-                    floatArrayOf(0f, 0.4f, 0.7f, 1f), Shader.TileMode.CLAMP
-                )
-                for (i in 0 until 10) {
-                    val r = if (i % 2 == 1) w * 0.12f else w * 0.26f
-                    val a = -PI / 2.0 + (i * PI) / 5.0
-                    val px = (w / 2f + cos(a) * r).toFloat()
-                    val py = (h / 2f + sin(a) * r).toFloat()
-                    if (i == 0) path.moveTo(px, py) else path.lineTo(px, py)
+                // Embossed wrapped candy emblem matching the image coins
+                c.save()
+                c.translate(w / 2f, h / 2f)
+                c.rotate(-32f)
+                p.color = 0xFFE39300.toInt()
+                val leftWrap = Path().apply {
+                    moveTo(-12f, 0f)
+                    lineTo(-32f, -15f)
+                    lineTo(-27f, 0f)
+                    lineTo(-32f, 15f)
+                    close()
                 }
-                path.close()
+                val rightWrap = Path().apply {
+                    moveTo(12f, 0f)
+                    lineTo(32f, -15f)
+                    lineTo(27f, 0f)
+                    lineTo(32f, 15f)
+                    close()
+                }
+                c.drawPath(leftWrap, p)
+                c.drawPath(rightWrap, p)
+                c.drawOval(RectF(-18f, -13f, 18f, 13f), p)
+                p.color = 0xFFFFEC8C.toInt()
+                p.style = Paint.Style.STROKE
+                p.strokeWidth = 3f
+                c.drawOval(RectF(-18f, -13f, 18f, 13f), p)
+                c.restore()
+                return bmp
             }
         }
         c.drawPath(path, p)

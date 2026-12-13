@@ -203,6 +203,7 @@ class CandyRushGLRenderer(
     private lateinit var mRing: GpuMesh
     private lateinit var mCircle: GpuMesh
     private lateinit var mRamp: GpuMesh
+    private lateinit var mCrystal: GpuMesh
     private var mHero: GpuMesh? = null
     private var heroInfo: LoadedGltfHero? = null
     private var mCustomHero: GpuMesh? = null
@@ -214,6 +215,12 @@ class CandyRushGLRenderer(
     private val signTex = IntArray(GameCatalog.THEMES.size)
     private var texWater = 0
     private var texWafer = 0
+    private var texChocoRoad = 0
+    private var texWaffleCone = 0
+    private var texPeppermint = 0
+    private var texRainbowLolli = 0
+    private var texDonutGlaze = 0
+    private var texChevronPad = 0
     private var texChoco = 0
     private var texCane = 0
     private var texLolliRed = 0
@@ -221,6 +228,7 @@ class CandyRushGLRenderer(
     private var texSky = 0
     private var texPoster = 0
     private var texPlush = 0
+    private var texGrass = 0
     private var texHeroDefault = 0
     private var texHeroCurrent = 0
     private val texCoins = mutableMapOf<String, Int>()
@@ -327,6 +335,17 @@ class CandyRushGLRenderer(
         GLES30.glEnable(GLES30.GL_BLEND)
         GLES30.glBlendFunc(GLES30.GL_SRC_ALPHA, GLES30.GL_ONE_MINUS_SRC_ALPHA)
 
+        // Reset GL IDs on new EGL surface
+        mHero = null
+        mCustomHero = null
+        frostingTex.fill(0)
+        spongeTex.fill(0)
+        signTex.fill(0)
+        texSky = 0; texPoster = 0; texPlush = 0
+        texHeroDefault = 0; texHeroCurrent = 0
+        texCoins.clear(); texSparks.clear(); texTrails.clear()
+
+        // Fast lightweight primitive meshes
         mBox = GpuMesh(MeshBuilder.box(1f, 1f, 1f))
         mSphere = GpuMesh(MeshBuilder.sphere(1f, 16, 12))
         mCylinder = GpuMesh(MeshBuilder.cylinder(1f, 1f, 1f, 16))
@@ -337,49 +356,122 @@ class CandyRushGLRenderer(
         mRing = GpuMesh(MeshBuilder.ring(0.55f, 0.95f, 24))
         mCircle = GpuMesh(MeshBuilder.discCircle(1f, 24))
         mRamp = GpuMesh(MeshBuilder.rampWedge())
+        mCrystal = GpuMesh(MeshBuilder.crystalShard())
 
-        mCustomHero = customHeroInfo?.let { GpuMesh(it.mesh) }
-        texHeroCurrent = 0
-        heroInfo = GltfMeshLoader.loadPuffHero(context)
-        heroInfo?.let { info ->
-            mHero = GpuMesh(info.mesh)
-            heroSourceBmp = info.baseColor
-            texHeroDefault = GlHelper.uploadTexture(info.baseColor, repeat = false, recycleAfter = false)
-        }
-        texPlush = GlHelper.uploadTexture(TexturePainter.loadAssetBitmap(context, "Gemini_Generated_Image_srk9e0srk9e0srk9.jpeg"), repeat = false, recycleAfter = true)
-        texHeroCurrent = when {
-            desiredHeroIsPlush -> texPlush
-            desiredHeroTexBmp != null -> GlHelper.uploadTexture(desiredHeroTexBmp, repeat = false, recycleAfter = false)
-            customHeroInfo?.baseColor != null -> GlHelper.uploadTexture(customHeroInfo?.baseColor, repeat = false, recycleAfter = false)
-            else -> texHeroDefault
-        }
+        // Upload only tiny essential textures needed for Frame 1 immediately
+        val initTheme = engine.activeThemeIndex
+        val th0 = GameCatalog.THEMES[initTheme]
+        frostingTex[initTheme] = GlHelper.uploadTexture(TexturePainter.frostingBitmap(th0), repeat = true, recycleAfter = true)
+        spongeTex[initTheme] = GlHelper.uploadTexture(TexturePainter.spongeBitmap(th0), repeat = true, recycleAfter = true)
+        signTex[initTheme] = GlHelper.uploadTexture(TexturePainter.signBitmap(th0.name), repeat = false, recycleAfter = true)
 
-        // Load textures
-        GameCatalog.THEMES.forEachIndexed { i, t ->
-            frostingTex[i] = GlHelper.uploadTexture(TexturePainter.frostingBitmap(t), repeat = true, recycleAfter = true)
-            spongeTex[i] = GlHelper.uploadTexture(TexturePainter.spongeBitmap(t), repeat = true, recycleAfter = true)
-            signTex[i] = GlHelper.uploadTexture(TexturePainter.signBitmap(t.name), repeat = false, recycleAfter = true)
-        }
         texWater = GlHelper.uploadTexture(TexturePainter.waterBitmap(), repeat = true, recycleAfter = true)
         texWafer = GlHelper.uploadTexture(TexturePainter.waferBitmap(), repeat = true, recycleAfter = true)
+        texChocoRoad = GlHelper.uploadTexture(TexturePainter.chocoRoadBitmap(), repeat = true, recycleAfter = true)
+        texWaffleCone = GlHelper.uploadTexture(TexturePainter.waffleConeBitmap(), repeat = true, recycleAfter = true)
+        texPeppermint = GlHelper.uploadTexture(TexturePainter.peppermintPinwheelBitmap(), repeat = false, recycleAfter = true)
+        texRainbowLolli = GlHelper.uploadTexture(TexturePainter.rainbowDiscBitmap(), repeat = false, recycleAfter = true)
+        texDonutGlaze = GlHelper.uploadTexture(TexturePainter.donutGlazeBitmap(), repeat = true, recycleAfter = true)
+        texChevronPad = GlHelper.uploadTexture(TexturePainter.chevronPadBitmap(), repeat = false, recycleAfter = true)
         texChoco = GlHelper.uploadTexture(TexturePainter.chocolateBitmap(), repeat = true, recycleAfter = true)
-        texCane = GlHelper.uploadTexture(TexturePainter.stripeBitmap(0xFFFF3B5C.toInt(), 0xFFFFF6F2.toInt()), repeat = true, recycleAfter = true)
+        texCane = GlHelper.uploadTexture(TexturePainter.stripeBitmap(0xFFE62B47.toInt(), 0xFFFFF8F5.toInt()), repeat = true, recycleAfter = true)
         texLolliRed = GlHelper.uploadTexture(TexturePainter.discBitmap(0xFFFF3B5C.toInt(), 0xFFFFF6F2.toInt()), repeat = false, recycleAfter = true)
         texLolliBlue = GlHelper.uploadTexture(TexturePainter.discBitmap(0xFF3BA9FF.toInt(), 0xFFFFFFFF.toInt()), repeat = false, recycleAfter = true)
-        texSky = GlHelper.uploadTexture(TexturePainter.loadAssetBitmap(context, "assets/sky.jpg"), repeat = false, recycleAfter = true)
-        texPoster = GlHelper.uploadTexture(TexturePainter.loadAssetBitmap(context, "assets/puff-poster.jpg"), repeat = false, recycleAfter = true)
+        texCoins[curCoinId] = GlHelper.uploadTexture(
+            if (curCoinId == "star") {
+                TexturePainter.loadMaskedIconBitmap(context, "assets/star_coin.webp", size = 128, circleClip = true, darkCutoff = 42)
+                    ?: TexturePainter.coinBitmap(curCoinId)
+            } else {
+                TexturePainter.coinBitmap(curCoinId)
+            },
+            repeat = false,
+            recycleAfter = true
+        )
+        texSparks[curGemId] = GlHelper.uploadTexture(
+            if (curGemId == "spark") {
+                TexturePainter.loadMaskedIconBitmap(context, "assets/sparkle_gem.webp", size = 128, circleClip = false, darkCutoff = 54)
+                    ?: TexturePainter.sparkBitmap(curGemId)
+            } else {
+                TexturePainter.sparkBitmap(curGemId)
+            },
+            repeat = false,
+            recycleAfter = true
+        )
 
-        for (c in GameCatalog.WORLD_COIN) {
-            texCoins[c.id] = GlHelper.uploadTexture(TexturePainter.coinBitmap(c.id), repeat = false, recycleAfter = true)
+        customHeroInfo?.let { mCustomHero = GpuMesh(it.mesh) }
+        desiredHeroTexBmp?.let {
+            texHeroCurrent = GlHelper.uploadTexture(it, repeat = false, recycleAfter = false)
         }
-        for (g in GameCatalog.WORLD_GEM) {
-            texSparks[g.id] = GlHelper.uploadTexture(TexturePainter.sparkBitmap(g.id), repeat = false, recycleAfter = true)
-        }
-        for (tk in TrailKind.entries) {
-            if (tk != TrailKind.NONE) {
-                texTrails[tk] = GlHelper.uploadTexture(TexturePainter.trailBitmap(tk), repeat = false, recycleAfter = true)
+
+        // Load heavy 7.5MB GLTF mesh, large JPEGs, and secondary biomes off the GL thread
+        Thread {
+            val loadedHero = GltfMeshLoader.loadPuffHero(context)
+            val skyBmp = TexturePainter.loadAssetBitmap(context, "assets/sky.jpg", maxDim = 1024)
+            val posterBmp = TexturePainter.loadAssetBitmap(context, "assets/puff-poster.jpg", maxDim = 512)
+            val plushBmp = TexturePainter.loadAssetBitmap(context, "Gemini_Generated_Image_srk9e0srk9e0srk9.jpeg", maxDim = 512)
+            val grassBmp = TexturePainter.loadAssetBitmap(context, "assets/island_grass.webp", maxDim = 256)
+            glQueue.add {
+                loadedHero?.let { info ->
+                    heroInfo = info
+                    mHero = GpuMesh(info.mesh)
+                    heroSourceBmp = info.baseColor
+                    texHeroDefault = GlHelper.uploadTexture(info.baseColor, repeat = false, recycleAfter = false)
+                }
+                if (skyBmp != null) texSky = GlHelper.uploadTexture(skyBmp, repeat = false, recycleAfter = true)
+                if (posterBmp != null) texPoster = GlHelper.uploadTexture(posterBmp, repeat = false, recycleAfter = true)
+                if (plushBmp != null) texPlush = GlHelper.uploadTexture(plushBmp, repeat = false, recycleAfter = true)
+                if (grassBmp != null) texGrass = GlHelper.uploadTexture(grassBmp, repeat = true, recycleAfter = true)
+                texHeroCurrent = when {
+                    desiredHeroIsPlush && texPlush != 0 -> texPlush
+                    desiredHeroTexBmp != null -> GlHelper.uploadTexture(desiredHeroTexBmp, repeat = false, recycleAfter = false)
+                    customHeroInfo?.baseColor != null -> GlHelper.uploadTexture(customHeroInfo?.baseColor, repeat = false, recycleAfter = false)
+                    else -> texHeroDefault
+                }
             }
-        }
+
+            // Remaining biome, pickup, and trail textures in background
+            GameCatalog.THEMES.forEachIndexed { i, t ->
+                if (i != initTheme) {
+                    val f = TexturePainter.frostingBitmap(t)
+                    val s = TexturePainter.spongeBitmap(t)
+                    val sg = TexturePainter.signBitmap(t.name)
+                    glQueue.add {
+                        if (frostingTex[i] == 0) frostingTex[i] = GlHelper.uploadTexture(f, repeat = true, recycleAfter = true) else f.recycle()
+                        if (spongeTex[i] == 0) spongeTex[i] = GlHelper.uploadTexture(s, repeat = true, recycleAfter = true) else s.recycle()
+                        if (signTex[i] == 0) signTex[i] = GlHelper.uploadTexture(sg, repeat = false, recycleAfter = true) else sg.recycle()
+                    }
+                }
+            }
+            for (c in GameCatalog.WORLD_COIN) {
+                if (c.id != curCoinId) {
+                    val bmp = if (c.id == "star") {
+                        TexturePainter.loadMaskedIconBitmap(context, "assets/star_coin.webp", size = 128, circleClip = true, darkCutoff = 42)
+                            ?: TexturePainter.coinBitmap(c.id)
+                    } else {
+                        TexturePainter.coinBitmap(c.id)
+                    }
+                    glQueue.add { texCoins[c.id] = GlHelper.uploadTexture(bmp, repeat = false, recycleAfter = true) }
+                }
+            }
+            for (g in GameCatalog.WORLD_GEM) {
+                if (g.id != curGemId) {
+                    val bmp = if (g.id == "spark") {
+                        TexturePainter.loadMaskedIconBitmap(context, "assets/sparkle_gem.webp", size = 128, circleClip = false, darkCutoff = 54)
+                            ?: TexturePainter.sparkBitmap(g.id)
+                    } else {
+                        TexturePainter.sparkBitmap(g.id)
+                    }
+                    glQueue.add { texSparks[g.id] = GlHelper.uploadTexture(bmp, repeat = false, recycleAfter = true) }
+                }
+            }
+            for (tk in TrailKind.entries) {
+                if (tk != TrailKind.NONE) {
+                    val bmp = TexturePainter.trailBitmap(tk)
+                    glQueue.add { texTrails[tk] = GlHelper.uploadTexture(bmp, repeat = false, recycleAfter = true) }
+                }
+            }
+        }.start()
+
         lastFrameNs = System.nanoTime()
     }
 
@@ -451,40 +543,47 @@ class CandyRushGLRenderer(
             unlit = true
         )
 
-        // Pastel rainbow arch
-        val rainbowCols = intArrayOf(0xFF9AA2, 0xFFB7B2, 0xFFDAC1, 0xE2F0CB, 0xB5EAD7, 0xC7CEEA)
+        // Pastel rainbow arch on right & center horizon
+        val rainbowCols = intArrayOf(0xFF8AA5, 0xFFB784, 0xFFEA8A, 0x9DF0B8, 0x8BE2FF, 0xC7B8FF)
         rainbowCols.forEachIndexed { i, c ->
-            val r = 28f - i * 1.7f
-            drawMesh(mTorusHalf, tx = cx, ty = 0f, tz = cz - 230f, sx = r, sy = r, sz = 4f, colorHex = c, unlit = true)
+            val r = 46f - i * 2.2f
+            drawMesh(mTorusHalf, tx = cx + 28f, ty = -2f, tz = cz - 225f, sx = r, sy = r * 0.85f, sz = 4f, colorHex = c, alpha = 0.72f, unlit = true)
         }
         GLES30.glDepthMask(true)
-        GLES30.glUniform1f(uFogNear, 95f)
-        GLES30.glUniform1f(uFogFar, 215f)
+        GLES30.glUniform1f(uFogNear, 105f)
+        GLES30.glUniform1f(uFogFar, 235f)
 
-        // Far candy mountains & castle
-        val hillColors = intArrayOf(0xFFB3D9, 0xFFD6A5, 0xC9B6FF)
-        for (m in farMounts) {
-            drawMesh(mSphere, tx = cx + m.x, ty = -m.r * 0.12f, tz = cz + m.z, sx = m.r, sy = m.r * 0.62f, sz = m.r, colorHex = hillColors[m.variant])
+        // Towering Waffle Cone Mountains & Frosted Chocolate Peaks on Horizon
+        for (i in farMounts.indices) {
+            val m = farMounts[i]
+            val mx = cx + m.x
+            val mz = cz + m.z
+            val mh = m.r * 1.15f
+            val mw = m.r * 0.62f
+            if (i % 2 == 0) {
+                drawWafflePeak(mx, mz, mw, mh, isWaffle = true)
+            } else {
+                drawWafflePeak(mx, mz, mw * 0.85f, mh * 0.78f, isWaffle = false)
+            }
         }
-        // Candy castle on right
-        drawFarTower(cx + 34f, cz - 176f, 26f, 3.6f, 0xFF8FC0)
-        drawFarTower(cx + 45f, cz - 170f, 18f, 2.9f, 0xFF5F7E)
-        drawFarTower(cx + 25f, cz - 170f, 14f, 2.4f, 0xA8E6A1)
-        // Smaller keep on left
-        drawFarTower(cx - 42f, cz - 170f, 18f, 2.8f, 0xFFCF6E)
 
-        // Sky clouds
+        // Sky clouds lit with warm pink cotton glow
         for (cl in skyClouds) {
             for (p in cl.puffs) {
-                drawMesh(mSphere, tx = cx + cl.x + p[0], ty = cl.y + p[1], tz = cz - 230f + cl.z + p[2], sx = p[3], sy = p[3], sz = p[3], colorHex = 0xFFF6FB, unlit = true)
+                drawMesh(mSphere, tx = cx + cl.x + p[0], ty = cl.y + p[1], tz = cz - 220f + cl.z + p[2], sx = p[3] * 1.4f, sy = p[3] * 0.95f, sz = p[3], colorHex = 0xFFF4F9, unlit = true)
             }
         }
     }
 
-    private fun drawFarTower(x: Float, z: Float, h: Float, w: Float, colorHex: Int) {
-        drawMesh(mCylinder, tx = x, ty = h * 0.5f, tz = z, sx = w, sy = h, sz = w, colorHex = 0xFFF6E2)
-        val rh = 3.6f * w * 1.15f
-        drawMesh(mCone, tx = x, ty = h + rh * 0.5f, tz = z, sx = w * 1.95f, sy = rh, sz = w * 1.95f, colorHex = colorHex)
+    private fun drawWafflePeak(x: Float, z: Float, w: Float, h: Float, isWaffle: Boolean) {
+        if (isWaffle) {
+            drawMesh(mCone, tex = texWaffleCone, tx = x, ty = h * 0.5f - 2f, tz = z, sx = w, sy = h, sz = w, uvRepX = 3f, uvRepY = 3f)
+        } else {
+            drawMesh(mCone, tx = x, ty = h * 0.5f - 2f, tz = z, sx = w, sy = h, sz = w, colorHex = 0x9C6644)
+        }
+        // Whipped-cream icing snowcap + drips + colorful sprinkles
+        drawMesh(mCone, tx = x, ty = h * 0.82f - 2f, tz = z, sx = w * 0.38f, sy = h * 0.36f, sz = w * 0.38f, colorHex = 0xFFFBFE)
+        drawMesh(mSphere, tx = x, ty = h * 0.70f - 2f, tz = z, sx = w * 0.34f, sy = h * 0.12f, sz = w * 0.34f, colorHex = 0xFFFBFE)
     }
 
     private fun drawOcean() {
@@ -494,7 +593,7 @@ class CandyRushGLRenderer(
             rx = -90f,
             sx = 900f, sy = 900f, sz = 1f,
             colorRgb = engine.waterRgb,
-            uvRepX = 26f, uvRepY = 26f, uvOffY = (engine.t * 0.015f) % 1f
+            uvRepX = 30f, uvRepY = 30f, uvOffY = (engine.t * 0.025f) % 1f
         )
     }
 
@@ -503,16 +602,33 @@ class CandyRushGLRenderer(
         val ti = engine.activeThemeIndex
         val halfW = PhysicsConfig.HALF_W
 
-        // Ground body & lip
-        drawMesh(mBox, tex = spongeTex[ti], tx = 0f, ty = -2.5f, tz = sz, sx = PhysicsConfig.ROAD_W, sy = 5f, sz = PhysicsConfig.SEG_LEN, uvRepX = 3f, uvRepY = 1f)
-        drawMesh(mBox, tex = frostingTex[ti], tx = 0f, ty = -0.28f, tz = sz, sx = PhysicsConfig.ROAD_W + 0.7f, sy = 0.55f, sz = PhysicsConfig.SEG_LEN, uvRepX = 2f, uvRepY = 3f)
-        // Wafer path
-        drawMesh(mBox, tex = texWafer, tx = 0f, ty = 0.03f, tz = sz, sx = PhysicsConfig.ROAD_W - 0.2f, sy = 0.08f, sz = PhysicsConfig.SEG_LEN, uvRepX = 2.2f, uvRepY = 1f)
+        // Track foundation sponge + chocolate-rimmed base
+        drawMesh(mBox, tex = spongeTex[ti], tx = 0f, ty = -2.4f, tz = sz, sx = PhysicsConfig.ROAD_W + 0.4f, sy = 4.6f, sz = PhysicsConfig.SEG_LEN, uvRepX = 3f, uvRepY = 1f)
 
-        // Side rails & neon strips
+        // 3-Lane Candy Surface:
+        // Left & Right lanes = warm diagonal striped wafer planks
+        // Center lane = segmented beveled chocolate slabs
+        val laneW = PhysicsConfig.ROAD_W / 3f
+        drawMesh(mBox, tex = texWafer, tx = -laneW, ty = -0.02f, tz = sz, sx = laneW, sy = 0.16f, sz = PhysicsConfig.SEG_LEN, uvRepX = 1.6f, uvRepY = 2.6f)
+        drawMesh(mBox, tex = texChocoRoad, tx = 0f, ty = -0.01f, tz = sz, sx = laneW, sy = 0.18f, sz = PhysicsConfig.SEG_LEN, uvRepX = 1f, uvRepY = 2.0f)
+        drawMesh(mBox, tex = texWafer, tx = laneW, ty = -0.02f, tz = sz, sx = laneW, sy = 0.16f, sz = PhysicsConfig.SEG_LEN, uvRepX = 1.6f, uvRepY = 2.6f)
+
+        // Luminous Cyan (left) & Magenta (right) neon divider strips between the 3 lanes
+        val divLeft = -laneW * 0.5f
+        val divRight = laneW * 0.5f
+        drawMesh(mBox, tx = divLeft, ty = 0.10f, tz = sz, sx = 0.24f, sy = 0.08f, sz = PhysicsConfig.SEG_LEN, colorHex = 0x3BF4FF, unlit = true)
+        drawMesh(mBox, tx = divLeft, ty = 0.09f, tz = sz, sx = 0.56f, sy = 0.04f, sz = PhysicsConfig.SEG_LEN, colorHex = 0x3BF4FF, alpha = 0.35f, unlit = true)
+        drawMesh(mBox, tx = divRight, ty = 0.10f, tz = sz, sx = 0.24f, sy = 0.08f, sz = PhysicsConfig.SEG_LEN, colorHex = 0xFF5CD1, unlit = true)
+        drawMesh(mBox, tx = divRight, ty = 0.09f, tz = sz, sx = 0.56f, sy = 0.04f, sz = PhysicsConfig.SEG_LEN, colorHex = 0xFF5CD1, alpha = 0.35f, unlit = true)
+
+        // Outer Candy-Cane Striped Border Rails (cylindrical along track edges)
         for (s in intArrayOf(-1, 1)) {
-            drawMesh(mBox, tex = texCane, tx = s * (halfW + 0.3f), ty = 0.15f, tz = sz, sx = 0.45f, sy = 0.55f, sz = PhysicsConfig.SEG_LEN, uvRepX = 10f, uvRepY = 1f)
-            drawMesh(mBox, tx = s * (halfW - 0.12f), ty = 0.12f, tz = sz, sx = 0.2f, sy = 0.12f, sz = PhysicsConfig.SEG_LEN, colorHex = if (s < 0) 0x2FF0FF else 0xFF3FB0, unlit = true)
+            drawMesh(
+                mCylinder, tex = texCane,
+                tx = s * (halfW + 0.32f), ty = 0.18f, tz = sz,
+                rx = 90f, sx = 0.42f, sy = PhysicsConfig.SEG_LEN, sz = 0.42f,
+                uvRepX = 1f, uvRepY = 6f
+            )
         }
 
         // Scenery
@@ -520,14 +636,13 @@ class CandyRushGLRenderer(
             drawScenery(sc, sz)
         }
 
-        // Boosters
+        // Boosters (Chevron Speed Pads, Ramps, Bouncy Cupcakes)
         for (b in seg.boosters) {
             val wx = b.x; val wz = sz + b.z
             when (b.kind) {
                 BoosterKind.PAD -> {
-                    drawMesh(mCylinder, tex = texCane, tx = wx, ty = 0.13f, tz = wz, sx = 1.6f, sy = 0.26f, sz = 1.6f)
-                    drawMesh(mCylinder, tx = wx, ty = 0.33f, tz = wz, sx = 1.15f, sy = 0.2f, sz = 1.15f, colorHex = 0xFF8FC0)
-                    drawMesh(mCone, tx = wx, ty = 1.15f, tz = wz, sx = 0.45f, sy = 0.7f, sz = 0.45f, colorHex = 0xFFF6E2)
+                    drawMesh(mBox, tex = texChevronPad, tx = wx, ty = 0.13f, tz = wz, sx = 2.4f, sy = 0.12f, sz = 3.0f, unlit = true)
+                    drawMesh(mBox, tx = wx, ty = 0.10f, tz = wz, sx = 2.75f, sy = 0.06f, sz = 3.35f, colorHex = 0xFFFFB830.toInt(), alpha = 0.45f, unlit = true)
                 }
                 BoosterKind.RAMP -> {
                     drawMesh(mRamp, tex = texWafer, tx = wx, ty = 0f, tz = wz)
@@ -547,116 +662,207 @@ class CandyRushGLRenderer(
             drawObstacle(o, sz)
         }
 
-        // Pickups
+        // Pickups (Coins, Sparkles, Rainbow Jellybeans, and 7 Candy Power-Ups)
+        val jellyCols = intArrayOf(0xFF4F88, 0xFFB830, 0xFFE14D, 0x5CE07A, 0x5EE8FF, 0xB07CFF)
         for (p in seg.pickups) {
             if (!p.visible) continue
             val wx = p.x; val wy = p.y; val wz = sz + p.z
-            val tex = if (p.kind == PickupKind.SPARK) (texSparks[curGemId] ?: 0) else (texCoins[curCoinId] ?: 0)
-            val sc = if (p.kind == PickupKind.SPARK) 2.1f else 1.5f
-            drawMesh(mPlane, tex = tex, tx = wx, ty = wy, tz = wz, rz = p.rotZ * 57.2958f, sx = sc, sy = sc, sz = 1f, unlit = true)
+            val magPulse = if (p.magnetized) 1.18f else 1f
+            when (p.kind) {
+                PickupKind.JELLYBEAN -> {
+                    val jc = jellyCols[p.variant % jellyCols.size]
+                    val bob = sin(engine.t * 3.4f + p.variant) * 0.18f
+                    drawMesh(mSphere, tx = wx, ty = wy + bob, tz = wz, rz = (p.variant - 2) * 14f, sx = 0.55f * magPulse, sy = 0.85f * magPulse, sz = 0.55f * magPulse, colorHex = jc)
+                    drawMesh(mSphere, tx = wx - 0.12f, ty = wy + bob + 0.16f, tz = wz + 0.18f, sx = 0.18f, sy = 0.25f, sz = 0.15f, colorHex = 0xFFFFFF, alpha = 0.7f, unlit = true)
+                }
+                PickupKind.SPARK -> {
+                    val tex = texSparks[curGemId] ?: 0
+                    drawMesh(mPlane, tex = tex, tx = wx, ty = wy, tz = wz, rz = p.rotZ * 57.2958f, sx = 2.1f * magPulse, sy = 2.1f * magPulse, sz = 1f, unlit = true)
+                }
+                PickupKind.COIN -> {
+                    val tex = texCoins[curCoinId] ?: 0
+                    drawMesh(mPlane, tex = tex, tx = wx, ty = wy, tz = wz, ry = sin(engine.t * 2.5f + wz * 0.2f) * 22f, sx = 1.65f * magPulse, sy = 1.65f * magPulse, sz = 1f, unlit = true)
+                }
+                PickupKind.POWERUP -> {
+                    val pk = p.powerUpKind ?: PowerUpKind.MAGNET
+                    val bob = sin(engine.t * 3.8f + wz * 0.15f) * 0.22f
+                    val spin = engine.t * 115f
+                    val glowScale = 1.18f + sin(engine.t * 6.5f) * 0.10f
+                    val primaryRgb = (pk.accentHex and 0xFFFFFFL).toInt()
+                    val secondaryRgb = (pk.secondaryHex and 0xFFFFFFL).toInt()
+                    // Outer candy aura ring so power-ups pop on the track
+                    drawMesh(mTorusFull, tx = wx, ty = wy + bob, tz = wz, rx = 25f, ry = spin, sx = glowScale, sy = glowScale, sz = glowScale, colorHex = secondaryRgb, alpha = 0.65f, unlit = true)
+                    when (pk) {
+                        PowerUpKind.MAGNET -> {
+                            // Red/Pink Candy Horseshoe U-Magnet with glowing cyan tips
+                            drawMesh(mBox, tx = wx, ty = wy + bob - 0.34f, tz = wz, ry = spin, sx = 0.96f, sy = 0.28f, sz = 0.32f, colorHex = 0xFF3E8E)
+                            drawMesh(mBox, tx = wx - 0.34f, ty = wy + bob + 0.08f, tz = wz, ry = spin, sx = 0.28f, sy = 0.64f, sz = 0.32f, colorHex = 0xFF4D9E)
+                            drawMesh(mBox, tx = wx + 0.34f, ty = wy + bob + 0.08f, tz = wz, ry = spin, sx = 0.28f, sy = 0.64f, sz = 0.32f, colorHex = 0xFF4D9E)
+                            drawMesh(mBox, tx = wx - 0.34f, ty = wy + bob + 0.44f, tz = wz, ry = spin, sx = 0.30f, sy = 0.22f, sz = 0.34f, colorHex = 0x8FF6FF, unlit = true)
+                            drawMesh(mBox, tx = wx + 0.34f, ty = wy + bob + 0.44f, tz = wz, ry = spin, sx = 0.30f, sy = 0.22f, sz = 0.34f, colorHex = 0x8FF6FF, unlit = true)
+                        }
+                        PowerUpKind.SHIELD -> {
+                            // Glossy pink gumball inside translucent bubblegum bubble
+                            drawMesh(mSphere, tx = wx, ty = wy + bob, tz = wz, sx = 0.48f, sy = 0.48f, sz = 0.48f, colorHex = 0xFF4F9E)
+                            drawMesh(mSphere, tx = wx, ty = wy + bob, tz = wz, sx = 0.86f, sy = 0.86f, sz = 0.86f, colorHex = 0x9DFBFF, alpha = 0.46f, unlit = true)
+                        }
+                        PowerUpKind.DOUBLE_SCORE -> {
+                            // Golden Starburst Caramel 2X Disc
+                            drawMesh(mCylinder, tx = wx, ty = wy + bob, tz = wz, rx = 90f, ry = spin, sx = 0.78f, sy = 0.26f, sz = 0.78f, colorHex = 0xFFD84D)
+                            drawMesh(mBox, tx = wx, ty = wy + bob, tz = wz, ry = spin, rz = 45f, sx = 0.72f, sy = 0.22f, sz = 0.34f, colorHex = 0xFFFFFF, unlit = true)
+                            drawMesh(mBox, tx = wx, ty = wy + bob, tz = wz, ry = spin, rz = -45f, sx = 0.72f, sy = 0.22f, sz = 0.34f, colorHex = 0xFF942B, unlit = true)
+                        }
+                        PowerUpKind.SUPER_JUMP -> {
+                            // Coiled lime-and-lemon sour gummy bounce spring
+                            drawMesh(mTorusFull, tx = wx, ty = wy + bob - 0.28f, tz = wz, rx = 90f, sx = 0.62f, sy = 0.62f, sz = 0.62f, colorHex = 0x5CE07A)
+                            drawMesh(mTorusFull, tx = wx, ty = wy + bob, tz = wz, rx = 90f, sx = 0.72f, sy = 0.72f, sz = 0.72f, colorHex = 0xFFF066)
+                            drawMesh(mTorusFull, tx = wx, ty = wy + bob + 0.28f, tz = wz, rx = 90f, sx = 0.56f, sy = 0.56f, sz = 0.56f, colorHex = 0x5CE07A)
+                        }
+                        PowerUpKind.SUGAR_RUSH -> {
+                            // Rainbow swirl candy rocket
+                            drawMesh(mCylinder, tx = wx, ty = wy + bob, tz = wz, rz = 25f, ry = spin, sx = 0.46f, sy = 0.92f, sz = 0.46f, colorHex = 0xFF4D9E)
+                            drawMesh(mSphere, tx = wx - 0.14f, ty = wy + bob + 0.48f, tz = wz, sx = 0.34f, sy = 0.34f, sz = 0.34f, colorHex = 0x6EFAFF, unlit = true)
+                            drawMesh(mTorusFull, tx = wx, ty = wy + bob, tz = wz, rx = 70f, ry = spin, sx = 0.78f, sy = 0.78f, sz = 0.78f, colorHex = 0xFFD84D, unlit = true)
+                        }
+                        PowerUpKind.CANDY_RAIN -> {
+                            // Striped Purple & Gold Candy Pinata Cube
+                            drawMesh(mBox, tx = wx, ty = wy + bob, tz = wz, ry = spin, rx = 18f, sx = 0.78f, sy = 0.78f, sz = 0.78f, colorHex = 0xB366FF)
+                            drawMesh(mBox, tx = wx, ty = wy + bob, tz = wz, ry = spin, rx = 18f, sx = 0.84f, sy = 0.24f, sz = 0.84f, colorHex = 0xFFD84D, unlit = true)
+                            drawMesh(mBox, tx = wx, ty = wy + bob, tz = wz, ry = spin, rx = 18f, sx = 0.24f, sy = 0.84f, sz = 0.84f, colorHex = 0xFF7AE0, unlit = true)
+                        }
+                        PowerUpKind.PEPPERMINT_FREEZE -> {
+                            // Icy-mint crystalline peppermint wheel
+                            drawMesh(mCylinder, tx = wx, ty = wy + bob, tz = wz, rx = 90f, ry = spin, sx = 0.78f, sy = 0.22f, sz = 0.78f, colorHex = 0x6BE8FF)
+                            drawMesh(mBox, tx = wx, ty = wy + bob, tz = wz, ry = spin, sx = 0.96f, sy = 0.16f, sz = 0.24f, colorHex = 0xFFFFFF, unlit = true)
+                            drawMesh(mBox, tx = wx, ty = wy + bob, tz = wz, ry = spin, sx = 0.16f, sy = 0.96f, sz = 0.24f, colorHex = 0xFFFFFF, unlit = true)
+                        }
+                    }
+                    if (p.magnetized) {
+                        drawMesh(mSphere, tx = wx, ty = wy + bob, tz = wz, sx = 1.0f, sy = 1.0f, sz = 1.0f, colorHex = primaryRgb, alpha = 0.25f, unlit = true)
+                    }
+                }
+            }
         }
     }
 
     private fun drawScenery(sc: SceneryObj, segZ: Float) {
         val wx = sc.x; val wy = sc.y; val wz = segZ + sc.z
         val s = sc.scale
-        val halfW = PhysicsConfig.HALF_W
+        val ti = engine.activeThemeIndex
         when (sc.kind) {
-            SceneryKind.SIDE_WALK -> {
-                val side = sc.side
-                drawMesh(mBox, tx = side * (halfW + 2.6f), ty = PhysicsConfig.DECK_TOP * 0.5f, tz = segZ, sx = 4.2f, sy = 1.1f, sz = PhysicsConfig.SEG_LEN, colorHex = 0xFFC2E0)
-                drawMesh(mBox, tex = texCane, tx = side * (halfW + 4.55f), ty = 1.35f, tz = segZ, sx = 0.35f, sy = 0.5f, sz = PhysicsConfig.SEG_LEN, uvRepX = 8f, uvRepY = 1f)
-                drawMesh(mBox, tex = texCane, tx = side * (halfW + 1.0f), ty = 1.15f, tz = segZ, sx = 0.3f, sy = 0.2f, sz = PhysicsConfig.SEG_LEN, uvRepX = 8f, uvRepY = 1f)
+            SceneryKind.BANK_CLIFF -> {
+                // Raised Pink-Frosted Cake Riverbanks framing the Chocolate River
+                val bankX = sc.side * 25.5f
+                drawMesh(mBox, tex = spongeTex[ti], tx = bankX, ty = 0.35f, tz = segZ, sx = 17f, sy = 3.8f, sz = PhysicsConfig.SEG_LEN, uvRepX = 3f, uvRepY = 2f)
+                drawMesh(mBox, tex = frostingTex[ti], tx = bankX - sc.side * 0.25f, ty = 2.32f, tz = segZ, sx = 17.5f, sy = 0.65f, sz = PhysicsConfig.SEG_LEN, uvRepX = 3f, uvRepY = 3f)
+                // Glossy scalloped frosting drip ledge overlooking river
+                val edgeX = sc.side * 16.95f
+                drawMesh(mCylinder, tx = edgeX, ty = 2.25f, tz = segZ, rx = 90f, sx = 0.55f, sy = PhysicsConfig.SEG_LEN, sz = 0.45f, colorHex = 0xFFAFD6)
             }
-            SceneryKind.DECK_RAMP -> {
-                drawMesh(mBox, tex = texWafer, tx = sc.side * (halfW + 1.55f), ty = 0.57f, tz = wz, rz = sc.side * 24f, sx = 2.6f, sy = 0.28f, sz = 3.0f)
+            SceneryKind.WATERFALL -> {
+                // Chocolate waterfall pouring from bank cliff into the river with cream foam
+                val fx = sc.side * 16.85f
+                drawMesh(
+                    mPlane, tex = texWater,
+                    tx = fx, ty = 0.55f, tz = wz,
+                    ry = -sc.side * 90f,
+                    sx = 3.4f, sy = 3.9f, sz = 1f,
+                    colorRgb = engine.waterRgb,
+                    uvRepX = 1.5f, uvRepY = 2.5f, uvOffY = -(engine.t * 0.75f) % 1f
+                )
+                drawMesh(mSphere, tx = sc.side * 15.8f, ty = -1.1f, tz = wz, sx = 2.0f, sy = 0.65f, sz = 2.3f, colorHex = 0xFFF5EB, alpha = 0.88f)
             }
-            SceneryKind.TERRACE -> {
-                drawMesh(mBox, tx = sc.side * (halfW + 2.6f), ty = 1.8f, tz = wz, sx = 3.6f, sy = 1.4f, sz = 7f, colorHex = 0xFFC2E0)
-                drawMesh(mBox, tex = texCane, tx = sc.side * (halfW + 4.3f), ty = 2.7f, tz = wz, sx = 0.35f, sy = 0.5f, sz = 7f)
+            SceneryKind.MARSHMALLOW_CLUSTER -> {
+                val bob = sin(engine.t * 1.9f + wz * 0.4f) * 0.08f
+                if (sc.variant == 0) {
+                    // Cream foam island with marshmallows
+                    drawMesh(mCylinder, tx = wx, ty = -1.26f, tz = wz, sx = 2.3f * s, sy = 0.14f, sz = 1.8f * s, colorHex = 0xFFF6F0, alpha = 0.9f)
+                }
+                drawMesh(mBox, tx = wx, ty = wy + bob, tz = wz, ry = 18f, sx = 1.0f * s, sy = 0.82f * s, sz = 1.0f * s, colorHex = 0xFFFBF8)
+                drawMesh(mBox, tx = wx + 1.05f * s, ty = wy + bob * 0.7f, tz = wz + 0.5f * s, ry = -22f, sx = 0.85f * s, sy = 0.74f * s, sz = 0.85f * s, colorHex = 0xFFF8F2)
+                if (sc.variant >= 1) {
+                    drawMesh(mBox, tx = wx - 0.5f * s, ty = wy + 0.55f * s + bob, tz = wz - 0.3f * s, ry = 35f, sx = 0.75f * s, sy = 0.68f * s, sz = 0.75f * s, colorHex = 0xFFFFFF)
+                }
             }
-            SceneryKind.SHELF -> {
-                val drop = wy + 1.5f
-                drawMesh(mCylinder, tex = texCane, tx = wx - 1.7f, ty = wy - drop * 0.5f, tz = wz, sx = 0.55f, sy = drop, sz = 0.55f)
-                drawMesh(mCylinder, tex = texCane, tx = wx + 1.7f, ty = wy - drop * 0.5f, tz = wz, sx = 0.55f, sy = drop, sz = 0.55f)
-                drawMesh(mBox, tex = texChoco, tx = wx, ty = wy - 0.33f, tz = wz, sx = 5.4f, sy = 1.1f, sz = 7f)
-                drawMesh(mBox, tx = wx, ty = wy + 0.2f, tz = wz, sx = 5.6f, sy = 0.4f, sz = 7.2f, colorHex = 0xFFF6E2)
-                drawMesh(mBox, tx = wx, ty = wy + 0.34f, tz = wz, sx = 5.7f, sy = 0.16f, sz = 7.3f, colorHex = 0xFF8FC0)
+            SceneryKind.ARCHWAY -> {
+                // Iconic Rounded Red-and-White Candy Cane Archway spanning across the 3 lanes
+                for (side in intArrayOf(-1, 1)) {
+                    drawMesh(mCylinder, tex = texCane, tx = side * 8.3f, ty = 2.6f, tz = wz, sx = 0.58f, sy = 5.2f, sz = 0.58f, uvRepX = 1f, uvRepY = 4f)
+                }
+                drawMesh(mTorusHalf, tex = texCane, tx = 0f, ty = 5.2f, tz = wz, sx = 8.3f, sy = 3.1f, sz = 1.35f, uvRepX = 6f, uvRepY = 1f)
+            }
+            SceneryKind.WAFFLE_MOUNTAIN -> {
+                drawWafflePeak(wx, wz, 8.5f * s, 14.5f * s, isWaffle = sc.variant != 2)
+            }
+            SceneryKind.WINDMILL -> {
+                // Wafer Windmill Tower + Spinning Candy Blades
+                drawMesh(mCylinder, tx = wx, ty = wy + 2.8f * s, tz = wz, sx = 1.5f * s, sy = 5.6f * s, sz = 1.5f * s, colorHex = 0xFFB87648.toInt())
+                drawMesh(mCone, tx = wx, ty = wy + 6.5f * s, tz = wz, sx = 2.1f * s, sy = 2.1f * s, sz = 2.1f * s, colorHex = 0xFFF5EE)
+                val rotDeg = (engine.t * 48f) % 360f
+                drawMesh(mBox, tex = texWafer, tx = wx, ty = wy + 4.4f * s, tz = wz + 1.65f * s, rz = rotDeg, sx = 0.55f * s, sy = 5.4f * s, sz = 0.18f)
+                drawMesh(mBox, tex = texWafer, tx = wx, ty = wy + 4.4f * s, tz = wz + 1.65f * s, rz = rotDeg + 90f, sx = 0.55f * s, sy = 5.4f * s, sz = 0.18f)
+                drawMesh(mSphere, tx = wx, ty = wy + 4.4f * s, tz = wz + 1.75f * s, sx = 0.42f * s, sy = 0.42f * s, sz = 0.42f * s, colorHex = 0xFF66A6)
             }
             SceneryKind.CANDY_HILL -> {
-                val hc = intArrayOf(0xFFB3D9, 0xFFD6A5, 0xC9B6FF)[sc.variant % 3]
-                drawMesh(mSphere, tx = wx, ty = -s * 0.12f, tz = wz, sx = s, sy = s * 0.55f, sz = s, colorHex = hc)
+                if (texGrass != 0 && sc.variant == 0) {
+                    drawMesh(mSphere, tex = texGrass, tx = wx, ty = -s * 0.12f, tz = wz, sx = s, sy = s * 0.55f, sz = s, uvRepX = 3f, uvRepY = 3f)
+                } else {
+                    val hc = intArrayOf(0xFFB3D9, 0xFFD6A5, 0xC9B6FF)[sc.variant % 3]
+                    drawMesh(mSphere, tx = wx, ty = -s * 0.12f, tz = wz, sx = s, sy = s * 0.55f, sz = s, colorHex = hc)
+                }
             }
             SceneryKind.GINGER_HOUSE -> {
-                drawMesh(mBox, tx = wx, ty = 1.15f * s, tz = wz, ry = sc.rotY * 57.3f, sx = 2.8f * s, sy = 2.3f * s, sz = 2.4f * s, colorHex = 0xB5713A)
-                drawMesh(mCone, tx = wx, ty = 3.0f * s, tz = wz, ry = 45f + sc.rotY * 57.3f, sx = 2.3f * s, sy = 1.6f * s, sz = 2.3f * s, colorHex = 0xFFF6EA)
+                drawMesh(mBox, tx = wx, ty = wy + 1.2f * s, tz = wz, ry = sc.rotY * 57.3f, sx = 3.1f * s, sy = 2.4f * s, sz = 2.6f * s, colorHex = 0x9E5E32)
+                drawMesh(mCone, tx = wx, ty = wy + 3.2f * s, tz = wz, ry = 45f + sc.rotY * 57.3f, sx = 2.7f * s, sy = 1.8f * s, sz = 2.7f * s, colorHex = 0xFFFBF7)
+                drawMesh(mBox, tx = wx, ty = wy + 0.75f * s, tz = wz + 1.34f * s, sx = 0.7f * s, sy = 1.3f * s, sz = 0.15f, colorHex = 0x5C2D16)
             }
             SceneryKind.CANDY_TREE -> {
-                drawMesh(mCylinder, tx = wx, ty = wy + 1.3f * s, tz = wz, sx = 0.25f * s, sy = 2.6f * s, sz = 0.25f * s, colorHex = 0xFFF8EE)
-                val crownCol = intArrayOf(0xFF8FC0, 0xA8E6A1, 0xFFCF6E)[(sc.treeKind.ordinal) % 3]
-                when (sc.treeKind) {
-                    TreeKind.CANE -> drawMesh(mTorusHalf, tex = texCane, tx = wx, ty = wy + 2.8f * s, tz = wz, sx = 1.1f * s, sy = 1.1f * s, sz = 1.1f * s)
-                    TreeKind.CUPCAKE -> {
-                        drawMesh(mCylinder, tx = wx, ty = wy + 2.85f * s, tz = wz, sx = s, sy = 0.55f * s, sz = s, colorHex = 0xFFF6E2)
-                        drawMesh(mSphere, tx = wx, ty = wy + 3.25f * s, tz = wz, sx = 1.05f * s, sy = 1.05f * s, sz = 1.05f * s, colorHex = crownCol)
-                    }
-                    else -> {
-                        drawMesh(mSphere, tx = wx - 0.5f * s, ty = wy + 2.8f * s, tz = wz, sx = 0.9f * s, sy = 0.9f * s, sz = 0.9f * s, colorHex = crownCol)
-                        drawMesh(mSphere, tx = wx + 0.5f * s, ty = wy + 3.1f * s, tz = wz, sx = 0.85f * s, sy = 0.85f * s, sz = 0.85f * s, colorHex = crownCol)
-                    }
-                }
+                // Lush Pink Cotton Candy Tree on wafer trunk
+                drawMesh(mCylinder, tx = wx, ty = wy + 1.5f * s, tz = wz, sx = 0.34f * s, sy = 3.0f * s, sz = 0.34f * s, colorHex = 0xFFD3AE)
+                val crownCol = intArrayOf(0xFFB2D8, 0xFF9ECE, 0xFFC8E6)[(sc.treeKind.ordinal) % 3]
+                drawMesh(mSphere, tx = wx, ty = wy + 3.3f * s, tz = wz, sx = 1.5f * s, sy = 1.3f * s, sz = 1.5f * s, colorHex = crownCol)
+                drawMesh(mSphere, tx = wx - 0.85f * s, ty = wy + 2.85f * s, tz = wz + 0.2f * s, sx = 1.0f * s, sy = 0.95f * s, sz = 1.0f * s, colorHex = crownCol)
+                drawMesh(mSphere, tx = wx + 0.85f * s, ty = wy + 2.9f * s, tz = wz - 0.2f * s, sx = 1.05f * s, sy = 0.95f * s, sz = 1.05f * s, colorHex = crownCol)
+                drawMesh(mSphere, tx = wx, ty = wy + 4.15f * s, tz = wz, sx = 0.95f * s, sy = 0.9f * s, sz = 0.95f * s, colorHex = 0xFFD8EE)
             }
             SceneryKind.ICE_CREAM -> {
                 val scoopCol = intArrayOf(0xFFB3D9, 0xB8F0D8, 0xFFF3D6, 0x9C6446)[sc.variant % 4]
-                drawMesh(mCone, tex = texWafer, tx = wx, ty = 1.8f * s, tz = wz, rx = 180f, sx = 1.7f * s, sy = 3.6f * s, sz = 1.7f * s)
+                drawMesh(mCone, tex = texWaffleCone, tx = wx, ty = 1.8f * s, tz = wz, rx = 180f, sx = 1.7f * s, sy = 3.6f * s, sz = 1.7f * s)
                 drawMesh(mSphere, tx = wx, ty = 4.0f * s, tz = wz, sx = 1.55f * s, sy = 1.55f * s, sz = 1.55f * s, colorHex = scoopCol)
             }
             SceneryKind.CRYSTAL_CLUSTER -> {
-                val c = if (sc.variant == 0) 0xFFB347 else 0x6FD8FF
-                drawMesh(mCone, tx = wx, ty = 1.2f * s, tz = wz, sx = 0.55f * s, sy = 2.4f * s, sz = 0.55f * s, colorHex = c)
-                drawMesh(mCone, tx = wx + 0.6f * s, ty = 0.9f * s, tz = wz, rz = -15f, sx = 0.45f * s, sy = 1.8f * s, sz = 0.45f * s, colorHex = c)
+                // Luminous Faceted Candy Crystals (Amber Gold on left, Ice Cyan on right)
+                val c = if (sc.variant == 0) 0xFFBD42 else 0x5EE8FF
+                drawMesh(mCrystal, tx = wx, ty = wy, tz = wz, rz = 8f, sx = 1.4f * s, sy = 1.85f * s, sz = 1.4f * s, colorHex = c, alpha = 0.90f)
+                drawMesh(mCrystal, tx = wx + 0.85f * s, ty = wy, tz = wz + 0.35f * s, rz = -22f, sx = 1.05f * s, sy = 1.3f * s, sz = 1.05f * s, colorHex = c, alpha = 0.86f)
+                drawMesh(mCrystal, tx = wx - 0.75f * s, ty = wy, tz = wz + 0.45f * s, rz = 26f, sx = 0.9f * s, sy = 1.05f * s, sz = 0.9f * s, colorHex = c, alpha = 0.86f)
             }
             SceneryKind.CUPCAKE -> {
-                drawMesh(mCylinder, tex = texCane, tx = wx, ty = 0.7f * s, tz = wz, sx = 0.95f * s, sy = 1.4f * s, sz = 0.95f * s)
-                drawMesh(mSphere, tx = wx, ty = 1.95f * s, tz = wz, sx = 0.9f * s, sy = 0.9f * s, sz = 0.9f * s, colorHex = 0xFFB3D9)
+                // Cupcake Cottage with striped wrapper, swirled white frosting peak & arched door
+                drawMesh(mCylinder, tex = texCane, tx = wx, ty = wy + 1.15f * s, tz = wz, sx = 1.5f * s, sy = 2.3f * s, sz = 1.5f * s, colorHex = 0x9E5A7A)
+                drawMesh(mSphere, tx = wx, ty = wy + 2.55f * s, tz = wz, sx = 1.75f * s, sy = 1.15f * s, sz = 1.75f * s, colorHex = 0xFFFBF8)
+                drawMesh(mCone, tx = wx, ty = wy + 3.6f * s, tz = wz, sx = 1.1f * s, sy = 1.25f * s, sz = 1.1f * s, colorHex = 0xFFFBF8)
+                drawMesh(mBox, tx = wx, ty = wy + 0.65f * s, tz = wz + 1.45f * s, sx = 0.65f * s, sy = 1.1f * s, sz = 0.2f, colorHex = 0x6B3B22)
             }
             SceneryKind.GUMMY_BEAR -> {
-                drawMesh(mSphere, tx = wx, ty = 1.15f * s, tz = wz, sx = 1.15f * s, sy = 1.25f * s, sz = s, colorHex = 0xFF5FA8)
-                drawMesh(mSphere, tx = wx, ty = 2.5f * s, tz = wz, sx = 0.8f * s, sy = 0.8f * s, sz = 0.8f * s, colorHex = 0xFF5FA8)
-                drawMesh(mSphere, tx = wx - 0.55f * s, ty = 3.1f * s, tz = wz, sx = 0.3f * s, sy = 0.3f * s, sz = 0.3f * s, colorHex = 0xFF5FA8)
-                drawMesh(mSphere, tx = wx + 0.55f * s, ty = 3.1f * s, tz = wz, sx = 0.3f * s, sy = 0.3f * s, sz = 0.3f * s, colorHex = 0xFF5FA8)
-            }
-            SceneryKind.CAKE_ISLET -> {
-                val ti = engine.activeThemeIndex
-                drawMesh(mCylinder, tex = spongeTex[ti], tx = wx, ty = -1.7f, tz = wz, sx = 4.7f, sy = 3.2f, sz = 4.7f)
-                drawMesh(mCylinder, tx = wx, ty = -0.75f, tz = wz, sx = 4.72f, sy = 0.34f, sz = 4.72f, colorHex = 0xFFF6E2)
-                drawMesh(mCylinder, tex = frostingTex[ti], tx = wx, ty = 0.1f, tz = wz, sx = 4.9f, sy = 0.55f, sz = 4.9f)
-            }
-            SceneryKind.CANDY_CANE -> {
-                drawMesh(mTorusHalf, tex = texCane, tx = wx, ty = 1.05f * s, tz = wz, sx = 1.05f * s, sy = 1.05f * s, sz = 1.05f * s)
-            }
-            SceneryKind.CANE_COLUMN -> {
-                drawMesh(mCylinder, tex = texCane, tx = wx, ty = wy + 2.2f, tz = wz, sx = 1.0f, sy = 7f, sz = 1.0f)
-            }
-            SceneryKind.BUSH -> {
-                drawMesh(mSphere, tx = wx, ty = 0.6f * s, tz = wz, sx = 0.9f * s, sy = 0.8f * s, sz = 0.9f * s, colorHex = 0x8BE06A)
-            }
-            SceneryKind.POSTER -> {
-                drawMesh(mBox, tex = texCane, tx = wx, ty = 3.9f, tz = wz, ry = sc.rotY * 57.3f, sx = 4.4f, sy = 4.4f, sz = 0.2f)
-                drawMesh(mPlane, tex = texPoster, tx = wx, ty = 3.9f, tz = wz + 0.13f, ry = sc.rotY * 57.3f, sx = 4.0f, sy = 4.0f, sz = 1f, unlit = true)
+                drawGummyBear(wx, wy, wz, s, sc.rotY * 57.3f)
             }
             SceneryKind.GATE -> {
                 for (side in intArrayOf(-1, 1)) {
-                    drawMesh(mBox, tex = texCane, tx = side * 8.5f, ty = 3.8f, tz = wz, sx = 0.62f, sy = 7.6f, sz = 0.62f)
+                    drawMesh(mCylinder, tex = texCane, tx = side * 8.5f, ty = 3.8f, tz = wz, sx = 0.62f, sy = 7.6f, sz = 0.62f)
                     drawMesh(mSphere, tx = side * 8.5f, ty = 7.9f, tz = wz, sx = 0.62f, sy = 0.62f, sz = 0.62f, colorHex = 0xFFCF6E)
                 }
                 drawMesh(mTorusHalf, tex = texCane, tx = 0f, ty = 7.6f, tz = wz, sx = 8.6f, sy = 3.87f, sz = 1.5f)
                 drawMesh(mPlane, tex = signTex[sc.variant % signTex.size], tx = 0f, ty = 6.2f, tz = wz + 0.25f, sx = 4.8f, sy = 1.5f, sz = 1f, unlit = true)
             }
             SceneryKind.LOLLIPOP_DECOR -> {
-                drawMesh(mCylinder, tx = wx, ty = wy + 1.6f * s, tz = wz, sx = 0.1f * s, sy = 3.2f * s, sz = 0.1f * s, colorHex = 0xFFF8EE)
-                val headTex = if (sc.variant == 0) texLolliRed else texLolliBlue
-                drawMesh(mCylinder, tex = headTex, tx = wx, ty = wy + 3.4f * s, tz = wz, rx = 90f, sx = 0.85f * s, sy = 0.24f * s, sz = 0.85f * s)
+                drawMesh(mCylinder, tx = wx, ty = wy + 1.6f * s, tz = wz, sx = 0.12f * s, sy = 3.2f * s, sz = 0.12f * s, colorHex = 0xFFF8EE)
+                val headTex = when (sc.variant % 3) {
+                    0 -> texLolliRed
+                    1 -> texRainbowLolli
+                    else -> texLolliBlue
+                }
+                drawMesh(mCylinder, tex = headTex, tx = wx, ty = wy + 3.4f * s, tz = wz, rx = 90f, sx = 1.05f * s, sy = 0.28f * s, sz = 1.05f * s)
             }
             SceneryKind.GUMDROP_DECOR -> {
                 val c = intArrayOf(0xFF6FAE, 0x8BE06A, 0xFFD34D, 0xB07CFF, 0x6FD8FF)[sc.variant % 5]
@@ -669,9 +875,41 @@ class CandyRushGLRenderer(
         }
     }
 
+    private fun drawGummyBear(wx: Float, wy: Float, wz: Float, s: Float, rotYDeg: Float) {
+        val pink = 0xFFFF4D96.toInt()
+        val alpha = 0.90f
+        // Seated plump gummy legs
+        drawMesh(mSphere, tx = wx - 0.58f * s, ty = wy + 0.42f * s, tz = wz + 0.55f * s, sx = 0.45f * s, sy = 0.4f * s, sz = 0.65f * s, colorHex = pink, alpha = alpha)
+        drawMesh(mSphere, tx = wx + 0.58f * s, ty = wy + 0.42f * s, tz = wz + 0.55f * s, sx = 0.45f * s, sy = 0.4f * s, sz = 0.65f * s, colorHex = pink, alpha = alpha)
+        // Body
+        drawMesh(mSphere, tx = wx, ty = wy + 1.15f * s, tz = wz, ry = rotYDeg, sx = 1.12f * s, sy = 1.25f * s, sz = 0.98f * s, colorHex = pink, alpha = alpha)
+        // Cute arms
+        drawMesh(mSphere, tx = wx - 0.95f * s, ty = wy + 1.35f * s, tz = wz + 0.25f * s, sx = 0.38f * s, sy = 0.45f * s, sz = 0.38f * s, colorHex = pink, alpha = alpha)
+        drawMesh(mSphere, tx = wx + 0.95f * s, ty = wy + 1.35f * s, tz = wz + 0.25f * s, sx = 0.38f * s, sy = 0.45f * s, sz = 0.38f * s, colorHex = pink, alpha = alpha)
+        // Head + snout + ears
+        drawMesh(mSphere, tx = wx, ty = wy + 2.48f * s, tz = wz, ry = rotYDeg, sx = 0.92f * s, sy = 0.85f * s, sz = 0.88f * s, colorHex = pink, alpha = alpha)
+        drawMesh(mSphere, tx = wx, ty = wy + 2.36f * s, tz = wz + 0.72f * s, sx = 0.36f * s, sy = 0.28f * s, sz = 0.30f * s, colorHex = 0xFFFF79B0.toInt(), alpha = alpha)
+        drawMesh(mSphere, tx = wx - 0.65f * s, ty = wy + 3.15f * s, tz = wz, sx = 0.33f * s, sy = 0.33f * s, sz = 0.26f * s, colorHex = pink, alpha = alpha)
+        drawMesh(mSphere, tx = wx + 0.65f * s, ty = wy + 3.15f * s, tz = wz, sx = 0.33f * s, sy = 0.33f * s, sz = 0.26f * s, colorHex = pink, alpha = alpha)
+        // Tiny eyes
+        drawMesh(mSphere, tx = wx - 0.30f * s, ty = wy + 2.62f * s, tz = wz + 0.76f * s, sx = 0.09f * s, sy = 0.09f * s, sz = 0.09f * s, colorHex = 0xFF5C0A30.toInt())
+        drawMesh(mSphere, tx = wx + 0.30f * s, ty = wy + 2.62f * s, tz = wz + 0.76f * s, sx = 0.09f * s, sy = 0.09f * s, sz = 0.09f * s, colorHex = 0xFF5C0A30.toInt())
+    }
+
     private fun drawObstacle(o: ObstacleObj, segZ: Float) {
         val wx = o.x; val wz = segZ + o.z
         when (o.kind) {
+            ObstacleKind.DONUT -> {
+                // Iconic Frosted Sprinkle Donut Arch on the track
+                drawMesh(mTorusHalf, tex = texDonutGlaze, tx = wx, ty = 0.05f, tz = wz, ry = o.rotY * 57.3f, sx = 1.45f, sy = 1.45f, sz = 2.8f, uvRepX = 2f, uvRepY = 1f)
+            }
+            ObstacleKind.PEPPERMINT -> {
+                // Swirled Red-and-White Peppermint Candy Disc standing vertically
+                drawMesh(mCylinder, tex = texPeppermint, tx = wx, ty = 1.45f, tz = wz, rx = 90f, rz = o.rotY * 57.3f, sx = 1.45f, sy = 0.48f, sz = 1.45f)
+            }
+            ObstacleKind.GUMMY_BEAR -> {
+                drawGummyBear(wx, 0f, wz, 1.05f, o.rotY * 57.3f)
+            }
             ObstacleKind.FENCE -> {
                 for (s in intArrayOf(-1, 1)) {
                     drawMesh(mBox, tex = texCane, tx = wx + s * 1.5f, ty = 0.85f, tz = wz, sx = 0.22f, sy = 1.75f, sz = 0.22f)
@@ -686,9 +924,9 @@ class CandyRushGLRenderer(
                 drawMesh(mCylinder, tx = wx, ty = 0.67f, tz = wz, sx = 0.78f, sy = 0.3f, sz = 0.78f, colorHex = 0xFFF6E2)
             }
             ObstacleKind.LOLLIPOP -> {
-                drawMesh(mCylinder, tx = wx, ty = 1.6f, tz = wz, sx = 0.1f, sy = 3.2f, sz = 0.1f, colorHex = 0xFFF8EE)
-                val headTex = if (o.variant % 2 == 0) texLolliRed else texLolliBlue
-                drawMesh(mCylinder, tex = headTex, tx = wx, ty = 3.4f, tz = wz, rx = 90f, sx = 0.85f, sy = 0.24f, sz = 0.85f)
+                drawMesh(mCylinder, tx = wx, ty = 1.6f, tz = wz, sx = 0.12f, sy = 3.2f, sz = 0.12f, colorHex = 0xFFF8EE)
+                val headTex = if (o.variant % 2 == 0) texRainbowLolli else texLolliRed
+                drawMesh(mCylinder, tex = headTex, tx = wx, ty = 3.4f, tz = wz, rx = 90f, sx = 1.0f, sy = 0.28f, sz = 1.0f)
             }
             ObstacleKind.CHOCOLATE -> {
                 drawMesh(mBox, tex = texChoco, tx = wx, ty = 0.95f, tz = wz, ry = o.rotY * 57.3f, sx = 2.6f, sy = 1.9f, sz = 1.3f, uvRepX = 2f, uvRepY = 2f)
@@ -771,13 +1009,48 @@ class CandyRushGLRenderer(
             drawMesh(mSphere, tx = engine.ballX, ty = engine.heroRenderY, tz = engine.ballZ, sx = PhysicsConfig.BALL_R, sy = PhysicsConfig.BALL_R * 0.96f, sz = PhysicsConfig.BALL_R, colorHex = 0xB07CF0)
         }
 
-        // Curl shell
+        // Curl shell & Candy-Crushing Fever Aura
         val k = engine.rolloCurl
         if (k > 0.03f) {
             val s = 1f + (1f - k) * 0.45f
             val r = (info?.heroRadius ?: PhysicsConfig.BALL_R) * s
             drawMesh(mSphere, tx = engine.ballX, ty = engine.heroRenderY, tz = engine.ballZ, sx = r * 1.3f, sy = r * 1.3f, sz = r * 1.3f, colorHex = 0xFFF6C9, alpha = k * 0.28f, unlit = true)
             drawMesh(mTorusFull, tx = engine.ballX, ty = engine.heroRenderY, tz = engine.ballZ, rz = engine.curlRotZ * 57.2958f, sx = r * 1.55f, sy = r * 1.55f, sz = r * 1.55f, colorHex = 0xFFE98A, alpha = k * 0.9f, unlit = true)
+        }
+        if (engine.boost > 0.05f || engine.multiplier >= 3 || engine.isPowerUpActive(PowerUpKind.SUGAR_RUSH)) {
+            val pulse = 1.28f + kotlin.math.sin(engine.t * 14f) * 0.12f
+            val auraCol = if (engine.boost > 0.05f || engine.isPowerUpActive(PowerUpKind.SUGAR_RUSH)) 0x5EE8FF else 0xFF7AD9
+            val auraAlpha = if (engine.boost > 0.05f || engine.isPowerUpActive(PowerUpKind.SUGAR_RUSH)) 0.72f else 0.36f
+            drawMesh(
+                mTorusFull,
+                tx = engine.ballX, ty = engine.heroRenderY, tz = engine.ballZ,
+                rx = engine.t * 180f, ry = engine.t * 130f,
+                sx = PhysicsConfig.BALL_R * pulse, sy = PhysicsConfig.BALL_R * pulse, sz = PhysicsConfig.BALL_R * pulse,
+                colorHex = auraCol, alpha = auraAlpha, unlit = true
+            )
+        }
+        val heroR = info?.heroRadius ?: PhysicsConfig.BALL_R
+        if (engine.isPowerUpActive(PowerUpKind.MAGNET)) {
+            val mPulse = 1.48f + sin(engine.t * 10f) * 0.14f
+            drawMesh(mTorusFull, tx = engine.ballX, ty = engine.heroRenderY, tz = engine.ballZ, rx = 68f, ry = engine.t * 210f, sx = heroR * mPulse, sy = heroR * mPulse, sz = heroR * mPulse, colorHex = 0xFF3E8E, alpha = 0.78f, unlit = true)
+            drawMesh(mTorusFull, tx = engine.ballX, ty = engine.heroRenderY, tz = engine.ballZ, rx = -68f, ry = -engine.t * 180f, sx = heroR * mPulse * 0.92f, sy = heroR * mPulse * 0.92f, sz = heroR * mPulse * 0.92f, colorHex = 0x5EE8FF, alpha = 0.72f, unlit = true)
+        }
+        if (engine.isPowerUpActive(PowerUpKind.SHIELD)) {
+            val sPulse = 1.48f + sin(engine.t * 6f) * 0.05f
+            drawMesh(mSphere, tx = engine.ballX, ty = engine.heroRenderY, tz = engine.ballZ, sx = heroR * sPulse, sy = heroR * sPulse, sz = heroR * sPulse, colorHex = 0xFF8CD6, alpha = 0.32f, unlit = true)
+            drawMesh(mTorusFull, tx = engine.ballX, ty = engine.heroRenderY, tz = engine.ballZ, rx = 90f, rz = engine.t * 95f, sx = heroR * (sPulse + 0.08f), sy = heroR * (sPulse + 0.08f), sz = heroR * (sPulse + 0.08f), colorHex = 0x9DFBFF, alpha = 0.65f, unlit = true)
+        }
+        if (engine.isPowerUpActive(PowerUpKind.DOUBLE_SCORE)) {
+            drawMesh(mTorusFull, tx = engine.ballX, ty = engine.heroRenderY + heroR * 0.85f, tz = engine.ballZ, rx = 90f, rz = engine.t * 140f, sx = heroR * 1.15f, sy = heroR * 1.15f, sz = heroR * 1.15f, colorHex = 0xFFD84D, alpha = 0.78f, unlit = true)
+        }
+        if (engine.isPowerUpActive(PowerUpKind.SUPER_JUMP)) {
+            drawMesh(mTorusFull, tx = engine.ballX, ty = engine.heroRenderY - heroR * 0.55f, tz = engine.ballZ, rx = 90f, sx = heroR * 1.32f, sy = heroR * 1.32f, sz = heroR * 1.32f, colorHex = 0x6EF5A8, alpha = 0.78f, unlit = true)
+        }
+        if (engine.isPowerUpActive(PowerUpKind.PEPPERMINT_FREEZE)) {
+            drawMesh(mTorusFull, tx = engine.ballX, ty = engine.heroRenderY, tz = engine.ballZ, rx = 90f, ry = engine.t * 80f, sx = heroR * 1.62f, sy = heroR * 1.62f, sz = heroR * 1.62f, colorHex = 0x8AF4FF, alpha = 0.65f, unlit = true)
+        }
+        if (engine.isPowerUpActive(PowerUpKind.CANDY_RAIN)) {
+            drawMesh(mTorusFull, tx = engine.ballX, ty = engine.heroRenderY + heroR * 0.45f, tz = engine.ballZ, rx = 35f, ry = -engine.t * 150f, sx = heroR * 1.42f, sy = heroR * 1.42f, sz = heroR * 1.42f, colorHex = 0xB366FF, alpha = 0.65f, unlit = true)
         }
     }
 
@@ -943,17 +1216,24 @@ class MakerPreviewGLRenderer(private val context: Context) : GLSurfaceView.Rende
 
         GLES30.glEnable(GLES30.GL_DEPTH_TEST)
         texId = 0
-        heroInfo = GltfMeshLoader.loadPuffHero(context)
-        heroInfo?.let { info ->
-            heroMesh = GpuMesh(info.mesh)
-            defaultTexId = GlHelper.uploadTexture(info.baseColor, repeat = false, recycleAfter = false)
-        }
+        heroMesh = null
         customMesh = customInfo?.let { GpuMesh(it.mesh) }
-        texId = when {
-            desiredTexBmp != null -> GlHelper.uploadTexture(desiredTexBmp, repeat = false, recycleAfter = false)
-            customInfo?.baseColor != null -> GlHelper.uploadTexture(customInfo?.baseColor, repeat = false, recycleAfter = false)
-            else -> defaultTexId
+        if (desiredTexBmp != null) {
+            texId = GlHelper.uploadTexture(desiredTexBmp, repeat = false, recycleAfter = false)
+        } else if (customInfo?.baseColor != null) {
+            texId = GlHelper.uploadTexture(customInfo?.baseColor, repeat = false, recycleAfter = false)
         }
+        Thread {
+            val info = GltfMeshLoader.loadPuffHero(context)
+            queue.add {
+                if (info != null) {
+                    heroInfo = info
+                    heroMesh = GpuMesh(info.mesh)
+                    defaultTexId = GlHelper.uploadTexture(info.baseColor, repeat = false, recycleAfter = false)
+                    if (texId == 0) texId = defaultTexId
+                }
+            }
+        }.start()
         lastNs = System.nanoTime()
     }
 

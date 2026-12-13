@@ -40,10 +40,27 @@ data class SaveData(
     val gem: String = "spark",
     val level: String = "lv1",
     val levelBest: Map<String, Int> = emptyMap(),
-    val customCharacters: List<CustomCharacterDef> = emptyList()
+    val customCharacters: List<CustomCharacterDef> = emptyList(),
+    val soundEnabled: Boolean = true,
+    val dailyStreak: Int = 0,
+    val lastClaimEpochDay: Long = -1L,
+    val bestStreak: Int = 0
 ) {
     fun currentLevel(): GameLevel = GameCatalog.LEVELS.find { it.id == level } ?: GameCatalog.LEVELS.first()
     fun isLevelOpen(lv: GameLevel): Boolean = best >= lv.goal
+
+    fun canClaimDaily(todayEpochDay: Long): Boolean = lastClaimEpochDay < todayEpochDay
+
+    fun nextDailyDayIndex(todayEpochDay: Long): Int {
+        if (lastClaimEpochDay < 0L) return 0
+        if (lastClaimEpochDay >= todayEpochDay) return ((dailyStreak - 1).coerceAtLeast(0)) % GameCatalog.DAILY_REWARDS.size
+        // Consecutive day continues streak; missed day resets back to Day 1
+        return if (todayEpochDay - lastClaimEpochDay == 1L) {
+            dailyStreak % GameCatalog.DAILY_REWARDS.size
+        } else {
+            0
+        }
+    }
 
     fun activeCharacterName(): String {
         customCharacters.find { it.id == skin }?.let { return it.name }
@@ -254,7 +271,11 @@ class SaveRepository(private val context: Context) {
             gem = obj.optString("gem", "spark"),
             level = obj.optString("level", "lv1"),
             levelBest = levelBest,
-            customCharacters = chars
+            customCharacters = chars,
+            soundEnabled = obj.optBoolean("soundEnabled", true),
+            dailyStreak = obj.optInt("dailyStreak", 0),
+            lastClaimEpochDay = obj.optLong("lastClaimEpochDay", -1L),
+            bestStreak = obj.optInt("bestStreak", 0)
         )
     }.getOrDefault(SaveData())
 
@@ -274,6 +295,10 @@ class SaveRepository(private val context: Context) {
         obj.put("coin", data.coin)
         obj.put("gem", data.gem)
         obj.put("level", data.level)
+        obj.put("soundEnabled", data.soundEnabled)
+        obj.put("dailyStreak", data.dailyStreak)
+        obj.put("lastClaimEpochDay", data.lastClaimEpochDay)
+        obj.put("bestStreak", data.bestStreak)
         val lb = JSONObject()
         data.levelBest.forEach { (k, v) -> lb.put(k, v) }
         obj.put("levelBest", lb)

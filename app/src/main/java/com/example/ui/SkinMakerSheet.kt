@@ -35,6 +35,8 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -42,6 +44,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -49,6 +52,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.R
 import com.example.data.CustomModelKind
 import com.example.data.GameCatalog
@@ -136,6 +142,29 @@ fun SkinMakerSheet(
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             // Live 3D Character Lab preview
+            val context = LocalContext.current
+            val lifecycleOwner = LocalLifecycleOwner.current
+            val previewGlView = remember(context) {
+                GLSurfaceView(context).apply {
+                    setEGLContextClientVersion(3)
+                    setRenderer(makerRenderer)
+                    renderMode = GLSurfaceView.RENDERMODE_CONTINUOUSLY
+                }
+            }
+            DisposableEffect(lifecycleOwner, previewGlView) {
+                val observer = LifecycleEventObserver { _, event ->
+                    when (event) {
+                        Lifecycle.Event.ON_RESUME -> previewGlView.onResume()
+                        Lifecycle.Event.ON_PAUSE -> previewGlView.onPause()
+                        else -> {}
+                    }
+                }
+                lifecycleOwner.lifecycle.addObserver(observer)
+                onDispose {
+                    lifecycleOwner.lifecycle.removeObserver(observer)
+                    previewGlView.onPause()
+                }
+            }
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -144,13 +173,7 @@ fun SkinMakerSheet(
                     .border(2.dp, Color(0x33FFFFFF), RoundedCornerShape(12.dp))
             ) {
                 AndroidView(
-                    factory = { ctx ->
-                        GLSurfaceView(ctx).apply {
-                            setEGLContextClientVersion(3)
-                            setRenderer(makerRenderer)
-                            renderMode = GLSurfaceView.RENDERMODE_CONTINUOUSLY
-                        }
-                    },
+                    factory = { previewGlView },
                     modifier = Modifier.fillMaxSize()
                 )
             }

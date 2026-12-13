@@ -15,6 +15,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
 
+val TitanOneFontFamily = FontFamily(
+    Font(R.font.titan_one, FontWeight.Normal)
+)
+
+val Baloo2FontFamily = FontFamily(
+    Font(R.font.baloo_2, FontWeight.Normal),
+    Font(R.font.baloo_2, FontWeight.Bold)
+)
+
 val FredokaFontFamily = FontFamily(
     Font(R.font.fredoka, FontWeight.Normal),
     Font(R.font.fredoka, FontWeight.Bold)
@@ -68,49 +77,51 @@ private val CandyColorScheme = lightColorScheme(
 
 val CandyTypography = Typography(
     displayLarge = TextStyle(
-        fontFamily = FredokaFontFamily,
-        fontWeight = FontWeight.Bold,
+        fontFamily = TitanOneFontFamily,
+        fontWeight = FontWeight.Normal,
         fontSize = 36.sp,
-        lineHeight = 40.sp
+        lineHeight = 40.sp,
+        letterSpacing = 0.5.sp
     ),
     headlineMedium = TextStyle(
-        fontFamily = FredokaFontFamily,
-        fontWeight = FontWeight.Bold,
-        fontSize = 26.sp,
-        lineHeight = 32.sp
+        fontFamily = TitanOneFontFamily,
+        fontWeight = FontWeight.Normal,
+        fontSize = 25.sp,
+        lineHeight = 30.sp,
+        letterSpacing = 0.3.sp
     ),
     titleLarge = TextStyle(
-        fontFamily = FredokaFontFamily,
+        fontFamily = Baloo2FontFamily,
         fontWeight = FontWeight.Bold,
         fontSize = 20.sp,
         lineHeight = 24.sp
     ),
     titleMedium = TextStyle(
-        fontFamily = FredokaFontFamily,
+        fontFamily = Baloo2FontFamily,
         fontWeight = FontWeight.Bold,
         fontSize = 16.sp,
         lineHeight = 20.sp
     ),
     bodyLarge = TextStyle(
-        fontFamily = PlusJakartaSansFontFamily,
+        fontFamily = Baloo2FontFamily,
         fontWeight = FontWeight.Normal,
         fontSize = 15.sp,
         lineHeight = 22.sp
     ),
     bodyMedium = TextStyle(
-        fontFamily = PlusJakartaSansFontFamily,
+        fontFamily = Baloo2FontFamily,
         fontWeight = FontWeight.Normal,
         fontSize = 13.sp,
         lineHeight = 18.sp
     ),
     labelLarge = TextStyle(
-        fontFamily = FredokaFontFamily,
+        fontFamily = Baloo2FontFamily,
         fontWeight = FontWeight.Bold,
         fontSize = 15.sp,
         lineHeight = 18.sp
     ),
     labelSmall = TextStyle(
-        fontFamily = PlusJakartaSansFontFamily,
+        fontFamily = Baloo2FontFamily,
         fontWeight = FontWeight.Bold,
         fontSize = 11.sp,
         lineHeight = 14.sp
