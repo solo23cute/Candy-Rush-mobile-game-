@@ -1,8 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Candy Rush</string>
-    <string name="brand_candy">CANDY</string>
-    <string name="brand_rush">RUSH</string>
     <string name="hint_place_finger">Place finger here</string>
     <string name="controls_subtitle">Drag to steer · Swipe up to hop · Swipe down to slide or slam</string>
     <string name="action_shop">Shop</string>
@@ -26,24 +24,28 @@
     <string name="label_shop">Shop</string>
     <string name="label_plinko">Plinko</string>
     <string name="label_char_lab">Character Lab</string>
-    <string name="label_char_lab_note">Import a 3D model, sculpt from any image, or style Puff UV.</string>
+    <string name="label_char_lab_note">Style Puff UV, wrap 32 patterns, import 3D, or sculpt from any image.</string>
     <string name="label_game_skin_code">Game Skin Code</string>
-    <string name="cd_pause">Pause game</string>
     <string name="cd_back">Go back</string>
     <string name="cd_close">Close</string>
-    <string name="cd_crown">Crowns</string>
-    <string name="cd_coin">Gems</string>
     <string name="action_daily_awards">Daily Awards</string>
     <string name="action_claim_daily">Claim Day %1$d</string>
     <string name="label_daily_claimed">Claimed Today</string>
-    <string name="label_score_prefix">SCORE:</string>
     <string name="label_multiplier">MULTIPLIER</string>
     <string name="label_sound_on">Sound: On</string>
     <string name="label_sound_off">Sound: Off</string>
     <string name="cd_sound_toggle">Toggle sound effects</string>
     <string name="label_candy_crush_active">CANDY CRUSH ACTIVE!</string>
-    <string name="label_candy_magnet">CANDY MAGNET</string>
     <string name="label_powerups">Power-Ups</string>
     <string name="label_best_streak">Best Streak</string>
     <string name="label_cleared_crushed">Jumps / Crushed</string>
+    <string name="action_quit_game">Quit Game</string>
+    <string name="label_quit_title">QUIT GAME?</string>
+    <string name="label_quit_subtitle">Your progress, gems, and unlocked levels are saved.</string>
+    <string name="action_stay_play">Stay &amp; Play</string>
+    <string name="action_choose_level">Select Level</string>
+    <string name="action_exit_app">Exit Candy Rush</string>
+    <string name="action_save_level_quit">Save &amp; Quit</string>
+    <string name="action_play_level">Play Level</string>
+    <string name="cd_quit_menu">Open quit menu</string>
 </resources>

@@ -46,18 +46,16 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.ui.theme.Baloo2FontFamily
 import com.example.ui.theme.CandyPalette
-import com.example.ui.theme.TitanOneFontFamily
+import com.example.ui.theme.FredokaFontFamily
 import java.text.NumberFormat
 import java.util.Locale
 import kotlin.math.PI
 import kotlin.math.abs
-import kotlin.math.cos
 import kotlin.math.sin
 
 /**
- * Glossy outlined candy lettering with a crisp outer stroke + 3D arcade drop shadow,
+ * Glossy outlined candy lettering with a crisp outer stroke + soft drop shadow,
  * supporting either solid color or vertical/shimmering candy brush fill.
  */
 @Composable
@@ -65,19 +63,20 @@ fun CandyOutlinedText(
     text: String,
     modifier: Modifier = Modifier,
     fontSize: TextUnit = 24.sp,
-    fontFamily: FontFamily = TitanOneFontFamily,
+    fontFamily: FontFamily = FredokaFontFamily,
+    fontWeight: FontWeight = FontWeight.Bold,
     fillColors: List<Color> = listOf(Color.White, Color(0xFFFFD8EE)),
     outlineColor: Color = Color(0xFF4D1142),
-    shadowColor: Color = Color(0xAA260426),
-    strokeWidthDp: Dp = 4.dp,
-    letterSpacing: TextUnit = 0.5.sp,
+    shadowColor: Color = Color(0x99260426),
+    strokeWidthDp: Dp = 3.dp,
+    letterSpacing: TextUnit = 0.4.sp,
     textAlign: TextAlign = TextAlign.Center,
     lineHeight: TextUnit = TextUnit.Unspecified
 ) {
     val strokePx = with(LocalDensity.current) { strokeWidthDp.toPx() }
     val baseStyle = TextStyle(
         fontFamily = fontFamily,
-        fontWeight = FontWeight.Normal,
+        fontWeight = fontWeight,
         fontSize = fontSize,
         letterSpacing = letterSpacing,
         textAlign = textAlign,
@@ -85,7 +84,6 @@ fun CandyOutlinedText(
     )
 
     Box(modifier = modifier, contentAlignment = Alignment.Center) {
-        // Hard 3D arcade drop shadow + thick candy border stroke
         Text(
             text = text,
             style = baseStyle.copy(
@@ -98,12 +96,11 @@ fun CandyOutlinedText(
                 ),
                 shadow = Shadow(
                     color = shadowColor,
-                    offset = Offset(0f, strokePx * 0.72f),
-                    blurRadius = strokePx * 0.45f
+                    offset = Offset(0f, strokePx * 0.58f),
+                    blurRadius = strokePx * 0.4f
                 )
             )
         )
-        // Glossy candy fill layer
         Text(
             text = text,
             style = baseStyle.copy(
@@ -114,8 +111,9 @@ fun CandyOutlinedText(
 }
 
 /**
- * Brick-breaker style per-letter bouncing, squashing, tilting, and sugar-glossed candy title.
- * Characters hop sequentially in an arcade wave with glossy candy outlines and sweeping shimmer.
+ * Subtle "animated yet steady" candy display lettering:
+ * keeps baselines straight and highly legible while sweeping a gentle sugar-glaze shimmer
+ * and an almost imperceptible micro-float across characters.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -123,32 +121,32 @@ fun CandyArcadeWaveText(
     text: String,
     modifier: Modifier = Modifier,
     fontSize: TextUnit = 34.sp,
-    fontFamily: FontFamily = TitanOneFontFamily,
-    primaryColors: List<Color> = listOf(Color(0xFFFFFFFF), Color(0xFFFFB8DE)),
-    accentColors: List<Color> = listOf(Color(0xFFFFF59E), Color(0xFFFFA81C)),
-    outlineColor: Color = Color(0xFF5A114B),
-    waveAmplitudeDp: Float = 5.5f,
-    tiltAmplitudeDeg: Float = 6.5f,
-    squashStrength: Float = 0.11f,
-    strokeWidthDp: Dp = 5.dp,
+    fontFamily: FontFamily = FredokaFontFamily,
+    primaryColors: List<Color> = listOf(Color(0xFFFFFFFF), Color(0xFFFFCBE8)),
+    accentColors: List<Color> = listOf(Color(0xFFFFF7B2), Color(0xFFFFBA3B)),
+    outlineColor: Color = Color(0xFF4A1240),
+    waveAmplitudeDp: Float = 1.2f,
+    tiltAmplitudeDeg: Float = 0f,
+    squashStrength: Float = 0f,
+    strokeWidthDp: Dp = 3.5.dp,
     alternateOnSecondWord: Boolean = true,
     rainbowCycle: Boolean = false
 ) {
-    val inf = rememberInfiniteTransition(label = "candyArcadeWave")
+    val inf = rememberInfiniteTransition(label = "candySubtleShimmer")
     val phase by inf.animateFloat(
         initialValue = 0f,
         targetValue = (2f * PI).toFloat(),
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 1900, easing = LinearEasing),
+            animation = tween(durationMillis = 3600, easing = LinearEasing),
             repeatMode = RepeatMode.Restart
         ),
-        label = "wavePhase"
+        label = "gentleFloatPhase"
     )
     val shimmerSweep by inf.animateFloat(
-        initialValue = -0.35f,
-        targetValue = 1.35f,
+        initialValue = -0.3f,
+        targetValue = 1.3f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 2200, easing = FastOutSlowInEasing),
+            animation = tween(durationMillis = 3200, easing = FastOutSlowInEasing),
             repeatMode = RepeatMode.Restart
         ),
         label = "shimmerSweep"
@@ -156,12 +154,17 @@ fun CandyArcadeWaveText(
 
     val rainbowStops = remember {
         listOf(
-            listOf(Color(0xFFFFFFFF), Color(0xFFFF88C8)),
-            listOf(Color(0xFFFFF59D), Color(0xFFFFB72B)),
-            listOf(Color(0xFFA8FFEF), Color(0xFF2FE0D2)),
-            listOf(Color(0xFFE3C2FF), Color(0xFFB366FF))
+            listOf(Color(0xFFFFFFFF), Color(0xFFFFA6D6)),
+            listOf(Color(0xFFFFF8B0), Color(0xFFFFC54D)),
+            listOf(Color(0xFFC2FFF3), Color(0xFF4BE8DA)),
+            listOf(Color(0xFFECD6FF), Color(0xFFC58BFF))
         )
     }
+
+    // Clamp motion so characters never jitter or distort legibility
+    val calmWave = (waveAmplitudeDp * 0.24f).coerceIn(0f, 1.4f)
+    val calmTilt = (tiltAmplitudeDeg * 0.14f).coerceIn(0f, 1.0f)
+    val calmSquash = (squashStrength * 0.15f).coerceIn(0f, 0.02f)
 
     val words = remember(text) { text.split(' ') }
     var globalCharIndex = 0
@@ -178,27 +181,24 @@ fun CandyArcadeWaveText(
             ) {
                 word.forEach { ch ->
                     val idx = globalCharIndex++
-                    val theta = phase - idx * 0.52f
+                    val theta = phase - idx * 0.38f
                     val wave = sin(theta)
-                    val cosine = cos(theta)
-                    val bounceY = -abs(wave) * waveAmplitudeDp
-                    val tilt = cosine * tiltAmplitudeDeg
-                    // Squash on landing (wave near 0), stretch at apex (|wave| near 1)
-                    val stretchY = 1f + (abs(wave) - 0.45f) * squashStrength
-                    val squashX = 1f - (abs(wave) - 0.45f) * (squashStrength * 0.7f)
+                    val bounceY = -wave * calmWave
+                    val tilt = wave * calmTilt
+                    val scale = 1f + wave * calmSquash
 
                     val charPos = idx.toFloat() / (text.length.coerceAtLeast(1)).toFloat()
-                    val glint = (1f - (abs(charPos - shimmerSweep) * 4.5f)).coerceIn(0f, 1f)
+                    val glint = (1f - (abs(charPos - shimmerSweep) * 3.8f)).coerceIn(0f, 1f)
 
                     val baseFill = when {
                         rainbowCycle -> rainbowStops[idx % rainbowStops.size]
                         alternateOnSecondWord && wordIdx % 2 == 1 -> accentColors
                         else -> primaryColors
                     }
-                    val litFill = if (glint > 0.05f) {
+                    val litFill = if (glint > 0.04f) {
                         listOf(
-                            lerpColor(baseFill.first(), Color.White, glint * 0.8f),
-                            lerpColor(baseFill.last(), Color(0xFFFFF6CC), glint * 0.55f)
+                            lerpColor(baseFill.first(), Color.White, glint * 0.65f),
+                            lerpColor(baseFill.last(), Color(0xFFFFF8D6), glint * 0.45f)
                         )
                     } else {
                         baseFill
@@ -208,102 +208,96 @@ fun CandyArcadeWaveText(
                         text = ch.toString(),
                         fontSize = fontSize,
                         fontFamily = fontFamily,
+                        fontWeight = FontWeight.Bold,
                         fillColors = litFill,
                         outlineColor = outlineColor,
                         strokeWidthDp = strokeWidthDp,
-                        letterSpacing = 0.sp,
+                        letterSpacing = 0.2.sp,
                         modifier = Modifier
                             .offset(y = bounceY.dp)
                             .graphicsLayer {
-                                rotationZ = tilt
-                                scaleX = squashX
-                                scaleY = stretchY
+                                if (calmTilt > 0.01f) rotationZ = tilt
+                                if (calmSquash > 0.001f) {
+                                    scaleX = scale
+                                    scaleY = scale
+                                }
                             }
                     )
                 }
             }
             if (wordIdx < words.lastIndex) {
-                Spacer(modifier = Modifier.width((fontSize.value * 0.28f).dp))
+                Spacer(modifier = Modifier.width((fontSize.value * 0.30f).dp))
             }
         }
     }
 }
 
 /**
- * Rolling + punching brick-breaker arcade score readout with candy outline.
+ * Clean rolling score readout with subtle pop on score increases.
  */
 @Composable
 fun CandyPopScoreText(
     score: Int,
     modifier: Modifier = Modifier,
-    fontSize: TextUnit = 20.sp
+    fontSize: TextUnit = 22.sp
 ) {
     val nf = remember { NumberFormat.getIntegerInstance(Locale.US) }
     val animatedScore by animateIntAsState(
         targetValue = score,
-        animationSpec = tween(durationMillis = 240, easing = FastOutSlowInEasing),
+        animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing),
         label = "rollingScore"
     )
     var lastScore by remember { mutableIntStateOf(score) }
     val popScale = remember { Animatable(1f) }
-    val popTilt = remember { Animatable(0f) }
 
     LaunchedEffect(score) {
         if (score > lastScore) {
-            popScale.snapTo(1.18f)
+            popScale.snapTo(1.09f)
             popScale.animateTo(
                 1f,
                 animationSpec = spring(
-                    dampingRatio = Spring.DampingRatioMediumBouncy,
+                    dampingRatio = Spring.DampingRatioNoBouncy,
                     stiffness = Spring.StiffnessMedium
                 )
             )
         }
         lastScore = score
     }
-    LaunchedEffect(score / 100) {
-        if (score > 0) {
-            popTilt.snapTo(if ((score / 100) % 2 == 0) -3.5f else 3.5f)
-            popTilt.animateTo(0f, spring(dampingRatio = Spring.DampingRatioMediumBouncy))
-        }
-    }
 
     Row(
         modifier = modifier,
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(5.dp)
+        horizontalArrangement = Arrangement.spacedBy(7.dp)
     ) {
         CandyOutlinedText(
             text = "SCORE",
-            fontSize = (fontSize.value * 0.82f).sp,
-            fontFamily = TitanOneFontFamily,
+            fontSize = (fontSize.value * 0.80f).sp,
+            fontFamily = FredokaFontFamily,
             fillColors = listOf(Color.White, Color(0xFFD8F0FF)),
             outlineColor = Color(0xFF1A2952),
-            strokeWidthDp = 3.dp
+            strokeWidthDp = 2.6.dp
         )
         CandyOutlinedText(
             text = nf.format(animatedScore),
             fontSize = fontSize,
-            fontFamily = TitanOneFontFamily,
-            fillColors = if (popScale.value > 1.05f) {
-                listOf(Color.White, Color(0xFFFFF280))
+            fontFamily = FredokaFontFamily,
+            fillColors = if (popScale.value > 1.03f) {
+                listOf(Color.White, Color(0xFFFFF499))
             } else {
-                listOf(Color(0xFFFFF399), Color(0xFFFFB21E))
+                listOf(Color(0xFFFFF5A8), Color(0xFFFFBD33))
             },
-            outlineColor = Color(0xFF5A2500),
-            strokeWidthDp = 3.5.dp,
+            outlineColor = Color(0xFF4D2000),
+            strokeWidthDp = 3.dp,
             modifier = Modifier.graphicsLayer {
                 scaleX = popScale.value
                 scaleY = popScale.value
-                rotationZ = popTilt.value
             }
         )
     }
 }
 
 /**
- * Brick-breaker multiplier badge ("x1".."x6") that punches upward when tiered up
- * and glows in candy rainbow hues when hot.
+ * Crisp multiplier badge ("x1".."x6") with gentle sheen and soft pop on tier-up.
  */
 @Composable
 fun CandyMultiplierPopText(
@@ -312,50 +306,48 @@ fun CandyMultiplierPopText(
     modifier: Modifier = Modifier
 ) {
     val pop = remember { Animatable(1f) }
-    val spin = remember { Animatable(0f) }
     LaunchedEffect(multiplier) {
-        pop.snapTo(if (multiplier > 1) 1.38f else 1f)
-        spin.snapTo(if (multiplier % 2 == 0) -10f else 10f)
-        pop.animateTo(1f, spring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessMedium))
-        spin.animateTo(0f, spring(dampingRatio = Spring.DampingRatioMediumBouncy))
+        if (multiplier > 1) {
+            pop.snapTo(1.16f)
+            pop.animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium))
+        }
     }
 
     val inf = rememberInfiniteTransition(label = "multPulse")
     val shimmer by inf.animateFloat(
         initialValue = 0f,
         targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(900, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+        animationSpec = infiniteRepeatable(tween(1800, easing = FastOutSlowInEasing), RepeatMode.Reverse),
         label = "multShimmer"
     )
 
     val fill = when {
         candyCrushActive -> listOf(
-            lerpColor(Color(0xFFFF88E8), Color.White, shimmer * 0.45f),
-            lerpColor(Color(0xFF5EF0FF), CandyPalette.GoldBottom, shimmer)
+            lerpColor(Color(0xFFFF9EEB), Color.White, shimmer * 0.4f),
+            lerpColor(Color(0xFF7AF2FF), CandyPalette.GoldBottom, shimmer)
         )
-        multiplier >= 4 -> listOf(Color(0xFFFF9EF0), Color(0xFFFF3E9D))
-        multiplier >= 2 -> listOf(Color(0xFFFFF89E), Color(0xFFFFB81E))
-        else -> listOf(Color(0xFFFFEA8A), Color(0xFFFFC12A))
+        multiplier >= 4 -> listOf(Color(0xFFFFB2F2), Color(0xFFFF59AD))
+        multiplier >= 2 -> listOf(Color(0xFFFFF9AD), Color(0xFFFFC138))
+        else -> listOf(Color(0xFFFFEE9E), Color(0xFFFFC83E))
     }
 
     CandyOutlinedText(
         text = "x$multiplier",
-        fontSize = 21.sp,
-        fontFamily = TitanOneFontFamily,
+        fontSize = 23.sp,
+        fontFamily = FredokaFontFamily,
         fillColors = fill,
-        outlineColor = Color(0xFF4F1146),
-        strokeWidthDp = 3.5.dp,
+        outlineColor = Color(0xFF4A1242),
+        strokeWidthDp = 3.dp,
         modifier = modifier.graphicsLayer {
             scaleX = pop.value
             scaleY = pop.value
-            rotationZ = spin.value
         }
     )
 }
 
 /**
- * Smash-in brick-breaker combo callout ("JUMP CLEAR!", "CRUSHED!", "x5 SUGAR RUSH!")
- * that pops freshly on every new calloutId.
+ * Readable combo callout ("JUMP CLEAR!", "CRUSHED!", "x5 SUGAR RUSH!")
+ * with a clean entrance pop and subtle shimmer.
  */
 @Composable
 fun CandyBrickBreakCallout(
@@ -365,26 +357,16 @@ fun CandyBrickBreakCallout(
     modifier: Modifier = Modifier
 ) {
     key(calloutId) {
-        val scale = remember { Animatable(0.45f) }
-        val tilt = remember { Animatable(if (calloutId % 2L == 0L) -8f else 8f) }
+        val scale = remember { Animatable(0.86f) }
         LaunchedEffect(calloutId) {
             scale.animateTo(
-                targetValue = 1.14f,
-                animationSpec = tween(110, easing = FastOutSlowInEasing)
+                targetValue = 1.06f,
+                animationSpec = tween(120, easing = FastOutSlowInEasing)
             )
             scale.animateTo(
                 targetValue = 1f,
                 animationSpec = spring(
-                    dampingRatio = Spring.DampingRatioMediumBouncy,
-                    stiffness = Spring.StiffnessMediumLow
-                )
-            )
-        }
-        LaunchedEffect(calloutId) {
-            tilt.animateTo(
-                targetValue = 0f,
-                animationSpec = spring(
-                    dampingRatio = Spring.DampingRatioMediumBouncy,
+                    dampingRatio = Spring.DampingRatioNoBouncy,
                     stiffness = Spring.StiffnessMedium
                 )
             )
@@ -392,57 +374,56 @@ fun CandyBrickBreakCallout(
 
         CandyArcadeWaveText(
             text = text,
-            fontSize = 18.sp,
-            fontFamily = TitanOneFontFamily,
+            fontSize = 20.sp,
+            fontFamily = FredokaFontFamily,
             primaryColors = if (candyCrushActive) {
-                listOf(Color(0xFFFFF7A3), Color(0xFFFF5EC4))
+                listOf(Color(0xFFFFF8B0), Color(0xFFFF75CA))
             } else {
-                listOf(Color(0xFFFFFFFF), Color(0xFFFFD15C))
+                listOf(Color(0xFFFFFFFF), Color(0xFFFFD86E))
             },
-            accentColors = listOf(Color(0xFF9DFBFF), Color(0xFFFF79D4)),
-            outlineColor = Color(0xFF4B0840),
-            waveAmplitudeDp = 3.0f,
-            tiltAmplitudeDeg = 5.0f,
-            squashStrength = 0.08f,
-            strokeWidthDp = 3.5.dp,
+            accentColors = listOf(Color(0xFFB3FCFF), Color(0xFFFF92DC)),
+            outlineColor = Color(0xFF450A3A),
+            waveAmplitudeDp = 1.0f,
+            tiltAmplitudeDeg = 0f,
+            squashStrength = 0f,
+            strokeWidthDp = 3.dp,
             alternateOnSecondWord = true,
             rainbowCycle = candyCrushActive,
             modifier = modifier.graphicsLayer {
                 scaleX = scale.value
                 scaleY = scale.value
-                rotationZ = tilt.value
             }
         )
     }
 }
 
 /**
- * Animated shimmering label for compact arcade callouts like CANDY BOOST.
+ * Gently shimmering readable label for HUD gauges such as CANDY BOOST.
  */
 @Composable
 fun CandyShimmerLabel(
     text: String,
     modifier: Modifier = Modifier,
-    fontSize: TextUnit = 11.sp
+    fontSize: TextUnit = 13.sp
 ) {
     val inf = rememberInfiniteTransition(label = "shimmerLabel")
     val pulse by inf.animateFloat(
         initialValue = 0f,
         targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(950, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+        animationSpec = infiniteRepeatable(tween(2200, easing = FastOutSlowInEasing), RepeatMode.Reverse),
         label = "shimmerPulse"
     )
     CandyOutlinedText(
         text = text,
         fontSize = fontSize,
-        fontFamily = TitanOneFontFamily,
+        fontFamily = FredokaFontFamily,
         fillColors = listOf(
-            lerpColor(Color.White, Color(0xFFFFF49A), pulse),
-            lerpColor(Color(0xFFFFA3DB), Color(0xFF8EF4FF), pulse)
+            lerpColor(Color.White, Color(0xFFFFF6B3), pulse * 0.65f),
+            lerpColor(Color(0xFFFFBEE5), Color(0xFFA6F6FF), pulse * 0.65f)
         ),
-        outlineColor = Color(0xFF560E49),
-        strokeWidthDp = 2.5.dp,
-        lineHeight = (fontSize.value + 2f).sp,
+        outlineColor = Color(0xFF4A0D40),
+        strokeWidthDp = 2.4.dp,
+        lineHeight = (fontSize.value + 3f).sp,
         modifier = modifier
     )
 }

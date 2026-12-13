@@ -59,6 +59,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
@@ -93,6 +94,15 @@ fun ShopOverlay(
     onPickImageTo3D: () -> Unit,
     onPickAlbedoImage: () -> Unit,
     onPickRoughnessImage: () -> Unit,
+    onSelectPattern: (String) -> Unit,
+    onSetPatternCategory: (String) -> Unit,
+    onCyclePatternTile: () -> Unit,
+    onTogglePatternBump: () -> Unit,
+    onTogglePatternSpin: () -> Unit,
+    onTogglePatternKeepEyes: () -> Unit,
+    onSaveBumpPng: () -> Unit,
+    onSaveAll32Sheet: () -> Unit,
+    onSaveAll12UvSkins: () -> Unit,
     onCreateCharacter: () -> Unit,
     onSaveMakerPng: () -> Unit
 ) {
@@ -162,16 +172,16 @@ fun ShopOverlay(
                         ) {
                             CandyArcadeWaveText(
                                 text = stringResource(R.string.label_shop),
-                                fontSize = 24.sp,
+                                fontSize = 26.sp,
                                 primaryColors = listOf(Color.White, Color(0xFFFFC9EA)),
                                 outlineColor = Color(0xFF470B3D),
-                                waveAmplitudeDp = 3f,
-                                tiltAmplitudeDeg = 4.5f,
-                                strokeWidthDp = 3.5.dp
+                                waveAmplitudeDp = 1.0f,
+                                tiltAmplitudeDeg = 0f,
+                                strokeWidthDp = 3.dp
                             )
                         }
                         Surface(
-                            modifier = Modifier.offset(x = walletShake.value.dp),
+                            modifier = Modifier.offset { IntOffset(walletShake.value.dp.roundToPx(), 0) },
                             shape = RoundedCornerShape(999.dp),
                             color = Color(0xA6144078)
                         ) {
@@ -242,6 +252,15 @@ fun ShopOverlay(
                         onPickRough = onPickRoughnessImage,
                         onPickColor = onPickMakerColor,
                         onSelectPalette = onSelectMakerPalette,
+                        onSelectPattern = onSelectPattern,
+                        onSetPatternCategory = onSetPatternCategory,
+                        onCyclePatternTile = onCyclePatternTile,
+                        onTogglePatternBump = onTogglePatternBump,
+                        onTogglePatternSpin = onTogglePatternSpin,
+                        onTogglePatternKeepEyes = onTogglePatternKeepEyes,
+                        onSaveBumpPng = onSaveBumpPng,
+                        onSaveAll32Sheet = onSaveAll32Sheet,
+                        onSaveAll12UvSkins = onSaveAll12UvSkins,
                         onApply = onCreateCharacter,
                         onSavePng = onSaveMakerPng
                     )
@@ -284,9 +303,11 @@ private fun ShopTabPill(
         ) {
             Text(
                 text = label,
-                style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp),
+                style = MaterialTheme.typography.labelLarge.copy(fontSize = 15.sp),
                 color = if (active) CandyPalette.TealText else Color.White,
-                textAlign = TextAlign.Center
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
         }
     }
@@ -323,18 +344,18 @@ private fun SkinsGrid(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = "+ Create in Character Lab",
-                        style = MaterialTheme.typography.titleMedium.copy(fontSize = 14.sp),
+                        style = MaterialTheme.typography.titleMedium.copy(fontSize = 16.sp),
                         color = Color.White
                     )
                     Text(
                         text = "Import 3D models, turn any image into 3D, or set unlock goals",
-                        style = MaterialTheme.typography.bodyMedium.copy(fontSize = 11.sp),
+                        style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp),
                         color = CandyPalette.IceBlue
                     )
                 }
                 Text(
                     text = "OPEN",
-                    style = MaterialTheme.typography.labelLarge.copy(fontSize = 12.sp),
+                    style = MaterialTheme.typography.labelLarge.copy(fontSize = 14.sp),
                     color = CandyPalette.GoldHighlight
                 )
             }
@@ -581,8 +602,8 @@ private fun WorldGrid(
 private fun WorldSectionHeader(title: String) {
     Text(
         text = title.uppercase(),
-        style = MaterialTheme.typography.labelLarge.copy(letterSpacing = 1.6.sp, fontSize = 12.sp),
-        color = CandyPalette.IceBlue.copy(alpha = 0.85f),
+        style = MaterialTheme.typography.labelLarge.copy(letterSpacing = 1.4.sp, fontSize = 14.sp),
+        color = CandyPalette.IceBlue.copy(alpha = 0.9f),
         modifier = Modifier.padding(top = 4.dp)
     )
 }
@@ -644,7 +665,7 @@ private fun ShopItemCard(
         art()
         Text(
             text = name,
-            style = MaterialTheme.typography.titleMedium.copy(fontSize = 12.sp),
+            style = MaterialTheme.typography.titleMedium.copy(fontSize = 14.sp),
             color = Color.White,
             textAlign = TextAlign.Center,
             maxLines = 1,
@@ -652,11 +673,11 @@ private fun ShopItemCard(
         )
         Text(
             text = stateText,
-            style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp),
+            style = MaterialTheme.typography.labelSmall.copy(fontSize = 13.5.sp),
             color = when {
                 equipped -> CandyPalette.MintText
                 locked -> CandyPalette.GoldHighlight
-                else -> Color.White.copy(alpha = 0.92f)
+                else -> Color.White.copy(alpha = 0.94f)
             }
         )
     }
@@ -716,15 +737,15 @@ private fun GameSkinCodeSheet(
             Text(
                 text = code,
                 fontFamily = JetBrainsMonoFontFamily,
-                fontSize = 11.sp,
-                lineHeight = 16.sp,
+                fontSize = 12.5.sp,
+                lineHeight = 18.sp,
                 color = CandyPalette.IceBlue
             )
         }
 
         Text(
             text = "Save this as puffle_uv_<skin>.png in your game's textures folder, then call applySkinToModel(yourModel, 'skinId').",
-            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp),
+            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.5.sp),
             color = CandyPalette.MutedBlue,
             fontWeight = FontWeight.Normal
         )

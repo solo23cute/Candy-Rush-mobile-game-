@@ -77,54 +77,54 @@ private val CandyColorScheme = lightColorScheme(
 
 val CandyTypography = Typography(
     displayLarge = TextStyle(
-        fontFamily = TitanOneFontFamily,
-        fontWeight = FontWeight.Normal,
-        fontSize = 36.sp,
-        lineHeight = 40.sp,
-        letterSpacing = 0.5.sp
+        fontFamily = FredokaFontFamily,
+        fontWeight = FontWeight.Bold,
+        fontSize = 38.sp,
+        lineHeight = 44.sp,
+        letterSpacing = 0.4.sp
     ),
     headlineMedium = TextStyle(
-        fontFamily = TitanOneFontFamily,
-        fontWeight = FontWeight.Normal,
-        fontSize = 25.sp,
-        lineHeight = 30.sp,
-        letterSpacing = 0.3.sp
+        fontFamily = FredokaFontFamily,
+        fontWeight = FontWeight.Bold,
+        fontSize = 27.sp,
+        lineHeight = 33.sp,
+        letterSpacing = 0.25.sp
     ),
     titleLarge = TextStyle(
-        fontFamily = Baloo2FontFamily,
+        fontFamily = FredokaFontFamily,
         fontWeight = FontWeight.Bold,
-        fontSize = 20.sp,
-        lineHeight = 24.sp
+        fontSize = 21.sp,
+        lineHeight = 26.sp
     ),
     titleMedium = TextStyle(
-        fontFamily = Baloo2FontFamily,
+        fontFamily = FredokaFontFamily,
+        fontWeight = FontWeight.Bold,
+        fontSize = 17.sp,
+        lineHeight = 22.sp
+    ),
+    bodyLarge = TextStyle(
+        fontFamily = PlusJakartaSansFontFamily,
+        fontWeight = FontWeight.Normal,
+        fontSize = 16.sp,
+        lineHeight = 23.sp
+    ),
+    bodyMedium = TextStyle(
+        fontFamily = PlusJakartaSansFontFamily,
+        fontWeight = FontWeight.Normal,
+        fontSize = 14.5.sp,
+        lineHeight = 20.sp
+    ),
+    labelLarge = TextStyle(
+        fontFamily = FredokaFontFamily,
         fontWeight = FontWeight.Bold,
         fontSize = 16.sp,
         lineHeight = 20.sp
     ),
-    bodyLarge = TextStyle(
-        fontFamily = Baloo2FontFamily,
-        fontWeight = FontWeight.Normal,
-        fontSize = 15.sp,
-        lineHeight = 22.sp
-    ),
-    bodyMedium = TextStyle(
-        fontFamily = Baloo2FontFamily,
-        fontWeight = FontWeight.Normal,
-        fontSize = 13.sp,
-        lineHeight = 18.sp
-    ),
-    labelLarge = TextStyle(
-        fontFamily = Baloo2FontFamily,
-        fontWeight = FontWeight.Bold,
-        fontSize = 15.sp,
-        lineHeight = 18.sp
-    ),
     labelSmall = TextStyle(
-        fontFamily = Baloo2FontFamily,
+        fontFamily = PlusJakartaSansFontFamily,
         fontWeight = FontWeight.Bold,
-        fontSize = 11.sp,
-        lineHeight = 14.sp
+        fontSize = 13.sp,
+        lineHeight = 17.sp
     )
 )
 

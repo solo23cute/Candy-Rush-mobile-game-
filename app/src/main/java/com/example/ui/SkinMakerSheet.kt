@@ -6,11 +6,11 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -43,6 +43,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -88,6 +89,15 @@ fun SkinMakerSheet(
     onPickRough: () -> Unit,
     onPickColor: (Int) -> Unit,
     onSelectPalette: (String) -> Unit,
+    onSelectPattern: (String) -> Unit,
+    onSetPatternCategory: (String) -> Unit,
+    onCyclePatternTile: () -> Unit,
+    onTogglePatternBump: () -> Unit,
+    onTogglePatternSpin: () -> Unit,
+    onTogglePatternKeepEyes: () -> Unit,
+    onSaveBumpPng: () -> Unit,
+    onSaveAll32Sheet: () -> Unit,
+    onSaveAll12UvSkins: () -> Unit,
     onApply: () -> Unit,
     onSavePng: () -> Unit
 ) {
@@ -123,12 +133,12 @@ fun SkinMakerSheet(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = stringResource(R.string.label_char_lab),
-                    style = MaterialTheme.typography.titleMedium,
+                    style = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp),
                     color = Color(0xFFDFF1FF)
                 )
                 Text(
                     text = stringResource(R.string.label_char_lab_note),
-                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 11.sp),
+                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp),
                     color = CandyPalette.MutedBlue
                 )
             }
@@ -141,7 +151,7 @@ fun SkinMakerSheet(
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            // Live 3D Character Lab preview
+            // Live 3D Character Lab preview (drag to rotate)
             val context = LocalContext.current
             val lifecycleOwner = LocalLifecycleOwner.current
             val previewGlView = remember(context) {
@@ -171,23 +181,51 @@ fun SkinMakerSheet(
                     .height(142.dp)
                     .clip(RoundedCornerShape(12.dp))
                     .border(2.dp, Color(0x33FFFFFF), RoundedCornerShape(12.dp))
+                    .pointerInput(Unit) {
+                        detectDragGestures(
+                            onDragStart = { makerRenderer.setDragging(true) },
+                            onDragEnd = { makerRenderer.setDragging(false) },
+                            onDragCancel = { makerRenderer.setDragging(false) },
+                            onDrag = { change, dragAmount ->
+                                change.consume()
+                                makerRenderer.onDrag(dragAmount.x, dragAmount.y)
+                            }
+                        )
+                    }
             ) {
                 AndroidView(
                     factory = { previewGlView },
                     modifier = Modifier.fillMaxSize()
                 )
+                Text(
+                    text = "Drag 3D to rotate",
+                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp),
+                    color = Color.White.copy(alpha = 0.85f),
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(6.dp)
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(Color(0x7A000000))
+                        .padding(horizontal = 8.dp, vertical = 3.dp)
+                )
             }
 
-            // 3 Creation Source Pills
+            // 4 Creation Source Pills
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                horizontalArrangement = Arrangement.spacedBy(5.dp)
             ) {
                 LabSourceChip(
                     label = "Puff UV",
                     active = uiState.labSourceMode == LabSourceMode.PUFF_UV,
                     modifier = Modifier.weight(1f).testTag("lab_mode_puff"),
                     onClick = { onSetLabSourceMode(LabSourceMode.PUFF_UV) }
+                )
+                LabSourceChip(
+                    label = "32 Patterns",
+                    active = uiState.labSourceMode == LabSourceMode.PATTERN_LAB,
+                    modifier = Modifier.weight(1f).testTag("lab_mode_patterns"),
+                    onClick = { onSetLabSourceMode(LabSourceMode.PATTERN_LAB) }
                 )
                 LabSourceChip(
                     label = "3D Model",
@@ -205,6 +243,20 @@ fun SkinMakerSheet(
 
             // Source-specific controls
             when (uiState.labSourceMode) {
+                LabSourceMode.PATTERN_LAB -> {
+                    PatternLabSection(
+                        uiState = uiState,
+                        onSelectPattern = onSelectPattern,
+                        onSetCategory = onSetPatternCategory,
+                        onCycleTile = onCyclePatternTile,
+                        onToggleBump = onTogglePatternBump,
+                        onToggleSpin = onTogglePatternSpin,
+                        onToggleKeepEyes = onTogglePatternKeepEyes,
+                        onSaveBumpPng = onSaveBumpPng,
+                        onSaveAll32Sheet = onSaveAll32Sheet
+                    )
+                }
+
                 LabSourceMode.MODEL_3D -> {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -291,123 +343,144 @@ fun SkinMakerSheet(
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         MakerUploadButton(
-                            title = "UV texture image",
-                            subtitle = if (uiState.makerUploadedAlbedo) "Loaded" else "Choose photo",
+                            title = "UV Albedo Scan",
+                            subtitle = if (uiState.makerUploadedAlbedo) "Albedo loaded" else "Choose photo",
                             onClick = onPickAlbedo,
                             modifier = Modifier.weight(1f).testTag("maker_albedo_btn")
                         )
                         MakerUploadButton(
-                            title = "Roughness scan",
-                            subtitle = if (uiState.makerUploadedRough) "Loaded" else "Choose photo",
+                            title = "Roughness Scan",
+                            subtitle = if (uiState.makerUploadedRough) "Roughness loaded" else "Choose photo",
                             onClick = onPickRough,
                             modifier = Modifier.weight(1f).testTag("maker_rough_btn")
                         )
                     }
+                    Surface(
+                        onClick = onSaveAll12UvSkins,
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("maker_save_all_12_btn"),
+                        shape = RoundedCornerShape(10.dp),
+                        border = BorderStroke(1.5.dp, Color(0xFFFBBF24)),
+                        color = Color(0x24F59E0B)
+                    ) {
+                        Box(
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 10.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = "Save All 12 UV Scan PNGs",
+                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 13.5.sp),
+                                color = Color(0xFFFDE68A),
+                                textAlign = TextAlign.Center
+                            )
+                        }
+                    }
                 }
             }
 
-            // Fur / Tint color swatches
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(Color(0x12FFFFFF))
-                    .border(1.dp, Color(0x24FFFFFF), RoundedCornerShape(10.dp))
-                    .padding(horizontal = 8.dp, vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Text(
-                    text = if (uiState.labSourceMode == LabSourceMode.PUFF_UV) "Fur color" else "Tint",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = CandyPalette.IceBlue
-                )
-                LazyRow(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    modifier = Modifier.weight(1f)
+            if (uiState.labSourceMode != LabSourceMode.PATTERN_LAB) {
+                // Fur / Tint color swatches
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(Color(0x12FFFFFF))
+                        .border(1.dp, Color(0x24FFFFFF), RoundedCornerShape(10.dp))
+                        .padding(horizontal = 8.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    items(FUR_COLOR_SWATCHES) { hex ->
-                        val selected = !uiState.labKeepOriginalTexture && uiState.makerSelection == "custom" && uiState.makerColorHex == hex
-                        Box(
+                    Text(
+                        text = if (uiState.labSourceMode == LabSourceMode.PUFF_UV) "Fur color" else "Tint",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = CandyPalette.IceBlue
+                    )
+                    LazyRow(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        items(FUR_COLOR_SWATCHES) { hex ->
+                            val selected = !uiState.labKeepOriginalTexture && uiState.makerSelection == "custom" && uiState.makerColorHex == hex
+                            Box(
+                                modifier = Modifier
+                                    .size(32.dp)
+                                    .clip(CircleShape)
+                                    .background(Color(hex))
+                                    .border(
+                                        width = if (selected) 2.5.dp else 1.dp,
+                                        color = if (selected) CandyPalette.GoldHighlight else Color.White.copy(alpha = 0.6f),
+                                        shape = CircleShape
+                                    )
+                                    .clickable { onPickColor(hex) }
+                            )
+                        }
+                    }
+                }
+
+                // UV Preset Swatches Carousel
+                val cards = GameCatalog.MAKER_SKINS.map { it.id to it.name } + ("custom" to "Custom Color")
+                LazyRow(
+                    horizontalArrangement = Arrangement.spacedBy(7.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    items(cards, key = { it.first }) { (id, name) ->
+                        val active = !uiState.labKeepOriginalTexture && uiState.makerSelection == id
+                        val thumb = uiState.makerThumbs[id]
+                        Column(
                             modifier = Modifier
-                                .size(26.dp)
-                                .clip(CircleShape)
-                                .background(Color(hex))
+                                .width(72.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(if (active) Color(0x29FDE047) else Color(0x0FFFFFFF))
                                 .border(
-                                    width = if (selected) 2.5.dp else 1.dp,
-                                    color = if (selected) CandyPalette.GoldHighlight else Color.White.copy(alpha = 0.6f),
-                                    shape = CircleShape
+                                    width = 2.dp,
+                                    color = if (active) CandyPalette.GoldHighlight else Color(0x29FFFFFF),
+                                    shape = RoundedCornerShape(10.dp)
                                 )
-                                .clickable { onPickColor(hex) }
-                        )
+                                .clickable { onSelectPalette(id) }
+                                .padding(5.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .aspectRatio(1f)
+                                    .clip(RoundedCornerShape(7.dp))
+                                    .background(Color.Black)
+                            ) {
+                                if (thumb != null) {
+                                    Image(
+                                        bitmap = thumb.asImageBitmap(),
+                                        contentDescription = name,
+                                        contentScale = ContentScale.Crop,
+                                        modifier = Modifier.fillMaxSize()
+                                    )
+                                }
+                            }
+                            Text(
+                                text = name,
+                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.5.sp),
+                                color = Color.White,
+                                textAlign = TextAlign.Center,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
                     }
                 }
             }
 
             Text(
                 text = uiState.makerStatus,
-                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 11.sp),
+                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp),
                 color = CandyPalette.MutedBlue
             )
-
-            // UV Preset Swatches Carousel
-            val cards = GameCatalog.MAKER_SKINS.map { it.id to it.name } + ("custom" to "Custom Color")
-            LazyRow(
-                horizontalArrangement = Arrangement.spacedBy(7.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                items(cards, key = { it.first }) { (id, name) ->
-                    val active = !uiState.labKeepOriginalTexture && uiState.makerSelection == id
-                    val thumb = uiState.makerThumbs[id]
-                    Column(
-                        modifier = Modifier
-                            .width(72.dp)
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(if (active) Color(0x29FDE047) else Color(0x0FFFFFFF))
-                            .border(
-                                width = 2.dp,
-                                color = if (active) CandyPalette.GoldHighlight else Color(0x29FFFFFF),
-                                shape = RoundedCornerShape(10.dp)
-                            )
-                            .clickable { onSelectPalette(id) }
-                            .padding(5.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .aspectRatio(1f)
-                                .clip(RoundedCornerShape(7.dp))
-                                .background(Color.Black)
-                        ) {
-                            if (thumb != null) {
-                                Image(
-                                    bitmap = thumb.asImageBitmap(),
-                                    contentDescription = name,
-                                    contentScale = ContentScale.Crop,
-                                    modifier = Modifier.fillMaxSize()
-                                )
-                            }
-                        }
-                        Text(
-                            text = name,
-                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                            color = Color.White,
-                            textAlign = TextAlign.Center,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                }
-            }
 
             // Character Name & Unlockability Configuration
             OutlinedTextField(
                 value = uiState.labCharacterName,
                 onValueChange = onSetLabName,
                 singleLine = true,
-                label = { Text("Character Name", fontSize = 11.sp) },
+                label = { Text("Character Name", fontSize = 13.sp) },
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = CandyPalette.TealBright,
                     unfocusedBorderColor = Color(0x40FFFFFF),
@@ -493,7 +566,7 @@ fun SkinMakerSheet(
                     }
                     Text(
                         text = ctaText,
-                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp),
+                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 14.sp),
                         color = CandyPalette.TealText,
                         textAlign = TextAlign.Center
                     )
@@ -512,7 +585,7 @@ fun SkinMakerSheet(
                 ) {
                     Text(
                         text = stringResource(R.string.action_save_png),
-                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp),
+                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 14.sp),
                         color = Color.White
                     )
                 }
@@ -541,10 +614,11 @@ private fun LabSourceChip(
         ) {
             Text(
                 text = label,
-                style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
+                style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.5.sp),
                 color = if (active) CandyPalette.MintText else Color.White,
                 textAlign = TextAlign.Center,
-                maxLines = 1
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
         }
     }
@@ -559,21 +633,22 @@ private fun LabChoiceChip(
 ) {
     Surface(
         onClick = onClick,
-        modifier = modifier.heightIn(min = 36.dp),
+        modifier = modifier.heightIn(min = 40.dp),
         shape = RoundedCornerShape(8.dp),
         border = BorderStroke(1.5.dp, if (active) CandyPalette.GoldHighlight else Color(0x2EFFFFFF)),
         color = if (active) Color(0x29FDE047) else Color(0x10FFFFFF)
     ) {
         Box(
-            modifier = Modifier.padding(horizontal = 6.dp, vertical = 5.dp),
+            modifier = Modifier.padding(horizontal = 6.dp, vertical = 6.dp),
             contentAlignment = Alignment.Center
         ) {
             Text(
                 text = label,
-                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                color = if (active) CandyPalette.GoldHighlight else Color.White.copy(alpha = 0.9f),
+                style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.5.sp),
+                color = if (active) CandyPalette.GoldHighlight else Color.White.copy(alpha = 0.92f),
                 textAlign = TextAlign.Center,
-                maxLines = 1
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
         }
     }
@@ -588,24 +663,24 @@ private fun MakerUploadButton(
 ) {
     Column(
         modifier = modifier
-            .heightIn(min = 48.dp)
+            .heightIn(min = 50.dp)
             .clip(RoundedCornerShape(10.dp))
             .background(Color(0x12FFFFFF))
             .border(1.dp, Color(0x24FFFFFF), RoundedCornerShape(10.dp))
             .clickable(onClick = onClick)
-            .padding(horizontal = 8.dp, vertical = 6.dp),
+            .padding(horizontal = 9.dp, vertical = 7.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp)
     ) {
         Text(
             text = title,
-            style = MaterialTheme.typography.labelSmall,
+            style = MaterialTheme.typography.labelSmall.copy(fontSize = 13.sp),
             color = CandyPalette.IceBlue,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
         Text(
             text = subtitle,
-            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 11.sp),
+            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.5.sp),
             color = Color(0xFF2FB2E0),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis

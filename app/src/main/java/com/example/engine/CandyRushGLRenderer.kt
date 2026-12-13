@@ -1157,9 +1157,21 @@ class MakerPreviewGLRenderer(private val context: Context) : GLSurfaceView.Rende
     private var desiredTexBmp: Bitmap? = null
     private var texId = 0
     private var defaultTexId = 0
-    private var angleY = -15f
+    @Volatile var autoSpin: Boolean = true
+    @Volatile private var angleY = -15f
+    @Volatile private var angleX = 0f
+    @Volatile private var userDragging = false
     private var lastNs = System.nanoTime()
     private val queue = ConcurrentLinkedQueue<() -> Unit>()
+
+    fun setDragging(dragging: Boolean) {
+        userDragging = dragging
+    }
+
+    fun onDrag(dx: Float, dy: Float) {
+        angleY = (angleY + dx * 0.45f) % 360f
+        angleX = (angleX + dy * 0.35f).coerceIn(-50f, 50f)
+    }
 
     fun updateTexture(bmp: Bitmap?) {
         if (bmp == null) return
@@ -1250,7 +1262,9 @@ class MakerPreviewGLRenderer(private val context: Context) : GLSurfaceView.Rende
         val now = System.nanoTime()
         val dt = ((now - lastNs) / 1_000_000_000.0).toFloat().coerceIn(0.001f, 0.05f)
         lastNs = now
-        angleY = (angleY + dt * 26f) % 360f
+        if (autoSpin && !userDragging) {
+            angleY = (angleY + dt * 26f) % 360f
+        }
 
         GLES30.glClearColor(0.141f, 0.102f, 0.231f, 1f) // #241a3b
         GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT or GLES30.GL_DEPTH_BUFFER_BIT)
@@ -1262,6 +1276,7 @@ class MakerPreviewGLRenderer(private val context: Context) : GLSurfaceView.Rende
         Matrix.multiplyMM(vp, 0, proj, 0, view, 0)
 
         Matrix.setIdentityM(model, 0)
+        Matrix.rotateM(model, 0, angleX, 1f, 0f, 0f)
         Matrix.rotateM(model, 0, angleY, 0f, 1f, 0f)
         Matrix.translateM(model, 0, info.offsetX, info.offsetY, info.offsetZ)
         Matrix.scaleM(model, 0, info.scale, info.scale, info.scale)

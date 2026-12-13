@@ -14,6 +14,10 @@ import android.graphics.RadialGradient
 import android.graphics.RectF
 import android.graphics.Shader
 import android.graphics.Typeface
+import androidx.core.graphics.createBitmap
+import androidx.core.graphics.scale
+import androidx.core.graphics.withRotation
+import androidx.core.graphics.withTranslation
 import com.example.data.BiomeTheme
 import com.example.data.GameCatalog
 import com.example.data.MakerSkinDef
@@ -53,7 +57,7 @@ object TexturePainter {
         darkCutoff: Int = 48
     ): Bitmap? {
         val raw = loadAssetBitmap(context, assetPath, maxDim = size * 2) ?: return null
-        val scaled = Bitmap.createScaledBitmap(raw, size, size, true)
+        val scaled = raw.scale(size, size)
         if (raw !== scaled) raw.recycle()
         val pixels = IntArray(size * size)
         scaled.getPixels(pixels, 0, size, 0, 0, size, size)
@@ -84,7 +88,7 @@ object TexturePainter {
                 pixels[idx] = (alpha shl 24) or (c and 0x00FFFFFF)
             }
         }
-        val out = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val out = createBitmap(size, size)
         out.setPixels(pixels, 0, size, 0, 0, size, size)
         scaled.recycle()
         return out
@@ -145,7 +149,7 @@ object TexturePainter {
 
     fun recolorSkinBitmap(source: Bitmap?, skin: SkinDef, size: Int = 512): Bitmap? {
         if (source == null) return null
-        val scaled = Bitmap.createScaledBitmap(source, size, size, true)
+        val scaled = source.scale(size, size)
         val pixels = IntArray(size * size)
         scaled.getPixels(pixels, 0, size, 0, 0, size, size)
         val targetHue = GameCatalog.SKIN_HUES[skin.id]
@@ -168,7 +172,7 @@ object TexturePainter {
             val rgb = hslToRgb(hue, sat, lum)
             pixels[i] = (a shl 24) or (rgb and 0x00FFFFFF)
         }
-        val out = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val out = createBitmap(size, size)
         out.setPixels(pixels, 0, size, 0, 0, size, size)
         if (scaled !== source) scaled.recycle()
         return out
@@ -181,7 +185,7 @@ object TexturePainter {
         size: Int = 512
     ): Bitmap? {
         if (source == null) return null
-        val out = Bitmap.createScaledBitmap(source, size, size, true).copy(Bitmap.Config.ARGB_8888, true)
+        val out = source.scale(size, size).copy(Bitmap.Config.ARGB_8888, true)
         if (makerSkin?.original == true) return out
         val pixels = IntArray(size * size)
         out.getPixels(pixels, 0, size, 0, 0, size, size)
@@ -225,7 +229,7 @@ object TexturePainter {
     }
 
     fun drawnFurBitmap(colorRgb: Int, size: Int = 128): Bitmap {
-        val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val bmp = createBitmap(size, size)
         val canvas = Canvas(bmp)
         canvas.drawColor(0xFF000000.toInt() or (colorRgb and 0x00FFFFFF))
         val rng = Random(colorRgb)
@@ -243,7 +247,7 @@ object TexturePainter {
     fun frostingBitmap(theme: BiomeTheme): Bitmap {
         val w = 256
         val h = 256
-        val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val bmp = createBitmap(w, h)
         val c = Canvas(bmp)
         c.drawColor(theme.grassBase)
         val p = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -270,12 +274,12 @@ object TexturePainter {
         }
         p.style = Paint.Style.FILL
         for (i in 0 until 230) {
-            c.save()
-            c.translate(rng.nextFloat() * w, rng.nextFloat() * h)
-            c.rotate(rng.nextFloat() * 180f)
-            p.color = theme.sprinkles[i % theme.sprinkles.size]
-            c.drawRect(-4f, -1.4f, 4f, 1.4f, p)
-            c.restore()
+            c.withTranslation(rng.nextFloat() * w, rng.nextFloat() * h) {
+                withRotation(rng.nextFloat() * 180f) {
+                    p.color = theme.sprinkles[i % theme.sprinkles.size]
+                    drawRect(-4f, -1.4f, 4f, 1.4f, p)
+                }
+            }
         }
         p.color = Color.argb(230, 255, 255, 255)
         for (i in 0 until 40) {
@@ -287,7 +291,7 @@ object TexturePainter {
     fun spongeBitmap(theme: BiomeTheme): Bitmap {
         val w = 256
         val h = 256
-        val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val bmp = createBitmap(w, h)
         val c = Canvas(bmp)
         c.drawColor(theme.sponge)
         val p = Paint()
@@ -308,7 +312,7 @@ object TexturePainter {
     fun waterBitmap(): Bitmap {
         val w = 256
         val h = 256
-        val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val bmp = createBitmap(w, h)
         val c = Canvas(bmp)
         c.drawColor(Color.WHITE)
         val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
@@ -335,7 +339,7 @@ object TexturePainter {
     fun waferBitmap(): Bitmap {
         val w = 128
         val h = 128
-        val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val bmp = createBitmap(w, h)
         val c = Canvas(bmp)
         c.drawColor(0xFFF3CFA0.toInt())
         val p = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -355,7 +359,7 @@ object TexturePainter {
     fun chocoRoadBitmap(): Bitmap {
         val w = 128
         val h = 128
-        val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val bmp = createBitmap(w, h)
         val c = Canvas(bmp)
         c.drawColor(0xFF7B4830.toInt())
         val p = Paint()
@@ -376,7 +380,7 @@ object TexturePainter {
     fun waffleConeBitmap(): Bitmap {
         val w = 128
         val h = 128
-        val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val bmp = createBitmap(w, h)
         val c = Canvas(bmp)
         c.drawColor(0xFFD99A5B.toInt())
         val p = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -400,7 +404,7 @@ object TexturePainter {
     fun chocolateBitmap(): Bitmap {
         val w = 128
         val h = 128
-        val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val bmp = createBitmap(w, h)
         val c = Canvas(bmp)
         c.drawColor(0xFF5D321C.toInt())
         val p = Paint()
@@ -419,7 +423,7 @@ object TexturePainter {
     fun stripeBitmap(colorA: Int, colorB: Int): Bitmap {
         val w = 64
         val h = 64
-        val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val bmp = createBitmap(w, h)
         val c = Canvas(bmp)
         c.drawColor(colorB)
         val p = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -436,7 +440,7 @@ object TexturePainter {
     fun peppermintPinwheelBitmap(): Bitmap {
         val w = 128
         val h = 128
-        val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val bmp = createBitmap(w, h)
         val c = Canvas(bmp)
         c.drawColor(0xFFFFF8F6.toInt())
         val p = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -471,7 +475,7 @@ object TexturePainter {
     fun rainbowDiscBitmap(): Bitmap {
         val w = 128
         val h = 128
-        val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val bmp = createBitmap(w, h)
         val c = Canvas(bmp)
         val cols = intArrayOf(
             0xFFFF5C8D.toInt(), 0xFFFFB240.toInt(), 0xFFFFEA59.toInt(),
@@ -492,7 +496,7 @@ object TexturePainter {
     fun donutGlazeBitmap(): Bitmap {
         val w = 128
         val h = 128
-        val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val bmp = createBitmap(w, h)
         val c = Canvas(bmp)
         // Warm golden-brown fried dough base
         c.drawColor(0xFFD68D4A.toInt())
@@ -511,12 +515,12 @@ object TexturePainter {
         val sprinkleCols = intArrayOf(0xFFFFFFFF.toInt(), 0xFFFF66A6.toInt(), 0xFF5EE8FF.toInt(), 0xFFFFE04D.toInt(), 0xFF8BE06A.toInt())
         val rng = Random(31)
         for (i in 0 until 45) {
-            c.save()
-            c.translate(rng.nextFloat() * w, rng.nextFloat() * (h * 0.55f))
-            c.rotate(rng.nextFloat() * 180f)
-            p.color = sprinkleCols[i % sprinkleCols.size]
-            c.drawRect(-5f, -2f, 5f, 2f, p)
-            c.restore()
+            c.withTranslation(rng.nextFloat() * w, rng.nextFloat() * (h * 0.55f)) {
+                withRotation(rng.nextFloat() * 180f) {
+                    p.color = sprinkleCols[i % sprinkleCols.size]
+                    drawRect(-5f, -2f, 5f, 2f, p)
+                }
+            }
         }
         return bmp
     }
@@ -524,7 +528,7 @@ object TexturePainter {
     fun chevronPadBitmap(): Bitmap {
         val w = 128
         val h = 128
-        val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val bmp = createBitmap(w, h)
         val c = Canvas(bmp)
         c.drawColor(0xFF2B3446.toInt())
         val p = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -554,7 +558,7 @@ object TexturePainter {
     fun discBitmap(colorA: Int, colorB: Int): Bitmap {
         val w = 128
         val h = 128
-        val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val bmp = createBitmap(w, h)
         val c = Canvas(bmp)
         val p = Paint(Paint.ANTI_ALIAS_FLAG)
         var i = 0
@@ -571,7 +575,7 @@ object TexturePainter {
     fun signBitmap(name: String): Bitmap {
         val w = 512
         val h = 160
-        val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val bmp = createBitmap(w, h)
         val c = Canvas(bmp)
         val rect = RectF(8f, 8f, w - 8f, h - 8f)
         val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -599,7 +603,7 @@ object TexturePainter {
     fun coinBitmap(kind: String = "star"): Bitmap {
         val w = 128f
         val h = 128f
-        val bmp = Bitmap.createBitmap(128, 128, Bitmap.Config.ARGB_8888)
+        val bmp = createBitmap(128, 128)
         val c = Canvas(bmp)
         val p = Paint(Paint.ANTI_ALIAS_FLAG)
         p.shader = RadialGradient(
@@ -641,32 +645,32 @@ object TexturePainter {
             }
             else -> {
                 // Embossed wrapped candy emblem matching the image coins
-                c.save()
-                c.translate(w / 2f, h / 2f)
-                c.rotate(-32f)
-                p.color = 0xFFE39300.toInt()
-                val leftWrap = Path().apply {
-                    moveTo(-12f, 0f)
-                    lineTo(-32f, -15f)
-                    lineTo(-27f, 0f)
-                    lineTo(-32f, 15f)
-                    close()
+                c.withTranslation(w / 2f, h / 2f) {
+                    withRotation(-32f) {
+                        p.color = 0xFFE39300.toInt()
+                        val leftWrap = Path().apply {
+                            moveTo(-12f, 0f)
+                            lineTo(-32f, -15f)
+                            lineTo(-27f, 0f)
+                            lineTo(-32f, 15f)
+                            close()
+                        }
+                        val rightWrap = Path().apply {
+                            moveTo(12f, 0f)
+                            lineTo(32f, -15f)
+                            lineTo(27f, 0f)
+                            lineTo(32f, 15f)
+                            close()
+                        }
+                        drawPath(leftWrap, p)
+                        drawPath(rightWrap, p)
+                        drawOval(RectF(-18f, -13f, 18f, 13f), p)
+                        p.color = 0xFFFFEC8C.toInt()
+                        p.style = Paint.Style.STROKE
+                        p.strokeWidth = 3f
+                        drawOval(RectF(-18f, -13f, 18f, 13f), p)
+                    }
                 }
-                val rightWrap = Path().apply {
-                    moveTo(12f, 0f)
-                    lineTo(32f, -15f)
-                    lineTo(27f, 0f)
-                    lineTo(32f, 15f)
-                    close()
-                }
-                c.drawPath(leftWrap, p)
-                c.drawPath(rightWrap, p)
-                c.drawOval(RectF(-18f, -13f, 18f, 13f), p)
-                p.color = 0xFFFFEC8C.toInt()
-                p.style = Paint.Style.STROKE
-                p.strokeWidth = 3f
-                c.drawOval(RectF(-18f, -13f, 18f, 13f), p)
-                c.restore()
                 return bmp
             }
         }
@@ -682,7 +686,7 @@ object TexturePainter {
     fun sparkBitmap(kind: String = "spark"): Bitmap {
         val w = 128f
         val h = 128f
-        val bmp = Bitmap.createBitmap(128, 128, Bitmap.Config.ARGB_8888)
+        val bmp = createBitmap(128, 128)
         val c = Canvas(bmp)
         val p = Paint(Paint.ANTI_ALIAS_FLAG)
         p.shader = RadialGradient(
@@ -733,7 +737,7 @@ object TexturePainter {
     fun trailBitmap(kind: TrailKind): Bitmap {
         val w = 64f
         val h = 64f
-        val bmp = Bitmap.createBitmap(64, 64, Bitmap.Config.ARGB_8888)
+        val bmp = createBitmap(64, 64)
         val c = Canvas(bmp)
         val p = Paint(Paint.ANTI_ALIAS_FLAG)
         when (kind) {
@@ -806,14 +810,14 @@ object TexturePainter {
     fun trailPreviewBitmap(def: TrailDef): Bitmap? {
         if (def.colors.isEmpty()) return null
         val shape = trailBitmap(def.kind)
-        val out = Bitmap.createBitmap(96, 64, Bitmap.Config.ARGB_8888)
+        val out = createBitmap(96, 64)
         val c = Canvas(out)
         val n = min(def.colors.size, 3)
         val paint = Paint(Paint.ANTI_ALIAS_FLAG)
         for (i in 0 until n) {
-            val tinted = Bitmap.createBitmap(40, 40, Bitmap.Config.ARGB_8888)
+            val tinted = createBitmap(40, 40)
             val tc = Canvas(tinted)
-            tc.drawBitmap(Bitmap.createScaledBitmap(shape, 40, 40, true), 0f, 0f, null)
+            tc.drawBitmap(shape.scale(40, 40), 0f, 0f, null)
             paint.xfermode = PorterDuffXfermode(PorterDuff.Mode.SRC_IN)
             paint.color = 0xFF000000.toInt() or (def.colors[i] and 0x00FFFFFF)
             tc.drawRect(0f, 0f, 40f, 40f, paint)

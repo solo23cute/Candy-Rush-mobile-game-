@@ -2,6 +2,7 @@ package com.example.graphics
 
 import android.graphics.Bitmap
 import android.graphics.Color
+import androidx.core.graphics.scale
 import com.example.data.CustomModelKind
 import kotlin.math.PI
 import kotlin.math.abs
@@ -17,7 +18,7 @@ object ImageTo3DGenerator {
         source: Bitmap,
         style: CustomModelKind
     ): LoadedGltfHero {
-        val tex = Bitmap.createScaledBitmap(source, 512, 512, true)
+        val tex = source.scale(512, 512)
         val mesh = when (style) {
             CustomModelKind.IMAGE_3D_ORB -> MeshBuilder.sphere(1f, 28, 20)
             CustomModelKind.IMAGE_3D_BLOCK -> MeshBuilder.box(1.5f, 1.5f, 1.5f)
@@ -33,7 +34,7 @@ object ImageTo3DGenerator {
      */
     private fun buildReliefCutoutMesh(bitmap: Bitmap): MeshData {
         val grid = 44
-        val sample = Bitmap.createScaledBitmap(bitmap, grid, grid, true)
+        val sample = bitmap.scale(grid, grid)
         val pixels = IntArray(grid * grid)
         sample.getPixels(pixels, 0, grid, 0, 0, grid, grid)
         sample.recycle()
@@ -79,7 +80,7 @@ object ImageTo3DGenerator {
         }
 
         // Compute distance-to-outside field on cell centers (grid x grid)
-        val dist = FloatArray(grid * grid) { 0f }
+        val dist = FloatArray(grid * grid)
         for (i in pixels.indices) {
             if (mask[i]) dist[i] = 999f
         }

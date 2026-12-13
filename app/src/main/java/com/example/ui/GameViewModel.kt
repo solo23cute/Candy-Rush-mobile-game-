@@ -13,6 +13,7 @@ import android.os.VibratorManager
 import android.provider.MediaStore
 import android.provider.OpenableColumns
 import androidx.compose.runtime.Immutable
+import androidx.core.graphics.scale
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.audio.CandyAudio
@@ -31,6 +32,7 @@ import com.example.engine.MakerPreviewGLRenderer
 import com.example.graphics.GltfMeshLoader
 import com.example.graphics.ImageTo3DGenerator
 import com.example.graphics.LoadedGltfHero
+import com.example.graphics.PatternLabPainter
 import com.example.graphics.TexturePainter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -45,7 +47,7 @@ import java.io.FileOutputStream
 import java.io.OutputStream
 
 enum class ShopTab { SKINS, TRAILS, WORLD, CODE, MAKER }
-enum class LabSourceMode { PUFF_UV, MODEL_3D, FROM_IMAGE }
+enum class LabSourceMode { PUFF_UV, PATTERN_LAB, MODEL_3D, FROM_IMAGE }
 
 @Immutable
 data class CandyUiState(
@@ -79,10 +81,21 @@ data class CandyUiState(
     val labUnlockType: UnlockRuleType = UnlockRuleType.UNLOCKED,
     val labUnlockTarget: Int = 500,
     val labKeepOriginalTexture: Boolean = true,
+    // 2D Pattern Lab state
+    val patternId: String = "lilac_fur",
+    val patternCategory: String = "All",
+    val patternTileRepeat: Int = 1,
+    val patternBumpEnabled: Boolean = true,
+    val patternSpinEnabled: Boolean = true,
+    val patternKeepEyes: Boolean = true,
+    val patternThumbs: Map<String, Bitmap> = emptyMap(),
     // Daily awards state
     val dailyOpen: Boolean = false,
     val dailyClaimable: Boolean = false,
-    val dailyNextDayIndex: Int = 0
+    val dailyNextDayIndex: Int = 0,
+    // Quit menu state
+    val quitMenuOpen: Boolean = false,
+    val levelsFromQuit: Boolean = false
 )
 
 class GameViewModel(application: Application) : AndroidViewModel(application), EngineEventListener {
@@ -98,6 +111,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
 
     private var baseAlbedoBitmap: Bitmap? = null
     private var uploadedAlbedoBitmap: Bitmap? = null
+    private var uploadedRoughBitmap: Bitmap? = null
     private var customSkinBitmap: Bitmap? = null
 
     private var importedModelHero: LoadedGltfHero? = null
@@ -127,7 +141,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
             val skinThumbs = withContext(Dispatchers.Default) {
                 GameCatalog.BASE_SKINS.associate { skin ->
                     val thumb = if (skin.isPlushImage && plushBmp != null) {
-                        Bitmap.createScaledBitmap(plushBmp, 96, 96, true)
+                        plushBmp.scale(96, 96)
                     } else {
                         TexturePainter.recolorSkinBitmap(baseBmp, skin, 96)
                             ?: TexturePainter.drawnFurBitmap(skin.color, 96)
@@ -140,7 +154,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
                     for (ch in loadedSave.customCharacters) {
                         val bmp = repo.loadCharacterTexture(ch.texFile)
                         if (bmp != null) {
-                            put(ch.id, Bitmap.createScaledBitmap(bmp, 96, 96, true))
+                            put(ch.id, bmp.scale(96, 96))
                         } else {
                             put(ch.id, TexturePainter.drawnFurBitmap(ch.accentColor, 96))
                         }
@@ -164,6 +178,14 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
             val nextIdx = loadedSave.nextDailyDayIndex(today)
             audio.enabled = loadedSave.soundEnabled
 
+            val patternThumbs = withContext(Dispatchers.Default) {
+                GameCatalog.LAB_PATTERNS.associate { pat ->
+                    val maps = PatternLabPainter.generatePattern(pat.id, 128)
+                    maps.bump.recycle()
+                    pat.id to maps.color
+                }
+            }
+
             _uiState.update {
                 it.copy(
                     save = loadedSave,
@@ -174,6 +196,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
                     worldThumbs = worldThumbs,
                     plushThumb = plushBmp,
                     skyThumb = skyBmp,
+                    patternThumbs = patternThumbs,
                     dailyClaimable = canClaim,
                     dailyNextDayIndex = nextIdx,
                     dailyOpen = canClaim
@@ -339,18 +362,37 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
     fun returnToMenu() {
         shopOpenedFromPause = false
         shopWasPlaying = false
-        _uiState.update { it.copy(shopOpen = false, levelsOpen = false, codeModalOpen = false, dailyOpen = false) }
+        _uiState.update { it.copy(shopOpen = false, levelsOpen = false, codeModalOpen = false, dailyOpen = false, quitMenuOpen = false) }
         audio.sfxUiClick()
         engine.returnToMenu()
     }
 
-    fun openLevels() {
+    fun openQuitMenu() {
         audio.sfxUiClick()
-        _uiState.update { it.copy(levelsOpen = true) }
+        _uiState.update { it.copy(quitMenuOpen = true) }
+    }
+
+    fun closeQuitMenu() {
+        audio.sfxUiClick()
+        _uiState.update { it.copy(quitMenuOpen = false) }
+    }
+
+    fun saveAndQuit(onSaved: () -> Unit) {
+        engine.pauseIfPlaying()
+        _uiState.update { it.copy(quitMenuOpen = false, levelsOpen = false, levelsFromQuit = false) }
+        viewModelScope.launch {
+            repo.save(engine.save)
+            onSaved()
+        }
+    }
+
+    fun openLevels(fromQuit: Boolean = false) {
+        audio.sfxUiClick()
+        _uiState.update { it.copy(levelsOpen = true, levelsFromQuit = fromQuit) }
     }
 
     fun closeLevels() {
-        _uiState.update { it.copy(levelsOpen = false) }
+        _uiState.update { it.copy(levelsOpen = false, levelsFromQuit = false) }
     }
 
     fun chooseLevel(levelId: String) {
@@ -363,8 +405,12 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
         audio.sfxUiClick()
         val updated = cur.copy(level = levelId)
         updateSaveAndSync(updated, resetTheme = true)
-        closeLevels()
-        showToast(lv.name)
+        if (_uiState.value.levelsFromQuit) {
+            showToast("${lv.name} selected")
+        } else {
+            closeLevels()
+            showToast(lv.name)
+        }
     }
 
     fun openShop(tab: ShopTab = _uiState.value.shopTab, fromPause: Boolean = false) {
@@ -511,11 +557,63 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
         _uiState.update { st ->
             st.copy(
                 labSourceMode = mode,
-                labKeepOriginalTexture = mode != LabSourceMode.PUFF_UV
+                labKeepOriginalTexture = mode != LabSourceMode.PUFF_UV && mode != LabSourceMode.PATTERN_LAB
             )
         }
         updateMakerStatusText()
         rebuildMakerThumbs()
+        updateMakerPreviewModel()
+    }
+
+    fun selectPattern(id: String) {
+        val pat = GameCatalog.LAB_PATTERNS.find { it.id == id } ?: return
+        _uiState.update { st ->
+            val autoKeepEyes = pat.category != "Calibration"
+            val updatedName = if (st.labCharacterName == "My Candy Bro" ||
+                GameCatalog.LAB_PATTERNS.any { it.name.take(22) == st.labCharacterName }
+            ) {
+                pat.name.take(22)
+            } else {
+                st.labCharacterName
+            }
+            st.copy(
+                patternId = id,
+                patternKeepEyes = autoKeepEyes,
+                labCharacterName = updatedName
+            )
+        }
+        updateMakerStatusText()
+        updateMakerPreviewModel()
+    }
+
+    fun setPatternCategory(category: String) {
+        _uiState.update { it.copy(patternCategory = category) }
+    }
+
+    fun cyclePatternTile() {
+        _uiState.update { st ->
+            val next = (st.patternTileRepeat % 3) + 1
+            st.copy(patternTileRepeat = next)
+        }
+        updateMakerStatusText()
+        updateMakerPreviewModel()
+    }
+
+    fun togglePatternBump() {
+        _uiState.update { it.copy(patternBumpEnabled = !it.patternBumpEnabled) }
+        updateMakerStatusText()
+        updateMakerPreviewModel()
+    }
+
+    fun togglePatternSpin() {
+        val next = !_uiState.value.patternSpinEnabled
+        makerPreviewRenderer.autoSpin = next
+        _uiState.update { it.copy(patternSpinEnabled = next) }
+    }
+
+    fun togglePatternKeepEyes() {
+        _uiState.update { it.copy(patternKeepEyes = !it.patternKeepEyes) }
+        updateMakerStatusText()
         updateMakerPreviewModel()
     }
 
@@ -596,7 +694,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
                 showToast("Use a PNG or JPG image")
                 return@launch
             }
-            val scaled = Bitmap.createScaledBitmap(decoded, 512, 512, true)
+            val scaled = decoded.scale(512, 512)
             image3DSourceBitmap = scaled
             val style = _uiState.value.labImageStyle
             val hero = withContext(Dispatchers.Default) {
@@ -631,14 +729,16 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
                 return@launch
             }
             if (isAlbedo) {
-                uploadedAlbedoBitmap = Bitmap.createScaledBitmap(decoded, 512, 512, true)
+                uploadedAlbedoBitmap = decoded.scale(512, 512)
                 _uiState.update { it.copy(makerUploadedAlbedo = true, labKeepOriginalTexture = true) }
                 rebuildMakerThumbs()
                 updateMakerPreviewModel()
                 showToast("Texture image attached")
             } else {
+                uploadedRoughBitmap = decoded.scale(512, 512)
                 _uiState.update { it.copy(makerUploadedRough = true) }
                 updateMakerStatusText()
+                updateMakerPreviewModel()
                 showToast("Roughness scan loaded")
             }
         }
@@ -661,6 +761,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
                 when (st.labSourceMode) {
                     LabSourceMode.MODEL_3D -> st.labModelLoadedName?.substringBeforeLast('.')?.take(16) ?: "3D Custom"
                     LabSourceMode.FROM_IMAGE -> "Image 3D"
+                    LabSourceMode.PATTERN_LAB -> GameCatalog.LAB_PATTERNS.find { it.id == st.patternId }?.name?.take(20) ?: "Pattern Puff"
                     LabSourceMode.PUFF_UV -> "Custom Puff"
                 }
             }
@@ -668,13 +769,13 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
             val hero: LoadedGltfHero? = when (st.labSourceMode) {
                 LabSourceMode.MODEL_3D -> importedModelHero
                 LabSourceMode.FROM_IMAGE -> image3DHero
-                LabSourceMode.PUFF_UV -> null
+                LabSourceMode.PUFF_UV, LabSourceMode.PATTERN_LAB -> null
             }
 
             val modelKind = when (st.labSourceMode) {
                 LabSourceMode.MODEL_3D -> CustomModelKind.IMPORTED_3D
                 LabSourceMode.FROM_IMAGE -> st.labImageStyle
-                LabSourceMode.PUFF_UV -> CustomModelKind.PUFF_BASE
+                LabSourceMode.PUFF_UV, LabSourceMode.PATTERN_LAB -> CustomModelKind.PUFF_BASE
             }
 
             val texBitmap = resolveLabPreviewBitmap(st) ?: TexturePainter.drawnFurBitmap(st.makerColorHex, 512)
@@ -699,7 +800,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
                 unlocked = unlockedNow
             )
 
-            val thumb = Bitmap.createScaledBitmap(texBitmap, 96, 96, true)
+            val thumb = texBitmap.scale(96, 96)
             val cur = _uiState.value.save
             val updated = cur.copy(
                 customCharacters = cur.customCharacters + newChar,
@@ -738,53 +839,120 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
         viewModelScope.launch(Dispatchers.IO) {
             val bmp = resolveLabPreviewBitmap(st, size = 1024) ?: return@launch
             val safeId = st.labCharacterName.trim().lowercase().replace(Regex("[^a-z0-9]+"), "_").ifBlank { st.makerSelection }
-            val fileName = "candy_char_${safeId}.png"
-            val ctx = getApplication<Application>()
-            val ok = runCatching {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                    val values = ContentValues().apply {
-                        put(MediaStore.Images.Media.DISPLAY_NAME, fileName)
-                        put(MediaStore.Images.Media.MIME_TYPE, "image/png")
-                        put(MediaStore.Images.Media.RELATIVE_PATH, "${Environment.DIRECTORY_PICTURES}/CandyRush")
-                    }
-                    val uri = ctx.contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
-                        ?: return@runCatching false
-                    ctx.contentResolver.openOutputStream(uri)?.use { out: OutputStream ->
-                        bmp.compress(Bitmap.CompressFormat.PNG, 100, out)
-                    }
-                    true
-                } else {
-                    val dir = ctx.getExternalFilesDir(Environment.DIRECTORY_PICTURES) ?: ctx.filesDir
-                    if (!dir.exists()) dir.mkdirs()
-                    FileOutputStream(File(dir, fileName)).use { out ->
-                        bmp.compress(Bitmap.CompressFormat.PNG, 100, out)
-                    }
-                    true
-                }
-            }.getOrDefault(false)
-            if (ok) showToast("Saved $fileName")
-            else showToast("Could not save PNG")
+            val fileName = if (st.labSourceMode == LabSourceMode.PATTERN_LAB) {
+                "puffle_${st.patternId}_color.png"
+            } else {
+                "candy_char_${safeId}.png"
+            }
+            val ok = writeBitmapToPictures(bmp, fileName)
+            if (ok) showToast("Saved $fileName") else showToast("Could not save PNG")
         }
+    }
+
+    fun saveMakerBumpPngToPictures() {
+        val st = _uiState.value
+        viewModelScope.launch(Dispatchers.IO) {
+            val maps = PatternLabPainter.generatePattern(st.patternId, 512)
+            maps.color.recycle()
+            val fileName = "puffle_${st.patternId}_bump.png"
+            val ok = writeBitmapToPictures(maps.bump, fileName)
+            maps.bump.recycle()
+            if (ok) showToast("Saved $fileName") else showToast("Could not save Bump PNG")
+        }
+    }
+
+    fun saveAll32AtlasToPictures() {
+        viewModelScope.launch(Dispatchers.IO) {
+            showToast("Building 32-pattern sheet...")
+            val atlas = PatternLabPainter.buildAll32AtlasBitmap()
+            val ok = writeBitmapToPictures(atlas, "puffle_all_32_patterns_sheet.png")
+            atlas.recycle()
+            if (ok) showToast("Saved all 32 patterns sheet!") else showToast("Could not save sheet PNG")
+        }
+    }
+
+    fun saveAll12UvSkinsToPictures() {
+        val st = _uiState.value
+        viewModelScope.launch(Dispatchers.IO) {
+            val source = resolveLabBaseBitmap(st) ?: TexturePainter.drawnFurBitmap(0xB07CF0, 512)
+            var saved = 0
+            for (ms in GameCatalog.MAKER_SKINS) {
+                val bmp = TexturePainter.recolorMakerBitmap(source, ms, null, 512) ?: continue
+                val finalBmp = if (uploadedRoughBitmap != null) {
+                    PatternLabPainter.applyRoughnessModulation(bmp, uploadedRoughBitmap!!).also { bmp.recycle() }
+                } else {
+                    bmp
+                }
+                if (writeBitmapToPictures(finalBmp, "puffle_uv_${ms.id}.png")) saved++
+                finalBmp.recycle()
+            }
+            showToast("Saved $saved of 12 UV skins to Pictures/CandyRush!")
+        }
+    }
+
+    private fun writeBitmapToPictures(bmp: Bitmap, fileName: String): Boolean {
+        val ctx = getApplication<Application>()
+        return runCatching {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                val values = ContentValues().apply {
+                    put(MediaStore.Images.Media.DISPLAY_NAME, fileName)
+                    put(MediaStore.Images.Media.MIME_TYPE, "image/png")
+                    put(MediaStore.Images.Media.RELATIVE_PATH, "${Environment.DIRECTORY_PICTURES}/CandyRush")
+                }
+                val uri = ctx.contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
+                    ?: return@runCatching false
+                ctx.contentResolver.openOutputStream(uri)?.use { out: OutputStream ->
+                    bmp.compress(Bitmap.CompressFormat.PNG, 100, out)
+                }
+                true
+            } else {
+                val dir = ctx.getExternalFilesDir(Environment.DIRECTORY_PICTURES) ?: ctx.filesDir
+                if (!dir.exists()) dir.mkdirs()
+                FileOutputStream(File(dir, fileName)).use { out ->
+                    bmp.compress(Bitmap.CompressFormat.PNG, 100, out)
+                }
+                true
+            }
+        }.getOrDefault(false)
     }
 
     private fun resolveLabBaseBitmap(st: CandyUiState): Bitmap? = when (st.labSourceMode) {
         LabSourceMode.MODEL_3D -> uploadedAlbedoBitmap ?: importedModelHero?.baseColor ?: baseAlbedoBitmap
         LabSourceMode.FROM_IMAGE -> uploadedAlbedoBitmap ?: image3DSourceBitmap ?: baseAlbedoBitmap
-        LabSourceMode.PUFF_UV -> uploadedAlbedoBitmap ?: baseAlbedoBitmap
+        LabSourceMode.PUFF_UV, LabSourceMode.PATTERN_LAB -> uploadedAlbedoBitmap ?: baseAlbedoBitmap
     }
 
     private fun resolveLabPreviewBitmap(st: CandyUiState, size: Int = 512): Bitmap? {
+        if (st.labSourceMode == LabSourceMode.PATTERN_LAB) {
+            return PatternLabPainter.composePlayableTexture(
+                patternId = st.patternId,
+                tileRepeat = st.patternTileRepeat,
+                bumpEnabled = st.patternBumpEnabled,
+                preserveEyes = st.patternKeepEyes,
+                baseAlbedoForEyes = baseAlbedoBitmap,
+                roughnessScan = uploadedRoughBitmap,
+                size = size
+            )
+        }
         val source = resolveLabBaseBitmap(st)
             ?: return TexturePainter.drawnFurBitmap(st.makerColorHex, size)
-        if (st.labKeepOriginalTexture && st.labSourceMode != LabSourceMode.PUFF_UV) {
-            return Bitmap.createScaledBitmap(source, size, size, true)
+        val raw = if (st.labKeepOriginalTexture && st.labSourceMode != LabSourceMode.PUFF_UV) {
+            source.scale(size, size)
+        } else {
+            val makerDef = GameCatalog.MAKER_SKINS.find { it.id == st.makerSelection }
+            if (makerDef != null) {
+                TexturePainter.recolorMakerBitmap(source, makerDef, null, size)
+            } else {
+                val customCol = if (st.makerSelection == "custom") st.makerColorHex else null
+                TexturePainter.recolorMakerBitmap(source, null, customCol, size)
+            }
+        } ?: return null
+        val rough = uploadedRoughBitmap
+        return if (rough != null && st.labSourceMode == LabSourceMode.PUFF_UV) {
+            PatternLabPainter.applyRoughnessModulation(raw, rough).also { raw.recycle() }
+        } else {
+            raw
         }
-        val makerDef = GameCatalog.MAKER_SKINS.find { it.id == st.makerSelection }
-        if (makerDef != null) {
-            return TexturePainter.recolorMakerBitmap(source, makerDef, null, size)
-        }
-        val customCol = if (st.makerSelection == "custom") st.makerColorHex else null
-        return TexturePainter.recolorMakerBitmap(source, null, customCol, size)
     }
 
     private fun rebuildMakerThumbs() {
@@ -823,7 +991,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
                         resetToDefault = image3DHero == null
                     )
                 }
-                LabSourceMode.PUFF_UV -> {
+                LabSourceMode.PUFF_UV, LabSourceMode.PATTERN_LAB -> {
                     makerPreviewRenderer.updatePreviewModel(
                         customHero = null,
                         texBmp = texBmp,
@@ -838,11 +1006,18 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
         val st = _uiState.value
         val modelDesc = when (st.labSourceMode) {
             LabSourceMode.PUFF_UV -> "Model: Puff Bro"
+            LabSourceMode.PATTERN_LAB -> {
+                val pat = GameCatalog.LAB_PATTERNS.find { it.id == st.patternId }
+                "Pattern: ${pat?.name ?: st.patternId} (${st.patternTileRepeat}x)"
+            }
             LabSourceMode.MODEL_3D -> "3D Model: ${st.labModelLoadedName ?: "None selected"}"
             LabSourceMode.FROM_IMAGE -> if (st.labImageSourceLoaded) "Image->3D: ${st.labImageStyle.name.removePrefix("IMAGE_3D_")}" else "Image->3D: Pick an image"
         }
         val texDesc = when {
-            st.makerUploadedAlbedo -> "Custom texture"
+            st.labSourceMode == LabSourceMode.PATTERN_LAB -> "Bump: ${if (st.patternBumpEnabled) "ON" else "OFF"}"
+            st.makerUploadedAlbedo && st.makerUploadedRough -> "Albedo + Roughness scans"
+            st.makerUploadedAlbedo -> "Custom Albedo scan"
+            st.makerUploadedRough -> "Game UV + Roughness"
             st.labSourceMode == LabSourceMode.MODEL_3D && importedModelHero?.baseColor != null -> "Embedded texture"
             st.labSourceMode == LabSourceMode.FROM_IMAGE && st.labImageSourceLoaded -> "Image texture"
             else -> "Game UV texture"

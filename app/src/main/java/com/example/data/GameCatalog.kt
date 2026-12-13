@@ -56,6 +56,13 @@ data class MakerSkinDef(
     val rainbow: Boolean = false
 )
 
+data class PatternDef(
+    val id: String,
+    val name: String,
+    val category: String,
+    val desc: String
+)
+
 enum class TrailKind {
     NONE, DOT, BUBBLE, STAR, HEART, FIREWORK, DRIZZLE
 }
@@ -373,6 +380,57 @@ object GameCatalog {
         MakerSkinDef("cosmic", "Cosmic Indigo", 0.69f, 1.40f, 0.72f),
         MakerSkinDef("shadow", "Shadow Dark", 0.75f, 0.45f, 0.34f),
         MakerSkinDef("rainbow", "Rainbow Prism", 0.00f, 1.45f, 1.02f, rainbow = true)
+    )
+
+    val LAB_PATTERN_CATEGORIES = listOf(
+        "All",
+        "Calibration",
+        "Fur & Craft",
+        "Animal",
+        "Candy & Food",
+        "Sci-Fi & Fantasy",
+        "Swirls & Retro"
+    )
+
+    val LAB_PATTERNS = listOf(
+        // 1-4: Calibration & UV Test Maps
+        PatternDef("uv_checker", "UV Alignment Checker", "Calibration", "Quadrant color-coded UV checker with grid coordinates & center crosshairs."),
+        PatternDef("uv_arrows", "UV Arrows & Circles", "Calibration", "Directional arrows & circles for spotting UV stretching on spheres & curls."),
+        PatternDef("uv_wire", "Subdivision Wire Grid", "Calibration", "Clean cyan-on-navy quad & triangle topology test wireframe."),
+        PatternDef("uv_gradient", "UV Rainbow Coordinate", "Calibration", "Smooth U (Red-Cyan) & V (Green-Magenta) color ramp for UV gradient checks."),
+        // 5-10: Fur, Plush & Craft
+        PatternDef("lilac_fur", "Sprite Lilac Plush", "Fur & Craft", "Soft pastel lilac plush fur matching your reference render."),
+        PatternDef("rainbow_fur", "Rainbow Prism Fur", "Fur & Craft", "5-stop rainbow gradient fur with soft white directional fibers."),
+        PatternDef("crochet", "Crochet Pastel Knit", "Fur & Craft", "Hand-knitted V-stitch yarn rows in pastel rainbow stripes with yarn bump."),
+        PatternDef("tartan", "Pastel Tartan Plaid", "Fur & Craft", "Woven crisscross pastel flannel plaid with raised weave stripes."),
+        PatternDef("quilted", "Quilted Plush Diamond", "Fur & Craft", "Puffy stitched diamond quilt cushions with recessed seam lines."),
+        PatternDef("denim", "Denim Twill & Stitch", "Fur & Craft", "Diagonal blue denim weave with golden contrast double-stitch seams."),
+        // 11-15: Animal Prints
+        PatternDef("cow", "Cow / Dairy Spots", "Animal", "Creamy white fur with organic dark charcoal dairy spots."),
+        PatternDef("tiger", "Tiger Wildcat Stripes", "Animal", "Vibrant amber-orange coat with bold wavy black tiger stripes."),
+        PatternDef("leopard", "Leopard Rosettes", "Animal", "Golden caramel plush with dark espresso leopard rosette rings."),
+        PatternDef("zebra", "Zebra Monochrome", "Animal", "High-contrast white & charcoal flowing zebra stripes."),
+        PatternDef("dalmatian", "Dalmatian Polka Pups", "Animal", "Playful snowy white coat covered in varied dark spots."),
+        // 16-21: Candy, Food & Fruit
+        PatternDef("candy_cane", "Candy Cane Stripes", "Candy & Food", "Diagonal peppermint pink, white, sky-blue, and lemon candy stripes."),
+        PatternDef("polka", "Polka Confetti Party", "Candy & Food", "Creamy frosting base dotted with colorful candy buttons."),
+        PatternDef("strawberry", "Strawberry Seed Skin", "Candy & Food", "Juicy ruby-berry skin with dimpled golden strawberry seeds."),
+        PatternDef("watermelon", "Watermelon Rind", "Candy & Food", "Fresh lime-green melon rind with wavy dark emerald stripes."),
+        PatternDef("donut_sprinkles", "Glazed Donut Sprinkles", "Candy & Food", "Sweet strawberry icing topped with 3D rainbow jimmies sprinkles."),
+        PatternDef("honeycomb", "Golden Honeycomb", "Candy & Food", "Hexagonal amber honey cells with deep 3D cell walls."),
+        // 22-27: Elements, Sci-Fi & Fantasy
+        PatternDef("scales", "Mermaid / Dragon Scales", "Sci-Fi & Fantasy", "Overlapping iridescent teal-lavender scales with raised 3D rim relief."),
+        PatternDef("circuit", "Neon Cyber Circuit", "Sci-Fi & Fantasy", "Dark tech chassis with glowing cyan/violet circuit traces & nodes."),
+        PatternDef("magma", "Volcanic Magma Cracks", "Sci-Fi & Fantasy", "Charred obsidian rock split by glowing molten lava fissures."),
+        PatternDef("frost", "Frost & Snowflakes", "Sci-Fi & Fantasy", "Icy glacier blue with etched crystal snowflake stars."),
+        PatternDef("galaxy", "Galaxy Nebula", "Sci-Fi & Fantasy", "Deep cosmos night sky with purple/pink/cyan nebula clouds & stars."),
+        PatternDef("holo", "Holographic Crystal", "Sci-Fi & Fantasy", "Faceted low-poly rainbow crystal shards with bright bevel ridges."),
+        // 28-32: Swirls & Retro
+        PatternDef("tie_dye", "Psychedelic Tie-Dye", "Swirls & Retro", "Groovy spinning multi-color spiral tie-dye bursts."),
+        PatternDef("marbled", "Marbled Pastel Pour", "Swirls & Retro", "Flowing iridescent marbled pastel waves matching the Pastel Sky track."),
+        PatternDef("pixel_8bit", "8-Bit Pixel Mosaic", "Swirls & Retro", "Blocky 16x16 retro pixel tiles in bright arcade pastel hues."),
+        PatternDef("camo", "Pastel Camo Blobs", "Swirls & Retro", "Soft mint, lavender, baby blue, and pink camouflage blobs."),
+        PatternDef("kawaii", "Kawaii Stars & Hearts", "Swirls & Retro", "Lilac backdrop patterned with cute stars, hearts, moons & berries.")
     )
 
     val TRAILS = listOf(
