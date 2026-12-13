@@ -1,11 +1,13 @@
 name: Release APK
 
-# Builds the signed release APK from the exact commit that the tag points to,
-# then publishes it as a GitHub Release. Push a tag such as v1.1.0 to release.
+# Builds the signed release APK from the exact commit that triggered it.
+# Feature branches upload the APK as a workflow artifact; a v* tag also publishes a GitHub Release.
 on:
   push:
     tags:
       - 'v*'
+    branches:
+      - 'feature/**'
   workflow_dispatch:
 
 permissions:
