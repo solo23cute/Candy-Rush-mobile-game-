@@ -42,6 +42,7 @@ data class SaveData(
     val levelBest: Map<String, Int> = emptyMap(),
     val customCharacters: List<CustomCharacterDef> = emptyList(),
     val soundEnabled: Boolean = true,
+    val musicEnabled: Boolean = true,
     val dailyStreak: Int = 0,
     val lastClaimEpochDay: Long = -1L,
     val bestStreak: Int = 0
@@ -273,6 +274,7 @@ class SaveRepository(private val context: Context) {
             levelBest = levelBest,
             customCharacters = chars,
             soundEnabled = obj.optBoolean("soundEnabled", true),
+            musicEnabled = obj.optBoolean("musicEnabled", true),
             dailyStreak = obj.optInt("dailyStreak", 0),
             lastClaimEpochDay = obj.optLong("lastClaimEpochDay", -1L),
             bestStreak = obj.optInt("bestStreak", 0)
@@ -296,6 +298,7 @@ class SaveRepository(private val context: Context) {
         obj.put("gem", data.gem)
         obj.put("level", data.level)
         obj.put("soundEnabled", data.soundEnabled)
+        obj.put("musicEnabled", data.musicEnabled)
         obj.put("dailyStreak", data.dailyStreak)
         obj.put("lastClaimEpochDay", data.lastClaimEpochDay)
         obj.put("bestStreak", data.bestStreak)

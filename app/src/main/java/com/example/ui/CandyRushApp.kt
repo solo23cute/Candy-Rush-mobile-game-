@@ -204,6 +204,7 @@ fun CandyRushApp(
                 candiesCrushed = hud.candiesCrushed,
                 characterName = uiState.save.activeCharacterName(),
                 soundEnabled = uiState.save.soundEnabled,
+                musicEnabled = uiState.save.musicEnabled,
                 onResume = { viewModel.togglePause() },
                 onToggleSound = { viewModel.toggleSound() },
                 onOpenShop = { viewModel.openShop(ShopTab.SKINS, fromPause = true) },
@@ -351,6 +352,7 @@ private fun GameHud(
             ) {
                 SoundCircleButton(
                     soundEnabled = uiState.save.soundEnabled,
+                    musicEnabled = uiState.save.musicEnabled,
                     onClick = onToggleSound
                 )
                 QuitCircleButton(onClick = onQuitClick)
@@ -585,6 +587,13 @@ private fun GameHud(
                     )
                 }
 
+                SoundCircleButton(
+                    soundEnabled = uiState.save.soundEnabled,
+                    musicEnabled = uiState.save.musicEnabled,
+                    onClick = onToggleSound,
+                    modifier = Modifier.size(52.dp)
+                )
+
                 Surface(
                     onClick = onPauseClick,
                     modifier = Modifier
@@ -780,6 +789,7 @@ private fun GameHud(
 @Composable
 private fun SoundCircleButton(
     soundEnabled: Boolean,
+    musicEnabled: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -795,7 +805,11 @@ private fun SoundCircleButton(
     ) {
         Box(contentAlignment = Alignment.Center) {
             Icon(
-                imageVector = if (soundEnabled) Icons.AutoMirrored.Filled.VolumeUp else Icons.AutoMirrored.Filled.VolumeOff,
+                imageVector = when {
+                    !soundEnabled -> Icons.AutoMirrored.Filled.VolumeOff
+                    !musicEnabled -> Icons.AutoMirrored.Filled.VolumeDown
+                    else -> Icons.AutoMirrored.Filled.VolumeUp
+                },
                 contentDescription = stringResource(R.string.cd_sound_toggle),
                 tint = Color.White,
                 modifier = Modifier.size(22.dp)

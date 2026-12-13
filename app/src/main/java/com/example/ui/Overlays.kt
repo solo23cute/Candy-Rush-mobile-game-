@@ -389,6 +389,7 @@ fun PauseOverlay(
     candiesCrushed: Int,
     characterName: String,
     soundEnabled: Boolean,
+    musicEnabled: Boolean,
     onResume: () -> Unit,
     onToggleSound: () -> Unit,
     onOpenShop: () -> Unit,
@@ -416,7 +417,11 @@ fun PauseOverlay(
             modifier = Modifier.testTag("resume_button")
         )
         CandyActionButton(
-            text = if (soundEnabled) stringResource(R.string.label_sound_on) else stringResource(R.string.label_sound_off),
+            text = when {
+                !soundEnabled -> "Sound: muted"
+                !musicEnabled -> "Sound: effects only"
+                else -> "Sound: music + effects"
+            },
             onClick = onToggleSound,
             primary = false,
             modifier = Modifier.testTag("pause_sound_button")

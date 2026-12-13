@@ -44,6 +44,32 @@ class CandyAudio(context: Context? = null) {
     @Volatile
     var enabled: Boolean = true
 
+    /** Background music preference (only heard while sound is on and the app is visible). */
+    @Volatile
+    var musicOn: Boolean = true
+
+    @Volatile
+    private var appVisible: Boolean = true
+
+    private val music = CandyMusic()
+
+    /** Sets the effects and music preferences together and starts or stops the music to match. */
+    fun setSoundState(effects: Boolean, music: Boolean) {
+        enabled = effects
+        musicOn = music
+        refreshMusic()
+    }
+
+    /** Called when the app goes to the background or returns, so music never plays off-screen. */
+    fun setAppVisible(visible: Boolean) {
+        appVisible = visible
+        refreshMusic()
+    }
+
+    private fun refreshMusic() {
+        if (enabled && musicOn && appVisible) this.music.play() else this.music.pause()
+    }
+
     init {
         if (context != null) {
             soundPool = runCatching {

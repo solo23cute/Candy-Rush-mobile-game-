@@ -176,7 +176,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
             val today = currentLocalEpochDay()
             val canClaim = loadedSave.canClaimDaily(today)
             val nextIdx = loadedSave.nextDailyDayIndex(today)
-            audio.enabled = loadedSave.soundEnabled
+            audio.setSoundState(loadedSave.soundEnabled, loadedSave.musicEnabled)
 
             val patternThumbs = withContext(Dispatchers.Default) {
                 GameCatalog.LAB_PATTERNS.associate { pat ->
@@ -258,14 +258,23 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
         audio.sfxUiClick()
     }
 
+    /** Cycles sound: music + effects -> effects only -> muted -> music + effects. */
     fun toggleSound() {
         val cur = _uiState.value.save
-        val next = !cur.soundEnabled
-        audio.enabled = next
-        val updated = cur.copy(soundEnabled = next)
-        updateSaveAndSync(updated)
-        if (next) audio.sfxUiClick()
-        showToast(if (next) "Sound effects on" else "Sound effects muted")
+        val (effects, music, label) = when {
+            !cur.soundEnabled -> Triple(true, true, "Music + sound effects on")
+            cur.musicEnabled -> Triple(true, false, "Sound effects only")
+            else -> Triple(false, false, "Sound muted")
+        }
+        audio.setSoundState(effects, music)
+        updateSaveAndSync(cur.copy(soundEnabled = effects, musicEnabled = music))
+        if (effects) audio.sfxUiClick()
+        showToast(label)
+    }
+
+    /** Music pauses while the app is in the background. */
+    fun setAppVisible(visible: Boolean) {
+        audio.setAppVisible(visible)
     }
 
     fun openDailyAwards() {

@@ -62,6 +62,12 @@ class MainActivity : ComponentActivity() {
 
     override fun onPause() {
         viewModel.pauseIfPlaying()
+        viewModel.setAppVisible(false)
         super.onPause()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        viewModel.setAppVisible(true)
     }
 }
