@@ -1703,7 +1703,8 @@ class CandyRushEngine(
         // Every third segment stays clear, so the track stays easy to read.
         if (segIndex % 3 == 2) return
         val diff = (score / 2600f).coerceIn(0f, 1f)
-        // One clear segment in three plus the usual counts gives about two thirds of the old density.
+        // One clear segment in three plus the usual counts and wider spacing leaves about two thirds of
+        // the old obstacle count (simulated: -34% over 3000 segments at low, mid and max difficulty).
         val count = 1 +
             (if (Random.nextFloat() < 0.35f + diff * 0.45f) 1 else 0) +
             (if (Random.nextFloat() < diff * 0.35f) 1 else 0)

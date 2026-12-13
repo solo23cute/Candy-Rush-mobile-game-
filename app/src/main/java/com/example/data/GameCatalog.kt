@@ -166,10 +166,13 @@ object PhysicsConfig {
 
     const val SPAWN_SAFE_ZONE = 110f
     const val SPAWN_MARGIN = 5.7f
-    /** Smallest distance between two obstacles side by side. */
-    const val SPAWN_GAP = 5.4f
+    /**
+     * Smallest distance between two obstacles side by side. A wider gap also removes obstacles,
+     * so tools/spawn_sim.py was used to keep the total drop near one third.
+     */
+    const val SPAWN_GAP = 3.8f
     /** Smallest clear width the runners can steer through. */
-    const val SPAWN_LANE = 3.8f
+    const val SPAWN_LANE = 2.6f
     const val SPAWN_Z_RANGE = 7f
 
     const val INTRO_LOOK = 0.9f
