@@ -699,6 +699,21 @@ fun QuitMenuOverlay(
 ) {
     BackHandler(onBack = onStay)
     CandyCardDialog(title = stringResource(R.string.label_quit_title), ribbon = CandyFrame.PinkRibbon) {
+        // Candy decoration strip, as in the Quit Game mockup
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(12.dp))
+                .background(Color(0x40FF8BB8))
+                .padding(vertical = 8.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = "💎  🍭  🧸  🍬",
+                fontSize = 26.sp,
+                textAlign = TextAlign.Center
+            )
+        }
         Text(
             text = stringResource(R.string.label_quit_subtitle),
             style = MaterialTheme.typography.bodyMedium,
@@ -710,11 +725,14 @@ fun QuitMenuOverlay(
         CardStatRow(stringResource(R.string.label_gems), "◆ $gems")
         CardStatRow("Daily Streak", "${dailyStreak}d")
         Spacer(Modifier.height(4.dp))
-        CandyActionButton(
+        // CANCEL: teal, keeps the player in the run
+        PixelButton(
             text = stringResource(R.string.action_stay_play),
             onClick = onStay,
-            primary = true,
-            modifier = Modifier.testTag("quit_stay_button")
+            fill = listOf(Color(0xFF5FF0E4), Color(0xFF14A8A0)),
+            textFill = listOf(Color(0xFFFFFFFF), Color(0xFFD8FFFA)),
+            textOutline = Color(0xFF0B4D4A),
+            modifier = Modifier.fillMaxWidth().testTag("quit_stay_button")
         )
         CandyActionButton(
             text = stringResource(R.string.action_choose_level),
@@ -730,29 +748,15 @@ fun QuitMenuOverlay(
                 modifier = Modifier.testTag("quit_to_menu_button")
             )
         }
-        Surface(
+        // QUIT: red, closes the app
+        PixelButton(
+            text = stringResource(R.string.action_exit_app),
             onClick = onExitApp,
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 52.dp)
-                .testTag("quit_exit_button"),
-            shape = RoundedCornerShape(18.dp),
-            border = BorderStroke(3.5.dp, Color.White),
-            color = Color.Transparent
-        ) {
-            Box(
-                modifier = Modifier
-                    .background(Brush.linearGradient(listOf(CandyPalette.PinkBright, CandyPalette.PinkDeep)))
-                    .padding(vertical = 10.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = stringResource(R.string.action_exit_app),
-                    style = MaterialTheme.typography.titleLarge,
-                    color = Color.White
-                )
-            }
-        }
+            fill = listOf(Color(0xFFFF5470), Color(0xFFC4123F)),
+            textFill = listOf(Color(0xFFFFF7B0), Color(0xFFFFC53D)),
+            textOutline = Color(0xFF5A0A2A),
+            modifier = Modifier.fillMaxWidth().testTag("quit_exit_button")
+        )
     }
 }
 
