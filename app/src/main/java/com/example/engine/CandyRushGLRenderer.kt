@@ -23,6 +23,7 @@ import javax.microedition.khronos.egl.EGLConfig
 import javax.microedition.khronos.opengles.GL10
 import kotlin.math.PI
 import kotlin.math.cos
+import kotlin.math.floor
 import kotlin.math.sin
 import kotlin.random.Random
 
@@ -597,6 +598,26 @@ class CandyRushGLRenderer(
         )
     }
 
+    /** Full-saturation rainbow colour for a hue in [0, 1), wrapping around. */
+    private fun hueToRgb(hue: Float): Int {
+        val h = (hue - floor(hue)) * 6f
+        val i = h.toInt()
+        val f = h - i
+        val q = 1f - f
+        val r: Float
+        val g: Float
+        val b: Float
+        when (i % 6) {
+            0 -> { r = 1f; g = f; b = 0f }
+            1 -> { r = q; g = 1f; b = 0f }
+            2 -> { r = 0f; g = 1f; b = f }
+            3 -> { r = 0f; g = q; b = 1f }
+            4 -> { r = f; g = 0f; b = 1f }
+            else -> { r = 1f; g = 0f; b = q }
+        }
+        return ((r * 255f).toInt() shl 16) or ((g * 255f).toInt() shl 8) or (b * 255f).toInt()
+    }
+
     private fun drawSegment(seg: TrackSegment) {
         val sz = seg.z
         val ti = engine.activeThemeIndex
@@ -614,12 +635,16 @@ class CandyRushGLRenderer(
         drawMesh(mBox, tex = texWafer, tx = laneW, ty = -0.02f, tz = sz, sx = laneW, sy = 0.16f, sz = PhysicsConfig.SEG_LEN, uvRepX = 1.6f, uvRepY = 2.6f)
 
         // Luminous Cyan (left) & Magenta (right) neon divider strips between the 3 lanes
+        // (Rainbow Candy levels: both strips cycle through the rainbow as the track rolls)
         val divLeft = -laneW * 0.5f
         val divRight = laneW * 0.5f
-        drawMesh(mBox, tx = divLeft, ty = 0.10f, tz = sz, sx = 0.24f, sy = 0.08f, sz = PhysicsConfig.SEG_LEN, colorHex = 0x3BF4FF, unlit = true)
-        drawMesh(mBox, tx = divLeft, ty = 0.09f, tz = sz, sx = 0.56f, sy = 0.04f, sz = PhysicsConfig.SEG_LEN, colorHex = 0x3BF4FF, alpha = 0.35f, unlit = true)
-        drawMesh(mBox, tx = divRight, ty = 0.10f, tz = sz, sx = 0.24f, sy = 0.08f, sz = PhysicsConfig.SEG_LEN, colorHex = 0xFF5CD1, unlit = true)
-        drawMesh(mBox, tx = divRight, ty = 0.09f, tz = sz, sx = 0.56f, sy = 0.04f, sz = PhysicsConfig.SEG_LEN, colorHex = 0xFF5CD1, alpha = 0.35f, unlit = true)
+        val rainbowRun = engine.rainbowRun
+        val divColL = if (rainbowRun) hueToRgb(engine.t * 0.45f - sz * 0.004f) else 0x3BF4FF
+        val divColR = if (rainbowRun) hueToRgb(engine.t * 0.45f - sz * 0.004f + 0.5f) else 0xFF5CD1
+        drawMesh(mBox, tx = divLeft, ty = 0.10f, tz = sz, sx = 0.24f, sy = 0.08f, sz = PhysicsConfig.SEG_LEN, colorHex = divColL, unlit = true)
+        drawMesh(mBox, tx = divLeft, ty = 0.09f, tz = sz, sx = 0.56f, sy = 0.04f, sz = PhysicsConfig.SEG_LEN, colorHex = divColL, alpha = 0.35f, unlit = true)
+        drawMesh(mBox, tx = divRight, ty = 0.10f, tz = sz, sx = 0.24f, sy = 0.08f, sz = PhysicsConfig.SEG_LEN, colorHex = divColR, unlit = true)
+        drawMesh(mBox, tx = divRight, ty = 0.09f, tz = sz, sx = 0.56f, sy = 0.04f, sz = PhysicsConfig.SEG_LEN, colorHex = divColR, alpha = 0.35f, unlit = true)
 
         // Outer Candy-Cane Striped Border Rails (cylindrical along track edges)
         for (s in intArrayOf(-1, 1)) {
@@ -649,8 +674,10 @@ class CandyRushGLRenderer(
                 }
                 BoosterKind.BOUNCY -> {
                     val s = b.scale
+                    // Rainbow Candy levels: the cupcake frosting becomes a rainbow swirl
+                    val frostCol = if (engine.rainbowRun) hueToRgb(engine.t * 0.5f + wz * 0.02f) else 0xFFCF6E
                     drawMesh(mCylinder, tex = texChoco, tx = wx, ty = 0.17f * s, tz = wz, sx = 1.4f * s, sy = 0.34f * s, sz = 1.4f * s)
-                    drawMesh(mCylinder, tx = wx, ty = 0.55f * s, tz = wz, sx = 1.05f * s, sy = 1.1f * s, sz = 1.05f * s, colorHex = 0xFFCF6E)
+                    drawMesh(mCylinder, tx = wx, ty = 0.55f * s, tz = wz, sx = 1.05f * s, sy = 1.1f * s, sz = 1.05f * s, colorHex = frostCol)
                     drawMesh(mSphere, tex = texChoco, tx = wx, ty = 1.15f * s, tz = wz, sx = 1.1f * s, sy = 1.1f * s, sz = 1.1f * s)
                     drawMesh(mSphere, tx = wx, ty = 1.72f * s, tz = wz, sx = 1.0f * s, sy = 0.9f * s, sz = 1.0f * s, colorHex = 0xC8875C)
                 }
@@ -670,7 +697,11 @@ class CandyRushGLRenderer(
             val magPulse = if (p.magnetized) 1.18f else 1f
             when (p.kind) {
                 PickupKind.JELLYBEAN -> {
-                    val jc = jellyCols[p.variant % jellyCols.size]
+                    val jc = if (engine.rainbowRun) {
+                        hueToRgb(engine.t * 0.6f - wz * 0.03f + p.variant * 0.17f)
+                    } else {
+                        jellyCols[p.variant % jellyCols.size]
+                    }
                     val bob = sin(engine.t * 3.4f + p.variant) * 0.18f
                     drawMesh(mSphere, tx = wx, ty = wy + bob, tz = wz, rz = (p.variant - 2) * 14f, sx = 0.55f * magPulse, sy = 0.85f * magPulse, sz = 0.55f * magPulse, colorHex = jc)
                     drawMesh(mSphere, tx = wx - 0.12f, ty = wy + bob + 0.16f, tz = wz + 0.18f, sx = 0.18f, sy = 0.25f, sz = 0.15f, colorHex = 0xFFFFFF, alpha = 0.7f, unlit = true)
@@ -735,6 +766,32 @@ class CandyRushGLRenderer(
                             drawMesh(mCylinder, tx = wx, ty = wy + bob, tz = wz, rx = 90f, ry = spin, sx = 0.78f, sy = 0.22f, sz = 0.78f, colorHex = 0x6BE8FF)
                             drawMesh(mBox, tx = wx, ty = wy + bob, tz = wz, ry = spin, sx = 0.96f, sy = 0.16f, sz = 0.24f, colorHex = 0xFFFFFF, unlit = true)
                             drawMesh(mBox, tx = wx, ty = wy + bob, tz = wz, ry = spin, sx = 0.16f, sy = 0.96f, sz = 0.24f, colorHex = 0xFFFFFF, unlit = true)
+                        }
+                        PowerUpKind.JAWBREAKER -> {
+                            // Blue-and-white jawbreaker: a glossy ball with candy rings
+                            drawMesh(mSphere, tx = wx, ty = wy + bob, tz = wz, sx = 0.62f, sy = 0.62f, sz = 0.62f, colorHex = 0x3D7BFF)
+                            drawMesh(mTorusFull, tx = wx, ty = wy + bob, tz = wz, rx = 90f, ry = spin, sx = 0.74f, sy = 0.74f, sz = 0.74f, colorHex = 0xE8F4FF, unlit = true)
+                            drawMesh(mTorusFull, tx = wx, ty = wy + bob, tz = wz, rx = 0f, rz = 90f + spin * 0.5f, sx = 0.56f, sy = 0.56f, sz = 0.56f, colorHex = 0xFFFFFF, unlit = true)
+                        }
+                        PowerUpKind.CARAMEL_GLIDE -> {
+                            // Golden caramel parachute disc with a light swirl
+                            drawMesh(mCylinder, tx = wx, ty = wy + bob + 0.22f, tz = wz, rx = 90f, ry = spin * 0.5f, sx = 0.94f, sy = 0.16f, sz = 0.94f, colorHex = 0xFFB347)
+                            drawMesh(mBox, tx = wx, ty = wy + bob + 0.22f, tz = wz, ry = spin * 0.5f, sx = 0.94f, sy = 0.10f, sz = 0.20f, colorHex = 0xFFF3C4, unlit = true)
+                            drawMesh(mBox, tx = wx, ty = wy + bob + 0.22f, tz = wz, ry = spin * 0.5f, sx = 0.20f, sy = 0.10f, sz = 0.94f, colorHex = 0xFFF3C4, unlit = true)
+                        }
+                        PowerUpKind.TRIPLE_SPRINKLE -> {
+                            // Pink donut ring with three orbiting sprinkle drops (3x)
+                            drawMesh(mTorusFull, tx = wx, ty = wy + bob, tz = wz, rx = 90f, ry = spin, sx = 0.66f, sy = 0.66f, sz = 0.66f, colorHex = 0xFF6FD8)
+                            for (k in 0 until 3) {
+                                val a = engine.t * 2.2f + k * 2.0944f
+                                drawMesh(mSphere, tx = wx + cos(a) * 0.62f, ty = wy + bob + sin(a * 2f) * 0.12f, tz = wz + sin(a) * 0.62f, sx = 0.17f, sy = 0.17f, sz = 0.17f, colorHex = 0xFFE066, unlit = true)
+                            }
+                        }
+                        PowerUpKind.CANE_COMBO_LOCK -> {
+                            // Red padlock ring holding the combo streak in place
+                            drawMesh(mTorusFull, tx = wx, ty = wy + bob, tz = wz, rx = 90f, ry = spin, sx = 0.78f, sy = 0.78f, sz = 0.78f, colorHex = 0xFF4D6D)
+                            drawMesh(mTorusFull, tx = wx, ty = wy + bob, tz = wz, rx = 90f, ry = spin, sx = 0.52f, sy = 0.52f, sz = 0.52f, colorHex = 0xFFFFFF, unlit = true)
+                            drawMesh(mBox, tx = wx, ty = wy + bob + 0.05f, tz = wz, ry = spin, sx = 0.22f, sy = 0.22f, sz = 0.22f, colorHex = 0xFF4D6D)
                         }
                     }
                     if (p.magnetized) {
@@ -876,7 +933,8 @@ class CandyRushGLRenderer(
     }
 
     private fun drawGummyBear(wx: Float, wy: Float, wz: Float, s: Float, rotYDeg: Float) {
-        val pink = 0xFFFF4D96.toInt()
+        // Rainbow Candy levels: every gummy bear cycles through the rainbow down the track
+        val pink = if (engine.rainbowRun) hueToRgb(engine.t * 0.35f + wz * 0.03f) else 0xFFFF4D96.toInt()
         val alpha = 0.90f
         // Seated plump gummy legs
         drawMesh(mSphere, tx = wx - 0.58f * s, ty = wy + 0.42f * s, tz = wz + 0.55f * s, sx = 0.45f * s, sy = 0.4f * s, sz = 0.65f * s, colorHex = pink, alpha = alpha)
@@ -1051,6 +1109,22 @@ class CandyRushGLRenderer(
         }
         if (engine.isPowerUpActive(PowerUpKind.CANDY_RAIN)) {
             drawMesh(mTorusFull, tx = engine.ballX, ty = engine.heroRenderY + heroR * 0.45f, tz = engine.ballZ, rx = 35f, ry = -engine.t * 150f, sx = heroR * 1.42f, sy = heroR * 1.42f, sz = heroR * 1.42f, colorHex = 0xB366FF, alpha = 0.65f, unlit = true)
+        }
+        if (engine.isPowerUpActive(PowerUpKind.JAWBREAKER)) {
+            drawMesh(mSphere, tx = engine.ballX, ty = engine.heroRenderY, tz = engine.ballZ, sx = heroR * 1.45f, sy = heroR * 1.45f, sz = heroR * 1.45f, colorHex = 0x3D7BFF, alpha = 0.30f, unlit = true)
+        }
+        if (engine.isPowerUpActive(PowerUpKind.CARAMEL_GLIDE)) {
+            drawMesh(mTorusFull, tx = engine.ballX, ty = engine.heroRenderY + heroR * 1.1f, tz = engine.ballZ, rx = 90f, ry = engine.t * 60f, sx = heroR * 1.2f, sy = heroR * 1.2f, sz = heroR * 1.2f, colorHex = 0xFFB347, alpha = 0.75f, unlit = true)
+        }
+        if (engine.isPowerUpActive(PowerUpKind.TRIPLE_SPRINKLE)) {
+            drawMesh(mTorusFull, tx = engine.ballX, ty = engine.heroRenderY + heroR * 0.85f, tz = engine.ballZ, rx = 90f, rz = -engine.t * 160f, sx = heroR * 1.22f, sy = heroR * 1.22f, sz = heroR * 1.22f, colorHex = 0xFF6FD8, alpha = 0.78f, unlit = true)
+        }
+        if (engine.isPowerUpActive(PowerUpKind.CANE_COMBO_LOCK)) {
+            drawMesh(mTorusFull, tx = engine.ballX, ty = engine.heroRenderY, tz = engine.ballZ, rx = 20f, ry = engine.t * 120f, sx = heroR * 1.5f, sy = heroR * 1.5f, sz = heroR * 1.5f, colorHex = 0xFF4D6D, alpha = 0.6f, unlit = true)
+        }
+        if (engine.rainbowRun) {
+            // Rainbow Candy level: a rainbow halo that always rides with the player
+            drawMesh(mTorusFull, tx = engine.ballX, ty = engine.heroRenderY, tz = engine.ballZ, rx = 90f, ry = engine.t * 95f, sx = heroR * 1.7f, sy = heroR * 1.7f, sz = heroR * 1.7f, colorHex = hueToRgb(engine.t * 0.5f), alpha = 0.42f, unlit = true)
         }
     }
 

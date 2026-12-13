@@ -379,13 +379,13 @@ private fun GameHud(
                 Surface(
                     shape = RoundedCornerShape(999.dp),
                     color = Color(0x8C2A3B60),
-                    border = BorderStroke(2.dp, Color(0xAAFFFFFF)),
-                    shadowElevation = 4.dp
+                    border = BorderStroke(2.5.dp, Color(0xCCFFFFFF)),
+                    shadowElevation = 5.dp
                 ) {
                     CandyPopScoreText(
                         score = hud.score,
-                        fontSize = 22.sp,
-                        modifier = Modifier.padding(horizontal = 15.dp, vertical = 6.dp)
+                        fontSize = 34.sp,
+                        modifier = Modifier.padding(horizontal = 18.dp, vertical = 8.dp)
                     )
                 }
 
@@ -402,7 +402,7 @@ private fun GameHud(
                     label = "multScale"
                 )
                 Surface(
-                    shape = RoundedCornerShape(18.dp),
+                    shape = RoundedCornerShape(20.dp),
                     color = if (hud.candyCrushActive) Color(0xAA4A1B5C) else Color(0x8835466B),
                     border = BorderStroke(if (hud.candyCrushActive || hud.multiplier >= 3) 2.dp else 1.5.dp, multBorderColor),
                     shadowElevation = 4.dp,
@@ -427,8 +427,8 @@ private fun GameHud(
                                 )
                                 Text(
                                     text = stringResource(R.string.label_multiplier),
-                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp, lineHeight = 13.sp),
-                                    color = Color.White.copy(alpha = 0.95f)
+                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 14.sp, lineHeight = 16.sp),
+                                    color = Color.White
                                 )
                             }
                             val candyColors = listOf(
@@ -442,7 +442,7 @@ private fun GameHud(
                                     WrappedCandyGlyph(
                                         color = col,
                                         active = idx < hud.multiplierCandies,
-                                        modifier = Modifier.size(20.dp)
+                                        modifier = Modifier.size(24.dp)
                                     )
                                 }
                             }
@@ -454,11 +454,11 @@ private fun GameHud(
                                     Text(
                                         text = "${hud.comboStreak}🔥",
                                         style = MaterialTheme.typography.labelSmall.copy(
-                                            fontSize = 13.sp,
+                                            fontSize = 16.sp,
                                             fontWeight = FontWeight.Bold
                                         ),
                                         color = Color.White,
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp)
                                     )
                                 }
                             }
@@ -466,7 +466,7 @@ private fun GameHud(
 
                         if (hud.comboRank.isNotEmpty() || hud.comboStreak > 0) {
                             Row(
-                                modifier = Modifier.width(184.dp),
+                                modifier = Modifier.width(228.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
@@ -474,7 +474,7 @@ private fun GameHud(
                                     Text(
                                         text = hud.comboRank,
                                         style = MaterialTheme.typography.labelSmall.copy(
-                                            fontSize = 12.5.sp,
+                                            fontSize = 15.sp,
                                             fontWeight = FontWeight.Bold
                                         ),
                                         color = if (hud.candyCrushActive) CandyPalette.GoldTop else Color(0xFF8CF7FF)
@@ -484,7 +484,7 @@ private fun GameHud(
                                     modifier = Modifier
                                         .weight(1f)
                                         .padding(start = if (hud.comboRank.isNotEmpty()) 6.dp else 0.dp)
-                                        .height(5.dp)
+                                        .height(7.dp)
                                         .clip(RoundedCornerShape(999.dp))
                                         .background(Color(0x440B1328))
                                 ) {
@@ -517,22 +517,23 @@ private fun GameHud(
                 Surface(
                     shape = RoundedCornerShape(999.dp),
                     color = Color(0x8835466B),
-                    border = BorderStroke(1.5.dp, Color(0x80FFFFFF)),
-                    shadowElevation = 3.dp
+                    border = BorderStroke(2.dp, Color(0xB3FFFFFF)),
+                    shadowElevation = 4.dp
                 ) {
                     Row(
-                        modifier = Modifier.padding(start = 6.dp, end = 14.dp, top = 4.dp, bottom = 4.dp),
+                        modifier = Modifier.padding(start = 8.dp, end = 16.dp, top = 5.dp, bottom = 5.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(7.dp)
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        GoldCoinBadge(modifier = Modifier.size(24.dp))
-                        CandyOutlinedText(
+                        GoldCoinBadge(modifier = Modifier.size(32.dp))
+                        CandyBouncingText(
                             text = nf.format(hud.gemsDisplay),
-                            fontSize = 20.sp,
-                            fontFamily = FredokaFontFamily,
+                            fontSize = 28.sp,
                             fillColors = listOf(Color.White, Color(0xFFFFEEA0)),
                             outlineColor = Color(0xFF1F2B4D),
-                            strokeWidthDp = 2.5.dp,
+                            bounceDp = 3f,
+                            tiltDeg = 5f,
+                            strokeWidthDp = 3.5.dp,
                             modifier = Modifier.graphicsLayer {
                                 scaleX = gemPop.value
                                 scaleY = gemPop.value
@@ -566,14 +567,15 @@ private fun GameHud(
                     border = BorderStroke(2.dp, Color(0xAAFFFFFF)),
                     shadowElevation = 4.dp
                 ) {
-                    CandyOutlinedText(
+                    CandyBouncingText(
                         text = "${nf.format(hud.distanceMeters)} m",
-                        fontSize = 19.sp,
-                        fontFamily = FredokaFontFamily,
+                        fontSize = 26.sp,
                         fillColors = listOf(Color.White, Color(0xFFC2EEFF)),
                         outlineColor = Color(0xFF1A2A54),
-                        strokeWidthDp = 2.5.dp,
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 5.dp)
+                        bounceDp = 3f,
+                        tiltDeg = 5f,
+                        strokeWidthDp = 3.dp,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
                     )
                 }
 
@@ -585,7 +587,7 @@ private fun GameHud(
                 Surface(
                     onClick = onPauseClick,
                     modifier = Modifier
-                        .size(48.dp)
+                        .size(60.dp)
                         .testTag("pause_button"),
                     shape = CircleShape,
                     border = BorderStroke(3.dp, Color.White),
@@ -598,16 +600,16 @@ private fun GameHud(
                         ),
                         contentAlignment = Alignment.Center
                     ) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                             Box(
                                 modifier = Modifier
-                                    .size(width = 5.5.dp, height = 16.dp)
+                                    .size(width = 7.dp, height = 21.dp)
                                     .clip(RoundedCornerShape(4.dp))
                                     .background(Color.White)
                             )
                             Box(
                                 modifier = Modifier
-                                    .size(width = 5.5.dp, height = 16.dp)
+                                    .size(width = 7.dp, height = 21.dp)
                                     .clip(RoundedCornerShape(4.dp))
                                     .background(Color.White)
                             )
@@ -655,15 +657,14 @@ private fun GameHud(
                                 )
                                 .padding(horizontal = 14.dp, vertical = 4.dp)
                         ) {
-                            CandyArcadeWaveText(
+                            CandyBouncingText(
                                 text = stringResource(R.string.label_candy_crush_active),
-                                fontSize = 16.sp,
+                                fontSize = 24.sp,
                                 outlineColor = Color(0xFF4D093A),
-                                waveAmplitudeDp = 1.0f,
-                                tiltAmplitudeDeg = 0f,
-                                squashStrength = 0f,
-                                strokeWidthDp = 2.5.dp,
-                                rainbowCycle = true
+                                bounceDp = 4f,
+                                tiltDeg = 8f,
+                                rainbow = true,
+                                strokeWidthDp = 3.dp
                             )
                         }
                     }
@@ -701,12 +702,12 @@ private fun GameHud(
             ) {
                 CandyShimmerLabel(
                     text = stringResource(R.string.label_candy_boost),
-                    fontSize = 13.sp
+                    fontSize = 16.sp
                 )
                 Box(
                     modifier = Modifier
-                        .width(24.dp)
-                        .height(210.dp)
+                        .width(34.dp)
+                        .height(260.dp)
                         .clip(RoundedCornerShape(999.dp))
                         .background(Color(0x8C101830))
                         .border(2.5.dp, Color.White, RoundedCornerShape(999.dp))
@@ -868,6 +869,10 @@ private fun ActivePowerUpBadge(power: ActivePowerUpHud) {
         PowerUpKind.SUGAR_RUSH -> "🚀"
         PowerUpKind.CANDY_RAIN -> "🍬"
         PowerUpKind.PEPPERMINT_FREEZE -> "❄"
+        PowerUpKind.JAWBREAKER -> "◉"
+        PowerUpKind.CARAMEL_GLIDE -> "☂"
+        PowerUpKind.TRIPLE_SPRINKLE -> "3×"
+        PowerUpKind.CANE_COMBO_LOCK -> "🔒"
     }
     val secs = ceil(power.remainingSec).toInt().coerceAtLeast(1)
     val inf = rememberInfiniteTransition(label = "badgeFrame_${power.kind.name}")
@@ -897,9 +902,9 @@ private fun ActivePowerUpBadge(power: ActivePowerUpHud) {
     ) {
         Column(
             modifier = Modifier
-                .width(156.dp)
-                .padding(horizontal = 10.dp, vertical = 5.dp),
-            verticalArrangement = Arrangement.spacedBy(3.dp)
+                .width(200.dp)
+                .padding(horizontal = 12.dp, vertical = 7.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -912,22 +917,22 @@ private fun ActivePowerUpBadge(power: ActivePowerUpHud) {
                 ) {
                     Text(
                         text = glyph,
-                        fontSize = 15.sp,
+                        fontSize = 19.sp,
                         color = secondaryColor,
                         fontWeight = FontWeight.ExtraBold
                     )
                     CandyOutlinedText(
                         text = power.kind.shortLabel,
-                        fontSize = 13.sp,
+                        fontSize = 16.sp,
                         fontFamily = FredokaFontFamily,
                         fillColors = listOf(Color.White, secondaryColor),
                         outlineColor = Color(0xFF280D3E),
-                        strokeWidthDp = 2.dp
+                        strokeWidthDp = 2.5.dp
                     )
                 }
                 CandyOutlinedText(
                     text = "${secs}s",
-                    fontSize = 13.sp,
+                    fontSize = 16.sp,
                     fontFamily = FredokaFontFamily,
                     fillColors = listOf(Color.White, primaryColor),
                     outlineColor = Color(0xFF280D3E),
@@ -937,7 +942,7 @@ private fun ActivePowerUpBadge(power: ActivePowerUpHud) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(4.dp)
+                    .height(6.dp)
                     .clip(RoundedCornerShape(999.dp))
                     .background(Color(0x550A1024))
             ) {

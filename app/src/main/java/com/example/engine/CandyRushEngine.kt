@@ -39,7 +39,11 @@ enum class PowerUpKind(
     SUPER_JUMP("GUMMY BOUNCE!", "BOUNCE+", 10.0f, 0xFF6EF5A8, 0xFFFFF066),
     SUGAR_RUSH("SUGAR RUSH!", "RUSH", 6.5f, 0xFFFF4D9E, 0xFF6EFAFF),
     CANDY_RAIN("CANDY RAIN!", "RAIN", 7.0f, 0xFFB366FF, 0xFFFFD84D),
-    PEPPERMINT_FREEZE("MINT CHILL!", "CHILL", 8.0f, 0xFF6BE8FF, 0xFFFFFFFF)
+    PEPPERMINT_FREEZE("MINT CHILL!", "CHILL", 8.0f, 0xFF6BE8FF, 0xFFFFFFFF),
+    JAWBREAKER("JAWBREAKER CRUSH!", "CRUSH", 7.5f, 0xFF3D7BFF, 0xFFE8F4FF),
+    CARAMEL_GLIDE("CARAMEL GLIDE!", "GLIDE", 8.0f, 0xFFFFB347, 0xFFFFF3C4),
+    TRIPLE_SPRINKLE("3X SPRINKLE FEVER!", "3X SPRINKLE", 8.0f, 0xFFFF6FD8, 0xFFFFE066),
+    CANE_COMBO_LOCK("CANE COMBO LOCK!", "COMBO LOCK", 9.0f, 0xFFFF4D6D, 0xFFFFFFFF)
 }
 
 data class ActivePowerUpHud(
@@ -200,10 +204,16 @@ class CandyRushEngine(
     private var comboCalloutTimer = 0f
     private var comboCalloutSeq = 0L
     var tier = 0
+    /** True while playing a Rainbow Candy level: rainbow bounces, rainbow jellybeans, extra points. */
+    var rainbowRun = false
     var gravMult = 1f
     var jumpMult = 1f
 
     fun isPowerUpActive(kind: PowerUpKind): Boolean = (powerUpTimers[kind] ?: 0f) > 0.05f
+    /** Point multiplier from timed score power-ups: 2x Sugar Fever and 3x Sprinkle Fever stack. */
+    private fun scoreMultiplierInt(): Int =
+        (if (isPowerUpActive(PowerUpKind.DOUBLE_SCORE)) 2 else 1) *
+            (if (isPowerUpActive(PowerUpKind.TRIPLE_SPRINKLE)) 3 else 1)
     fun powerUpRatio(kind: PowerUpKind): Float = ((powerUpTimers[kind] ?: 0f) / kind.durationSec).coerceIn(0f, 1f)
     var t = 0f
     var runT = 0f
@@ -497,6 +507,7 @@ class CandyRushEngine(
         comboCalloutText = null
         comboCalloutTimer = 0f
         tier = lv.themeIndex
+        rainbowRun = lv.isRainbow
         crashT = 0f
         runT = 0f
         lockTheme = true
@@ -619,7 +630,7 @@ class CandyRushEngine(
             if (comboCalloutTimer <= 0f) comboCalloutText = null
         }
 
-        if (streakDecayT > 0f) {
+        if (streakDecayT > 0f && !isPowerUpActive(PowerUpKind.CANE_COMBO_LOCK)) {
             val decayRate = if (isPowerUpActive(PowerUpKind.PEPPERMINT_FREEZE)) 0.55f else 1f
             streakDecayT -= dt * decayRate
             if (streakDecayT <= 0f) {
@@ -635,7 +646,7 @@ class CandyRushEngine(
         val rushActive = boost > 0f || isPowerUpActive(PowerUpKind.SUGAR_RUSH)
         val spd = speed * (if (rushActive) 1.32f else 1f) * (if (onDeck) PhysicsConfig.DECK_SLOW else 1f) * chillScale
         activeForwardSpeed = spd
-        val scoreDouble = if (isPowerUpActive(PowerUpKind.DOUBLE_SCORE)) 2f else 1f
+        val scoreDouble = scoreMultiplierInt().toFloat()
         score += spd * dt * (1f + (multiplier - 1) * 0.25f) * scoreDouble
         ballZ -= spd * dt
 
@@ -881,8 +892,12 @@ class CandyRushEngine(
 
     private fun updateVertical(dt: Float) {
         if (!ballAir) return
-        val effGrav = gravMult * (if (isPowerUpActive(PowerUpKind.SUPER_JUMP)) 0.78f else 1f)
-        ballVy = max(PhysicsConfig.MAX_FALL_SPEED, ballVy - PhysicsConfig.GRAVITY * effGrav * dt)
+        val gliding = isPowerUpActive(PowerUpKind.CARAMEL_GLIDE)
+        val effGrav = gravMult *
+            (if (isPowerUpActive(PowerUpKind.SUPER_JUMP)) 0.78f else 1f) *
+            (if (gliding) 0.42f else 1f)
+        val fallCap = if (gliding) -8f else PhysicsConfig.MAX_FALL_SPEED
+        ballVy = max(fallCap, ballVy - PhysicsConfig.GRAVITY * effGrav * dt)
         ballY += ballVy * dt
         val floor = PhysicsConfig.groundY(ballX) + PhysicsConfig.BALL_R
         if (ballY > floor) return
@@ -907,6 +922,7 @@ class CandyRushEngine(
             listener.onVibrate(40L)
         } else if (impact > 4f) {
             audio.sfxLand(impact)
+            if (rainbowRun && impact > 8f) spawnComboBurst(6)
         }
     }
 
@@ -925,9 +941,10 @@ class CandyRushEngine(
     }
 
     private fun checkHits() {
-        val crushActive = boost > 0.05f || ballSlam || isPowerUpActive(PowerUpKind.SUGAR_RUSH)
+        val crushActive = boost > 0.05f || ballSlam || isPowerUpActive(PowerUpKind.SUGAR_RUSH) ||
+            isPowerUpActive(PowerUpKind.JAWBREAKER)
         val effJump = jumpMult * (if (isPowerUpActive(PowerUpKind.SUPER_JUMP)) 1.38f else 1f)
-        val scoreDouble = if (isPowerUpActive(PowerUpKind.DOUBLE_SCORE)) 2 else 1
+        val scoreDouble = scoreMultiplierInt()
         for (seg in segments) {
             if (abs(seg.z - ballZ) > 34f) continue
             for (b in seg.boosters) {
@@ -937,14 +954,16 @@ class CandyRushEngine(
                 if (dx * dx + dz * dz < 3.4f * 3.4f && ballY < 1.6f) {
                     ballAir = true
                     ballSlam = false
-                    ballVy = PhysicsConfig.PAD_VY * effJump * 1.35f
+                    // Rainbow Candy levels bounce higher and pay more
+                    val rainbowK = if (rainbowRun) 1.3f else 1f
+                    ballVy = PhysicsConfig.PAD_VY * effJump * 1.35f * rainbowK
                     ballSquash = 0f
                     dustBurst()
                     registerComboAction(
                         streakGain = 1,
-                        basePoints = 25,
+                        basePoints = if (rainbowRun) 40 else 25,
                         boostGain = 0.08f,
-                        calloutLabel = "CUPCAKE BOUNCE!",
+                        calloutLabel = if (rainbowRun) "RAINBOW BOUNCE!" else "CUPCAKE BOUNCE!",
                         spawnBurst = true
                     )
                     audio.sfxLaunch(true)
@@ -1156,7 +1175,7 @@ class CandyRushEngine(
 
         multiplier = multiplierForStreak(comboStreak)
         multiplierCandies = candiesForStreak(comboStreak)
-        val scoreDouble = if (isPowerUpActive(PowerUpKind.DOUBLE_SCORE)) 2 else 1
+        val scoreDouble = scoreMultiplierInt()
         score += (basePoints * multiplier * scoreDouble).toFloat()
 
         if (boost <= 0f && boostGain > 0f) {
@@ -1556,7 +1575,11 @@ class CandyRushEngine(
             val curve = sin(i * 0.55f) * 0.85f
             val gx = (baseX + curve).coerceIn(-6.8f, 6.8f)
             val gy = 1.05f + sin(i * 0.7f) * 0.12f
-            seg.pickups.add(PickupObj(PickupKind.COIN, gx, gy, startZ - i * 2.3f))
+            if (lv.isRainbow) {
+                seg.pickups.add(PickupObj(PickupKind.JELLYBEAN, gx, gy, startZ - i * 2.3f, variant = i % 6))
+            } else {
+                seg.pickups.add(PickupObj(PickupKind.COIN, gx, gy, startZ - i * 2.3f))
+            }
         }
 
         // Center lollipop coin / collectible
@@ -1631,8 +1654,17 @@ class CandyRushEngine(
             (if (Random.nextFloat() < diff * 0.35f) 1 else 0)
         val blockers = mutableListOf<Pair<Float, Float>>()
 
-        // Favor signature obstacles matching the images: Donut arch, Peppermint disc, Pink Gummy Bear, Lollipop, Macaron
-        val pool = arrayOf(
+        // Rainbow Candy levels follow the new level design: rainbow gummy bears and donut arches
+        val pool = if (save.currentLevel().isRainbow) arrayOf(
+            ObstacleKind.GUMMY_BEAR,
+            ObstacleKind.DONUT,
+            ObstacleKind.GUMMY_BEAR,
+            ObstacleKind.DONUT,
+            ObstacleKind.GUMMY_BEAR,
+            ObstacleKind.LOLLIPOP,
+            ObstacleKind.MACARON
+        ) else arrayOf(
+            // Favor signature obstacles matching the images: Donut arch, Peppermint disc, Pink Gummy Bear, Lollipop, Macaron
             ObstacleKind.DONUT,
             ObstacleKind.PEPPERMINT,
             ObstacleKind.GUMMY_BEAR,

@@ -1,6 +1,6 @@
 {
   "name": "Candy Rush",
-  "description": "3D endless candy runner with 120 levels, Puff Bros skins, UV Skin Maker, and Plinko",
+  "description": "3D endless candy runner with 150 levels, Rainbow Candy Parade levels, 11 candy power-ups, Puff Bros skins, UV Skin Maker, and Plinko",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

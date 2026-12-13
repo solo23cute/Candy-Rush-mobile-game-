@@ -62,6 +62,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
@@ -930,6 +931,21 @@ fun LevelsOverlay(
                     }
                     Spacer(Modifier.size(48.dp))
                 }
+                Spacer(Modifier.height(12.dp))
+                // Level art banner from the bundled Candy Rush level design
+                Image(
+                    // Levels 121-150 use the new candy level design
+                    painter = painterResource(
+                        if (curLevel.index >= 120) R.drawable.level_design_new else R.drawable.level_design_preview
+                    ),
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(118.dp)
+                        .clip(RoundedCornerShape(18.dp))
+                        .border(2.dp, Color.White, RoundedCornerShape(18.dp))
+                )
                 Spacer(Modifier.height(12.dp))
                 LazyColumn(
                     state = listState,

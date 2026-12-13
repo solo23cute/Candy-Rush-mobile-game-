@@ -33,7 +33,8 @@ data class GameLevel(
     val name: String,
     val themeIndex: Int,
     val goal: Int,
-    val tintColor: Int
+    val tintColor: Int,
+    val isRainbow: Boolean = false
 )
 
 data class SkinDef(
@@ -133,16 +134,16 @@ object PhysicsConfig {
     const val CURB_WIDTH = 1.1f
     const val DECK_SLOW = 0.84f
 
-    const val BASE_SPEED = 17.5f
-    const val MAX_SPEED = 46f
-    const val ACCELERATION = 24f
+    const val BASE_SPEED = 21.5f
+    const val MAX_SPEED = 58f
+    const val ACCELERATION = 30f
     const val DECELERATION = 9f
     const val TURN_SPEED = 135f
     const val AIR_TURN_SPEED = 45f
     const val AIR_CONTROL_PERCENT = 0.38f
-    const val SPEED_INCREASE_RATE = 0.42f
+    const val SPEED_INCREASE_RATE = 0.60f
     const val ANGULAR_SPEED_MULT = 1.0f
-    const val VISUAL_SPIN_MULT = 1.45f
+    const val VISUAL_SPIN_MULT = 1.75f
 
     const val GRAVITY = 30f
     const val MAX_FALL_SPEED = -60f
@@ -281,8 +282,24 @@ object GameCatalog {
             sponge = 0xFF3A2166.toInt(), spongeLight = 0xFF56358C.toInt(), spongeDark = 0xFF251344.toInt(),
             skyTint = 0xFFB8A6FF.toInt(), rail = 0xFFFDE047.toInt(), hurdle = 0xFF5EEAD4.toInt(),
             grav = 0.88f, jump = 1.00f
+        ),
+        BiomeTheme(
+            name = "Rainbow Candy Parade",
+            fogColor = 0xFFF6E3FF.toInt(),
+            waterColor = 0xFF8FE3FF.toInt(),
+            grassBase = 0xFFFFE3F6.toInt(),
+            stripeColor = 0x33FFFFFF,
+            sprinkles = listOf(0xFFFFFFFF.toInt(), 0xFFFF4D6D.toInt(), 0xFFFFA53D.toInt(), 0xFFFFE94D.toInt(), 0xFF5CE07A.toInt(), 0xFF4DC3FF.toInt(), 0xFFB07CFF.toInt()),
+            sponge = 0xFF7A5AA8.toInt(), spongeLight = 0xFF9C7BC9.toInt(), spongeDark = 0xFF5A3F80.toInt(),
+            skyTint = 0xFFFFF4FF.toInt(), rail = 0xFFFF6FB5.toInt(), hurdle = 0xFFFF4D9E.toInt(),
+            grav = 0.96f, jump = 1.10f
         )
     )
+
+    /** Every Nth level (1-based) is a Rainbow Candy level. */
+    const val RAINBOW_EVERY = 6
+    /** Biome index used by Rainbow Candy levels. */
+    const val RAINBOW_THEME_INDEX = 9
 
     private val LEVEL_NAMES = listOf(
         "Pastel Cloudway","Berry Swirl","Chocolate Hills","Starlight Cosmos","Candy Corn Canyon",
@@ -308,7 +325,13 @@ object GameCatalog {
         "Lilac Puff Parade","Plush Cloud Climb","Purple Fur Falls","Violet Velvet Way","Lavender Lullaby",
         "Soft Puff Summit","Fuzzy Fur Forest","Cuddle Cloud Cove","Lilac Lollipop Loop","Plush Peppermint Pass",
         "Purple Sprinkle Slide","Velvet Violet Valley","Fluffy Frost Field","Lilac Licorice Lane","Puff Pastel Plaza",
-        "Cuddly Candy Canyon","Woolly Whipped Way","Lilac Lemon Loop","Purple Pudding Path","Fluffernut Freeway"
+        "Cuddly Candy Canyon","Woolly Whipped Way","Lilac Lemon Loop","Purple Pudding Path","Fluffernut Freeway",
+        "Gumball Garden","Toffee Terrace","Marzipan Marsh","Nougat Nook","Jawbreaker Junction",
+        "Bonbon Bridge","Praline Peaks","Sherbet Sands","Fondant Forest","Meringue Mesa",
+        "Licorice Loop","Sprinkle Storm","Candy Floss Falls","Malted Milk Mesa","Chewy Caramel Coast",
+        "Gummy Glacier","Pretzel Passage","Cherry Cordial Cliffs","Lemon Drop Lane","Toffee Tide",
+        "Sour Apple Shoals","Butterscotch Bay","Gingerbread Gully","Hard Candy Heights","Rock Candy Ridge",
+        "Sugar Cone Summit","Bubblegum Bluff","Caramel Comet","Honey Drizzle Dunes","Sweetheart Sky"
     )
 
     private val LEVEL_TINTS = listOf(
@@ -319,13 +342,19 @@ object GameCatalog {
     private val LEVEL_THEMES = listOf(0, 1, 2, 3, 4, 6, 7, 8)
 
     val LEVELS: List<GameLevel> = LEVEL_NAMES.mapIndexed { i, name ->
+        val rainbow = (i + 1) % RAINBOW_EVERY == 0
         GameLevel(
             id = "lv${i + 1}",
             index = i,
-            name = name,
-            themeIndex = if (i % 3 == 0) LEVEL_THEMES[(i / 3) % LEVEL_THEMES.size] else 5,
+            name = if (rainbow) "Rainbow $name" else name,
+            themeIndex = when {
+                rainbow -> RAINBOW_THEME_INDEX
+                i % 3 == 0 -> LEVEL_THEMES[(i / 3) % LEVEL_THEMES.size]
+                else -> 5
+            },
             goal = if (i == 0) 0 else 100 + i * 1200,
-            tintColor = LEVEL_TINTS[i % LEVEL_TINTS.size]
+            tintColor = if (rainbow) 0xFFFFFFFF.toInt() else LEVEL_TINTS[i % LEVEL_TINTS.size],
+            isRainbow = rainbow
         )
     }
 

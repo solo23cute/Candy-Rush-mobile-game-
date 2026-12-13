@@ -267,27 +267,28 @@ fun CandyPopScoreText(
     Row(
         modifier = modifier,
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(7.dp)
+        horizontalArrangement = Arrangement.spacedBy(9.dp)
     ) {
         CandyOutlinedText(
             text = "SCORE",
-            fontSize = (fontSize.value * 0.80f).sp,
+            fontSize = (fontSize.value * 0.62f).sp,
             fontFamily = FredokaFontFamily,
             fillColors = listOf(Color.White, Color(0xFFD8F0FF)),
             outlineColor = Color(0xFF1A2952),
-            strokeWidthDp = 2.6.dp
+            strokeWidthDp = 2.8.dp
         )
-        CandyOutlinedText(
+        CandyBouncingText(
             text = nf.format(animatedScore),
             fontSize = fontSize,
-            fontFamily = FredokaFontFamily,
             fillColors = if (popScale.value > 1.03f) {
                 listOf(Color.White, Color(0xFFFFF499))
             } else {
                 listOf(Color(0xFFFFF5A8), Color(0xFFFFBD33))
             },
             outlineColor = Color(0xFF4D2000),
-            strokeWidthDp = 3.dp,
+            bounceDp = 3f,
+            tiltDeg = 5f,
+            strokeWidthDp = 4.dp,
             modifier = Modifier.graphicsLayer {
                 scaleX = popScale.value
                 scaleY = popScale.value
@@ -331,13 +332,15 @@ fun CandyMultiplierPopText(
         else -> listOf(Color(0xFFFFEE9E), Color(0xFFFFC83E))
     }
 
-    CandyOutlinedText(
+    CandyBouncingText(
         text = "x$multiplier",
-        fontSize = 23.sp,
-        fontFamily = FredokaFontFamily,
+        fontSize = 32.sp,
         fillColors = fill,
         outlineColor = Color(0xFF4A1242),
-        strokeWidthDp = 3.dp,
+        bounceDp = 3.5f,
+        tiltDeg = 7f,
+        rainbow = candyCrushActive,
+        strokeWidthDp = 4.dp,
         modifier = modifier.graphicsLayer {
             scaleX = pop.value
             scaleY = pop.value
@@ -372,23 +375,19 @@ fun CandyBrickBreakCallout(
             )
         }
 
-        CandyArcadeWaveText(
+        CandyBouncingText(
             text = text,
-            fontSize = 20.sp,
-            fontFamily = FredokaFontFamily,
-            primaryColors = if (candyCrushActive) {
+            fontSize = 24.sp,
+            fillColors = if (candyCrushActive) {
                 listOf(Color(0xFFFFF8B0), Color(0xFFFF75CA))
             } else {
                 listOf(Color(0xFFFFFFFF), Color(0xFFFFD86E))
             },
-            accentColors = listOf(Color(0xFFB3FCFF), Color(0xFFFF92DC)),
             outlineColor = Color(0xFF450A3A),
-            waveAmplitudeDp = 1.0f,
-            tiltAmplitudeDeg = 0f,
-            squashStrength = 0f,
-            strokeWidthDp = 3.dp,
-            alternateOnSecondWord = true,
-            rainbowCycle = candyCrushActive,
+            bounceDp = 5f,
+            tiltDeg = 9f,
+            rainbow = candyCrushActive,
+            strokeWidthDp = 3.5.dp,
             modifier = modifier.graphicsLayer {
                 scaleX = scale.value
                 scaleY = scale.value
@@ -413,7 +412,7 @@ fun CandyShimmerLabel(
         animationSpec = infiniteRepeatable(tween(2200, easing = FastOutSlowInEasing), RepeatMode.Reverse),
         label = "shimmerPulse"
     )
-    CandyOutlinedText(
+    CandyBouncingText(
         text = text,
         fontSize = fontSize,
         fontFamily = FredokaFontFamily,
@@ -422,8 +421,9 @@ fun CandyShimmerLabel(
             lerpColor(Color(0xFFFFBEE5), Color(0xFFA6F6FF), pulse * 0.65f)
         ),
         outlineColor = Color(0xFF4A0D40),
-        strokeWidthDp = 2.4.dp,
-        lineHeight = (fontSize.value + 3f).sp,
+        bounceDp = 2.5f,
+        tiltDeg = 6f,
+        strokeWidthDp = 3.dp,
         modifier = modifier
     )
 }
