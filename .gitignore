@@ -5,5 +5,6 @@ android/build/
 dist/
 shots/
 debug.keystore
+release-signing.env
 *.jks
 *.keystore

@@ -3,6 +3,18 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
+// Release signing values come from the environment (GitHub Actions secrets) or from
+// -P properties. They are never written in the repository.
+fun signingValue(name: String): String? =
+    System.getenv(name) ?: (project.findProperty(name) as String?)
+
+val releaseStoreFile = signingValue("ANDROID_KEYSTORE_FILE")
+val releaseStorePassword = signingValue("ANDROID_KEYSTORE_PASSWORD")
+val releaseKeyAlias = signingValue("ANDROID_KEY_ALIAS")
+val releaseKeyPassword = signingValue("ANDROID_KEY_PASSWORD")
+val hasReleaseKey = releaseStoreFile != null && releaseStorePassword != null &&
+    releaseKeyAlias != null && releaseKeyPassword != null
+
 android {
     namespace = "com.example"
     compileSdk = 36
@@ -23,10 +35,19 @@ android {
             keyPassword = "android"
         }
         create("release") {
-            storeFile = file("${rootDir}/debug.keystore")
-            storePassword = "android"
-            keyAlias = "androiddebugkey"
-            keyPassword = "android"
+            if (hasReleaseKey) {
+                storeFile = file(releaseStoreFile!!)
+                storePassword = releaseStorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+            } else {
+                // Local build only. This APK is signed with the debug key and must not be published.
+                logger.warn("No release signing key found (ANDROID_KEYSTORE_FILE and friends). The release APK will use debug.keystore and is not fit for Google Play.")
+                storeFile = file("${rootDir}/debug.keystore")
+                storePassword = "android"
+                keyAlias = "androiddebugkey"
+                keyPassword = "android"
+            }
         }
     }
 
