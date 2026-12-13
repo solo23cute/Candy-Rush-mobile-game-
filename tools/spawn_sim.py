@@ -1,98 +1,290 @@
-import random, math
+"""Simulate the obstacle spawner with the values it reads from the game code.
 
-HALF_W = 8.0
-BALL_R = 0.9
-MARGIN = 5.7
-LANES = (-5.3, 0.0, 5.3)
-HIT_R = {
-    "FENCE": 1.72, "MACARON": 1.02, "LOLLIPOP": 0.95, "CHOCOLATE": 1.45,
-    "CITRUS": 0.98, "CLOUD": 1.05, "BAR": 1.60, "DONUT": 1.38,
-    "PEPPERMINT": 1.25, "GUMMY_BEAR": 1.10,
-}
-KINDS = list(HIT_R)
+Nothing in here copies a spacing value or an obstacle count. The numbers come
+from app/src/main/java/com/example/data/GameCatalog.kt (PhysicsConfig) and
+app/src/main/java/com/example/engine/CandyRushEngine.kt (addObstacles and its
+helpers). When the game changes, the simulation follows, and a missing or
+unreadable value stops the script with a clear error.
+
+Usage:
+    python3 tools/spawn_sim.py                 # current code vs the old spacing
+    python3 tools/spawn_sim.py --rev e13425f   # use commit e13425f as the baseline
+"""
+
+import random
+import re
+import subprocess
+import sys
+
+CATALOG = "app/src/main/java/com/example/data/GameCatalog.kt"
+ENGINE = "app/src/main/java/com/example/engine/CandyRushEngine.kt"
+BASE_REV = "e13425f"  # the last commit before the obstacles were spread out
+SEEDS = 8
+SEGMENTS = 3000
 
 
-def free_lane_width(blockers):
-    blocked = sorted((bx - (br + BALL_R * 0.9), bx + (br + BALL_R * 0.9)) for bx, br in blockers)
-    cursor = -HALF_W
+def fail(what):
+    sys.exit(f"spawn_sim: cannot read {what} from the game code. Update the parser.")
+
+
+def need(pattern, text, what, flags=0):
+    match = re.search(pattern, text, flags)
+    if not match:
+        fail(what)
+    return match
+
+
+def slice_between(text, start, end, what):
+    a = text.find(start)
+    if a < 0:
+        fail(what + " (start marker)")
+    b = text.find(end, a)
+    if b < 0:
+        fail(what + " (end marker)")
+    return text[a:b]
+
+
+def read_rev(rev, path):
+    if rev is None:
+        with open(path, encoding="utf-8") as fh:
+            return fh.read()
+    return subprocess.run(
+        ["git", "show", f"{rev}:{path}"], capture_output=True, text=True, check=True
+    ).stdout
+
+
+def parse_physics(catalog):
+    raw = {}
+    for line in catalog.splitlines():
+        m = re.match(r"\s*const val (\w+)\s*=\s*(.+)$", line)
+        if m:
+            raw[m.group(1)] = m.group(2).split("//")[0].strip()
+    values = {}
+    for _ in range(len(raw) + 1):
+        for name, expr in raw.items():
+            if name in values:
+                continue
+            text = re.sub(r"\b(\d+(?:\.\d+)?)f\b", r"\1", expr)
+            try:
+                values[name] = float(eval(text, {"__builtins__": {}}, dict(values)))
+            except Exception:
+                pass
+    for name in ("HALF_W", "BALL_R", "SPAWN_MARGIN", "SPAWN_GAP", "SPAWN_LANE", "SPAWN_Z_RANGE"):
+        if name not in values:
+            fail(f"PhysicsConfig.{name}")
+    return values
+
+
+def parse_engine(engine):
+    body = slice_between(engine, "private fun addObstacles(", "private fun freeSpot(", "addObstacles")
+    spot = slice_between(engine, "private fun freeSpot(", "private fun freeLaneWidth(", "freeSpot")
+    lane = engine[engine.find("private fun freeLaneWidth("):]
+    if not lane:
+        fail("freeLaneWidth")
+
+    diff_line = need(r"val diff = \(score / ([\d.]+)f\)", body, "the difficulty scale").group(1)
+
+    rest = re.search(r"if \(segIndex % (\d+) == (\d+)\) return", body)
+    rest_mod = int(rest.group(1)) if rest else 0
+    rest_off = int(rest.group(2)) if rest else -1
+
+    count_text = slice_between(body, "val count =", "val blockers", "the obstacle count")
+    count_terms = re.findall(r"if \(Random\.nextFloat\(\) < ([^)]+)\) 1 else 0", count_text)
+    if not count_terms:
+        fail("the obstacle count terms")
+
+    radii = {
+        kind: float(hit)
+        for kind, hit in re.findall(r"ObstacleKind\.(\w+) -> ([\d.]+)f to [\d.]+f", body)
+    }
+    if not radii:
+        fail("the obstacle hit radii")
+
+    pools = {}
+    pool_at = body.find("val pool =")
+    if pool_at < 0:
+        fail("the obstacle pool")
+    pool_text = body[pool_at:]
+    starts = [m.end() for m in re.finditer(r"arrayOf\(", pool_text)]
+    if len(starts) < 2:
+        fail("the two obstacle pools")
+    names = ("rainbow", "normal")
+    for name, start in zip(names, starts[:2]):
+        depth, i = 1, start
+        while depth and i < len(pool_text):
+            if pool_text[i] == "(":
+                depth += 1
+            elif pool_text[i] == ")":
+                depth -= 1
+            i += 1
+        pools[name] = re.findall(r"ObstacleKind\.(\w+)", pool_text[start:i])
+        if not pools[name]:
+            fail(f"the {name} obstacle pool")
+
+    tries = int(need(r"for \(i in 0 until (\d+)\)", spot, "the free spot tries").group(1))
+    avoid = float(need(r"abs\(avoidX - x\) <= ([\d.]+)f", spot, "the avoid lane width").group(1))
+    lane_factor = float(
+        need(r"PhysicsConfig\.BALL_R \* ([\d.]+)f", lane, "the ball clearance factor").group(1)
+    )
+    trim_floor = int(need(r"while \(seg\.obstacles\.size > (\d+)", body, "the trim floor").group(1))
+
+    lanes = [
+        float(v)
+        for v in need(r"val laneOptions = floatArrayOf\(([^)]+)\)", engine, "the lane options")
+        .group(1)
+        .replace("f", "")
+        .split(",")
+    ]
+    booster_chance = float(
+        need(r"if \(Random\.nextFloat\(\) <= ([\d.]+)f\) \{\s*\n\s*val bx", engine, "the booster chance").group(1)
+    )
+    booster_center = float(
+        need(r"val bx = if \(Random\.nextFloat\(\) < ([\d.]+)f\)", engine, "the booster lane chance").group(1)
+    )
+    powerup_odd = need(r"if \(segIndex == \d+ \|\| segIndex % (\d+) == 0\)", engine, "the power-up spacing")
+    powerup_mod = int(powerup_odd.group(1))
+    powerup_gap = float(
+        need(r"laneOptions\.filter \{ abs\(it - avoidX\) > ([\d.]+)f \}", engine, "the power-up lane filter").group(1)
+    )
+
+    return {
+        "diff_div": float(diff_line),
+        "rest_mod": rest_mod,
+        "rest_off": rest_off,
+        "count_terms": count_terms,
+        "count_text": count_text,
+        "radii": radii,
+        "pools": pools,
+        "tries": tries,
+        "avoid": avoid,
+        "lane_factor": lane_factor,
+        "trim_floor": trim_floor,
+        "lanes": lanes,
+        "booster_chance": booster_chance,
+        "booster_center": booster_center,
+        "powerup_mod": powerup_mod,
+        "powerup_gap": powerup_gap,
+    }
+
+
+def read_spawner(rev):
+    physics = parse_physics(read_rev(rev, CATALOG))
+    engine = parse_engine(read_rev(rev, ENGINE))
+    engine["physics"] = physics
+    return engine
+
+
+def free_lane_width(blockers, physics, factor):
+    cleared = []
+    for bx, br in blockers:
+        reach = br + physics["BALL_R"] * factor
+        cleared.append((bx - reach, bx + reach))
+    cleared.sort()
+    cursor = -physics["HALF_W"]
     best = 0.0
-    for a, b in blocked:
+    for a, b in cleared:
         if a > cursor:
             best = max(best, a - cursor)
         cursor = max(cursor, b)
-    return max(best, HALF_W - cursor)
+    return max(best, physics["HALF_W"] - cursor)
 
 
-def free_spot(blockers, avoid_x, gap):
-    for _ in range(14):
-        x = random.uniform(-MARGIN, MARGIN)
-        if any(abs(bx - x) <= gap for bx, _ in blockers):
-            continue
-        if avoid_x is not None and abs(avoid_x - x) <= 3.0:
-            continue
-        return x
-    return None
+def count_for(seg, diff):
+    """Evaluate the real count expression with the real random draws."""
+    def draw(match):
+        bound = re.sub(r"(\d)f\b", r"\1", match.group(1))
+        chance = eval(bound, {"__builtins__": {}}, {"diff": diff})
+        return "(1 if random.random() < %r else 0)" % chance
+
+    body = seg["count_text"].split("=", 1)[1]
+    text = re.sub(r"if \(Random\.nextFloat\(\) < ([^)]+)\) 1 else 0", draw, body)
+    text = re.sub(r"\b(\d+(?:\.\d+)?)f\b", r"\1", text)
+    return int(
+        eval(
+            "(" + text.replace("\n", " ") + ")",
+            {"__builtins__": {}, "random": random},
+            {},
+        )
+    )
 
 
-def segments(cfg, n, d):
+def simulate(seg, diff, segments=SEGMENTS, seed=0):
+    random.seed(seed)
+    physics = seg["physics"]
+
+    def rand(a, b):
+        return a + random.random() * (b - a)
+
     total = 0
-    for i in range(n):
-        if cfg["rest"] and i % 3 == 2:
+    for i in range(segments):
+        if seg["rest_mod"] and i % seg["rest_mod"] == seg["rest_off"]:
             continue
         avoid_x = None
-        if random.random() <= 0.45:
-            avoid_x = 0.0 if random.random() < 0.65 else random.choice(LANES)
-        if avoid_x is None and (i == 2 or i % 2 == 0):
-            avoid_x = random.choice(LANES)
-        count = 1
-        if random.random() < 0.35 + d * 0.45:
-            count += 1
-        if random.random() < d * 0.35:
-            count += 1
+        if random.random() <= seg["booster_chance"]:
+            avoid_x = 0.0 if random.random() < seg["booster_center"] else random.choice(seg["lanes"])
+        if avoid_x is None and (i % seg["powerup_mod"] == 0):
+            choices = [ln for ln in seg["lanes"] if abs(ln - avoid_x) > seg["powerup_gap"]] if avoid_x is not None else seg["lanes"]
+            avoid_x = random.choice(choices)
+        count = count_for(seg, diff)
+        pool = seg["pools"]["rainbow" if seg.get("rainbow") else "normal"]
         blockers = []
         placed = 0
         for _ in range(count):
-            x = free_spot(blockers, avoid_x, cfg["gap"])
-            if x is None:
+            spot = None
+            for _ in range(seg["tries"]):
+                x = rand(-physics["SPAWN_MARGIN"], physics["SPAWN_MARGIN"])
+                if any(abs(bx - x) <= physics["SPAWN_GAP"] for bx, _ in blockers):
+                    continue
+                if avoid_x is not None and abs(avoid_x - x) <= seg["avoid"]:
+                    continue
+                spot = x
                 break
-            kind = random.choice(KINDS)
-            blockers.append((x, HIT_R[kind]))
+            if spot is None:
+                break
+            kind = random.choice(pool)
+            rand(-physics["SPAWN_Z_RANGE"], physics["SPAWN_Z_RANGE"])
+            blockers.append((spot, seg["radii"][kind]))
             placed += 1
-        while placed > 1 and free_lane_width(blockers) < cfg["lane"]:
+        while placed > seg["trim_floor"] and free_lane_width(blockers, physics, seg["lane_factor"]) < physics["SPAWN_LANE"]:
             blockers.pop()
             placed -= 1
         total += placed
-    return total / n
+    return total / segments
 
 
-BASE = dict(rest=False, gap=3.5, lane=2.4, z=5.0)
-CUR = dict(rest=True, gap=3.8, lane=2.6, z=7.0)
+def measure(seg, diff):
+    return sum(simulate(seg, diff, seed=1000 + s) for s in range(SEEDS)) / SEEDS
 
 
-def measure(cfg, seeds, n, d):
-    vals = []
-    for s in range(seeds):
-        random.seed(1000 + s)
-        vals.append(segments(cfg, n, d))
-    return sum(vals) / len(vals)
+def describe(name, seg):
+    p = seg["physics"]
+    rest = f"one clear segment in {seg['rest_mod']}" if seg["rest_mod"] else "no clear segment"
+    print(f"{name}: side gap {p['SPAWN_GAP']}, clear lane {p['SPAWN_LANE']}, "
+          f"track spread {p['SPAWN_Z_RANGE']}, margin {p['SPAWN_MARGIN']}, {rest}")
+    print(f"  count terms: {seg['count_terms']}, difficulty scale {seg['diff_div']}")
 
 
-print("difficulty | baseline | current | ratio")
-for d in (0.0, 0.25, 0.5, 0.75, 1.0):
-    b = measure(BASE, 8, 3000, d)
-    c = measure(CUR, 8, 3000, d)
-    print(f"{d:4.2f} | {b:.3f} | {c:.3f} | {c / b:.3f}")
+def main():
+    rev = BASE_REV
+    if "--rev" in sys.argv:
+        rev = sys.argv[sys.argv.index("--rev") + 1]
+    print("values read from the game code")
+    describe(f"before (commit {rev})", read_spawner(rev))
+    describe("now (working tree)", read_spawner(None))
 
-print()
-print("fine search: gap lane | d=0.0 d=0.5 d=1.0 | mean drop")
-base = {d: measure(BASE, 8, 3000, d) for d in (0.0, 0.5, 1.0)}
-for gap in (3.5, 3.6, 3.8, 4.0, 4.2):
-    for lane in (2.4, 2.6, 2.8):
-        cfg = dict(rest=True, gap=gap, lane=lane, z=7.0)
-        rs = [measure(cfg, 8, 3000, d) / base[d] for d in (0.0, 0.5, 1.0)]
-        mean = sum(rs) / len(rs)
-        print(
-            f"gap {gap:3.1f} lane {lane:3.1f} | "
-            + " ".join(f"{r:.3f}" for r in rs)
-            + f" | {mean:.3f} -> drop {100 * (1 - mean):.1f}%"
-        )
+    base = read_spawner(rev)
+    now = read_spawner(None)
+    print()
+    print("difficulty | before | now | drop")
+    drops = []
+    for d in (0.0, 0.25, 0.5, 0.75, 1.0):
+        before = measure(base, d)
+        after = measure(now, d)
+        drop = 100 * (1 - after / before)
+        drops.append(drop)
+        print(f"{d:4.2f} | {before:.3f} | {after:.3f} | {drop:.1f}%")
+    print(f"mean drop {sum(drops) / len(drops):.1f}% over {SEGMENTS} segments x {SEEDS} seeds")
+
+
+if __name__ == "__main__":
+    main()
