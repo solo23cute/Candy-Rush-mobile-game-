@@ -202,12 +202,19 @@ object TexturePainter {
      * pixel takes the strongest original detail pixel of its block. Whites and blacks win.
      * When [source] is not larger than [size], the recolor loop already skipped those pixels.
      */
-    private fun copyFeaturePixels(out: Bitmap, source: Bitmap, size: Int, bodyHue: Float?) {
+    private fun copyFeaturePixels(
+        out: Bitmap,
+        source: Bitmap,
+        size: Int,
+        bodyHue: Float? = null,
+        allowSameSize: Boolean = false
+    ) {
         val hiSize = min(source.width, FEATURE_SAMPLE)
-        if (size >= hiSize) return
+        if (size > hiSize || (size == hiSize && !allowSameSize)) return
         val hi = if (hiSize != source.width) source.scale(hiSize, hiSize) else source
         val hiPixels = IntArray(hiSize * hiSize)
         hi.getPixels(hiPixels, 0, hiSize, 0, 0, hiSize, hiSize)
+        val hue = bodyHue ?: dominantHueOf(hiPixels)
         val outPixels = IntArray(size * size)
         out.getPixels(outPixels, 0, size, 0, 0, size, size)
         val hsl = FloatArray(3)
@@ -223,7 +230,7 @@ object TexturePainter {
                     val row = yy * hiSize
                     for (xx in x0 until max(x0 + 1, x1)) {
                         val c = hiPixels[row + xx]
-                        if (isFeaturePixel(c, bodyHue, hsl)) {
+                        if (isFeaturePixel(c, hue, hsl)) {
                             val score = abs(hsl[2] - 0.5f)
                             if (score > bestScore) {
                                 bestScore = score
@@ -237,6 +244,16 @@ object TexturePainter {
         }
         out.setPixels(outPixels, 0, size, 0, 0, size, size)
         if (hi !== source) hi.recycle()
+    }
+
+    /**
+     * Returns [body] at [size], with the eye and mouth pixels of [eyeSource] drawn on top.
+     * A picture used as a skin has no eyes of its own, so the eyes of the model stay on it.
+     */
+    fun stampFeaturePixels(body: Bitmap, eyeSource: Bitmap, size: Int = 512): Bitmap {
+        val out = body.scale(size, size).copy(Bitmap.Config.ARGB_8888, true)
+        copyFeaturePixels(out, eyeSource, size, allowSameSize = true)
+        return out
     }
 
     /** Hue buckets farther than this from the body hue are kept, so eyes keep their own color. */

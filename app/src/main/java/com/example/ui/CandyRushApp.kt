@@ -291,7 +291,6 @@ fun CandyRushApp(
                 makerRenderer = viewModel.makerPreviewRenderer,
                 onClose = { viewModel.closeShop() },
                 onSelectTab = { viewModel.selectShopTab(it) },
-                onCloseCode = { viewModel.closeCodeModal() },
                 onChooseSkinOrTrail = { isSkin, id -> viewModel.chooseSkinOrTrail(isSkin, id) },
                 onDeleteCustomChar = { viewModel.deleteCustomCharacter(it) },
                 onCreateFromImage = {

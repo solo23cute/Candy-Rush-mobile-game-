@@ -46,7 +46,7 @@ import java.io.File
 import java.io.FileOutputStream
 import java.io.OutputStream
 
-enum class ShopTab { SKINS, TRAILS, WORLD, CODE, MAKER }
+enum class ShopTab { SKINS, TRAILS, WORLD, MAKER }
 enum class LabSourceMode { PUFF_UV, PATTERN_LAB, MODEL_3D, FROM_IMAGE }
 
 @Immutable
@@ -56,7 +56,6 @@ data class CandyUiState(
     val shopOpen: Boolean = false,
     val shopTab: ShopTab = ShopTab.SKINS,
     val levelsOpen: Boolean = false,
-    val codeModalOpen: Boolean = false,
     val walletShakeTick: Int = 0,
     val toastMessage: String? = null,
     val toastTick: Int = 0,
@@ -112,6 +111,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
 
     private var baseAlbedoBitmap: Bitmap? = null
     private var uploadedAlbedoBitmap: Bitmap? = null
+    /** The uploaded texture with the eyes of the game model drawn on top. */
+    private var uploadedAlbedoWithEyes: Bitmap? = null
     private var uploadedRoughBitmap: Bitmap? = null
     private var customSkinBitmap: Bitmap? = null
 
@@ -141,12 +142,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
             // Pre-generate shop thumbnails & custom character thumbnails in background
             val skinThumbs = withContext(Dispatchers.Default) {
                 GameCatalog.BASE_SKINS.associate { skin ->
-                    val thumb = if (skin.isPlushImage && plushBmp != null) {
-                        plushBmp.scale(96, 96)
-                    } else {
-                        TexturePainter.recolorSkinBitmap(baseBmp, skin, 96)
-                            ?: TexturePainter.drawnFurBitmap(skin.color, 96)
-                    }
+                    // Every skin keeps the eyes of the model, so the card shows the same look as the game.
+                    val thumb = TexturePainter.recolorSkinBitmap(baseBmp, skin, 96)
+                        ?: TexturePainter.drawnFurBitmap(skin.color, 96)
                     skin.id to thumb
                 }
             }
@@ -372,7 +370,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
     fun returnToMenu() {
         shopOpenedFromPause = false
         shopWasPlaying = false
-        _uiState.update { it.copy(shopOpen = false, levelsOpen = false, codeModalOpen = false, dailyOpen = false, quitMenuOpen = false) }
+        _uiState.update { it.copy(shopOpen = false, levelsOpen = false, dailyOpen = false, quitMenuOpen = false) }
         audio.sfxUiClick()
         engine.returnToMenu()
     }
@@ -428,7 +426,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
         shopWasPlaying = mode == GameMode.PLAYING
         shopOpenedFromPause = fromPause || mode == GameMode.PAUSED
         if (shopWasPlaying) engine.pauseIfPlaying()
-        _uiState.update { it.copy(shopOpen = true, shopTab = tab, codeModalOpen = tab == ShopTab.CODE) }
+        _uiState.update { it.copy(shopOpen = true, shopTab = tab) }
         if (tab == ShopTab.MAKER) updateMakerPreviewModel()
     }
 
@@ -436,21 +434,13 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
         val resume = shopWasPlaying && !shopOpenedFromPause && _uiState.value.hud.mode == GameMode.PAUSED
         shopWasPlaying = false
         shopOpenedFromPause = false
-        _uiState.update { it.copy(shopOpen = false, codeModalOpen = false) }
+        _uiState.update { it.copy(shopOpen = false) }
         if (resume) engine.togglePause()
     }
 
     fun selectShopTab(tab: ShopTab) {
-        if (tab == ShopTab.CODE) {
-            _uiState.update { it.copy(codeModalOpen = true) }
-        } else {
-            _uiState.update { it.copy(shopTab = tab, codeModalOpen = false) }
-            if (tab == ShopTab.MAKER) updateMakerPreviewModel()
-        }
-    }
-
-    fun closeCodeModal() {
-        _uiState.update { it.copy(codeModalOpen = false) }
+        _uiState.update { it.copy(shopTab = tab) }
+        if (tab == ShopTab.MAKER) updateMakerPreviewModel()
     }
 
     fun chooseSkinOrTrail(isSkin: Boolean, id: String) {
@@ -745,11 +735,24 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
                 return@launch
             }
             if (isAlbedo) {
-                uploadedAlbedoBitmap = decoded.scale(512, 512)
-                _uiState.update { it.copy(makerUploadedAlbedo = true, labKeepOriginalTexture = true) }
+                val texture = decoded.scale(512, 512)
+                uploadedAlbedoBitmap = texture
+                // A picture has no eyes of its own, so the eyes of the model are drawn on top.
+                uploadedAlbedoWithEyes = baseAlbedoBitmap?.let { eyes ->
+                    TexturePainter.stampFeaturePixels(texture, eyes, 512)
+                }
+                // Open the shop on the lab, so the picture can be added as a skin at once.
+                _uiState.update {
+                    it.copy(
+                        makerUploadedAlbedo = true,
+                        labKeepOriginalTexture = true,
+                        shopOpen = true,
+                        shopTab = ShopTab.MAKER
+                    )
+                }
                 rebuildMakerThumbs()
                 updateMakerPreviewModel()
-                showToast("Texture image attached")
+                showToast("Texture image attached · name it and press Add character")
             } else {
                 uploadedRoughBitmap = decoded.scale(512, 512)
                 _uiState.update { it.copy(makerUploadedRough = true) }
@@ -932,10 +935,17 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
         }.getOrDefault(false)
     }
 
+    /** The uploaded texture, with the model eyes on top unless the player turned that off. */
+    private fun uploadedTexture(st: CandyUiState): Bitmap? {
+        val base = uploadedAlbedoBitmap ?: return null
+        if (!st.labKeepModelEyes) return base
+        return uploadedAlbedoWithEyes ?: base
+    }
+
     private fun resolveLabBaseBitmap(st: CandyUiState): Bitmap? = when (st.labSourceMode) {
-        LabSourceMode.MODEL_3D -> uploadedAlbedoBitmap ?: importedModelHero?.baseColor ?: baseAlbedoBitmap
-        LabSourceMode.FROM_IMAGE -> uploadedAlbedoBitmap ?: image3DSourceBitmap ?: baseAlbedoBitmap
-        LabSourceMode.PUFF_UV, LabSourceMode.PATTERN_LAB -> uploadedAlbedoBitmap ?: baseAlbedoBitmap
+        LabSourceMode.MODEL_3D -> uploadedTexture(st) ?: importedModelHero?.baseColor ?: baseAlbedoBitmap
+        LabSourceMode.FROM_IMAGE -> uploadedTexture(st) ?: image3DSourceBitmap ?: baseAlbedoBitmap
+        LabSourceMode.PUFF_UV, LabSourceMode.PATTERN_LAB -> uploadedTexture(st) ?: baseAlbedoBitmap
     }
 
     private fun resolveLabPreviewBitmap(st: CandyUiState, size: Int = 512): Bitmap? {
@@ -1061,29 +1071,24 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
                 glRenderer.requestHeroAppearance(
                     customHero = customHero,
                     clearCustomMesh = customHero == null,
-                    texBmp = texBmp,
-                    isPlush = false
+                    texBmp = texBmp
                 )
                 return@launch
             }
 
             if (save.skin == "custom" && customSkinBitmap != null) {
-                glRenderer.requestHeroAppearance(customHero = null, clearCustomMesh = true, texBmp = customSkinBitmap, isPlush = false)
-                return@launch
-            }
-            if (save.skin == "plush") {
-                glRenderer.requestHeroAppearance(customHero = null, clearCustomMesh = true, texBmp = null, isPlush = true)
+                glRenderer.requestHeroAppearance(customHero = null, clearCustomMesh = true, texBmp = customSkinBitmap)
                 return@launch
             }
             val makerSkin = if (save.maker.isNotEmpty()) GameCatalog.MAKER_SKINS.find { it.id == save.maker } else null
             if (makerSkin != null) {
                 val bmp = TexturePainter.recolorMakerBitmap(baseAlbedoBitmap, makerSkin, null, 512)
-                glRenderer.requestHeroAppearance(customHero = null, clearCustomMesh = true, texBmp = bmp, isPlush = false)
+                glRenderer.requestHeroAppearance(customHero = null, clearCustomMesh = true, texBmp = bmp)
                 return@launch
             }
             val skin = GameCatalog.allSkins(save.hasCustomSkin).find { it.id == save.skin } ?: GameCatalog.BASE_SKINS[0]
             val bmp = TexturePainter.recolorSkinBitmap(baseAlbedoBitmap, skin, 512)
-            glRenderer.requestHeroAppearance(customHero = null, clearCustomMesh = true, texBmp = bmp, isPlush = false)
+            glRenderer.requestHeroAppearance(customHero = null, clearCustomMesh = true, texBmp = bmp)
         }
     }
 

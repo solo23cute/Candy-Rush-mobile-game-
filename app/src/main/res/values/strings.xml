@@ -27,7 +27,6 @@
     <string name="label_plinko">Plinko</string>
     <string name="label_char_lab">Character Lab</string>
     <string name="label_char_lab_note">Style Puff UV, wrap 32 patterns, import 3D, or sculpt from any image.</string>
-    <string name="label_game_skin_code">Game Skin Code</string>
     <string name="cd_back">Go back</string>
     <string name="cd_close">Close</string>
     <string name="action_daily_awards">Daily Awards</string>

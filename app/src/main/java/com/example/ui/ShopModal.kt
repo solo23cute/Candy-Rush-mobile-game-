@@ -78,7 +78,6 @@ fun ShopOverlay(
     makerRenderer: MakerPreviewGLRenderer,
     onClose: () -> Unit,
     onSelectTab: (ShopTab) -> Unit,
-    onCloseCode: () -> Unit,
     onChooseSkinOrTrail: (isSkin: Boolean, id: String) -> Unit,
     onDeleteCustomChar: (String) -> Unit,
     onCreateFromImage: () -> Unit,
@@ -109,11 +108,7 @@ fun ShopOverlay(
     onSaveMakerPng: () -> Unit
 ) {
     BackHandler {
-        when {
-            uiState.codeModalOpen -> onCloseCode()
-            uiState.shopTab == ShopTab.MAKER -> onSelectTab(ShopTab.SKINS)
-            else -> onClose()
-        }
+        if (uiState.shopTab == ShopTab.MAKER) onSelectTab(ShopTab.SKINS) else onClose()
     }
 
     val walletShake = remember { Animatable(0f) }
@@ -216,8 +211,8 @@ fun ShopOverlay(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
-                            ShopTabPill("Game Skin Code", uiState.codeModalOpen, Modifier.weight(1f)) {
-                                onSelectTab(ShopTab.CODE)
+                            ShopTabPill("Skin from Image", false, Modifier.weight(1f)) {
+                                onPickAlbedoImage()
                             }
                             ShopTabPill("Character Lab", uiState.shopTab == ShopTab.MAKER, Modifier.weight(1f)) {
                                 onSelectTab(ShopTab.MAKER)
@@ -232,12 +227,12 @@ fun ShopOverlay(
                         }
                         ShopTab.TRAILS -> TrailsGrid(uiState, onChooseSkinOrTrail)
                         ShopTab.WORLD -> WorldGrid(uiState, onChooseWorld)
-                        ShopTab.MAKER, ShopTab.CODE -> Spacer(Modifier.height(460.dp))
+                        ShopTab.MAKER -> Spacer(Modifier.height(460.dp))
                     }
                 }
 
                 // Character Lab overlay sheet inside shop card
-                if (uiState.shopTab == ShopTab.MAKER && !uiState.codeModalOpen) {
+                if (uiState.shopTab == ShopTab.MAKER) {
                     SkinMakerSheet(
                         uiState = uiState,
                         makerRenderer = makerRenderer,
@@ -269,13 +264,6 @@ fun ShopOverlay(
                     )
                 }
 
-                // Game Skin Code overlay sheet
-                if (uiState.codeModalOpen) {
-                    GameSkinCodeSheet(
-                        skinId = uiState.save.skin,
-                        onClose = onCloseCode
-                    )
-                }
             }
         }
     }
@@ -719,71 +707,3 @@ private fun ShopItemCard(
     }
 }
 
-@Composable
-private fun GameSkinCodeSheet(
-    skinId: String,
-    onClose: () -> Unit
-) {
-    val code = remember(skinId) { GameCatalog.generateSkinCode(skinId) }
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .clip(RoundedCornerShape(16.dp))
-            .background(CandyPalette.MakerBg)
-            .padding(12.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Text(
-                text = stringResource(R.string.label_game_skin_code),
-                style = MaterialTheme.typography.titleMedium,
-                color = Color(0xFFDFF1FF)
-            )
-            IconButton(
-                onClick = onClose,
-                modifier = Modifier
-                    .size(48.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(Color(0x24FFFFFF))
-                    .border(2.dp, Color.White, RoundedCornerShape(12.dp))
-                    .testTag("code_close_button")
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Close,
-                    contentDescription = stringResource(R.string.cd_close),
-                    tint = Color.White
-                )
-            }
-        }
-
-        Box(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(10.dp))
-                .background(CandyPalette.CodeBg)
-                .padding(10.dp)
-                .verticalScroll(rememberScrollState())
-                .horizontalScroll(rememberScrollState())
-        ) {
-            Text(
-                text = code,
-                fontFamily = JetBrainsMonoFontFamily,
-                fontSize = 12.5.sp,
-                lineHeight = 18.sp,
-                color = CandyPalette.IceBlue
-            )
-        }
-
-        Text(
-            text = "Save this as puffle_uv_<skin>.png in your game's textures folder, then call applySkinToModel(yourModel, 'skinId'). Make the skin in the Character Lab first: the PNG keeps the eyes of your 3D model, so only the body color changes.",
-            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.5.sp),
-            color = CandyPalette.MutedBlue,
-            fontWeight = FontWeight.Normal
-        )
-    }
-}
