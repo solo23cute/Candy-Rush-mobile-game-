@@ -206,19 +206,30 @@ fun StartOverlay(
         Column(
             modifier = Modifier
                 .align(Alignment.TopCenter)
-                .padding(top = 20.dp)
-                .widthIn(max = 420.dp)
+                .padding(top = 64.dp)
+                .widthIn(max = 380.dp)
                 .fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            PixelCandyTitle(
-                lines = listOf("CANDY", "RUSH"),
-                lineFills = listOf(
-                    listOf(Color(0xFFFF7AC8), Color(0xFFFFE066), Color(0xFF6EF0FF)),
-                    listOf(Color(0xFFFFF27A), Color(0xFFFFB02E), Color(0xFFFF8A00))
-                ),
-                fontSize = 60.sp
+            // Each letter hops on its own, so the title keeps moving
+            CandyBouncingText(
+                text = "CANDY",
+                fontSize = 44.sp,
+                fillColors = listOf(Color(0xFFFF7AC8), Color(0xFFFFE066), Color(0xFF6EF0FF)),
+                outlineColor = PixelPalette.Outline,
+                bounceDp = 7f,
+                tiltDeg = 6f,
+                strokeWidthDp = 4.dp
+            )
+            CandyBouncingText(
+                text = "RUSH",
+                fontSize = 44.sp,
+                fillColors = listOf(Color(0xFFFFF27A), Color(0xFFFFB02E), Color(0xFFFF8A00)),
+                outlineColor = PixelPalette.Outline,
+                bounceDp = 7f,
+                tiltDeg = 6f,
+                strokeWidthDp = 4.dp
             )
 
             PixelPanel {
@@ -239,7 +250,7 @@ fun StartOverlay(
                 fill = listOf(Color(0xFFFF4D7D), Color(0xFFB8124E)),
                 textFill = listOf(Color(0xFFFFF59A), Color(0xFFFFB92E)),
                 textOutline = Color(0xFF5A0A2A),
-                fontSize = 30.sp
+                fontSize = 22.sp
             )
 
             Row(
@@ -312,55 +323,8 @@ fun StartOverlay(
                 }
             }
         }
-
-        Column(
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .padding(bottom = 28.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .size((120 * ringScale).dp)
-                    .clip(CircleShape)
-                    .background(
-                        Brush.radialGradient(
-                            listOf(Color(0x28FFFFFF), Color.Transparent)
-                        )
-                    )
-                    .border(5.dp, Color(0x88FFFFFF), CircleShape)
-            )
-            PixelPanel {
-                CandyArcadeWaveText(
-                    text = stringResource(R.string.hint_place_finger),
-                    fontSize = 20.sp,
-                    fontFamily = FredokaFontFamily,
-                    primaryColors = listOf(Color.White, Color(0xFFFFD8EF)),
-                    accentColors = listOf(Color(0xFFFFF59D), Color(0xFFFFBA32)),
-                    outlineColor = Color(0xFF28164F),
-                    waveAmplitudeDp = 1.0f,
-                    tiltAmplitudeDeg = 0f,
-                    squashStrength = 0f,
-                    strokeWidthDp = 3.0.dp,
-                    alternateOnSecondWord = false
-                )
-            }
-            Text(
-                text = stringResource(R.string.controls_subtitle),
-                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp, fontWeight = FontWeight.Bold),
-                color = Color.White.copy(alpha = 0.94f),
-                textAlign = TextAlign.Center
-            )
-            Text(
-                text = appVersionLabel(),
-                style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp, fontWeight = FontWeight.Bold),
-                color = Color.White.copy(alpha = 0.7f),
-                textAlign = TextAlign.Center,
-                modifier = Modifier.testTag("app_version_label")
-            )
-        }
     }
+
 }
 
 @Composable

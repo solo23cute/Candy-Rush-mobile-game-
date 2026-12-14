@@ -387,7 +387,7 @@ private fun GameHud(
             val multLabel = stringResource(R.string.label_multiplier)
             Column(
                 modifier = Modifier.align(Alignment.TopStart),
-                verticalArrangement = Arrangement.spacedBy(9.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
                 horizontalAlignment = Alignment.Start
             ) {
                 Surface(
@@ -398,9 +398,9 @@ private fun GameHud(
                 ) {
                     CandyPopScoreText(
                         score = hud.score,
-                        fontSize = 44.sp,
+                        fontSize = 28.sp,
                         fontFamily = TitanOneFontFamily,
-                        modifier = Modifier.padding(horizontal = 22.dp, vertical = 10.dp)
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 5.dp)
                     )
                 }
 
@@ -428,8 +428,8 @@ private fun GameHud(
                         }
                 ) {
                     Column(
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp),
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
@@ -446,13 +446,13 @@ private fun GameHud(
                                     WrappedCandyGlyph(
                                         color = col,
                                         active = idx < hud.multiplierCandies,
-                                        modifier = Modifier.size(24.dp)
+                                        modifier = Modifier.size(15.dp)
                                     )
                                 }
                             }
                             CandyBouncingText(
                                 text = "x${hud.multiplier} $multLabel",
-                                fontSize = 22.sp,
+                                fontSize = 15.sp,
                                 fontFamily = FredokaFontFamily,
                                 fillColors = listOf(Color(0xFFFFF9AD), Color(0xFFFFC138)),
                                 outlineColor = Color(0xFF4A1242),
@@ -481,7 +481,7 @@ private fun GameHud(
 
                         if (hud.comboRank.isNotEmpty() || hud.comboStreak > 0) {
                             Row(
-                                modifier = Modifier.width(228.dp),
+                                modifier = Modifier.width(150.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
@@ -536,14 +536,14 @@ private fun GameHud(
                     shadowElevation = 5.dp
                 ) {
                     Row(
-                        modifier = Modifier.padding(start = 8.dp, end = 18.dp, top = 5.dp, bottom = 5.dp),
+                        modifier = Modifier.padding(start = 5.dp, end = 11.dp, top = 2.dp, bottom = 2.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        GoldCoinBadge(modifier = Modifier.size(36.dp))
+                        GoldCoinBadge(modifier = Modifier.size(22.dp))
                         CandyBouncingText(
                             text = nf.format(hud.gemsDisplay),
-                            fontSize = 28.sp,
+                            fontSize = 18.sp,
                             fillColors = listOf(Color.White, Color(0xFFFFEEA0)),
                             outlineColor = Color(0xFF4B1F7A),
                             bounceDp = 3f,
@@ -570,6 +570,22 @@ private fun GameHud(
                 }
             }
 
+            // Place-your-finger prompt: shown only inside the run, before it starts
+            if (hud.mode == GameMode.INTRO) {
+                PixelPanel(modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 36.dp)) {
+                    CandyBouncingText(
+                        text = stringResource(R.string.hint_place_finger),
+                        fontSize = 18.sp,
+                        fontFamily = FredokaFontFamily,
+                        fillColors = listOf(Color.White, Color(0xFFFFD8EF)),
+                        outlineColor = Color(0xFF28164F),
+                        bounceDp = 2f,
+                        tiltDeg = 0f,
+                        strokeWidthDp = 3.dp
+                    )
+                }
+            }
+
             // Top-Right Cluster: blue distance pill + candy-cane pause ring
             Row(
                 modifier = Modifier.align(Alignment.TopEnd),
@@ -587,7 +603,7 @@ private fun GameHud(
                 ) {
                     CandyBouncingText(
                         text = "${nf.format(hud.distanceMeters)} m",
-                        fontSize = 28.sp,
+                        fontSize = 18.sp,
                         fillColors = listOf(Color.White, Color(0xFFE6F7FF)),
                         outlineColor = Color(0xFF1A2A54),
                         bounceDp = 3f,
@@ -747,7 +763,7 @@ private fun GameHud(
                     text = stringResource(R.string.label_candy_boost),
                     fontSize = 15.sp
                 )
-                Box(modifier = Modifier.width(56.dp).height(290.dp)) {
+                Box(modifier = Modifier.width(38.dp).height(200.dp)) {
                     Box(
                         modifier = Modifier
                             .align(Alignment.TopCenter)
@@ -782,7 +798,7 @@ private fun GameHud(
                     Box(
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
-                            .size(56.dp)
+                            .size(44.dp)
                             .clip(CircleShape)
                             .background(
                                 Brush.verticalGradient(listOf(Color(0xFFFF7AE0), Color(0xFFB366FF)))
