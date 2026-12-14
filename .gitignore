@@ -8,3 +8,9 @@ debug.keystore
 release-signing.env
 *.jks
 *.keystore
+# Local test builds of the APK, made by hand in the project folder.
+/CandyRush-*.apk
+/*.apk
+app/build/
+build/
+__pycache__/
