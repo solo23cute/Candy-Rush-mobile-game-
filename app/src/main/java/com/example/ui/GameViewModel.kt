@@ -116,6 +116,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
     private var uploadedAlbedoBitmap: Bitmap? = null
     /** The uploaded texture with the eyes of the textured model drawn on top. */
     private var uploadedAlbedoWithEyes: Bitmap? = null
+    /** A picture sculpted into 3D, with the in-game model's eyes on top. */
+    private var pictureWithEyes: Bitmap? = null
+    private var pictureWithEyesSource: Bitmap? = null
     /** The model texture that the cached eyes came from. */
     private var stampedFromModel: Bitmap? = null
     private var uploadedRoughBitmap: Bitmap? = null
@@ -990,7 +993,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
     /** The texture of the model that is being textured. Its own eyes live here. */
     private fun modelTextureOf(st: CandyUiState): Bitmap? = when (st.labSourceMode) {
         LabSourceMode.MODEL_3D -> importedModelHero?.baseColor ?: baseAlbedoBitmap
-        LabSourceMode.FROM_IMAGE -> image3DHero?.baseColor ?: image3DSourceBitmap ?: baseAlbedoBitmap
+        // The eyes come from the model inside the game, not from the picture.
+        LabSourceMode.FROM_IMAGE -> baseAlbedoBitmap
         LabSourceMode.PUFF_UV, LabSourceMode.PATTERN_LAB -> baseAlbedoBitmap
     }
 
@@ -1007,9 +1011,23 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
         return stamped
     }
 
+    /** The picture with the in-game model's eyes on top, so a picture sculpt keeps the eyes. */
+    private fun pictureWithInGameEyes(picture: Bitmap, st: CandyUiState): Bitmap {
+        if (!st.labKeepModelEyes) return picture
+        val eyes = baseAlbedoBitmap ?: return picture
+        val cached = pictureWithEyes
+        if (cached != null && pictureWithEyesSource === picture) return cached
+        val stamped = TexturePainter.stampFeaturePixels(picture, eyes, 512)
+        pictureWithEyes = stamped
+        pictureWithEyesSource = picture
+        return stamped
+    }
+
     private fun resolveLabBaseBitmap(st: CandyUiState): Bitmap? = when (st.labSourceMode) {
         LabSourceMode.MODEL_3D -> uploadedTexture(st) ?: importedModelHero?.baseColor ?: baseAlbedoBitmap
-        LabSourceMode.FROM_IMAGE -> uploadedTexture(st) ?: image3DSourceBitmap ?: baseAlbedoBitmap
+        LabSourceMode.FROM_IMAGE -> uploadedTexture(st)
+            ?: image3DSourceBitmap?.let { pictureWithInGameEyes(it, st) }
+            ?: baseAlbedoBitmap
         LabSourceMode.PUFF_UV, LabSourceMode.PATTERN_LAB -> uploadedTexture(st) ?: baseAlbedoBitmap
     }
 
