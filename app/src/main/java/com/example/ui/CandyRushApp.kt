@@ -365,9 +365,9 @@ private fun GameHud(
                 )
                 QuitCircleButton(onClick = onQuitClick)
             }
-            // Top-Right summary pills on Menu
+            // Top-Right summary pills on Menu: placed under the sound/quit row so they never overlap it
             Row(
-                modifier = Modifier.align(Alignment.TopEnd),
+                modifier = Modifier.align(Alignment.TopEnd).padding(top = 56.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {

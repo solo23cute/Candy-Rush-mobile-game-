@@ -206,29 +206,29 @@ fun StartOverlay(
         Column(
             modifier = Modifier
                 .align(Alignment.TopCenter)
-                .padding(top = 64.dp)
+                .padding(top = 104.dp)
                 .widthIn(max = 380.dp)
                 .fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
             // Each letter hops on its own, so the title keeps moving
             CandyBouncingText(
                 text = "CANDY",
-                fontSize = 44.sp,
+                fontSize = 40.sp,
                 fillColors = listOf(Color(0xFFFF7AC8), Color(0xFFFFE066), Color(0xFF6EF0FF)),
                 outlineColor = PixelPalette.Outline,
-                bounceDp = 7f,
-                tiltDeg = 6f,
+                bounceDp = 4f,
+                tiltDeg = 4f,
                 strokeWidthDp = 4.dp
             )
             CandyBouncingText(
                 text = "RUSH",
-                fontSize = 44.sp,
+                fontSize = 40.sp,
                 fillColors = listOf(Color(0xFFFFF27A), Color(0xFFFFB02E), Color(0xFFFF8A00)),
                 outlineColor = PixelPalette.Outline,
-                bounceDp = 7f,
-                tiltDeg = 6f,
+                bounceDp = 4f,
+                tiltDeg = 4f,
                 strokeWidthDp = 4.dp
             )
 

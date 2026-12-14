@@ -136,7 +136,8 @@ fun ShopOverlay(
             modifier = Modifier
                 .widthIn(max = 440.dp)
                 .heightIn(max = 720.dp)
-                .clickable(enabled = false) {}
+                .clickable(enabled = false) {},
+            innerPadding = 8.dp
         ) {
             Box(modifier = Modifier.padding(16.dp)) {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -328,8 +329,8 @@ private fun SkinsGrid(
 
     LazyVerticalGrid(
         columns = GridCells.Fixed(3),
-        verticalArrangement = Arrangement.spacedBy(9.dp),
-        horizontalArrangement = Arrangement.spacedBy(9.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
         contentPadding = PaddingValues(bottom = 8.dp)
     ) {
         item(span = { GridItemSpan(3) }) {
@@ -514,8 +515,8 @@ private fun TrailsGrid(
 ) {
     LazyVerticalGrid(
         columns = GridCells.Fixed(3),
-        verticalArrangement = Arrangement.spacedBy(9.dp),
-        horizontalArrangement = Arrangement.spacedBy(9.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
         contentPadding = PaddingValues(bottom = 8.dp)
     ) {
         items(GameCatalog.TRAILS, key = { it.id }) { trail ->
@@ -562,8 +563,8 @@ private fun WorldGrid(
 ) {
     LazyVerticalGrid(
         columns = GridCells.Fixed(3),
-        verticalArrangement = Arrangement.spacedBy(9.dp),
-        horizontalArrangement = Arrangement.spacedBy(9.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
         contentPadding = PaddingValues(bottom = 8.dp)
     ) {
         item(span = { GridItemSpan(3) }) {

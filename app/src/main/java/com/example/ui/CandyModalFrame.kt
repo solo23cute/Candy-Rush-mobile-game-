@@ -22,6 +22,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.ColumnScope
@@ -48,6 +49,7 @@ fun CandyModalFrame(
     modifier: Modifier = Modifier,
     title: String? = null,
     ribbon: List<Color> = CandyFrame.PinkRibbon,
+    innerPadding: Dp = 16.dp,
     content: @Composable ColumnScope.() -> Unit
 ) {
     val ringDp = 14.dp
@@ -93,8 +95,8 @@ fun CandyModalFrame(
                     .clip(RoundedCornerShape(14.dp))
                     .background(CandyPalette.NavyCard)
                     .padding(
-                        start = 16.dp,
-                        end = 16.dp,
+                        start = innerPadding,
+                        end = innerPadding,
                         top = if (title != null) 24.dp else 18.dp,
                         bottom = 18.dp
                     ),
