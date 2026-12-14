@@ -927,6 +927,8 @@ fun LevelsOverlay(
                     // Levels 121-150 use the new candy level design
                     painter = painterResource(
                         when {
+                            curLevel.index >= 226 -> R.drawable.level_design_cotton_b
+                            curLevel.index >= GameCatalog.COTTON_FIRST_INDEX -> R.drawable.level_design_cotton_a
                             curLevel.index >= GameCatalog.SWEETS_FIRST_INDEX -> R.drawable.level_design_sweets
                             curLevel.index >= GameCatalog.CAKE_FIRST_INDEX -> R.drawable.level_design_cake
                             curLevel.index >= GameCatalog.CAFE_FIRST_INDEX -> R.drawable.level_design_cafe

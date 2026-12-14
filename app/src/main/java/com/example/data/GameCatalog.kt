@@ -388,8 +388,24 @@ object GameCatalog {
             sponge = 0xFFD8A060.toInt(), spongeLight = 0xFFEEC28A.toInt(), spongeDark = 0xFF8C5A30.toInt(),
             skyTint = 0xFFFFD9B0.toInt(), rail = 0xFFFFE08A.toInt(), hurdle = 0xFFFF8F6B.toInt(),
             grav = 0.9f, jump = 1.07f
+        ),
+        BiomeTheme(
+            name = "Cotton Candy Clouds",
+            fogColor = 0xFFFBE3F5.toInt(),
+            waterColor = 0xFFB9E6FF.toInt(),
+            grassBase = 0xFFFFE4F4.toInt(),
+            stripeColor = 0x33FFFFFF,
+            sprinkles = listOf(0xFFFFFFFF.toInt(), 0xFFFFB6E1.toInt(), 0xFFBDEBFF.toInt(), 0xFFFFF0A8.toInt(), 0xFFD8C4FF.toInt()),
+            sponge = 0xFFF2B8DC.toInt(), spongeLight = 0xFFFFD9EE.toInt(), spongeDark = 0xFFC48AB8.toInt(),
+            skyTint = 0xFFE8CCFF.toInt(), rail = 0xFFFFB6E1.toInt(), hurdle = 0xFF9BDFFF.toInt(),
+            grav = 0.88f, jump = 1.08f
         )
     )
+
+    /** Theme index of the Cotton Candy Clouds biome (the last entry in THEMES). */
+    const val COTTON_THEME_INDEX = 18
+    /** First level index (0-based) of the cotton candy levels. */
+    const val COTTON_FIRST_INDEX = 221
 
     /** Theme index of the Sweet Treats Boardwalk biome (the last entry in THEMES). */
     const val SWEETS_THEME_INDEX = 17
@@ -481,7 +497,9 @@ object GameCatalog {
         "Cake Kingdom Road","Sponge Hill Sprint","Frosting Falls Run","Layer Cake Lane","Candle Glow Circuit",
         "Cherry Cake Crossing","Velvet Crumb Dash","Sugar Rose Ridge","Tiered Treat Trail","Cake Crown Run",
         "Boardwalk Churro Run","Sprinkle Donut Dash","Eclair Lane","Wafer Roll Rush","Caramel Drop Crossing",
-        "Whipped Cream Hop","Boardwalk Candy Sprint","Churro Crown Circuit","Sugar Stroll Way","Sweet Treats Crown"
+        "Whipped Cream Hop","Boardwalk Candy Sprint","Churro Crown Circuit","Sugar Stroll Way","Sweet Treats Crown",
+        "Cotton Cloud Run","Pink Fluff Path","Spun Sugar Sprint","Candy Floss Hop","Fluffy Rainbow Lane",
+        "Cloud Puff Crossing","Blue Swirl Sprint","Sugar Cloud Circuit","Floss Crown Dash","Cotton Candy Crown"
     )
 
     private val LEVEL_TINTS = listOf(
@@ -499,6 +517,7 @@ object GameCatalog {
             name = if (rainbow) "Rainbow $name" else name,
             themeIndex = when {
                 rainbow -> RAINBOW_THEME_INDEX
+                i >= COTTON_FIRST_INDEX -> COTTON_THEME_INDEX
                 i >= SWEETS_FIRST_INDEX -> SWEETS_THEME_INDEX
                 i >= CAKE_FIRST_INDEX -> CAKE_THEME_INDEX
                 i >= CAFE_FIRST_INDEX -> CAFE_THEME_INDEX
