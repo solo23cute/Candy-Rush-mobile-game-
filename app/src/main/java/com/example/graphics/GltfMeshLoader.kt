@@ -46,7 +46,8 @@ object GltfMeshLoader {
         mesh: MeshData,
         baseColor: Bitmap?,
         storedEyes: List<HeroEye> = emptyList(),
-        useFaceEyes: Boolean = false
+        useFaceEyes: Boolean = false,
+        faceEyeHeight: Float = FACE_EYE_HEIGHT
     ): LoadedGltfHero {
         val verts = mesh.vertices
         var minX = Float.MAX_VALUE; var maxX = -Float.MAX_VALUE
@@ -84,7 +85,7 @@ object GltfMeshLoader {
         val eyes = when {
             storedEyes.isNotEmpty() -> storedEyes
             // The fluffy model takes its eyes from its shape. Every other model has them painted.
-            useFaceEyes -> faceEyes(mesh, maxDim * 0.034f)
+            useFaceEyes -> faceEyes(mesh, maxDim * 0.05f, heightFrac = faceEyeHeight)
             else -> emptyList()
         }
 
@@ -104,14 +105,14 @@ object GltfMeshLoader {
      * The eye balls a model starts with: the two face eyes of the fluffy model, or none when the
      * model has its eyes painted on its texture.
      */
-    fun eyeAnchors(mesh: MeshData, useFaceEyes: Boolean = false): List<HeroEye> =
-        if (useFaceEyes) faceEyes(mesh) else emptyList()
+    fun eyeAnchors(mesh: MeshData, useFaceEyes: Boolean = false, heightFrac: Float = FACE_EYE_HEIGHT): List<HeroEye> =
+        if (useFaceEyes) faceEyes(mesh, heightFrac = heightFrac) else emptyList()
 
     /** How far each eye ball turns sideways, in degrees, when you look at the face. */
     const val EYE_TILT_DEG = -20f
 
     /** Eye height as a part of the radius of the model. 0 is the middle of the head. */
-    const val FACE_EYE_HEIGHT = 0f
+    const val FACE_EYE_HEIGHT = -0.22f
 
     /** How far each eye sits from the middle, as a part of the radius of the model. */
     const val FACE_EYE_SPREAD = 0.30f
@@ -144,8 +145,8 @@ object GltfMeshLoader {
         val cy = (minY + maxY) * 0.5f
         val r = max(maxX - minX, max(maxY - minY, maxZ - minZ)) * 0.5f
         if (r <= 0.0001f) return emptyList()
-        // An eye is 3.4% of the longest side of the model wide, unless a size is given.
-        val eyeRadius = if (radius > 0f) radius else r * 2f * 0.034f
+        // An eye is 5% of the longest side of the model wide, unless a size is given.
+        val eyeRadius = if (radius > 0f) radius else r * 2f * 0.05f
         val targetX = cx + spreadFrac * r
         val targetY = cy + heightFrac * r
         var bestScore = Float.MAX_VALUE

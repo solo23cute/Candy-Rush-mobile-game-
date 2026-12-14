@@ -535,7 +535,7 @@ object GameCatalog {
         "Cotton Cloud Run","Pink Fluff Path","Spun Sugar Sprint","Candy Floss Hop","Fluffy Rainbow Lane",
         "Cloud Puff Crossing","Blue Swirl Sprint","Sugar Cloud Circuit","Floss Crown Dash","Cotton Candy Crown",
         "Midnight Cane Run","Neon Rainbow Ridge","Gummy Bear Grotto","Crystal Candy Cove","Ice Cream Cone Pass",
-        "Starlit Cane Sprint","Frosted Fluff Night","Glow Gummy Grove","Thundercloud Parade","Midnight Candy Crown"
+        "Starlit Cane Sprint","Frosted Fluff Night","Glow Gummy Grove","Thundercloud Parade","Midnight Candy Crown","Candy Runway Dash"
     )
 
     private val LEVEL_TINTS = listOf(

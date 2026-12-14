@@ -73,4 +73,5 @@ python3 tools/skin_mode_render.py   # writes out/skin_modes_penguin.png
 ## Credits
 
 - **Penguin** 3D model: added by the project owner (`penguin.glb`, kept at the top of the project). Made small and painted by `tools/penguin_build.py`.
+- **Sketch Puffle** 3D model (`app/src/main/assets/models/puffle_new.glb`, baked into `textures/puffle_new_atlas.png`) by [crisradeolun](https://sketchfab.com/crisradeolun), [source](https://sketchfab.com/3d-models/puffle-e25f72ebb8db4ae88c42150eb2534a29), licensed [CC-BY-4.0](http://creativecommons.org/licenses/by/4.0/). This work is based on "Puffle" (https://sketchfab.com/3d-models/puffle-e25f72ebb8db4ae88c42150eb2534a29) by crisradeolun (https://sketchfab.com/crisradeolun) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/).
 - **Puffle** 3D model (`app/src/main/assets/models/puffle.glb`) by [crisradeolun](https://sketchfab.com/crisradeolun), [source](https://sketchfab.com/3d-models/puffle-e25f72ebb8db4ae88c42150eb2534a29), licensed [CC-BY-4.0](http://creativecommons.org/licenses/by/4.0/). Merged into a single mesh with one texture atlas for use in the game.
