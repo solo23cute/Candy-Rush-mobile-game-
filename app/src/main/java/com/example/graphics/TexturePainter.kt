@@ -182,6 +182,65 @@ object TexturePainter {
         return hslToRgb(hue, sat, light)
     }
 
+    /** One texel of a mirrored tile, so a repeated picture shows no hard seam. */
+    private fun mirrorTile(v: Int, size: Int): Int {
+        val m = v % (size * 2)
+        return if (m < size) m else size * 2 - 1 - m
+    }
+
+    /**
+     * Fills [source] with the pattern of [pattern], repeated over the texture, so the pattern sits
+     * on the model without a UV seam. The shading of [source] and its eyes stay.
+     */
+    fun patternOnModelBitmap(
+        source: Bitmap?,
+        pattern: Bitmap?,
+        repeat: Int = 3,
+        size: Int = 512
+    ): Bitmap? {
+        if (source == null || pattern == null) return null
+        val out = source.scale(size, size).copy(Bitmap.Config.ARGB_8888, true)
+        val pat = pattern.scale(size, size)
+        val outPx = IntArray(size * size)
+        val patPx = IntArray(size * size)
+        out.getPixels(outPx, 0, size, 0, 0, size, size)
+        pat.getPixels(patPx, 0, size, 0, 0, size, size)
+        val eyes = eyeMask(source, size)
+        val hsl = FloatArray(3)
+        // The mean body light keeps a dark model dark and a bright model bright.
+        var lightSum = 0f
+        var count = 0
+        for (i in outPx.indices) {
+            if (eyes[i] != 0) continue
+            val c = outPx[i]
+            rgbToHsl((c ushr 16) and 0xFF, (c ushr 8) and 0xFF, c and 0xFF, hsl)
+            lightSum += hsl[2]
+            count++
+        }
+        val meanLight = if (count == 0) 0.5f else (lightSum / count).coerceAtLeast(0.08f)
+        val r = repeat.coerceAtLeast(1)
+        val modelHsl = FloatArray(3)
+        for (y in 0 until size) {
+            for (x in 0 until size) {
+                val i = y * size + x
+                if (eyes[i] != 0) {
+                    outPx[i] = eyes[i]
+                    continue
+                }
+                val p = patPx[mirrorTile(y * r, size) * size + mirrorTile(x * r, size)]
+                if (((p ushr 24) and 0xFF) < 8) continue
+                val m = outPx[i]
+                rgbToHsl((m ushr 16) and 0xFF, (m ushr 8) and 0xFF, m and 0xFF, modelHsl)
+                rgbToHsl((p ushr 16) and 0xFF, (p ushr 8) and 0xFF, p and 0xFF, hsl)
+                val light = (hsl[2] * (modelHsl[2] / meanLight)).coerceIn(0.05f, 0.95f)
+                val rgb = hslToRgb(hsl[0], hsl[1], light)
+                outPx[i] = (0xFF shl 24) or (rgb and 0x00FFFFFF)
+            }
+        }
+        out.setPixels(outPx, 0, size, 0, 0, size, size)
+        return out
+    }
+
     fun recolorSkinBitmap(source: Bitmap?, skin: SkinDef, size: Int = 512): Bitmap? {
         if (source == null) return null
         val scaled = source.scale(size, size)

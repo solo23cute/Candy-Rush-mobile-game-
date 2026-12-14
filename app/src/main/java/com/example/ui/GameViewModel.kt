@@ -574,7 +574,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
             val tex = repo.loadCharacterTexture(ch.texFile) ?: TexturePainter.drawnFurBitmap(ch.accentColor, 256)
             val thumbs = GameCatalog.skinsForModel(_uiState.value.save.hasCustomSkin).associate { skin ->
                 val bmp = if (skin.id == "custom") {
-                    madeSkinColor()?.let { TexturePainter.recolorMakerBitmap(tex, null, it, 96) }
+                    TexturePainter.patternOnModelBitmap(tex, customSkinBitmap, 3, 96)
+                        ?: madeSkinColor()?.let { TexturePainter.recolorMakerBitmap(tex, null, it, 96) }
                 } else {
                     TexturePainter.recolorSkinBitmap(tex, skin, 96)
                 }
@@ -644,7 +645,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
             val skin = GameCatalog.skinsForModel(_uiState.value.save.hasCustomSkin).find { it.id == ch.skin }
             val bmp = when {
                 tex == null -> TexturePainter.drawnFurBitmap(ch.accentColor, 96)
-                ch.skin == "custom" -> madeSkinColor()?.let { TexturePainter.recolorMakerBitmap(tex, null, it, 96) }
+                ch.skin == "custom" -> TexturePainter.patternOnModelBitmap(tex, customSkinBitmap, 3, 96)
+                    ?: madeSkinColor()?.let { TexturePainter.recolorMakerBitmap(tex, null, it, 96) }
                     ?: tex.scale(96, 96)
                 skin != null -> TexturePainter.recolorSkinBitmap(tex, skin, 96) ?: tex.scale(96, 96)
                 else -> tex.scale(96, 96)
@@ -1079,14 +1081,25 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
                 asPrize = st.labAsPrize && !unlockedNow
             )
 
+            // The skin maker also keeps the made skin as My UV Skin, so every player gets one.
+            val madeSkin = st.labSourceMode == LabSourceMode.PUFF_UV || st.labSourceMode == LabSourceMode.PATTERN_LAB
+            val savedMade = madeSkin && repo.saveCustomSkinBitmap(texBitmap)
+            if (savedMade) customSkinBitmap = texBitmap
+
             val thumb = texBitmap.scale(96, 96)
             val cur = _uiState.value.save
             // Only one created skin can be the prize, so the older one steps down.
             val keptChars = if (newChar.asPrize) cur.customCharacters.map { it.copy(asPrize = false) } else cur.customCharacters
             val updated = cur.copy(
                 customCharacters = keptChars + newChar,
-                skin = if (unlockedNow) charId else cur.skin,
-                maker = if (unlockedNow) "" else cur.maker
+                skin = when {
+                    savedMade -> "custom"
+                    unlockedNow -> charId
+                    else -> cur.skin
+                },
+                skins = if (savedMade) (cur.skins + "custom").distinct() else cur.skins,
+                hasCustomSkin = cur.hasCustomSkin || savedMade,
+                maker = if (unlockedNow || savedMade) "" else cur.maker
             )
 
             _uiState.update { state ->
@@ -1097,7 +1110,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
             }
             updateSaveAndSync(updated)
             audio.sfxUnlock()
-            if (unlockedNow) {
+            if (savedMade) {
+                applyHeroSkin(updated)
+                showToast("Saved My UV Skin — playing as it!")
+            } else if (unlockedNow) {
                 applyHeroSkin(updated)
                 showToast("Added & playing as $cleanName!")
             } else {
@@ -1472,8 +1488,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
                 val charSkin = GameCatalog.skinsForModel(save.hasCustomSkin).find { it.id == customChar.skin }
                 val texBmp = when {
                     ownTex == null -> null
-                    customChar.skin == "custom" -> madeSkinColor()
-                        ?.let { TexturePainter.recolorMakerBitmap(ownTex, null, it, 512) } ?: ownTex
+                    customChar.skin == "custom" -> TexturePainter.patternOnModelBitmap(ownTex, customSkinBitmap, 3, 512)
+                        ?: madeSkinColor()?.let { TexturePainter.recolorMakerBitmap(ownTex, null, it, 512) } ?: ownTex
                     charSkin != null -> TexturePainter.recolorSkinBitmap(ownTex, charSkin, 512) ?: ownTex
                     else -> ownTex
                 }
