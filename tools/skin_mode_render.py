@@ -72,8 +72,18 @@ def game_rules():
 
     feature_sample = int(_find(r"const val FEATURE_SAMPLE = (\d+)", painter,
                                "FEATURE_SAMPLE").group(1))
-    mask_body = _body(painter, "fun eyeMask(source: Bitmap, size: Int): IntArray {",
-                      "TexturePainter.eyeMask")
+    only_body = _body(
+        painter, "internal fun isEyeOnlyPixel(c: Int, hsl: FloatArray): Boolean {",
+        "TexturePainter.isEyeOnlyPixel"
+    )
+    m = _find(r"return hsl\[1\] <= ([\d.]+)f \|\| hsl\[2\] <= ([\d.]+)f",
+              only_body, "the eye-only rule of TexturePainter.isEyeOnlyPixel")
+    eye_only_sat, eye_only_dark = (float(g) for g in m.groups())
+
+    mask_body = _body(
+        painter, "fun eyeMask(source: Bitmap, size: Int, onlyEyes: Boolean = false): IntArray {",
+        "TexturePainter.eyeMask"
+    )
     m = _find(r"brightCut = max\(([\d.]+)f, medianLight\(hiPixels\) \+ ([\d.]+)f\)",
               mask_body, "the bright cut of TexturePainter.eyeMask")
     bright_floor, bright_margin = float(m.group(1)), float(m.group(2))
@@ -117,6 +127,7 @@ def game_rules():
 
     return dict(
         eye_max_sat=eye_max_sat, eye_max_dark=eye_max_dark, eye_min_bright=eye_min_bright,
+        eye_only_sat=eye_only_sat, eye_only_dark=eye_only_dark,
         feature_sample=feature_sample, bright_floor=bright_floor, bright_margin=bright_margin,
         palette=palettes[SKIN_ID], modes=modes,
         face_height=face_height, face_spread=face_spread, eye_radius=eye_radius,
@@ -267,9 +278,15 @@ def hsl_to_rgb(h, s, l):
     return np.clip(np.round(np.stack([r, g, b], axis=-1) * 255.0), 0, 255)
 
 
-def eye_mask(rgb):
-    """TexturePainter.eyeMask: eye, mouth and bright pixels keep their own colour."""
+def eye_mask(rgb, only_eyes=False):
+    """TexturePainter.eyeMask: eye, mouth and bright pixels keep their own colour.
+
+    A whole-body model (the penguin) keeps only its dark eyes and the grey shine in them, so a
+    cream face takes the skin colour.
+    """
     _, s, l = rgb_to_hsl(rgb)
+    if only_eyes:
+        return (s <= RULES["eye_only_sat"]) | (l <= RULES["eye_only_dark"])
     feat = (
         (s <= RULES["eye_max_sat"])
         | (l <= RULES["eye_max_dark"])
@@ -461,12 +478,14 @@ def main():
     print("Palette: %s (hue %.2f, saturation x%.2f, light x%.2f)"
           % (PALETTE["name"], PALETTE["hue"], PALETTE["sat"], PALETTE["light"]))
     models = [
-        ("Fluffy Creature", "models/fluffy_creature.glb", "textures/fluffy_face.png", True),
-        ("Blue Puffle", "models/blue_puffle.glb", "textures/puffle_face.png", False),
-        ("Purple Hero (Puffle)", "models/puffle.glb", None, False),
+        ("Fluffy Creature", "models/fluffy_creature.glb", "textures/fluffy_face.png", True, False),
+        ("Blue Puffle", "models/blue_puffle.glb", "textures/puffle_face.png", False, False),
+        ("Purple Hero (Puffle)", "models/puffle.glb", None, False, False),
+        # The penguin is the whole-body model: only its eyes keep their colour.
+        ("Penguin", "models/penguin.glb", "textures/penguin_base.png", False, True),
     ]
     made = []
-    for name, glb, texpath, wants_eyes in models:
+    for name, glb, texpath, wants_eyes, only_eyes in models:
         pos, nrm, uv, idx, img = load_glb(ASSETS + glb)
         raw_pos, raw_nrm = pos.copy(), nrm.copy()
         pos, nrm, centre, dim = normalize(pos, nrm)
@@ -484,7 +503,7 @@ def main():
                 draw_fluffy_eyes(shot, pos, nrm, TILE, RULES["eye_radius"])
             return Image.fromarray(shot)
 
-        keep = eye_mask(base_rgb)
+        keep = eye_mask(base_rgb, only_eyes)
         original = picture(base_rgb)
         tiles = {}
         for r, mode in enumerate(MODES):

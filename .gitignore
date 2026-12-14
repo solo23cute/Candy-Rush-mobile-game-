@@ -14,3 +14,5 @@ release-signing.env
 app/build/
 build/
 __pycache__/
+# Rough offline previews from tools/
+/out/

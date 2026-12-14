@@ -79,8 +79,11 @@ def hsl_to_rgb(h: float, s: float, l: float) -> tuple[int, int, int]:
     return round(r * 255), round(g * 255), round(b * 255)
 
 
-def is_baseline_eye(c: tuple[int, int, int]) -> bool:
+def is_baseline_eye(c: tuple[int, int, int], only_eyes: bool = False) -> bool:
+    """An eye pixel by the fixed baseline. A whole-body model has no bright eye mark."""
     _, s, l = rgb_to_hsl(*c)
+    if only_eyes:
+        return s <= EYE_MAX_SAT or l <= EYE_MAX_DARK
     return s <= EYE_MAX_SAT or l <= EYE_MAX_DARK or l >= EYE_MIN_BRIGHT
 
 
@@ -168,6 +171,10 @@ def main() -> int:
     parser.add_argument("--repeat", type=int, default=3, help="pattern repeat the maker saves")
     parser.add_argument("--min-keep", type=float, default=99.0, help="eye pass mark in percent")
     parser.add_argument("--min-uv", type=float, default=95.0, help="UV pass mark in percent")
+    parser.add_argument(
+        "--only-eyes", action="store_true",
+        help="the model paints its whole body under a skin and keeps only its eyes (the penguin)"
+    )
     args = parser.parse_args()
 
     try:
@@ -201,8 +208,20 @@ def main() -> int:
         sys.exit("maker_skin_check: cannot read the eye mask rule of TexturePainter. Update the parser.")
     game_max_sat, game_dark, game_bright = (float(v) for v in rule.groups())
 
+    # The rule of a whole-body model: only very dark and grey pixels are eyes.
+    only_rule = re.search(
+        r"fun isEyeOnlyPixel[\s\S]{0,600}?return hsl\[1\] <= ([\d.]+)f \|\| hsl\[2\] <= ([\d.]+)f",
+        painter,
+    )
+    if args.only_eyes and not only_rule:
+        sys.exit("maker_skin_check: cannot read the eye-only rule of TexturePainter.isEyeOnlyPixel. "
+                 "Update the parser.")
+    only_sat, only_dark = (float(v) for v in only_rule.groups()) if only_rule else (0.0, 0.0)
+
     def in_game_mask(c: tuple[int, int, int]) -> bool:
         _, s, l = rgb_to_hsl(*c)
+        if args.only_eyes:
+            return s <= only_sat or l <= only_dark
         return s <= game_max_sat or l <= game_dark or l >= game_bright
 
     # 3. Use the game rule when the game rule is the baseline, so this check is real.
@@ -217,7 +236,7 @@ def main() -> int:
     model_image = Image.open(source_path).convert("RGB").resize((size, size), Image.BILINEAR)
     base_px = list(model_image.getdata())
 
-    eyes = [i for i, c in enumerate(base_px) if is_baseline_eye(c)]
+    eyes = [i for i, c in enumerate(base_px) if is_baseline_eye(c, args.only_eyes)]
     if len(eyes) < len(base_px) // 200:
         print(f"FAIL: {source_path.name} has almost no eye pixels, so this check proves nothing")
         return 1
@@ -236,7 +255,7 @@ def main() -> int:
     painted = pattern_on_model(model_image, pattern_image, args.repeat, size, in_game_mask)
 
     # The model eyes must still look like eyes, and must not take a pattern color.
-    kept = sum(1 for i in eyes if is_baseline_eye(painted[i]))
+    kept = sum(1 for i in eyes if is_baseline_eye(painted[i], args.only_eyes))
     keep_percent = 100.0 * kept / len(eyes)
 
     # The body must take the pattern colors, or the skin would not show at all.
@@ -264,8 +283,12 @@ def main() -> int:
 
     print(f"model {source_path.name} at {size} px, pattern repeat {args.repeat}")
     print(f"made skin path: GameViewModel.madeSkinTexture uses TexturePainter.patternOnModelBitmap")
-    print(f"eye mask rule from TexturePainter: saturation <= {game_max_sat}, "
-          f"light <= {game_dark} or >= {game_bright}")
+    if args.only_eyes:
+        print(f"eye mask rule from TexturePainter.isEyeOnlyPixel: saturation <= {only_sat}, "
+              f"light <= {only_dark} (whole-body model, bright cream is painted)")
+    else:
+        print(f"eye mask rule from TexturePainter: saturation <= {game_max_sat}, "
+              f"light <= {game_dark} or >= {game_bright}")
     print(f"eye pixels in the model texture: {len(eyes)} ({len(eyes) * 100.0 / len(base_px):.2f}%)")
     print(f"eye pixels that stay eyes on the made skin: {kept} ({keep_percent:.1f}%)")
     print(f"body pixels that take a pattern color: {changed} ({body_percent:.1f}%)")

@@ -43,6 +43,33 @@ git push origin v1.1.0
 
 The workflow can also be started by hand from the Actions tab (`workflow_dispatch`), which uploads the APK as a workflow artifact without creating a Release.
 
+## Rebuild the penguin model
+
+The penguin came as a 1,000,000-triangle Draco-packed GLB at the top of the project (`penguin.glb`). The game needs a light model and a painted face, so two files are made from it:
+
+- `app/src/main/assets/models/penguin.glb` — the light model (96,182 triangles)
+- `app/src/main/assets/textures/penguin_base.png` — the base skin of the penguin
+
+To make these files again, put `penguin.glb` in the project folder and run one command:
+
+```bash
+python3 tools/penguin_build.py
+```
+
+The tool needs Python 3 with Pillow and NumPy. It installs DracoPy itself when it is missing (one download on the first run), reads the Draco data, makes the model small, paints the face, the belly, the beak, the feet and the eyes, and writes the two files plus a rough preview in `out/penguin_preview.png`. The tool is offline after the first run.
+
+If `penguin.glb` is not in the project folder, the tool stops with `STOP: penguin.glb is not in the project folder...` and changes nothing. The two game files stay as they are, so the app keeps the penguin you had. Put the file back and run the command again to update it.
+
+The penguin is the one model with `onlyEyes = true` in `BuiltInCharacter` (`GameViewModel.kt`). With that flag, a skin or an image paints the whole body, cream face and belly included, and the game keeps only the dark eyes and the grey shine in them. Every other model keeps the rule it has always had, so this change does not touch them.
+
+To check the penguin after a change:
+
+```bash
+python3 tools/maker_skin_check.py --model app/src/main/assets/textures/penguin_base.png --only-eyes
+python3 tools/skin_mode_render.py   # writes out/skin_modes_penguin.png
+```
+
 ## Credits
 
+- **Penguin** 3D model: added by the project owner (`penguin.glb`, kept at the top of the project). Made small and painted by `tools/penguin_build.py`.
 - **Puffle** 3D model (`app/src/main/assets/models/puffle.glb`) by [crisradeolun](https://sketchfab.com/crisradeolun), [source](https://sketchfab.com/3d-models/puffle-e25f72ebb8db4ae88c42150eb2534a29), licensed [CC-BY-4.0](http://creativecommons.org/licenses/by/4.0/). Merged into a single mesh with one texture atlas for use in the game.

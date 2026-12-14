@@ -99,6 +99,9 @@ fun SkinMakerSheet(
     onSelectRecolorMode: (RecolorMode) -> Unit,
     onSetTintStrength: (Float) -> Unit,
     onRandomSkin: () -> Unit,
+    onToggleTwoTone: (Boolean) -> Unit,
+    onPickTopColor: (Int) -> Unit,
+    onPickBottomColor: (Int) -> Unit,
     onSelectPattern: (String) -> Unit,
     onSetPatternCategory: (String) -> Unit,
     onCyclePatternTile: () -> Unit,
@@ -413,6 +416,29 @@ fun SkinMakerSheet(
                     }
                 }
 
+                // Two colours at once: the top of the body and the bottom in different colours.
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text(
+                        text = "Two colours",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = CandyPalette.IceBlue
+                    )
+                    LabChoiceChip(
+                        label = if (uiState.labTwoTone) "On" else "Off",
+                        active = uiState.labTwoTone,
+                        modifier = Modifier.weight(1f).testTag("lab_two_tone"),
+                        onClick = { onToggleTwoTone(!uiState.labTwoTone) }
+                    )
+                }
+                if (uiState.labTwoTone) {
+                    SwatchRow(label = "Top", selected = uiState.labTopColor, onPick = onPickTopColor)
+                    SwatchRow(label = "Bottom", selected = uiState.labBottomColor, onPick = onPickBottomColor)
+                }
+
                 // Fur / Tint color swatches
                 Row(
                     modifier = Modifier
@@ -478,7 +504,9 @@ fun SkinMakerSheet(
                 }
 
                 // UV Preset Swatches Carousel
-                val cards = GameCatalog.MAKER_SKINS.map { it.id to it.name } + ("custom" to "Custom Color")
+                val cards = GameCatalog.MAKER_SKINS.map { it.id to it.name } +
+                    ("custom" to "Custom Color") +
+                    (if (uiState.save.hasCustomSkin) listOf("uvskin" to "My UV Skin") else emptyList())
                 LazyRow(
                     horizontalArrangement = Arrangement.spacedBy(7.dp),
                     modifier = Modifier.fillMaxWidth()
@@ -998,6 +1026,46 @@ private fun LabSourceChip(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
+        }
+    }
+}
+
+@Composable
+private fun SwatchRow(label: String, selected: Int, onPick: (Int) -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(10.dp))
+            .background(Color(0x12FFFFFF))
+            .border(1.dp, Color(0x24FFFFFF), RoundedCornerShape(10.dp))
+            .padding(horizontal = 8.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = CandyPalette.IceBlue
+        )
+        LazyRow(
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            modifier = Modifier.weight(1f)
+        ) {
+            items(FUR_COLOR_SWATCHES) { hex ->
+                val on = selected == hex
+                Box(
+                    modifier = Modifier
+                        .size(30.dp)
+                        .clip(CircleShape)
+                        .background(Color(hex))
+                        .border(
+                            width = if (on) 2.5.dp else 1.dp,
+                            color = if (on) CandyPalette.GoldHighlight else Color.White.copy(alpha = 0.6f),
+                            shape = CircleShape
+                        )
+                        .clickable { onPick(hex) }
+                )
+            }
         }
     }
 }
