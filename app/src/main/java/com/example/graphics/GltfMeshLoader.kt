@@ -45,8 +45,8 @@ object GltfMeshLoader {
     fun normalizeHeroMesh(
         mesh: MeshData,
         baseColor: Bitmap?,
-        eyeUvs: List<FloatArray> = emptyList(),
-        storedEyes: List<HeroEye> = emptyList()
+        storedEyes: List<HeroEye> = emptyList(),
+        useFaceEyes: Boolean = false
     ): LoadedGltfHero {
         val verts = mesh.vertices
         var minX = Float.MAX_VALUE; var maxX = -Float.MAX_VALUE
@@ -81,8 +81,11 @@ object GltfMeshLoader {
         // Eye balls are real shapes, not paint: each one sits on the fur of the face and goes a
         // little into the head, so it keeps its depth when the head turns. The eyes saved with the
         // model win, so a skin or a copy of the model never takes them away.
-        val eyes = if (storedEyes.isNotEmpty()) storedEyes else eyeUvs.mapNotNull {
-            anchorEye(mesh, it[0], it[1], maxDim * 0.034f)
+        val eyes = when {
+            storedEyes.isNotEmpty() -> storedEyes
+            // The fluffy model takes its eyes from its shape. Every other model has them painted.
+            useFaceEyes -> faceEyes(mesh, maxDim * 0.034f)
+            else -> emptyList()
         }
 
         return LoadedGltfHero(
@@ -97,69 +100,81 @@ object GltfMeshLoader {
         )
     }
 
-    /** The eye balls of a model, in the units of the model. Use them to keep the eyes with it. */
-    fun eyeAnchors(mesh: MeshData, eyeUvs: List<FloatArray>): List<HeroEye> {
-        if (eyeUvs.isEmpty()) return emptyList()
-        val verts = mesh.vertices
-        var maxDim = 0.001f
-        var i = 0
-        var minX = Float.MAX_VALUE; var maxX = -Float.MAX_VALUE
-        var minY = Float.MAX_VALUE; var maxY = -Float.MAX_VALUE
-        var minZ = Float.MAX_VALUE; var maxZ = -Float.MAX_VALUE
-        while (i + 7 < verts.size) {
-            val px = verts[i]; val py = verts[i + 1]; val pz = verts[i + 2]
-            if (px < minX) minX = px; if (px > maxX) maxX = px
-            if (py < minY) minY = py; if (py > maxY) maxY = py
-            if (pz < minZ) minZ = pz; if (pz > maxZ) maxZ = pz
-            i += 8
-        }
-        if (minX <= maxX) maxDim = max(maxX - minX, max(maxY - minY, maxZ - minZ))
-        return eyeUvs.mapNotNull { anchorEye(mesh, it[0], it[1], maxDim * 0.034f) }
-    }
+    /**
+     * The eye balls a model starts with: the two face eyes of the fluffy model, or none when the
+     * model has its eyes painted on its texture.
+     */
+    fun eyeAnchors(mesh: MeshData, useFaceEyes: Boolean = false): List<HeroEye> =
+        if (useFaceEyes) faceEyes(mesh) else emptyList()
 
     /** How far each eye ball turns sideways, in degrees, when you look at the face. */
     const val EYE_TILT_DEG = -20f
 
+    /** Eye height as a part of the radius of the model. 0 is the middle of the head. */
+    const val FACE_EYE_HEIGHT = 0f
+
+    /** How far each eye sits from the middle, as a part of the radius of the model. */
+    const val FACE_EYE_SPREAD = 0.30f
+
     /**
-     * Find the fur under one point of the model texture and put an eye ball there.
-     * The eye UV is the place of the painted eye in the texture of the model.
+     * Two eye balls on the front of a face of a model that has no real texture places.
+     * The right eye is found on the fur that faces out of the front. The left eye is its mirror
+     * image, so both eyes sit at the same height and the same depth, in the middle of the face.
      */
-    private fun anchorEye(mesh: MeshData, tu: Float, tv: Float, radius: Float): HeroEye? {
+    fun faceEyes(
+        mesh: MeshData,
+        radius: Float = 0f,
+        heightFrac: Float = FACE_EYE_HEIGHT,
+        spreadFrac: Float = FACE_EYE_SPREAD
+    ): List<HeroEye> {
         val verts = mesh.vertices
-        var bestX = 0f; var bestY = 0f; var bestZ = 0f
-        var bestNx = 0f; var bestNy = 0f; var bestNz = 1f
-        var bestD = Float.MAX_VALUE
+        var minX = Float.MAX_VALUE; var maxX = -Float.MAX_VALUE
+        var minY = Float.MAX_VALUE; var maxY = -Float.MAX_VALUE
+        var minZ = Float.MAX_VALUE; var maxZ = -Float.MAX_VALUE
         var i = 0
         while (i + 7 < verts.size) {
             val x = verts[i]; val y = verts[i + 1]; val z = verts[i + 2]
+            if (x < minX) minX = x; if (x > maxX) maxX = x
+            if (y < minY) minY = y; if (y > maxY) maxY = y
+            if (z < minZ) minZ = z; if (z > maxZ) maxZ = z
+            i += 8
+        }
+        if (minX > maxX) return emptyList()
+        val cx = (minX + maxX) * 0.5f
+        val cy = (minY + maxY) * 0.5f
+        val r = max(maxX - minX, max(maxY - minY, maxZ - minZ)) * 0.5f
+        if (r <= 0.0001f) return emptyList()
+        // An eye is 3.4% of the longest side of the model wide, unless a size is given.
+        val eyeRadius = if (radius > 0f) radius else r * 2f * 0.034f
+        val targetX = cx + spreadFrac * r
+        val targetY = cy + heightFrac * r
+        var bestScore = Float.MAX_VALUE
+        var bestX = 0f; var bestY = 0f; var bestZ = 0f
+        var bestNx = 0f; var bestNy = 0f; var bestNz = 1f
+        i = 0
+        while (i + 7 < verts.size) {
+            val x = verts[i]; val y = verts[i + 1]; val z = verts[i + 2]
             val nx = verts[i + 3]; val ny = verts[i + 4]; val nz = verts[i + 5]
-            // Look only at fur that faces out of the front of the head.
-            if (nz < 0.15f) {
-                i += 8
-                continue
-            }
-            val u = ((atan2(x.toDouble(), z.toDouble()) / (2.0 * Math.PI)) + 0.5).toFloat()
-            val v = 0.5f - (y * 0.25f).coerceIn(-0.45f, 0.45f)
-            var du = u - tu
-            if (du > 0.5f) du -= 1f
-            if (du < -0.5f) du += 1f
-            // A step in v moves over more fur than a step in u, so it must count more.
-            val d = du * du + (v - tv) * (v - tv) * 2.4f
-            val outward = x * x + y * y + z * z
-            val bestOut = bestX * bestX + bestY * bestY + bestZ * bestZ
-            // Take a vertex with the right texture place. If two are about as close, take the one
-            // furthest out from the middle of the model, so the eye sits on the skin, not inside.
-            val better = d < bestD - 0.002f || (d <= bestD + 0.002f && outward > bestOut)
-            if (better) {
-                if (d < bestD) bestD = d
+            i += 8
+            // Only fur that faces out of the front of the head can hold an eye.
+            if (nz < 0.5f) continue
+            val dx = x - targetX
+            val dy = y - targetY
+            // A place near the wanted spot wins, and a place further out of the face wins.
+            val score = (dx * dx + dy * dy) * 4f - 0.35f * z - 0.05f * nz
+            if (score < bestScore) {
+                bestScore = score
                 bestX = x; bestY = y; bestZ = z
                 val nl = sqrt(nx * nx + ny * ny + nz * nz).coerceAtLeast(0.0001f)
                 bestNx = nx / nl; bestNy = ny / nl; bestNz = nz / nl
             }
-            i += 8
         }
-        if (bestD > 0.02f) return null
-        return HeroEye(bestX, bestY, bestZ, bestNx, bestNy, bestNz, radius)
+        if (bestScore == Float.MAX_VALUE) return emptyList()
+        val mirrorX = 2f * cx - bestX
+        return listOf(
+            HeroEye(mirrorX, bestY, bestZ, -bestNx, bestNy, bestNz, eyeRadius),
+            HeroEye(bestX, bestY, bestZ, bestNx, bestNy, bestNz, eyeRadius)
+        )
     }
 
     @Volatile

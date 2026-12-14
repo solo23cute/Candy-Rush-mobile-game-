@@ -61,6 +61,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.R
 import com.example.data.CustomModelKind
 import com.example.data.GameCatalog
+import com.example.data.RecolorMode
 import com.example.data.UnlockRuleType
 import com.example.engine.MakerPreviewGLRenderer
 import com.example.ui.theme.CandyPalette
@@ -95,6 +96,9 @@ fun SkinMakerSheet(
     onPickRough: () -> Unit,
     onPickColor: (Int) -> Unit,
     onSelectPalette: (String) -> Unit,
+    onSelectRecolorMode: (RecolorMode) -> Unit,
+    onSetTintStrength: (Float) -> Unit,
+    onRandomSkin: () -> Unit,
     onSelectPattern: (String) -> Unit,
     onSetPatternCategory: (String) -> Unit,
     onCyclePatternTile: () -> Unit,
@@ -362,6 +366,53 @@ fun SkinMakerSheet(
                     )
                 }
 
+                // How the colour goes on, as in the skin studio: fur, colorize or duotone.
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text(
+                        text = "Mode",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = CandyPalette.IceBlue
+                    )
+                    RecolorMode.values().forEach { mode ->
+                        LabChoiceChip(
+                            label = mode.label,
+                            active = uiState.labRecolorMode == mode,
+                            modifier = Modifier.weight(1f).testTag("lab_mode_${mode.name.lowercase()}"),
+                            onClick = { onSelectRecolorMode(mode) }
+                        )
+                    }
+                }
+
+                // How strong the colour is: 75% light up to 150% strong.
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text(
+                        text = "Strength",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = CandyPalette.IceBlue
+                    )
+                    listOf(
+                        0.75f to "Light",
+                        1.00f to "Normal",
+                        1.25f to "Strong",
+                        1.50f to "Max"
+                    ).forEach { (value, label) ->
+                        LabChoiceChip(
+                            label = label,
+                            active = uiState.labTintStrength == value,
+                            modifier = Modifier.weight(1f),
+                            onClick = { onSetTintStrength(value) }
+                        )
+                    }
+                }
+
                 // Fur / Tint color swatches
                 Row(
                     modifier = Modifier
@@ -382,6 +433,32 @@ fun SkinMakerSheet(
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                         modifier = Modifier.weight(1f)
                     ) {
+                        // One tap gives a new random tone from the loaded picture.
+                        item(key = "random_tone") {
+                            Box(
+                                modifier = Modifier
+                                    .size(32.dp)
+                                    .clip(CircleShape)
+                                    .background(
+                                        Brush.sweepGradient(
+                                            listOf(
+                                                Color(0xFFFF5C8A), Color(0xFFFFD93D),
+                                                Color(0xFF5CE07A), Color(0xFF4DC3FF),
+                                                Color(0xFFB07CF0), Color(0xFFFF5C8A)
+                                            )
+                                        )
+                                    )
+                                    .border(1.dp, Color.White.copy(alpha = 0.6f), CircleShape)
+                                    .clickable { onRandomSkin() }
+                                    .testTag("lab_random_tone"),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = "🎲",
+                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 13.sp)
+                                )
+                            }
+                        }
                         items(FUR_COLOR_SWATCHES) { hex ->
                             val selected = !uiState.labKeepOriginalTexture && uiState.makerSelection == "custom" && uiState.makerColorHex == hex
                             Box(

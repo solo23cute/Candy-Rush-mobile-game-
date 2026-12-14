@@ -66,6 +66,7 @@ import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.data.CustomModelKind
 import com.example.data.GameCatalog
+import com.example.data.RecolorMode
 import com.example.data.UnlockRuleType
 import com.example.engine.MakerPreviewGLRenderer
 import com.example.ui.theme.CandyPalette
@@ -102,6 +103,9 @@ fun ShopOverlay(
     onToggleLabKeepModelEyes: () -> Unit,
     onSelectMakerPalette: (String) -> Unit,
     onPickMakerColor: (Int) -> Unit,
+    onSetRecolorMode: (RecolorMode) -> Unit,
+    onSetTintStrength: (Float) -> Unit,
+    onRandomSkinTone: () -> Unit,
     onPick3DModel: () -> Unit,
     onPickImageTo3D: () -> Unit,
     onPickAlbedoImage: () -> Unit,
@@ -303,6 +307,9 @@ fun ShopOverlay(
                         onPickRough = onPickRoughnessImage,
                         onPickColor = onPickMakerColor,
                         onSelectPalette = onSelectMakerPalette,
+                        onSelectRecolorMode = onSetRecolorMode,
+                        onSetTintStrength = onSetTintStrength,
+                        onRandomSkin = onRandomSkinTone,
                         onSelectPattern = onSelectPattern,
                         onSetPatternCategory = onSetPatternCategory,
                         onCyclePatternTile = onCyclePatternTile,

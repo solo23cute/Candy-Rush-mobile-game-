@@ -56,6 +56,16 @@ data class MakerSkinDef(
     val rainbow: Boolean = false
 )
 
+/** The three ways the skin code turns an image into a skin. */
+enum class RecolorMode(val label: String) {
+    /** Recolour the fur and keep the eyes, mouth and greys as they are. */
+    FUR("Fur + eyes"),
+    /** Put the chosen colour over any image, B&W and dark pictures too. */
+    TINT("Colorize"),
+    /** Map the light and dark of the image onto a strong two-colour ramp. */
+    DUOTONE("Duotone")
+}
+
 data class PatternDef(
     val id: String,
     val name: String,

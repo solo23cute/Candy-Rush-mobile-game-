@@ -21,6 +21,7 @@ import androidx.core.graphics.withTranslation
 import com.example.data.BiomeTheme
 import com.example.data.GameCatalog
 import com.example.data.MakerSkinDef
+import com.example.data.RecolorMode
 import com.example.data.SkinDef
 import com.example.data.TrailDef
 import com.example.data.TrailKind
@@ -511,13 +512,21 @@ object TexturePainter {
     /**
      * Recolors the body of a texture. With [preserveEyes] on, pixels that are grey, very dark,
      * very bright, or a different hue from the body (eyes, mouths, badges) keep their color.
+     *
+     * [mode] picks how the colour goes on, as in the skin studio:
+     *  - [RecolorMode.FUR] recolors the fur and keeps its own shade,
+     *  - [RecolorMode.TINT] puts the colour over any image and keeps its detail,
+     *  - [RecolorMode.DUOTONE] turns the light and dark of the image into a strong ramp.
+     * [tintStrength] runs from 0.25 (light) to 1.50 (strong).
      */
     fun recolorMakerBitmap(
         source: Bitmap?,
         makerSkin: MakerSkinDef?,
         customColorHex: Int?,
         size: Int = 512,
-        preserveEyes: Boolean = true
+        preserveEyes: Boolean = true,
+        mode: RecolorMode = RecolorMode.FUR,
+        tintStrength: Float = 1f
     ): Bitmap? {
         if (source == null) return null
         val out = source.scale(size, size).copy(Bitmap.Config.ARGB_8888, true)
@@ -531,6 +540,9 @@ object TexturePainter {
         if (customColorHex != null) {
             rgbToHsl(Color.red(customColorHex), Color.green(customColorHex), Color.blue(customColorHex), customHsl)
         }
+        val strength = tintStrength.coerceIn(0.25f, 1.5f)
+        // How much of the new colour goes over the old pixel. 1.0 replaces it.
+        val blend = min(1f, strength)
 
         for (i in pixels.indices) {
             if (eyes != null && eyes[i] != 0) {
@@ -547,24 +559,110 @@ object TexturePainter {
             val lum = hsl[2]
             val px = i % size
             val py = i / size
-            val hue: Float
-            val newSat: Float
-            val newLum: Float
-            if (isCustom) {
-                hue = customHsl[0]
-                newSat = customHsl[1]
-                newLum = (lum * (customHsl[2] / 0.5f)).coerceIn(0.08f, 0.88f)
+            val hue = if (isCustom) {
+                customHsl[0]
             } else {
                 val ms = makerSkin!!
-                hue = if (ms.rainbow) ((px.toFloat() / size) * 0.85f + (py.toFloat() / size) * 0.45f) % 1f else ms.hue
-                newSat = (sat * ms.satMult).coerceAtMost(0.95f)
-                newLum = (lum * ms.lightMult).coerceIn(0.06f, 0.92f)
+                if (ms.rainbow) ((px.toFloat() / size) * 0.85f + (py.toFloat() / size) * 0.45f) % 1f else ms.hue
             }
-            val rgb = hslToRgb(hue, newSat, newLum)
+            val rgb = when (mode) {
+                // Fur: the fur keeps its own light and dark, only the colour changes.
+                RecolorMode.FUR -> {
+                    val newSat = if (isCustom) {
+                        (max(0.35f, customHsl[1]) * strength).coerceAtMost(0.95f)
+                    } else {
+                        (sat * makerSkin!!.satMult * strength).coerceAtMost(0.95f)
+                    }
+                    val newLum = if (isCustom) {
+                        (lum * (customHsl[2] / 0.5f)).coerceIn(0.08f, 0.88f)
+                    } else {
+                        (lum * makerSkin!!.lightMult).coerceIn(0.06f, 0.92f)
+                    }
+                    hslToRgb(hue, newSat, newLum)
+                }
+                // Colorize: the colour goes over the image and the image detail stays.
+                RecolorMode.TINT -> {
+                    val targetSat = if (isCustom) {
+                        max(0.18f, customHsl[1])
+                    } else if (makerSkin!!.id == "shadow") {
+                        0.35f
+                    } else {
+                        (max(0.55f, sat * 1.15f) * (makerSkin!!.satMult / 1.25f)).coerceAtMost(0.92f)
+                    }
+                    val newSat = (targetSat * strength).coerceAtMost(0.98f)
+                    val newLum = if (isCustom) {
+                        (lum * (0.65f + customHsl[2] * 0.7f)).coerceIn(0.05f, 0.94f)
+                    } else {
+                        (lum * makerSkin!!.lightMult).coerceIn(0.05f, 0.94f)
+                    }
+                    val t = hslToRgb(hue, newSat, newLum)
+                    val tr = (t ushr 16) and 0xFF
+                    val tg = (t ushr 8) and 0xFF
+                    val tb = t and 0xFF
+                    val nr = (r * (1f - blend) + tr * blend).roundToInt().coerceIn(0, 255)
+                    val ng = (g * (1f - blend) + tg * blend).roundToInt().coerceIn(0, 255)
+                    val nb = (b * (1f - blend) + tb * blend).roundToInt().coerceIn(0, 255)
+                    (nr shl 16) or (ng shl 8) or nb
+                }
+                // Duotone: the bright and dark parts of the image become one strong ramp.
+                RecolorMode.DUOTONE -> {
+                    val tone = (0.299f * r + 0.587f * g + 0.114f * b) / 255f
+                    val duoSat = if (isCustom) {
+                        max(0.4f, customHsl[1])
+                    } else if (makerSkin!!.id == "shadow") {
+                        0.38f
+                    } else {
+                        0.86f
+                    }
+                    val duoLum = if (isCustom) {
+                        (0.12f + tone * (0.55f + customHsl[2] * 0.45f)).coerceIn(0.08f, 0.92f)
+                    } else {
+                        ((0.12f + tone * 0.76f) * makerSkin!!.lightMult).coerceIn(0.06f, 0.92f)
+                    }
+                    hslToRgb(hue, (duoSat * strength).coerceAtMost(0.98f), duoLum)
+                }
+            }
             pixels[i] = (a shl 24) or (rgb and 0x00FFFFFF)
         }
         out.setPixels(pixels, 0, size, 0, 0, size, size)
         return out
+    }
+
+    /**
+     * A random fur tone from a picture: one colour taken from its pixels, made bright enough to
+     * read as fur. A picture with no colour of its own gives a fresh random colour instead.
+     */
+    fun randomTone(source: Bitmap?, seed: Long = System.currentTimeMillis()): Int {
+        val rng = Random(seed)
+        if (source != null) {
+            val small = source.scale(64, 64)
+            val pixels = IntArray(64 * 64)
+            small.getPixels(pixels, 0, 64, 0, 0, 64, 64)
+            if (small !== source) small.recycle()
+            val hsl = FloatArray(3)
+            val picks = ArrayList<Int>()
+            for (c in pixels) {
+                if (((c ushr 24) and 0xFF) < 40) continue
+                rgbToHsl((c ushr 16) and 0xFF, (c ushr 8) and 0xFF, c and 0xFF, hsl)
+                // Skip the white and near-black pixels: they are shine, shadow and the background.
+                if (hsl[2] < 0.18f || hsl[2] > 0.86f) continue
+                picks.add(c and 0x00FFFFFF)
+            }
+            if (picks.isNotEmpty()) {
+                val c = picks[rng.nextInt(picks.size)]
+                rgbToHsl((c ushr 16) and 0xFF, (c ushr 8) and 0xFF, c and 0xFF, hsl)
+                return hslToRgb(
+                    hsl[0],
+                    hsl[1].coerceIn(0.35f, 0.90f),
+                    hsl[2].coerceIn(0.45f, 0.72f)
+                )
+            }
+        }
+        return hslToRgb(
+            rng.nextFloat(),
+            0.55f + rng.nextFloat() * 0.35f,
+            0.50f + rng.nextFloat() * 0.12f
+        )
     }
 
     fun drawnFurBitmap(colorRgb: Int, size: Int = 128): Bitmap {
