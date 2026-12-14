@@ -1228,11 +1228,19 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
      * Playable characters shipped inside the app. Each is added once to the save,
      * locked behind 100 gold coins, and can then be given a custom skin in the lab.
      */
-    private data class BuiltInCharacter(val id: String, val name: String, val asset: String, val accent: Int)
+    /** [replaces] lists older ids of the same character; their unlock state and equip carry over. */
+    private data class BuiltInCharacter(
+        val id: String,
+        val name: String,
+        val asset: String,
+        val accent: Int,
+        val replaces: List<String> = emptyList()
+    )
 
     private val builtInCharacters = listOf(
-        BuiltInCharacter("char_donut", "Donut Sphere", "models/donut_sphere.glb", 0xFF7AB8),
-        BuiltInCharacter("char_puffle", "Blue Puffle", "models/blue_puffle.glb", 0x5AA9FF)
+        BuiltInCharacter("char_donut2", "Donut Sphere", "models/donut_sphere.glb", 0xFF7AB8, replaces = listOf("char_donut")),
+        BuiltInCharacter("char_puffle2", "Blue Puffle", "models/blue_puffle.glb", 0x5AA9FF, replaces = listOf("char_puffle")),
+        BuiltInCharacter("char_fluffy", "Fluffy Creature", "models/fluffy_creature.glb", 0xFFD36B)
     )
 
     private suspend fun seedBuiltInCharacters(save: SaveData): SaveData = withContext(Dispatchers.IO) {
@@ -1241,6 +1249,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
 
         val app = getApplication<Application>()
         var chars = save.customCharacters
+        var skin = save.skin
         for (b in missing) {
             runCatching {
                 val cacheFile = File(app.cacheDir, b.asset.substringAfterLast('/'))
@@ -1252,7 +1261,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
                 val meshFile = repo.saveCharacterMesh(b.id, hero.mesh) ?: return@runCatching
                 val texBmp = hero.baseColor ?: TexturePainter.drawnFurBitmap(b.accent, 512)
                 val texFile = repo.saveCharacterTexture(b.id, texBmp) ?: return@runCatching
-                chars = chars + CustomCharacterDef(
+
+                // Only after the new model is ready, retire the older version of this character.
+                val old = chars.filter { it.id in b.replaces }
+                val newDef = CustomCharacterDef(
                     id = b.id,
                     name = b.name,
                     modelKind = CustomModelKind.IMPORTED_3D,
@@ -1261,13 +1273,16 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
                     accentColor = b.accent,
                     unlockType = UnlockRuleType.GEMS,
                     unlockTarget = 100,
-                    unlocked = false,
+                    unlocked = old.any { it.unlocked },
                     asPrize = false
                 )
+                old.forEach { repo.deleteCharacterAssets(it) }
+                chars = chars.filterNot { it.id in b.replaces } + newDef
+                if (skin in b.replaces) skin = b.id
             }
         }
 
-        val seeded = save.copy(customCharacters = chars)
+        val seeded = save.copy(customCharacters = chars, skin = skin)
         repo.save(seeded)
         seeded
     }
