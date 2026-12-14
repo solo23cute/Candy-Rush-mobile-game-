@@ -34,6 +34,10 @@ data class SaveData(
     val trail: String = "none",
     val maker: String = "",
     val hasCustomSkin: Boolean = false,
+    /** The pattern that the made skin uses, so a model can be painted with it directly. */
+    val madeSkinPattern: String = "",
+    /** How many times the made pattern repeats over a model texture. */
+    val madeSkinRepeat: Int = 3,
     val world: List<String> = emptyList(),
     val sky: String = "pastel",
     val coin: String = "star",
@@ -218,6 +222,10 @@ class SaveRepository(private val context: Context) {
             trail = trail,
             maker = maker,
             hasCustomSkin = hasCustom,
+            madeSkinPattern = input.madeSkinPattern.takeIf { id ->
+                hasCustom && GameCatalog.LAB_PATTERNS.any { it.id == id }
+            } ?: "",
+            madeSkinRepeat = input.madeSkinRepeat.coerceIn(1, 6),
             world = world,
             sky = sky,
             coin = coin,
@@ -277,6 +285,8 @@ class SaveRepository(private val context: Context) {
             trail = obj.optString("trail", "none"),
             maker = obj.optString("maker", ""),
             hasCustomSkin = obj.optBoolean("hasCustomSkin", false),
+            madeSkinPattern = obj.optString("madeSkinPattern", ""),
+            madeSkinRepeat = obj.optInt("madeSkinRepeat", 3),
             world = world,
             sky = obj.optString("sky", "pastel"),
             coin = obj.optString("coin", "star"),
@@ -303,6 +313,8 @@ class SaveRepository(private val context: Context) {
         obj.put("trail", data.trail)
         obj.put("maker", data.maker)
         obj.put("hasCustomSkin", data.hasCustomSkin)
+        obj.put("madeSkinPattern", data.madeSkinPattern)
+        obj.put("madeSkinRepeat", data.madeSkinRepeat)
         obj.put("world", JSONArray(data.world))
         obj.put("sky", data.sky)
         obj.put("coin", data.coin)

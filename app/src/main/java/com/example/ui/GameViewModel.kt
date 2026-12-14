@@ -574,8 +574,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
             val tex = repo.loadCharacterTexture(ch.texFile) ?: TexturePainter.drawnFurBitmap(ch.accentColor, 256)
             val thumbs = GameCatalog.skinsForModel(_uiState.value.save.hasCustomSkin).associate { skin ->
                 val bmp = if (skin.id == "custom") {
-                    TexturePainter.patternOnModelBitmap(tex, customSkinBitmap, 3, 96)
-                        ?: madeSkinColor()?.let { TexturePainter.recolorMakerBitmap(tex, null, it, 96) }
+                    madeSkinTexture(tex, 96)
                 } else {
                     TexturePainter.recolorSkinBitmap(tex, skin, 96)
                 }
@@ -638,6 +637,27 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
     /** The main color of the skin made in the maker, for a custom 3D model. */
     private fun madeSkinColor(): Int? = customSkinBitmap?.let { TexturePainter.averageBodyColor(it) }
 
+    /**
+     * Paints the skin made in the maker on the texture of a model, in the model's own UV space.
+     * A pattern is drawn again for the model, so it lines up and the model keeps its eyes.
+     */
+    private fun madeSkinTexture(base: Bitmap?, size: Int): Bitmap? {
+        if (base == null) return null
+        val save = _uiState.value.save
+        val repeat = save.madeSkinRepeat.coerceIn(1, 6)
+        if (save.madeSkinPattern.isNotEmpty()) {
+            val maps = runCatching { PatternLabPainter.generatePattern(save.madeSkinPattern, size) }.getOrNull()
+            if (maps != null) {
+                val painted = TexturePainter.patternOnModelBitmap(base, maps.color, repeat, size)
+                maps.color.recycle()
+                maps.bump.recycle()
+                if (painted != null) return painted
+            }
+        }
+        return TexturePainter.patternOnModelBitmap(base, customSkinBitmap, repeat, size)
+            ?: madeSkinColor()?.let { TexturePainter.recolorMakerBitmap(base, null, it, size) }
+    }
+
     /** Rebuilds the shop card of one custom model after its skin changes. */
     private fun refreshCharThumb(ch: CustomCharacterDef) {
         viewModelScope.launch(Dispatchers.IO) {
@@ -645,9 +665,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
             val skin = GameCatalog.skinsForModel(_uiState.value.save.hasCustomSkin).find { it.id == ch.skin }
             val bmp = when {
                 tex == null -> TexturePainter.drawnFurBitmap(ch.accentColor, 96)
-                ch.skin == "custom" -> TexturePainter.patternOnModelBitmap(tex, customSkinBitmap, 3, 96)
-                    ?: madeSkinColor()?.let { TexturePainter.recolorMakerBitmap(tex, null, it, 96) }
-                    ?: tex.scale(96, 96)
+                ch.skin == "custom" -> madeSkinTexture(tex, 96) ?: tex.scale(96, 96)
                 skin != null -> TexturePainter.recolorSkinBitmap(tex, skin, 96) ?: tex.scale(96, 96)
                 else -> tex.scale(96, 96)
             }
@@ -1085,6 +1103,13 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
             val madeSkin = st.labSourceMode == LabSourceMode.PUFF_UV || st.labSourceMode == LabSourceMode.PATTERN_LAB
             val savedMade = madeSkin && repo.saveCustomSkinBitmap(texBitmap)
             if (savedMade) customSkinBitmap = texBitmap
+            // A pattern is kept by id, so a model can be painted with it in the model's own UV space.
+            val madePattern = if (savedMade && st.labSourceMode == LabSourceMode.PATTERN_LAB) st.patternId else ""
+            val madeRepeat = if (st.labSourceMode == LabSourceMode.PATTERN_LAB) {
+                st.patternTileRepeat.coerceIn(1, 6)
+            } else {
+                3
+            }
 
             val thumb = texBitmap.scale(96, 96)
             val cur = _uiState.value.save
@@ -1099,6 +1124,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
                 },
                 skins = if (savedMade) (cur.skins + "custom").distinct() else cur.skins,
                 hasCustomSkin = cur.hasCustomSkin || savedMade,
+                madeSkinPattern = if (savedMade) madePattern else cur.madeSkinPattern,
+                madeSkinRepeat = if (savedMade) madeRepeat else cur.madeSkinRepeat,
                 maker = if (unlockedNow || savedMade) "" else cur.maker
             )
 
@@ -1126,10 +1153,6 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
                 showToast(hint)
             }
         }
-    }
-
-    fun applyMakerSkin() {
-        createAndAddCharacter()
     }
 
     fun saveMakerPngToPictures() {
@@ -1488,8 +1511,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
                 val charSkin = GameCatalog.skinsForModel(save.hasCustomSkin).find { it.id == customChar.skin }
                 val texBmp = when {
                     ownTex == null -> null
-                    customChar.skin == "custom" -> TexturePainter.patternOnModelBitmap(ownTex, customSkinBitmap, 3, 512)
-                        ?: madeSkinColor()?.let { TexturePainter.recolorMakerBitmap(ownTex, null, it, 512) } ?: ownTex
+                    customChar.skin == "custom" -> madeSkinTexture(ownTex, 512) ?: ownTex
                     charSkin != null -> TexturePainter.recolorSkinBitmap(ownTex, charSkin, 512) ?: ownTex
                     else -> ownTex
                 }
