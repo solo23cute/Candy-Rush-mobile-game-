@@ -699,13 +699,11 @@ object GameCatalog {
     fun characterSkinKey(characterId: String, skinId: String): String = "$characterId::$skinId"
 
     /**
-     * Every skin that a custom 3D model can wear: the shop skins.
-     * The plush photo skin is left out, because it needs the Puff photo. The made skin
-     * ("custom") is left out too: it is painted for the Puff texture, so it lands wrong on
-     * a model with another UV map.
+     * Every skin that a custom 3D model can wear: the shop skins and the skin from the maker.
+     * The plush photo skin is left out, because it needs the Puff photo.
      */
     fun skinsForModel(hasCustomSkin: Boolean): List<SkinDef> =
-        allSkins(hasCustomSkin).filter { it.id != "plush" && it.id != "custom" }
+        allSkins(hasCustomSkin).filter { it.id != "plush" }
 
     fun allSkins(hasCustomSkin: Boolean): List<SkinDef> =
         if (hasCustomSkin) {

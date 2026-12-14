@@ -148,6 +148,40 @@ object TexturePainter {
         return Color.argb(255, ri, gi, bi)
     }
 
+    /**
+     * The average color of the body of [source]. Eye, pupil and mouth pixels are skipped, so a
+     * bright eye does not wash the color out.
+     */
+    fun averageBodyColor(source: Bitmap): Int? {
+        val size = 96
+        val scaled = source.scale(size, size)
+        val pixels = IntArray(size * size)
+        scaled.getPixels(pixels, 0, size, 0, 0, size, size)
+        val hsl = FloatArray(3)
+        var sx = 0f
+        var sy = 0f
+        var satSum = 0f
+        var lightSum = 0f
+        var n = 0
+        for (c in pixels) {
+            if (((c ushr 24) and 0xFF) < 8) continue
+            if (isFeaturePixel(c, hsl)) continue
+            val angle = hsl[0] * 6.2831855f
+            val w = hsl[1].coerceAtLeast(0.05f)
+            sx += kotlin.math.cos(angle) * w
+            sy += kotlin.math.sin(angle) * w
+            satSum += hsl[1]
+            lightSum += hsl[2]
+            n++
+        }
+        if (n == 0) return null
+        var hue = kotlin.math.atan2(sy, sx) / 6.2831855f
+        if (hue < 0f) hue += 1f
+        val sat = (satSum / n).coerceIn(0.05f, 0.95f)
+        val light = (lightSum / n).coerceIn(0.08f, 0.92f)
+        return hslToRgb(hue, sat, light)
+    }
+
     fun recolorSkinBitmap(source: Bitmap?, skin: SkinDef, size: Int = 512): Bitmap? {
         if (source == null) return null
         val scaled = source.scale(size, size)
