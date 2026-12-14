@@ -87,6 +87,7 @@ fun ShopOverlay(
     onSetLabImageStyle: (CustomModelKind) -> Unit,
     onSetLabUnlockType: (UnlockRuleType) -> Unit,
     onSetLabUnlockTarget: (Int) -> Unit,
+    onToggleLabAsPrize: () -> Unit,
     onToggleKeepOriginalTexture: (Boolean) -> Unit,
     onToggleLabKeepModelEyes: () -> Unit,
     onSelectMakerPalette: (String) -> Unit,
@@ -177,17 +178,30 @@ fun ShopOverlay(
                                 strokeWidthDp = 3.dp
                             )
                         }
-                        Surface(
-                            modifier = Modifier.offset { IntOffset(walletShake.value.dp.roundToPx(), 0) },
-                            shape = RoundedCornerShape(999.dp),
-                            color = Color(0xA6144078)
-                        ) {
-                            Text(
-                                text = "◆ ${uiState.save.gems}",
-                                style = MaterialTheme.typography.titleMedium,
-                                color = Color.White,
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
-                            )
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Surface(
+                                modifier = Modifier.offset { IntOffset(walletShake.value.dp.roundToPx(), 0) },
+                                shape = RoundedCornerShape(999.dp),
+                                color = Color(0xA6144078)
+                            ) {
+                                Text(
+                                    text = "◆ ${uiState.save.gems}",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = Color.White,
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                                )
+                            }
+                            Surface(
+                                shape = RoundedCornerShape(999.dp),
+                                color = Color(0xA6144078)
+                            ) {
+                                Text(
+                                    text = "👑 ${uiState.save.crowns}",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = Color.White,
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                                )
+                            }
                         }
                     }
 
@@ -242,6 +256,7 @@ fun ShopOverlay(
                         onSetLabImageStyle = onSetLabImageStyle,
                         onSetLabUnlockType = onSetLabUnlockType,
                         onSetLabUnlockTarget = onSetLabUnlockTarget,
+                        onToggleLabAsPrize = onToggleLabAsPrize,
                         onToggleKeepOriginalTexture = onToggleKeepOriginalTexture,
                         onToggleLabKeepModelEyes = onToggleLabKeepModelEyes,
                         onPick3DModel = onPick3DModel,
@@ -372,7 +387,7 @@ private fun SkinsGrid(
                         color = Color.White
                     )
                     Text(
-                        text = "Turn a photo into a playable 3D character. Set a score or gem goal to unlock it.",
+                        text = "Turn a photo into a playable 3D character. Set a goal to unlock it, or make it the day 7 and Plinko prize.",
                         style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp),
                         color = CandyPalette.IceBlue
                     )
@@ -395,7 +410,9 @@ private fun SkinsGrid(
                 val statusText = when {
                     equipped -> "Equipped"
                     ch.unlocked -> "Equip"
+                    ch.asPrize -> "🎁 Prize"
                     ch.unlockType == UnlockRuleType.SCORE -> "${ch.unlockTarget} pts"
+                    ch.unlockType == UnlockRuleType.COINS -> "${ch.unlockTarget} 👑"
                     else -> "${ch.unlockTarget} ◆"
                 }
                 Box {

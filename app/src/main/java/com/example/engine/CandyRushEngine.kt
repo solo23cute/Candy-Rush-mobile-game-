@@ -1936,7 +1936,15 @@ class CandyRushEngine(
     private fun resolvePlinkoSlot(index: Int) {
         plinkoSlotsHit[index] = true
         val owned = save.skins.toSet()
-        if (GameCatalog.PLINKO_SKINS.all { it in owned }) {
+        val prize = save.customCharacters.firstOrNull { it.asPrize && !it.unlocked }
+        if (prize != null) {
+            save = save.copy(
+                customCharacters = save.customCharacters.map {
+                    if (it.id == prize.id) it.copy(unlocked = true) else it
+                }
+            )
+            plinkoResult = "Prize skin: ${prize.name}"
+        } else if (GameCatalog.PLINKO_SKINS.all { it in owned }) {
             save = save.copy(gems = save.gems + GameCatalog.PLINKO_GEMS)
             plinkoResult = "All four skins owned. +${GameCatalog.PLINKO_GEMS} gems"
         } else {

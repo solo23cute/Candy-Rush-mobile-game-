@@ -157,9 +157,14 @@ object TexturePainter {
         val satMult = GameCatalog.SKIN_SAT[skin.id] ?: 1f
         val lightMult = GameCatalog.SKIN_LIGHT[skin.id] ?: 1f
         val hsl = FloatArray(3)
-        // Keep the eyes and other details of the model in their own color, as the maker path does.
-        val bodyHue = dominantHueOf(pixels)
+        // The eyes come from the mask of the model texture, so no color rule decides here.
+        val eyes = eyeMask(source, size)
         for (i in pixels.indices) {
+            val eye = eyes[i]
+            if (eye != 0) {
+                pixels[i] = eye
+                continue
+            }
             val c = pixels[i]
             val a = (c ushr 24) and 0xFF
             val r = (c ushr 16) and 0xFF
@@ -168,8 +173,6 @@ object TexturePainter {
             rgbToHsl(r, g, b, hsl)
             val s = hsl[1]
             val l = hsl[2]
-            if (s <= 0.11f || l <= 0.14f || l >= 0.90f) continue
-            if (bodyHue != null && s > 0.18f && hueDistance(hsl[0], bodyHue) > FEATURE_HUE_KEEP) continue
             val hue = targetHue ?: hsl[0]
             val sat = (s * satMult).coerceAtMost(0.95f)
             val lum = (l * lightMult).coerceIn(0.06f, 0.92f)
@@ -178,7 +181,6 @@ object TexturePainter {
         }
         val out = createBitmap(size, size)
         out.setPixels(pixels, 0, size, 0, 0, size, size)
-        copyFeaturePixels(out, source, size, bodyHue)
         if (scaled !== source) scaled.recycle()
         return out
     }
@@ -186,51 +188,45 @@ object TexturePainter {
     /** Largest texture side that the eye search reads. Keeps the cost low on a phone. */
     private const val FEATURE_SAMPLE = 512
 
-    /** True for eye, pupil, mouth and badge pixels, which keep their own color. */
-    internal fun isFeaturePixel(c: Int, bodyHue: Float?, hsl: FloatArray): Boolean {
+    /** True for eye, pupil and mouth pixels: grey, very dark or very bright. */
+    internal fun isFeaturePixel(c: Int, hsl: FloatArray): Boolean {
         if (((c ushr 24) and 0xFF) < 8) return false
         rgbToHsl((c ushr 16) and 0xFF, (c ushr 8) and 0xFF, c and 0xFF, hsl)
-        val sat = hsl[1]
-        val lum = hsl[2]
-        if (sat <= 0.11f || lum <= 0.14f || lum >= 0.90f) return true
-        return bodyHue != null && sat > 0.18f && hueDistance(hsl[0], bodyHue) > FEATURE_HUE_KEEP
+        return hsl[1] <= 0.11f || hsl[2] <= 0.14f || hsl[2] >= 0.90f
     }
 
     /**
-     * Puts the eye and mouth pixels of [source] back into the scaled [out] for [size].
-     * A small eye island fades into the fur color when the texture is scaled down, so each output
-     * pixel takes the strongest original detail pixel of its block. Whites and blacks win.
-     * When [source] is not larger than [size], the recolor loop already skipped those pixels.
+     * The eye mask of [source] at [size]: the color of each eye, pupil or mouth pixel, or zero
+     * where the pixel is body. The mask is read once from the model texture. After that every
+     * path keeps these pixels as they are, so no color rule decides what an eye is.
+     * A small eye island fades into the fur color when a texture is scaled down, so each pixel of
+     * the mask takes the strongest detail pixel of its block. Whites and blacks win.
      */
-    private fun copyFeaturePixels(
-        out: Bitmap,
-        source: Bitmap,
-        size: Int,
-        bodyHue: Float? = null,
-        allowSameSize: Boolean = false
-    ) {
+    fun eyeMask(source: Bitmap, size: Int): IntArray {
         val hiSize = min(source.width, FEATURE_SAMPLE)
-        if (size > hiSize || (size == hiSize && !allowSameSize)) return
-        val hi = if (hiSize != source.width) source.scale(hiSize, hiSize) else source
-        val hiPixels = IntArray(hiSize * hiSize)
-        hi.getPixels(hiPixels, 0, hiSize, 0, 0, hiSize, hiSize)
-        val hue = bodyHue ?: dominantHueOf(hiPixels)
-        val outPixels = IntArray(size * size)
-        out.getPixels(outPixels, 0, size, 0, 0, size, size)
+        val hi = when {
+            hiSize != source.width -> source.scale(hiSize, hiSize)
+            size > hiSize -> source.scale(size, size)
+            else -> source
+        }
+        val side = hi.width
+        val hiPixels = IntArray(side * side)
+        hi.getPixels(hiPixels, 0, side, 0, 0, side, side)
+        val mask = IntArray(size * size)
         val hsl = FloatArray(3)
         for (y in 0 until size) {
-            val y0 = y * hiSize / size
-            val y1 = (((y + 1) * hiSize + size - 1) / size).coerceAtMost(hiSize)
+            val y0 = y * side / size
+            val y1 = (((y + 1) * side + size - 1) / size).coerceAtMost(side)
             for (x in 0 until size) {
-                val x0 = x * hiSize / size
-                val x1 = (((x + 1) * hiSize + size - 1) / size).coerceAtMost(hiSize)
+                val x0 = x * side / size
+                val x1 = (((x + 1) * side + size - 1) / size).coerceAtMost(side)
                 var best = 0
                 var bestScore = -1f
                 for (yy in y0 until max(y0 + 1, y1)) {
-                    val row = yy * hiSize
+                    val row = yy * side
                     for (xx in x0 until max(x0 + 1, x1)) {
                         val c = hiPixels[row + xx]
-                        if (isFeaturePixel(c, hue, hsl)) {
+                        if (isFeaturePixel(c, hsl)) {
                             val score = abs(hsl[2] - 0.5f)
                             if (score > bestScore) {
                                 bestScore = score
@@ -239,11 +235,11 @@ object TexturePainter {
                         }
                     }
                 }
-                if (bestScore >= 0f) outPixels[y * size + x] = best
+                mask[y * size + x] = best
             }
         }
-        out.setPixels(outPixels, 0, size, 0, 0, size, size)
         if (hi !== source) hi.recycle()
+        return mask
     }
 
     /**
@@ -252,39 +248,139 @@ object TexturePainter {
      */
     fun stampFeaturePixels(body: Bitmap, eyeSource: Bitmap, size: Int = 512): Bitmap {
         val out = body.scale(size, size).copy(Bitmap.Config.ARGB_8888, true)
-        copyFeaturePixels(out, eyeSource, size, allowSameSize = true)
+        val eyes = eyeMask(eyeSource, size)
+        val pixels = IntArray(size * size)
+        out.getPixels(pixels, 0, size, 0, 0, size, size)
+        for (i in pixels.indices) {
+            val eye = eyes[i]
+            if (eye != 0) pixels[i] = eye
+        }
+        out.setPixels(pixels, 0, size, 0, 0, size, size)
         return out
     }
 
-    /** Hue buckets farther than this from the body hue are kept, so eyes keep their own color. */
-    private const val FEATURE_HUE_KEEP = 0.09f
-
-    /** Most common hue of the coloured pixels. This is the body hue of the 3D model texture. */
-    fun dominantHueOf(pixels: IntArray): Float? {
-        val buckets = FloatArray(36)
+    /**
+     * The plush picture as a shop card: the toy is cropped out of the grey background and centred,
+     * so the card shows the plush itself, with the eyes it already has.
+     */
+    fun plushCardBitmap(photo: Bitmap, size: Int = 96): Bitmap {
+        val w = photo.width
+        val h = photo.height
+        val pixels = IntArray(w * h)
+        photo.getPixels(pixels, 0, w, 0, 0, w, h)
         val hsl = FloatArray(3)
-        var counted = 0
-        for (c in pixels) {
-            val a = (c ushr 24) and 0xFF
-            if (a < 8) continue
-            val r = (c ushr 16) and 0xFF
-            val g = (c ushr 8) and 0xFF
-            val b = c and 0xFF
-            rgbToHsl(r, g, b, hsl)
-            if (hsl[1] <= 0.18f || hsl[2] <= 0.14f || hsl[2] >= 0.90f) continue
-            val slot = (hsl[0] * buckets.size).toInt().coerceIn(0, buckets.size - 1)
-            buckets[slot] += 1f
-            counted++
+        var x0 = w
+        var y0 = h
+        var x1 = 0
+        var y1 = 0
+        for (y in 0 until h step 4) {
+            val row = y * w
+            for (x in 0 until w step 4) {
+                val c = pixels[row + x]
+                rgbToHsl((c ushr 16) and 0xFF, (c ushr 8) and 0xFF, c and 0xFF, hsl)
+                // The background is grey, so only the coloured fur marks the toy.
+                if (hsl[1] <= 0.15f || hsl[2] <= 0.12f || hsl[2] >= 0.92f) continue
+                if (x < x0) x0 = x
+                if (y < y0) y0 = y
+                if (x > x1) x1 = x
+                if (y > y1) y1 = y
+            }
         }
-        if (counted < pixels.size / 20) return null
-        var best = 0
-        for (i in buckets.indices) if (buckets[i] > buckets[best]) best = i
-        return (best + 0.5f) / buckets.size
+        val boxW = x1 - x0
+        val boxH = y1 - y0
+        val small = boxW < w / 10 || boxH < h / 10
+        val crop = if (small) {
+            photo
+        } else {
+            val margin = (min(boxW, boxH) * 0.08f).toInt()
+            val left = (x0 - margin).coerceAtLeast(0)
+            val top = (y0 - margin).coerceAtLeast(0)
+            val right = (x1 + margin).coerceAtMost(w)
+            val bottom = (y1 + margin).coerceAtMost(h)
+            Bitmap.createBitmap(photo, left, top, right - left, bottom - top)
+        }
+        val out = createBitmap(size, size)
+        val canvas = Canvas(out)
+        canvas.drawColor(0xFFC8C8CD.toInt())
+        val scale = size.toFloat() / max(crop.width, crop.height)
+        val dw = crop.width * scale
+        val dh = crop.height * scale
+        canvas.drawBitmap(
+            crop,
+            null,
+            android.graphics.RectF(
+                (size - dw) / 2f,
+                (size - dh) / 2f,
+                (size + dw) / 2f,
+                (size + dh) / 2f
+            ),
+            Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
+        )
+        if (crop !== photo) crop.recycle()
+        return out
     }
 
-    private fun hueDistance(a: Float, b: Float): Float {
-        val d = abs(a - b) % 1f
-        return if (d > 0.5f) 1f - d else d
+    /** The fur colour of a plush photo: the most common coloured hue, with its mean tone. */
+    fun dominantFurColor(photo: Bitmap): Int {
+        val sample = 96
+        val small = photo.scale(sample, sample)
+        val pixels = IntArray(sample * sample)
+        small.getPixels(pixels, 0, sample, 0, 0, sample, sample)
+        if (small !== photo) small.recycle()
+        val count = FloatArray(36)
+        val sumSat = FloatArray(36)
+        val sumLum = FloatArray(36)
+        val hsl = FloatArray(3)
+        for (c in pixels) {
+            rgbToHsl((c ushr 16) and 0xFF, (c ushr 8) and 0xFF, c and 0xFF, hsl)
+            if (hsl[1] < 0.15f || hsl[2] < 0.18f || hsl[2] > 0.88f) continue
+            val slot = (hsl[0] * 36).toInt().coerceIn(0, 35)
+            count[slot] += 1f
+            sumSat[slot] += hsl[1]
+            sumLum[slot] += hsl[2]
+        }
+        var best = 0
+        for (i in count.indices) if (count[i] > count[best]) best = i
+        if (count[best] < 30f) return 0xB07CF0
+        return hslToRgb(
+            (best + 0.5f) / 36f,
+            (sumSat[best] / count[best]).coerceIn(0.2f, 0.85f),
+            (sumLum[best] / count[best]).coerceIn(0.25f, 0.75f)
+        )
+    }
+
+    /**
+     * Plush skin: the model's own fur detail in the fur colour of [photo], with the eyes and
+     * details of the model kept. A square photo cannot be used as a UV texture, so only its
+     * colour is copied, not the picture itself.
+     */
+    fun plushSkinBitmap(base: Bitmap, photo: Bitmap, size: Int = 512): Bitmap {
+        val furColor = dominantFurColor(photo)
+        val furHsl = FloatArray(3)
+        rgbToHsl(Color.red(furColor), Color.green(furColor), Color.blue(furColor), furHsl)
+
+        val out = base.scale(size, size).copy(Bitmap.Config.ARGB_8888, true)
+        val pixels = IntArray(size * size)
+        out.getPixels(pixels, 0, size, 0, 0, size, size)
+        val eyes = eyeMask(base, size)
+        val hsl = FloatArray(3)
+        for (i in pixels.indices) {
+            val eye = eyes[i]
+            if (eye != 0) {
+                pixels[i] = eye
+                continue
+            }
+            val c = pixels[i]
+            val a = (c ushr 24) and 0xFF
+            rgbToHsl((c ushr 16) and 0xFF, (c ushr 8) and 0xFF, c and 0xFF, hsl)
+            // The fur detail of the model stays, so the skin looks furry and not flat.
+            val newSat = (hsl[1] * 0.55f + furHsl[1] * 0.75f).coerceIn(0.12f, 0.85f)
+            val newLum = (furHsl[2] * 0.55f + hsl[2] * 0.45f).coerceIn(0.08f, 0.90f)
+            val rgb = hslToRgb(furHsl[0], newSat, newLum)
+            pixels[i] = (a shl 24) or (rgb and 0x00FFFFFF)
+        }
+        out.setPixels(pixels, 0, size, 0, 0, size, size)
+        return out
     }
 
     /**
@@ -303,15 +399,19 @@ object TexturePainter {
         if (makerSkin?.original == true) return out
         val pixels = IntArray(size * size)
         out.getPixels(pixels, 0, size, 0, 0, size, size)
-        val bodyHue = if (preserveEyes) dominantHueOf(pixels) else null
         val hsl = FloatArray(3)
         val customHsl = FloatArray(3)
+        val eyes = if (preserveEyes) eyeMask(source, size) else null
         val isCustom = makerSkin == null && customColorHex != null
         if (customColorHex != null) {
             rgbToHsl(Color.red(customColorHex), Color.green(customColorHex), Color.blue(customColorHex), customHsl)
         }
 
         for (i in pixels.indices) {
+            if (eyes != null && eyes[i] != 0) {
+                pixels[i] = eyes[i]
+                continue
+            }
             val c = pixels[i]
             val a = (c ushr 24) and 0xFF
             val r = (c ushr 16) and 0xFF
@@ -320,8 +420,6 @@ object TexturePainter {
             rgbToHsl(r, g, b, hsl)
             val sat = hsl[1]
             val lum = hsl[2]
-            if ((!isCustom && sat <= 0.11f) || lum <= 0.14f || lum >= 0.90f) continue
-            if (preserveEyes && bodyHue != null && sat > 0.18f && hueDistance(hsl[0], bodyHue) > FEATURE_HUE_KEEP) continue
             val px = i % size
             val py = i / size
             val hue: Float
@@ -341,7 +439,6 @@ object TexturePainter {
             pixels[i] = (a shl 24) or (rgb and 0x00FFFFFF)
         }
         out.setPixels(pixels, 0, size, 0, 0, size, size)
-        if (preserveEyes) copyFeaturePixels(out, source, size, bodyHue)
         return out
     }
 

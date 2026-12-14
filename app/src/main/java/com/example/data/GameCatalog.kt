@@ -96,7 +96,8 @@ enum class CustomModelKind {
 enum class UnlockRuleType {
     UNLOCKED,
     GEMS,
-    SCORE
+    SCORE,
+    COINS
 }
 
 data class CustomCharacterDef(
@@ -108,7 +109,9 @@ data class CustomCharacterDef(
     val accentColor: Int = 0xB07CF0,
     val unlockType: UnlockRuleType = UnlockRuleType.UNLOCKED,
     val unlockTarget: Int = 0,
-    val unlocked: Boolean = true
+    val unlocked: Boolean = true,
+    /** True when this created skin is the prize of the day-7 reward and a Plinko slot. */
+    val asPrize: Boolean = false
 )
 
 data class DailyRewardDef(

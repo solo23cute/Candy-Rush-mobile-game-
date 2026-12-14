@@ -239,6 +239,7 @@ fun CandyRushApp(
         if (hud.plinkoActive) {
             PlinkoOverlay(
                 hud = hud,
+                prizeName = uiState.save.customCharacters.firstOrNull { it.asPrize && !it.unlocked }?.name,
                 onDropBall = { viewModel.dropPlinkoBall() }
             )
         }
@@ -249,6 +250,7 @@ fun CandyRushApp(
                 streak = uiState.save.dailyStreak,
                 nextDayIndex = uiState.dailyNextDayIndex,
                 claimable = uiState.dailyClaimable,
+                prizeName = uiState.save.customCharacters.firstOrNull { it.asPrize && !it.unlocked }?.name,
                 onClaim = { viewModel.claimDailyReward() },
                 onClose = { viewModel.closeDailyAwards() }
             )
@@ -303,6 +305,7 @@ fun CandyRushApp(
                 onSetLabImageStyle = { viewModel.setLabImageStyle(it) },
                 onSetLabUnlockType = { viewModel.setLabUnlockType(it) },
                 onSetLabUnlockTarget = { viewModel.setLabUnlockTarget(it) },
+                onToggleLabAsPrize = { viewModel.toggleLabAsPrize() },
                 onToggleKeepOriginalTexture = { viewModel.setLabKeepOriginalTexture(it) },
                 onToggleLabKeepModelEyes = { viewModel.toggleLabKeepModelEyes() },
                 onSelectMakerPalette = { viewModel.selectMakerPalette(it) },
