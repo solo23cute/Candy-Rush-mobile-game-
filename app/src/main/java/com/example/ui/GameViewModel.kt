@@ -4,6 +4,8 @@ import android.app.Application
 import android.content.ContentValues
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Canvas
+import android.graphics.Rect
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
@@ -1144,7 +1146,24 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
             LabSourceMode.FROM_IMAGE -> image3DSourceBitmap
             else -> null
         } ?: return recolored
+        // Built-in characters know where their eyes are, so copy that area exactly.
+        val rect = st.labEditingCharId?.let { id -> builtInCharacters.find { it.id == id }?.eyeRect }
+        if (rect != null) return copyEyeRegion(recolored, own, rect)
         return TexturePainter.stampFeaturePixels(recolored, own, size)
+    }
+
+    private fun copyEyeRegion(target: Bitmap, source: Bitmap, rect: List<Float>): Bitmap {
+        val out = target.copy(Bitmap.Config.ARGB_8888, true)
+        val src = Rect(
+            (rect[0] * source.width).toInt(), (rect[1] * source.height).toInt(),
+            (rect[2] * source.width).toInt(), (rect[3] * source.height).toInt()
+        )
+        val dst = Rect(
+            (rect[0] * out.width).toInt(), (rect[1] * out.height).toInt(),
+            (rect[2] * out.width).toInt(), (rect[3] * out.height).toInt()
+        )
+        Canvas(out).drawBitmap(source, src, dst, null)
+        return out
     }
 
     private fun rebuildMakerThumbs() {
@@ -1241,7 +1260,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
         /** Texture shipped with the model, used instead of a plain colour. */
         val texAsset: String? = null,
         /** True when the texture has eyes that stay when the skin changes. */
-        val hasEyes: Boolean = false
+        val hasEyes: Boolean = false,
+        /** Eye area of the texture as left, top, right, bottom (0..1). Copied back when a skin changes. */
+        val eyeRect: List<Float>? = null
     )
 
     private val builtInCharacters = listOf(
@@ -1255,18 +1276,21 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
             // (unlock state and equip carry over), so they get the new texture too.
             "char_puffle5", "Blue Puffle", "models/blue_puffle.glb", 0x5AA9FF,
             replaces = listOf("char_puffle", "char_puffle2", "char_puffle3"),
-            texAsset = "textures/puffle_face.png", hasEyes = true
+            texAsset = "textures/puffle_face.png", hasEyes = true,
+            eyeRect = listOf(0.35f, 0.37f, 0.65f, 0.52f)
         ),
         BuiltInCharacter(
             "char_fluffy2", "Fluffy Creature", "models/fluffy_creature.glb", 0xFFD36B,
             replaces = listOf("char_fluffy"),
-            texAsset = "textures/fluffy_face.png", hasEyes = true
+            texAsset = "textures/fluffy_face.png", hasEyes = true,
+            eyeRect = listOf(0.39f, 0.39f, 0.61f, 0.50f)
         ),
         // Merged offline into one mesh with one 512px atlas (body, eyes, grey fill), so it has no
         // separate texAsset: the loader takes the atlas embedded in the GLB.
         BuiltInCharacter(
             "char_puffle4", "Puffle", "models/puffle.glb", 0x4FB3E8,
-            hasEyes = true
+            hasEyes = true,
+            eyeRect = listOf(0.74f, 0.74f, 1.0f, 1.0f)
         )
     )
 
