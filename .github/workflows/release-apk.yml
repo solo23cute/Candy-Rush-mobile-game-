@@ -19,6 +19,22 @@ jobs:
     steps:
       - name: Check out the tagged commit
         uses: actions/checkout@v4
+        with:
+          # tools/spawn_sim.py compares the current spacing with an older commit, so it needs the history.
+          fetch-depth: 0
+
+      - name: Check that the spawner simulation still reads the game code
+        # tools/spawn_sim.py parses PhysicsConfig and addObstacles and stops when a value is missing,
+        # so a spawner change that breaks the parser fails the build here instead of drifting silently.
+        run: |
+          set -euo pipefail
+          python3 tools/spawn_sim.py | tee spawn_report.txt
+
+      - name: Upload the spawner report
+        uses: actions/upload-artifact@v4
+        with:
+          name: spawn-report
+          path: spawn_report.txt
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
