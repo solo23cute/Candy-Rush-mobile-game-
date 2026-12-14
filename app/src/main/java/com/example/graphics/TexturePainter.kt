@@ -289,11 +289,42 @@ object TexturePainter {
     }
 
     /**
+     * The middle lightness of a texture: the body tone of the model. Eye pixels are only a small
+     * part of a texture, so the median is the fur.
+     */
+    private fun medianLight(pixels: IntArray): Float {
+        val buckets = IntArray(64)
+        var n = 0
+        val hsl = FloatArray(3)
+        var i = 0
+        // Read part of the pixels, so a large texture stays fast on a phone.
+        while (i < pixels.size) {
+            val c = pixels[i]
+            if (((c ushr 24) and 0xFF) >= 8) {
+                rgbToHsl((c ushr 16) and 0xFF, (c ushr 8) and 0xFF, c and 0xFF, hsl)
+                buckets[(hsl[2] * 63f).toInt().coerceIn(0, 63)]++
+                n++
+            }
+            i += 7
+        }
+        if (n == 0) return 0.5f
+        var acc = 0
+        for (b in 0 until 64) {
+            acc += buckets[b]
+            if (acc * 2 >= n) return (b + 0.5f) / 64f
+        }
+        return 0.5f
+    }
+
+    /**
      * The eye mask of [source] at [size]: the color of each eye, pupil or mouth pixel, or zero
      * where the pixel is body. The mask is read once from the model texture. After that every
      * path keeps these pixels as they are, so no color rule decides what an eye is.
      * A small eye island fades into the fur color when a texture is scaled down, so each pixel of
      * the mask takes the strongest detail pixel of its block. Whites and blacks win.
+     * The bright mark of the rule is fixed at 0.90. A pale model has fur as bright as that, and a
+     * fixed mark would take the whole body for eyes, so no skin could paint it. On a pale texture
+     * only pixels brighter than the fur count, and a dark or normal texture keeps the fixed rule.
      */
     fun eyeMask(source: Bitmap, size: Int): IntArray {
         val hiSize = min(source.width, FEATURE_SAMPLE)
@@ -305,6 +336,7 @@ object TexturePainter {
         val side = hi.width
         val hiPixels = IntArray(side * side)
         hi.getPixels(hiPixels, 0, side, 0, 0, side, side)
+        val brightCut = max(0.90f, medianLight(hiPixels) + 0.03f)
         val mask = IntArray(size * size)
         val hsl = FloatArray(3)
         for (y in 0 until size) {
@@ -319,7 +351,7 @@ object TexturePainter {
                     val row = yy * side
                     for (xx in x0 until max(x0 + 1, x1)) {
                         val c = hiPixels[row + xx]
-                        if (isFeaturePixel(c, hsl)) {
+                        if (isFeaturePixel(c, hsl) && hsl[2] < brightCut) {
                             val score = abs(hsl[2] - 0.5f)
                             if (score > bestScore) {
                                 bestScore = score

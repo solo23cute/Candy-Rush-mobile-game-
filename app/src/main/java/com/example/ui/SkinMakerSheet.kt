@@ -108,7 +108,8 @@ fun SkinMakerSheet(
     onSavePng: () -> Unit,
     onSelectViewerModel: (String) -> Unit,
     onCloseViewer: () -> Unit,
-    onViewerChooseSkin: (String) -> Unit
+    onViewerChooseSkin: (String) -> Unit,
+    onViewerChoosePuffSkin: (String) -> Unit
 ) {
     Column(
         modifier = Modifier
@@ -161,70 +162,15 @@ fun SkinMakerSheet(
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             // Live 3D Character Lab preview (drag to rotate)
-            val context = LocalContext.current
-            val lifecycleOwner = LocalLifecycleOwner.current
-            val previewGlView = remember(context) {
-                GLSurfaceView(context).apply {
-                    setEGLContextClientVersion(3)
-                    setRenderer(makerRenderer)
-                    renderMode = GLSurfaceView.RENDERMODE_CONTINUOUSLY
-                }
-            }
-            DisposableEffect(lifecycleOwner, previewGlView) {
-                val observer = LifecycleEventObserver { _, event ->
-                    when (event) {
-                        Lifecycle.Event.ON_RESUME -> previewGlView.onResume()
-                        Lifecycle.Event.ON_PAUSE -> previewGlView.onPause()
-                        else -> {}
-                    }
-                }
-                lifecycleOwner.lifecycle.addObserver(observer)
-                onDispose {
-                    lifecycleOwner.lifecycle.removeObserver(observer)
-                    previewGlView.onPause()
-                }
-            }
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(142.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .border(2.dp, Color(0x33FFFFFF), RoundedCornerShape(12.dp))
-                    .pointerInput(Unit) {
-                        detectDragGestures(
-                            onDragStart = { makerRenderer.setDragging(true) },
-                            onDragEnd = { makerRenderer.setDragging(false) },
-                            onDragCancel = { makerRenderer.setDragging(false) },
-                            onDrag = { change, dragAmount ->
-                                change.consume()
-                                makerRenderer.onDrag(dragAmount.x, dragAmount.y)
-                            }
-                        )
-                    }
-            ) {
-                AndroidView(
-                    factory = { previewGlView },
-                    modifier = Modifier.fillMaxSize()
-                )
-                Text(
-                    text = "Drag 3D to rotate",
-                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp),
-                    color = Color.White.copy(alpha = 0.85f),
-                    modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .padding(6.dp)
-                        .clip(RoundedCornerShape(6.dp))
-                        .background(Color(0x7A000000))
-                        .padding(horizontal = 8.dp, vertical = 3.dp)
-                )
-            }
+            ViewerGlBox(makerRenderer = makerRenderer)
 
             // The 3D viewer: every model, one row, with the skins of the model it shows.
             ModelViewerStrip(
                 uiState = uiState,
                 onSelectModel = onSelectViewerModel,
                 onCloseViewer = onCloseViewer,
-                onChooseSkin = onViewerChooseSkin
+                onChooseSkin = onViewerChooseSkin,
+                onChoosePuffSkin = onViewerChoosePuffSkin
             )
 
             // 4 Creation Source Pills
@@ -678,6 +624,96 @@ fun SkinMakerSheet(
     }
 }
 
+/** The live 3D preview box. Drag to rotate. The maker renderer holds the model it shows. */
+@Composable
+fun ViewerGlBox(makerRenderer: MakerPreviewGLRenderer, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val previewGlView = remember(context) {
+        GLSurfaceView(context).apply {
+            setEGLContextClientVersion(3)
+            setRenderer(makerRenderer)
+            renderMode = GLSurfaceView.RENDERMODE_CONTINUOUSLY
+        }
+    }
+    DisposableEffect(lifecycleOwner, previewGlView) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_RESUME -> previewGlView.onResume()
+                Lifecycle.Event.ON_PAUSE -> previewGlView.onPause()
+                else -> {}
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+            previewGlView.onPause()
+        }
+    }
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(142.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .border(2.dp, Color(0x33FFFFFF), RoundedCornerShape(12.dp))
+            .pointerInput(Unit) {
+                detectDragGestures(
+                    onDragStart = { makerRenderer.setDragging(true) },
+                    onDragEnd = { makerRenderer.setDragging(false) },
+                    onDragCancel = { makerRenderer.setDragging(false) },
+                    onDrag = { change, dragAmount ->
+                        change.consume()
+                        makerRenderer.onDrag(dragAmount.x, dragAmount.y)
+                    }
+                )
+            }
+    ) {
+        AndroidView(
+            factory = { previewGlView },
+            modifier = Modifier.fillMaxSize()
+        )
+        Text(
+            text = "Drag 3D to rotate",
+            style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp),
+            color = Color.White.copy(alpha = 0.85f),
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(6.dp)
+                .clip(RoundedCornerShape(6.dp))
+                .background(Color(0x7A000000))
+                .padding(horizontal = 8.dp, vertical = 3.dp)
+        )
+    }
+}
+
+/**
+ * The 3D viewer: the live model, the model chips and the skins of the model it shows. The character
+ * lab and the shop both use it, so a model card opens the same viewer.
+ */
+@Composable
+fun ModelViewerPanel(
+    uiState: CandyUiState,
+    makerRenderer: MakerPreviewGLRenderer,
+    onSelectModel: (String) -> Unit,
+    onCloseViewer: () -> Unit,
+    onChooseSkin: (String) -> Unit,
+    onChoosePuffSkin: (String) -> Unit,
+    closeLabel: String = "BACK TO LAB",
+    modifier: Modifier = Modifier
+) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        ViewerGlBox(makerRenderer = makerRenderer)
+        ModelViewerStrip(
+            uiState = uiState,
+            onSelectModel = onSelectModel,
+            onCloseViewer = onCloseViewer,
+            onChooseSkin = onChooseSkin,
+            onChoosePuffSkin = onChoosePuffSkin,
+            closeLabel = closeLabel
+        )
+    }
+}
+
 /**
  * The 3D viewer row. One chip for the Puff Bro model and one for each model the player has, so
  * every model can be seen and compared in the same viewer. The model it shows also gets its own
@@ -688,7 +724,9 @@ private fun ModelViewerStrip(
     uiState: CandyUiState,
     onSelectModel: (String) -> Unit,
     onCloseViewer: () -> Unit,
-    onChooseSkin: (String) -> Unit
+    onChooseSkin: (String) -> Unit,
+    onChoosePuffSkin: (String) -> Unit,
+    closeLabel: String = "BACK TO LAB"
 ) {
     val viewerId = uiState.viewerCharId
     val models = uiState.save.customCharacters
@@ -706,7 +744,7 @@ private fun ModelViewerStrip(
             )
             if (viewerId != null) {
                 Text(
-                    text = "BACK TO LAB",
+                    text = closeLabel,
                     style = MaterialTheme.typography.labelLarge.copy(fontSize = 12.sp),
                     color = CandyPalette.GoldHighlight,
                     modifier = Modifier
@@ -741,6 +779,25 @@ private fun ModelViewerStrip(
                         style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp),
                         color = Color.White.copy(alpha = 0.7f),
                         modifier = Modifier.padding(vertical = 8.dp)
+                    )
+                }
+            }
+        }
+        if (viewerId == "puff") {
+            // The Puff Bro skins are here too, so every model takes its skins in the viewer.
+            val worn = uiState.viewerPuffSkin ?: uiState.save.skin
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                items(GameCatalog.allSkins(uiState.save.hasCustomSkin), key = { "viewer:p:${it.id}" }) { skin ->
+                    val owned = skin.id in uiState.save.skins
+                    val thumb = if (skin.isCustom) uiState.makerThumbs["custom"] else uiState.skinThumbs[skin.id]
+                    ViewerSkinChip(
+                        name = skin.name,
+                        colorRgb = skin.color,
+                        active = worn == skin.id,
+                        thumb = thumb,
+                        price = if (owned || skin.price == 0) null else skin.price,
+                        tag = "viewer_puff_skin_${skin.id}",
+                        onClick = { onChoosePuffSkin(skin.id) }
                     )
                 }
             }

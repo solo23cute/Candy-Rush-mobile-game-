@@ -78,8 +78,10 @@ fun ShopOverlay(
     uiState: CandyUiState,
     makerRenderer: MakerPreviewGLRenderer,
     onSelectViewerModel: (String) -> Unit,
+    onOpenModelViewer: (String) -> Unit,
     onCloseViewer: () -> Unit,
     onViewerChooseSkin: (String) -> Unit,
+    onViewerChoosePuffSkin: (String) -> Unit,
     onClose: () -> Unit,
     onSelectTab: (ShopTab) -> Unit,
     onChooseSkinOrTrail: (isSkin: Boolean, id: String) -> Unit,
@@ -248,11 +250,32 @@ fun ShopOverlay(
 
                     // Content grid
                     when (uiState.shopTab) {
-                        ShopTab.SKINS -> SkinsGrid(
-                            uiState, onChooseSkinOrTrail, onPlayAsPuff, onChooseCharSkin, onCloseCharSkins,
-                            onDeleteCustomChar, onEditCustomChar, onCreateFromImage
-                        ) {
-                            onSelectTab(ShopTab.MAKER)
+                        ShopTab.SKINS -> if (uiState.viewerOpen) {
+                            // The 3D viewer opens in this tab, so a model card never sends you to the lab.
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .verticalScroll(rememberScrollState()),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                ModelViewerPanel(
+                                    uiState = uiState,
+                                    makerRenderer = makerRenderer,
+                                    onSelectModel = onSelectViewerModel,
+                                    onCloseViewer = onCloseViewer,
+                                    onChooseSkin = onViewerChooseSkin,
+                                    onChoosePuffSkin = onViewerChoosePuffSkin,
+                                    closeLabel = "DONE",
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                            }
+                        } else {
+                            SkinsGrid(
+                                uiState, onChooseSkinOrTrail, onPlayAsPuff, onChooseCharSkin, onCloseCharSkins,
+                                onDeleteCustomChar, onEditCustomChar, onCreateFromImage, onOpenModelViewer
+                            ) {
+                                onSelectTab(ShopTab.MAKER)
+                            }
                         }
                         ShopTab.TRAILS -> TrailsGrid(uiState, onChooseSkinOrTrail)
                         ShopTab.WORLD -> WorldGrid(uiState, onChooseWorld)
@@ -293,7 +316,8 @@ fun ShopOverlay(
                         onSavePng = onSaveMakerPng,
                         onSelectViewerModel = onSelectViewerModel,
                         onCloseViewer = onCloseViewer,
-                        onViewerChooseSkin = onViewerChooseSkin
+                        onViewerChooseSkin = onViewerChooseSkin,
+                        onViewerChoosePuffSkin = onViewerChoosePuffSkin
                     )
                 }
 
@@ -347,6 +371,7 @@ private fun SkinsGrid(
     onDeleteCustomChar: (String) -> Unit,
     onEditCustomChar: (String) -> Unit,
     onCreateFromImage: () -> Unit,
+    onOpenViewer: (String) -> Unit,
     onOpenLab: () -> Unit
 ) {
     val baseSkins = GameCatalog.allSkins(uiState.save.hasCustomSkin)
@@ -509,6 +534,20 @@ private fun SkinsGrid(
                             modifier = Modifier.size(16.dp)
                         )
                     }
+                    // Opens the 3D viewer here, so the model and its skins show without the lab tab.
+                    Text(
+                        text = "3D",
+                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
+                        color = Color.White,
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .padding(2.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(Color(0x990A1228))
+                            .clickable { onOpenViewer(ch.id) }
+                            .padding(horizontal = 6.dp, vertical = 2.dp)
+                            .testTag("viewer_card_${ch.id}")
+                    )
                 }
             }
             // The skins that belong to one custom model. A tap on the model opens this list.

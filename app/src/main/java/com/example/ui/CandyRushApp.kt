@@ -299,8 +299,10 @@ fun CandyRushApp(
                 onChooseCharSkin = { viewModel.chooseCharSkin(it) },
                 onCloseCharSkins = { viewModel.closeCharSkins() },
                 onSelectViewerModel = { viewModel.viewerSelectModel(it) },
+                onOpenModelViewer = { viewModel.openModelViewer(it) },
                 onCloseViewer = { viewModel.viewerClose() },
                 onViewerChooseSkin = { viewModel.viewerChooseSkin(it) },
+                onViewerChoosePuffSkin = { viewModel.viewerChoosePuffSkin(it) },
                 onDeleteCustomChar = { viewModel.deleteCustomCharacter(it) },
                 onEditCustomChar = { viewModel.editCustomCharacter(it) },
                 onCreateFromImage = {

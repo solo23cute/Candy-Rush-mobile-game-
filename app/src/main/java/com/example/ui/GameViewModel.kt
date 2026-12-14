@@ -77,6 +77,10 @@ data class CandyUiState(
     val charSkinThumbs: Map<String, Bitmap> = emptyMap(),
     /** The model the 3D viewer shows: "puff", a custom model id, or null for the lab preview. */
     val viewerCharId: String? = null,
+    /** True when the 3D viewer panel is open in the shop, from a model card. */
+    val viewerOpen: Boolean = false,
+    /** The Puff Bro skin the viewer shows, or null for the skin you wear now. */
+    val viewerPuffSkin: String? = null,
     val viewerSkinThumbs: Map<String, Bitmap> = emptyMap(),
     val trailThumbs: Map<String, Bitmap> = emptyMap(),
     val worldThumbs: Map<String, Bitmap> = emptyMap(),
@@ -478,7 +482,16 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
     }
 
     fun selectShopTab(tab: ShopTab) {
-        _uiState.update { it.copy(shopTab = tab) }
+        // Another tab hides the 3D viewer panel, so coming back shows the model grid again.
+        _uiState.update {
+            it.copy(
+                shopTab = tab,
+                viewerOpen = false,
+                viewerCharId = null,
+                viewerSkinThumbs = emptyMap(),
+                viewerPuffSkin = null
+            )
+        }
         if (tab == ShopTab.MAKER) updateMakerPreviewModel()
     }
 
@@ -596,16 +609,25 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
         val known = id == VIEWER_PUFF || st.save.customCharacters.any { it.id == id }
         if (!known) return
         audio.sfxUiClick()
-        _uiState.update { it.copy(viewerCharId = id, viewerSkinThumbs = emptyMap()) }
+        _uiState.update { it.copy(viewerCharId = id, viewerSkinThumbs = emptyMap(), viewerPuffSkin = null) }
         paintViewerModel()
         if (id != VIEWER_PUFF) buildViewerSkinThumbs(id)
     }
 
+    /** Opens the 3D viewer from a model card, so the shop tab does not change. */
+    fun openModelViewer(charId: String) {
+        viewerSelectModel(charId)
+        if (_uiState.value.viewerCharId != charId) return
+        _uiState.update { it.copy(viewerOpen = true) }
+    }
+
     /** Leaves the 3D viewer, so the preview shows the model you are making again. */
     fun viewerClose() {
-        if (_uiState.value.viewerCharId == null) return
+        if (_uiState.value.viewerCharId == null && !_uiState.value.viewerOpen) return
         audio.sfxUiClick()
-        _uiState.update { it.copy(viewerCharId = null, viewerSkinThumbs = emptyMap()) }
+        _uiState.update {
+            it.copy(viewerOpen = false, viewerCharId = null, viewerSkinThumbs = emptyMap(), viewerPuffSkin = null)
+        }
         updateMakerPreviewModel()
     }
 
@@ -621,15 +643,58 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
         buildViewerSkinThumbs(charId)
     }
 
+    /**
+     * Puts one of the Puff Bro skins on the Puff Bro model in the viewer. The skin is bought, and
+     * the Puff ball wears it only when you already play as the Puff ball.
+     */
+    fun viewerChoosePuffSkin(skinId: String) {
+        val cur = _uiState.value.save
+        val skin = GameCatalog.allSkins(cur.hasCustomSkin).find { it.id == skinId } ?: return
+        val owned = skin.id in cur.skins
+        var gems = cur.gems
+        var skins = cur.skins
+        if (!owned) {
+            if (gems < skin.price) {
+                _uiState.update { it.copy(walletShakeTick = it.walletShakeTick + 1) }
+                showToast("Need ${skin.price} ◆ for ${skin.name}")
+                return
+            }
+            gems -= skin.price
+            skins = skins + skin.id
+            audio.sfxUnlock()
+        } else {
+            audio.sfxUiClick()
+        }
+        val playsPuff = cur.customCharacters.none { it.id == cur.skin }
+        val updated = cur.copy(gems = gems, skins = skins, skin = if (playsPuff) skin.id else cur.skin)
+        updateSaveAndSync(updated)
+        if (playsPuff) applyHeroSkin(updated)
+        _uiState.update { it.copy(viewerPuffSkin = skin.id) }
+        paintViewerModel()
+        showToast("${skin.name} on Puff Bro")
+    }
+
+    /** The Puff Bro texture of the skin the viewer shows. */
+    private fun puffViewerTexture(st: CandyUiState): Bitmap? {
+        val base = baseAlbedoBitmap ?: return null
+        val skinId = st.viewerPuffSkin ?: st.save.skin
+        if (skinId == "custom") return customSkinBitmap?.scale(512, 512)
+        if (skinId == "plush") {
+            val photo = plushPhotoBitmap
+            if (photo != null) return TexturePainter.plushSkinBitmap(base, photo, 512)
+        }
+        val skin = GameCatalog.allSkins(st.save.hasCustomSkin).find { it.id == skinId }
+            ?: GameCatalog.BASE_SKINS[0]
+        return TexturePainter.recolorSkinBitmap(base, skin, 512)
+    }
+
     /** Paints the model the viewer shows, with the skin that model wears. */
     private fun paintViewerModel() {
         val st = _uiState.value
         val id = st.viewerCharId ?: return
         viewModelScope.launch(Dispatchers.Default) {
             if (id == VIEWER_PUFF) {
-                val skin = GameCatalog.allSkins(st.save.hasCustomSkin).find { it.id == st.save.skin }
-                    ?: GameCatalog.BASE_SKINS[0]
-                val tex = TexturePainter.recolorSkinBitmap(baseAlbedoBitmap, skin, 512)
+                val tex = puffViewerTexture(st)
                 // A slow load must not paint over the model the player picked after it.
                 if (_uiState.value.viewerCharId != id) return@launch
                 makerPreviewRenderer.updatePreviewModel(customHero = null, texBmp = tex, resetToDefault = true)
@@ -1198,10 +1263,20 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
                 asPrize = st.labAsPrize && !unlockedNow
             )
 
-            // The skin maker also keeps the made skin as My UV Skin, so every player gets one.
-            val madeSkin = st.labSourceMode == LabSourceMode.PUFF_UV || st.labSourceMode == LabSourceMode.PATTERN_LAB
-            val savedMade = madeSkin && repo.saveCustomSkinBitmap(texBitmap)
-            if (savedMade) customSkinBitmap = texBitmap
+            // The skin maker also keeps the made skin as My UV Skin, so every model can wear it.
+            // A picture added in the lab is kept as that skin too, also when the lab builds a 3D
+            // model from the picture. The plain picture is kept, not the texture of this model, so
+            // another model does not show the eyes of this one.
+            val picture = uploadedAlbedoBitmap
+            val madeSkin = st.labSourceMode == LabSourceMode.PUFF_UV ||
+                st.labSourceMode == LabSourceMode.PATTERN_LAB || picture != null
+            val madeSkinBitmap = if (picture != null && st.labSourceMode != LabSourceMode.PATTERN_LAB) {
+                picture
+            } else {
+                texBitmap
+            }
+            val savedMade = madeSkin && repo.saveCustomSkinBitmap(madeSkinBitmap)
+            if (savedMade) customSkinBitmap = madeSkinBitmap
             // A pattern is kept by id, so a model can be painted with it in the model's own UV space.
             val madePattern = if (savedMade && st.labSourceMode == LabSourceMode.PATTERN_LAB) st.patternId else ""
             val madeRepeat = if (st.labSourceMode == LabSourceMode.PATTERN_LAB) {
@@ -1214,9 +1289,13 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
             val cur = _uiState.value.save
             // Only one created skin can be the prize, so the older one steps down.
             val keptChars = if (newChar.asPrize) cur.customCharacters.map { it.copy(asPrize = false) } else cur.customCharacters
+            // A model with a mesh is played as itself. The made skin is worn when this screen
+            // makes no model, so an image skin never hides the 3D model made from that image.
+            val playsChar = hero != null && unlockedNow
             val updated = cur.copy(
                 customCharacters = keptChars + newChar,
                 skin = when {
+                    playsChar -> charId
                     savedMade -> "custom"
                     unlockedNow -> charId
                     else -> cur.skin
@@ -1236,12 +1315,15 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
             }
             updateSaveAndSync(updated)
             audio.sfxUnlock()
-            if (savedMade) {
+            if (updated.skin == charId) {
+                applyHeroSkin(updated)
+                showToast(
+                    if (savedMade) "Added & playing as $cleanName — your image is My UV Skin too!"
+                    else "Added & playing as $cleanName!"
+                )
+            } else if (savedMade) {
                 applyHeroSkin(updated)
                 showToast("Saved My UV Skin — playing as it!")
-            } else if (unlockedNow) {
-                applyHeroSkin(updated)
-                showToast("Added & playing as $cleanName!")
             } else {
                 val hint = when {
                     newChar.asPrize -> "Added $cleanName — win it on day 7 of the daily reward, or on the Plinko board!"
@@ -1446,7 +1528,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
     private fun updateMakerPreviewModel() {
         // A lab change takes the preview back from the viewer.
         if (_uiState.value.viewerCharId != null) {
-            _uiState.update { it.copy(viewerCharId = null, viewerSkinThumbs = emptyMap()) }
+            _uiState.update { it.copy(viewerCharId = null, viewerSkinThumbs = emptyMap(), viewerPuffSkin = null) }
         }
         val st = _uiState.value
         viewModelScope.launch(Dispatchers.Default) {
@@ -1544,10 +1626,19 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
             eyeRect = listOf(0.35f, 0.37f, 0.65f, 0.52f)
         ),
         BuiltInCharacter(
-            "char_fluffy2", "Fluffy Creature", "models/fluffy_creature.glb", 0xFFD36B,
-            replaces = listOf("char_fluffy"),
+            // char_fluffy11: the face of the reference picture, higher on the head, with smaller
+            // eyes. Two dark eyes with a white shine, a small mouth between them and a pale pink
+            // cheek on each side. The cheeks are pale on purpose, so a skin keeps them like the eyes
+            // and the mouth. Saves that hold the older ids are upgraded, so the model is made again.
+            "char_fluffy11", "Fluffy Creature", "models/fluffy_creature.glb", 0xFFD36B,
+            replaces = listOf(
+                "char_fluffy", "char_fluffy2", "char_fluffy3", "char_fluffy4", "char_fluffy5",
+                "char_fluffy6", "char_fluffy7", "char_fluffy8", "char_fluffy9", "char_fluffy10"
+            ),
             texAsset = "textures/fluffy_face.png", hasEyes = true,
-            eyeRect = listOf(0.39f, 0.39f, 0.61f, 0.50f)
+            // The whole face (eyes, mouth and both cheeks) sits deep in the fur, as on the
+            // reference picture. The area is copied back when a skin repaints the body.
+            eyeRect = listOf(0.40f, 0.51f, 0.62f, 0.59f)
         ),
         // Merged offline into one mesh with one 512px atlas (body, eyes, grey fill), so it has no
         // separate texAsset: the loader takes the atlas embedded in the GLB.
@@ -1565,6 +1656,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
         val app = getApplication<Application>()
         var chars = save.customCharacters
         var skin = save.skin
+        var owned = save.skins
         for (b in missing) {
             runCatching {
                 val cacheFile = File(app.cacheDir, b.asset.substringAfterLast('/'))
@@ -1596,10 +1688,16 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
                 old.forEach { repo.deleteCharacterAssets(it) }
                 chars = chars.filterNot { it.id in b.replaces } + newDef
                 if (skin in b.replaces) skin = b.id
+                // The shop skins bought for the older id belong to the new id, so a player keeps
+                // every skin bought for this model.
+                owned = owned.map { key ->
+                    val oldId = key.substringBefore("::", "")
+                    if (oldId in b.replaces) "${b.id}::${key.substringAfter("::")}" else key
+                }
             }
         }
 
-        val seeded = save.copy(customCharacters = chars, skin = skin)
+        val seeded = save.copy(customCharacters = chars, skin = skin, skins = owned.distinct())
         repo.save(seeded)
         seeded
     }
