@@ -20,6 +20,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -364,8 +365,10 @@ fun StartOverlay(
 
 @Composable
 fun CandyCardDialog(
+    title: String,
+    ribbon: List<Color>,
     modifier: Modifier = Modifier,
-    content: @Composable () -> Unit
+    content: @Composable ColumnScope.() -> Unit
 ) {
     Box(
         modifier = Modifier
@@ -374,21 +377,12 @@ fun CandyCardDialog(
             .padding(20.dp),
         contentAlignment = Alignment.Center
     ) {
-        Surface(
-            modifier = modifier.widthIn(max = 380.dp).fillMaxWidth(),
-            shape = RoundedCornerShape(28.dp),
-            color = CandyPalette.NavyCard,
-            border = BorderStroke(5.dp, Color.White),
-            shadowElevation = 14.dp
-        ) {
-            Column(
-                modifier = Modifier.padding(horizontal = 22.dp, vertical = 22.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                content()
-            }
-        }
+        CandyModalFrame(
+            modifier = modifier.widthIn(max = 380.dp),
+            title = title,
+            ribbon = ribbon,
+            content = content
+        )
     }
 }
 
@@ -426,11 +420,7 @@ fun PauseOverlay(
     onQuitGame: () -> Unit
 ) {
     BackHandler(onBack = onResume)
-    CandyCardDialog {
-        AnimatedCandyBrand(
-            text = stringResource(R.string.label_paused),
-            fontSize = 30.sp
-        )
+    CandyCardDialog(title = stringResource(R.string.label_paused), ribbon = CandyFrame.BlueRibbon) {
         CardStatRow(stringResource(R.string.label_score), score.toString())
         CardStatRow(stringResource(R.string.label_best), best.toString())
         CardStatRow(stringResource(R.string.label_gems), runGems.toString())
@@ -512,15 +502,10 @@ fun DailyAwardsOverlay(
             .padding(16.dp),
         contentAlignment = Alignment.Center
     ) {
-        Surface(
+        CandyModalFrame(
             modifier = Modifier
                 .widthIn(max = 420.dp)
-                .fillMaxWidth()
-                .clickable(enabled = false) {},
-            shape = RoundedCornerShape(28.dp),
-            color = CandyPalette.NavyDark,
-            border = BorderStroke(5.dp, Color.White),
-            shadowElevation = 16.dp
+                .clickable(enabled = false) {}
         ) {
             Column(
                 modifier = Modifier.padding(18.dp),
@@ -702,8 +687,7 @@ fun GameOverOverlay(
     onOpenLevels: () -> Unit,
     onQuitGame: () -> Unit
 ) {
-    CandyCardDialog {
-        AnimatedCandyBrand(text = title)
+    CandyCardDialog(title = title, ribbon = CandyFrame.GoldRibbon) {
         CardStatRow(stringResource(R.string.label_score), score.toString())
         CardStatRow(stringResource(R.string.label_best), best.toString())
         CardStatRow(stringResource(R.string.label_gems), gems.toString())
@@ -751,11 +735,22 @@ fun QuitMenuOverlay(
     onExitApp: () -> Unit
 ) {
     BackHandler(onBack = onStay)
-    CandyCardDialog {
-        AnimatedCandyBrand(
-            text = stringResource(R.string.label_quit_title),
-            fontSize = 28.sp
-        )
+    CandyCardDialog(title = stringResource(R.string.label_quit_title), ribbon = CandyFrame.PinkRibbon) {
+        // Candy decoration strip, as in the Quit Game mockup
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(12.dp))
+                .background(Color(0x40FF8BB8))
+                .padding(vertical = 8.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = "💎  🍭  🧸  🍬",
+                fontSize = 26.sp,
+                textAlign = TextAlign.Center
+            )
+        }
         Text(
             text = stringResource(R.string.label_quit_subtitle),
             style = MaterialTheme.typography.bodyMedium,
@@ -767,11 +762,14 @@ fun QuitMenuOverlay(
         CardStatRow(stringResource(R.string.label_gems), "◆ $gems")
         CardStatRow("Daily Streak", "${dailyStreak}d")
         Spacer(Modifier.height(4.dp))
-        CandyActionButton(
+        // CANCEL: teal, keeps the player in the run
+        PixelButton(
             text = stringResource(R.string.action_stay_play),
             onClick = onStay,
-            primary = true,
-            modifier = Modifier.testTag("quit_stay_button")
+            fill = listOf(Color(0xFF5FF0E4), Color(0xFF14A8A0)),
+            textFill = listOf(Color(0xFFFFFFFF), Color(0xFFD8FFFA)),
+            textOutline = Color(0xFF0B4D4A),
+            modifier = Modifier.fillMaxWidth().testTag("quit_stay_button")
         )
         CandyActionButton(
             text = stringResource(R.string.action_choose_level),
@@ -787,29 +785,15 @@ fun QuitMenuOverlay(
                 modifier = Modifier.testTag("quit_to_menu_button")
             )
         }
-        Surface(
+        // QUIT: red, closes the app
+        PixelButton(
+            text = stringResource(R.string.action_exit_app),
             onClick = onExitApp,
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 52.dp)
-                .testTag("quit_exit_button"),
-            shape = RoundedCornerShape(18.dp),
-            border = BorderStroke(3.5.dp, Color.White),
-            color = Color.Transparent
-        ) {
-            Box(
-                modifier = Modifier
-                    .background(Brush.linearGradient(listOf(CandyPalette.PinkBright, CandyPalette.PinkDeep)))
-                    .padding(vertical = 10.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = stringResource(R.string.action_exit_app),
-                    style = MaterialTheme.typography.titleLarge,
-                    color = Color.White
-                )
-            }
-        }
+            fill = listOf(Color(0xFFFF5470), Color(0xFFC4123F)),
+            textFill = listOf(Color(0xFFFFF7B0), Color(0xFFFFC53D)),
+            textOutline = Color(0xFF5A0A2A),
+            modifier = Modifier.fillMaxWidth().testTag("quit_exit_button")
+        )
     }
 }
 
@@ -826,23 +810,16 @@ fun PlinkoOverlay(
             .padding(20.dp),
         contentAlignment = Alignment.BottomCenter
     ) {
-        Surface(
-            modifier = Modifier.widthIn(max = 380.dp).fillMaxWidth(),
-            shape = RoundedCornerShape(28.dp),
-            color = CandyPalette.NavyCard,
-            border = BorderStroke(4.dp, Color.White),
-            shadowElevation = 12.dp
+        CandyModalFrame(
+            modifier = Modifier.widthIn(max = 380.dp),
+            title = stringResource(R.string.label_plinko),
+            ribbon = CandyFrame.BlueRibbon
         ) {
             Column(
-                modifier = Modifier.padding(18.dp),
+                modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Text(
-                    text = stringResource(R.string.label_plinko),
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = Color.White
-                )
                 Text(
                     text = if (hud.plinkoPhase == PlinkoPhase.BOARD) {
                         "Tap the board to drop the ball"
@@ -928,15 +905,11 @@ fun LevelsOverlay(
             .padding(16.dp),
         contentAlignment = Alignment.Center
     ) {
-        Surface(
+        CandyModalFrame(
             modifier = Modifier
                 .widthIn(max = 420.dp)
-                .fillMaxWidth()
                 .heightIn(max = 640.dp)
-                .clickable(enabled = false) {},
-            shape = RoundedCornerShape(28.dp),
-            color = CandyPalette.NavyDark,
-            border = BorderStroke(5.dp, Color.White)
+                .clickable(enabled = false) {}
         ) {
             Column(modifier = Modifier.padding(18.dp)) {
                 Row(
@@ -979,7 +952,15 @@ fun LevelsOverlay(
                 Image(
                     // Levels 121-150 use the new candy level design
                     painter = painterResource(
-                        if (curLevel.index >= 120) R.drawable.level_design_new else R.drawable.level_design_preview
+                        when {
+                            curLevel.index >= GameCatalog.CAFE_FIRST_INDEX -> R.drawable.level_design_cafe
+                            curLevel.index >= GameCatalog.ALIEN_FIRST_INDEX -> R.drawable.level_design_alien
+                            curLevel.index >= GameCatalog.SUNRISE_FIRST_INDEX -> R.drawable.level_design_sunrise
+                            curLevel.index >= GameCatalog.TWILIGHT_FIRST_INDEX -> R.drawable.level_design_twilight
+                            curLevel.index >= GameCatalog.DREAM_FIRST_INDEX -> R.drawable.level_design_dream
+                            curLevel.index >= 120 -> R.drawable.level_design_new
+                            else -> R.drawable.level_design_preview
+                        }
                     ),
                     contentDescription = null,
                     contentScale = ContentScale.Crop,

@@ -298,8 +298,104 @@ object GameCatalog {
             sponge = 0xFF7A5AA8.toInt(), spongeLight = 0xFF9C7BC9.toInt(), spongeDark = 0xFF5A3F80.toInt(),
             skyTint = 0xFFFFF4FF.toInt(), rail = 0xFFFF6FB5.toInt(), hurdle = 0xFFFF4D9E.toInt(),
             grav = 0.96f, jump = 1.10f
+        ),
+        BiomeTheme(
+            name = "Neon Starlight Night",
+            fogColor = 0xFF1A0B3D.toInt(),
+            waterColor = 0xFF2BD9FF.toInt(),
+            grassBase = 0xFF3A1F66.toInt(),
+            stripeColor = 0x3346F0FF,
+            sprinkles = listOf(0xFF46F0FF.toInt(), 0xFFFF57D8.toInt(), 0xFFFFE94D.toInt(), 0xFF9CFF57.toInt(), 0xFFB07CFF.toInt()),
+            sponge = 0xFF2C1560.toInt(), spongeLight = 0xFF4A2A8A.toInt(), spongeDark = 0xFF140830.toInt(),
+            skyTint = 0xFF3B2A78.toInt(), rail = 0xFF46F0FF.toInt(), hurdle = 0xFFFF57D8.toInt(),
+            grav = 0.92f, jump = 1.06f
+        ),
+        BiomeTheme(
+            name = "Pastel Dreamland",
+            fogColor = 0xFFF3DDFF.toInt(),
+            waterColor = 0xFFB9E8FF.toInt(),
+            grassBase = 0xFFFFE6F4.toInt(),
+            stripeColor = 0x33FFFFFF,
+            sprinkles = listOf(0xFFFFFFFF.toInt(), 0xFFFFC1E3.toInt(), 0xFFC7F0FF.toInt(), 0xFFFFF1B8.toInt(), 0xFFD9C8FF.toInt(), 0xFFC8FFDF.toInt()),
+            sponge = 0xFFE8B7D9.toInt(), spongeLight = 0xFFF7D3EA.toInt(), spongeDark = 0xFFB888B8.toInt(),
+            skyTint = 0xFFE4D6FF.toInt(), rail = 0xFFBFF3FF.toInt(), hurdle = 0xFFFFA8D8.toInt(),
+            grav = 0.9f, jump = 1.08f
+        ),
+        BiomeTheme(
+            name = "Twilight Dreamland",
+            fogColor = 0xFFD9C6FF.toInt(),
+            waterColor = 0xFF9FD6FF.toInt(),
+            grassBase = 0xFFF2D6F0.toInt(),
+            stripeColor = 0x33FFFFFF,
+            sprinkles = listOf(0xFFFFFFFF.toInt(), 0xFFFFB3DC.toInt(), 0xFFAEE6FF.toInt(), 0xFFFFEFA8.toInt(), 0xFFC9B6FF.toInt(), 0xFFB8FFD9.toInt()),
+            sponge = 0xFFB78CCB.toInt(), spongeLight = 0xFFD7AEE0.toInt(), spongeDark = 0xFF8A6AA6.toInt(),
+            skyTint = 0xFFB9A3F0.toInt(), rail = 0xFFA8ECFF.toInt(), hurdle = 0xFFF59BD0.toInt(),
+            grav = 0.9f, jump = 1.08f
+        ),
+        BiomeTheme(
+            name = "Sunrise Dreamland",
+            fogColor = 0xFFFFE0D6.toInt(),
+            waterColor = 0xFFFFC9E0.toInt(),
+            grassBase = 0xFFFFE9DA.toInt(),
+            stripeColor = 0x33FFFFFF,
+            sprinkles = listOf(0xFFFFFFFF.toInt(), 0xFFFFB38A.toInt(), 0xFFFFE08A.toInt(), 0xFFFFA8C8.toInt(), 0xFFC8F0FF.toInt(), 0xFFD8C8FF.toInt()),
+            sponge = 0xFFEBB59A.toInt(), spongeLight = 0xFFFAD2BD.toInt(), spongeDark = 0xFFBF8A74.toInt(),
+            skyTint = 0xFFFFD6BE.toInt(), rail = 0xFFFFE28A.toInt(), hurdle = 0xFFFF9EB8.toInt(),
+            grav = 0.9f, jump = 1.08f
+        ),
+        BiomeTheme(
+            name = "Alien Candy Galaxy",
+            fogColor = 0xFF2A1450.toInt(),
+            waterColor = 0xFF62FFB0.toInt(),
+            grassBase = 0xFF5B2D8A.toInt(),
+            stripeColor = 0x3362FFB0,
+            sprinkles = listOf(0xFF62FFB0.toInt(), 0xFFFF6BD6.toInt(), 0xFFFFE94D.toInt(), 0xFF6BD8FF.toInt(), 0xFFB07CFF.toInt()),
+            sponge = 0xFF3D1E66.toInt(), spongeLight = 0xFF5E3592.toInt(), spongeDark = 0xFF1F0C38.toInt(),
+            skyTint = 0xFF5A2FA0.toInt(), rail = 0xFF62FFB0.toInt(), hurdle = 0xFFFF6BD6.toInt(),
+            grav = 0.9f, jump = 1.1f
+        ),
+        BiomeTheme(
+            name = "Chocolate Cafe Night",
+            fogColor = 0xFF1E1036.toInt(),
+            waterColor = 0xFF4A2412.toInt(),
+            grassBase = 0xFF7A3B6B.toInt(),
+            stripeColor = 0x33FFD27A,
+            sprinkles = listOf(0xFFFFD27A.toInt(), 0xFFFF6FB7.toInt(), 0xFF7CF0FF.toInt(), 0xFFFF9F4A.toInt(), 0xFFB9FF6B.toInt()),
+            sponge = 0xFF6B3A1E.toInt(), spongeLight = 0xFF8C5230.toInt(), spongeDark = 0xFF3D1E0F.toInt(),
+            skyTint = 0xFF3A2175.toInt(), rail = 0xFFFF6FB7.toInt(), hurdle = 0xFFFFD27A.toInt(),
+            grav = 0.92f, jump = 1.06f
         )
     )
+
+    /** Theme index of the Chocolate Cafe Night biome (the last entry in THEMES). */
+    const val CAFE_THEME_INDEX = 15
+    /** First level index (0-based) that uses the cafe night look. */
+    const val CAFE_FIRST_INDEX = 191
+
+    /** Theme index of the Alien Candy Galaxy biome (the last entry in THEMES). */
+    const val ALIEN_THEME_INDEX = 14
+    /** Level index (0-based) of the alien candy level. */
+    const val ALIEN_FIRST_INDEX = 190
+
+    /** Theme index of the Sunrise Dreamland biome (the last entry in THEMES). */
+    const val SUNRISE_THEME_INDEX = 13
+    /** First level index (0-based) that uses the sunrise dreamland look. */
+    const val SUNRISE_FIRST_INDEX = 180
+
+    /** Theme index of the Twilight Dreamland biome (the last entry in THEMES). */
+    const val TWILIGHT_THEME_INDEX = 12
+    /** First level index (0-based) that uses the twilight dreamland look. */
+    const val TWILIGHT_FIRST_INDEX = 170
+
+    /** Theme index of the Pastel Dreamland biome (the last entry in THEMES). */
+    const val DREAM_THEME_INDEX = 11
+    /** First level index (0-based) that uses the pastel dreamland look. */
+    const val DREAM_FIRST_INDEX = 160
+
+    /** Theme index of the Neon Starlight Night biome (the last entry in THEMES). */
+    const val NEON_THEME_INDEX = 10
+    /** First level index (0-based) that uses the neon night look. */
+    const val NEON_FIRST_INDEX = 150
 
     /** Every Nth level (1-based) is a Rainbow Candy level. */
     const val RAINBOW_EVERY = 6
@@ -336,7 +432,18 @@ object GameCatalog {
         "Licorice Loop","Sprinkle Storm","Candy Floss Falls","Malted Milk Mesa","Chewy Caramel Coast",
         "Gummy Glacier","Pretzel Passage","Cherry Cordial Cliffs","Lemon Drop Lane","Toffee Tide",
         "Sour Apple Shoals","Butterscotch Bay","Gingerbread Gully","Hard Candy Heights","Rock Candy Ridge",
-        "Sugar Cone Summit","Bubblegum Bluff","Caramel Comet","Honey Drizzle Dunes","Sweetheart Sky"
+        "Sugar Cone Summit","Bubblegum Bluff","Caramel Comet","Honey Drizzle Dunes","Sweetheart Sky",
+        "Neon Nebula Run","Starlight Sprint","Glow Gummy Grotto","Comet Candy Circuit","Aurora Arcade",
+        "Nightlight Licorice","Galaxy Gumball Gate","Neon Nougat Nebula","Starlit Sherbet Sprint","Cosmic Candy Crown",
+        "Dreamland Castle Run","Cloud Candy Causeway","Pastel Planet Path","Rainbow Moon Rail","Sunbeam Sugar Sprint",
+        "Star Sprinkle Skyway","Heart Cloud Hop","Floating Lollipop Lane","Fluffy Rainbow Ridge","Dreamcastle Crown",
+        "Twilight Castle Trail","Starry Cloud Crossing","Moonbeam Candy Way","Night Rainbow Ridge","Dusk Lollipop Lane",
+        "Comet Cloud Circuit","Velvet Dusk Dunes","Planet Parade Path","Sleepy Star Sprint","Twilight Crown Run",
+        "Sunrise Castle Road","Peach Cloud Causeway","Golden Rainbow Rise","Dawn Candy Crossing","Sunbeam Lollipop Lane",
+        "Morning Star Sprint","Apricot Cloud Hop","Sunny Planet Path","Rosy Rainbow Ridge","Sunrise Crown Run",
+        "Alien Candy Galaxy",
+        "Chocolate Cafe Crossing","Mushroom Gummy Grove","Iced Latte Lane","Root Beer Rapids","Donut Drift Dash",
+        "Foam Float Way","Caramel Mushroom Mesa","Chocolate Fountain Falls","Sprinkle Shake Sprint","Cafe Crown Run"
     )
 
     private val LEVEL_TINTS = listOf(
@@ -354,6 +461,12 @@ object GameCatalog {
             name = if (rainbow) "Rainbow $name" else name,
             themeIndex = when {
                 rainbow -> RAINBOW_THEME_INDEX
+                i >= CAFE_FIRST_INDEX -> CAFE_THEME_INDEX
+                i >= ALIEN_FIRST_INDEX -> ALIEN_THEME_INDEX
+                i >= SUNRISE_FIRST_INDEX -> SUNRISE_THEME_INDEX
+                i >= TWILIGHT_FIRST_INDEX -> TWILIGHT_THEME_INDEX
+                i >= DREAM_FIRST_INDEX -> DREAM_THEME_INDEX
+                i >= NEON_FIRST_INDEX -> NEON_THEME_INDEX
                 i % 3 == 0 -> LEVEL_THEMES[(i / 3) % LEVEL_THEMES.size]
                 else -> 5
             },

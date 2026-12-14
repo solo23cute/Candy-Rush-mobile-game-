@@ -136,15 +136,11 @@ fun ShopOverlay(
             .padding(14.dp),
         contentAlignment = Alignment.Center
     ) {
-        Surface(
+        CandyModalFrame(
             modifier = Modifier
                 .widthIn(max = 440.dp)
-                .fillMaxWidth()
                 .heightIn(max = 720.dp)
-                .clickable(enabled = false) {},
-            shape = RoundedCornerShape(28.dp),
-            color = CandyPalette.NavyDark,
-            border = BorderStroke(5.dp, Color.White)
+                .clickable(enabled = false) {}
         ) {
             Box(modifier = Modifier.padding(16.dp)) {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
