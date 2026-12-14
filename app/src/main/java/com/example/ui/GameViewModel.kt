@@ -131,7 +131,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
 
     init {
         viewModelScope.launch {
-            val loadedSave = repo.load()
+            val loadedSave = seedBuiltInCharacters(repo.load())
             customSkinBitmap = repo.loadCustomSkinBitmap()
             val baseBmp = withContext(Dispatchers.IO) {
                 TexturePainter.loadAssetBitmap(application, "model2/baseColor_1.jpg")
@@ -1138,6 +1138,53 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
             else -> "Game UV texture"
         }
         _uiState.update { it.copy(makerStatus = "$modelDesc · $texDesc") }
+    }
+
+    /**
+     * Playable characters shipped inside the app. Each is added once to the save,
+     * locked behind 100 gold coins, and can then be given a custom skin in the lab.
+     */
+    private data class BuiltInCharacter(val id: String, val name: String, val asset: String, val accent: Int)
+
+    private val builtInCharacters = listOf(
+        BuiltInCharacter("char_donut", "Donut Sphere", "models/donut_sphere.glb", 0xFF7AB8),
+        BuiltInCharacter("char_puffle", "Blue Puffle", "models/blue_puffle.glb", 0x5AA9FF)
+    )
+
+    private suspend fun seedBuiltInCharacters(save: SaveData): SaveData = withContext(Dispatchers.IO) {
+        val missing = builtInCharacters.filter { b -> save.customCharacters.none { it.id == b.id } }
+        if (missing.isEmpty()) return@withContext save
+
+        var chars = save.customCharacters
+        for (b in missing) {
+            runCatching {
+                val cacheFile = File(application.cacheDir, b.asset.substringAfterLast('/'))
+                application.assets.open(b.asset).use { input ->
+                    cacheFile.outputStream().use { input.copyTo(it) }
+                }
+                val hero = GltfMeshLoader.loadCustomModelFromUri(application, Uri.fromFile(cacheFile))
+                    ?: return@runCatching
+                val meshFile = repo.saveCharacterMesh(b.id, hero.mesh) ?: return@runCatching
+                val texBmp = hero.baseColor ?: TexturePainter.drawnFurBitmap(b.accent, 512)
+                val texFile = repo.saveCharacterTexture(b.id, texBmp) ?: return@runCatching
+                chars = chars + CustomCharacterDef(
+                    id = b.id,
+                    name = b.name,
+                    modelKind = CustomModelKind.IMPORTED_3D,
+                    meshFile = meshFile,
+                    texFile = texFile,
+                    accentColor = b.accent,
+                    unlockType = UnlockRuleType.GEMS,
+                    unlockTarget = 100,
+                    unlocked = false,
+                    asPrize = false
+                )
+            }
+        }
+
+        val seeded = save.copy(customCharacters = chars)
+        repo.save(seeded)
+        seeded
     }
 
     private fun applyHeroSkin(save: SaveData) {
