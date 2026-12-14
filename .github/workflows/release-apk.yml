@@ -130,3 +130,26 @@ jobs:
           name: Candy Rush ${{ steps.apk.outputs.version }}
           body_path: release_notes.md
           files: ${{ steps.apk.outputs.file }}
+
+      - name: Fast-forward main to the released commit
+        # main must only move forward, so a release never rewrites history.
+        # If main already moved past this tag, keep it and write the reason in the log.
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          api="repos/${GITHUB_REPOSITORY}"
+          head=$(gh api "$api/git/ref/heads/main" --jq .object.sha)
+          if [ "$head" = "$GITHUB_SHA" ]; then
+            echo "main is already at $GITHUB_SHA."
+            exit 0
+          fi
+          status=$(gh api "$api/compare/${head}...${GITHUB_SHA}" --jq .status)
+          if [ "$status" != "ahead" ]; then
+            echo "main is at $head and the compare status is ${status}. Skip the fast-forward."
+            exit 0
+          fi
+          gh api --method PATCH "$api/git/refs/heads/main" \
+            -f sha="$GITHUB_SHA" -F force=false
+          echo "main moved from $head to $GITHUB_SHA."
