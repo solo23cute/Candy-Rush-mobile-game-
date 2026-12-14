@@ -680,10 +680,12 @@ object TexturePainter {
                     } else {
                         0.86f
                     }
-                    val duoLum = if (isCustom) {
-                        (0.12f + tone * (0.55f + customHsl[2] * 0.45f)).coerceIn(0.08f, 0.92f)
-                    } else {
-                        ((0.12f + tone * 0.76f) * makerSkin!!.lightMult).coerceIn(0.06f, 0.92f)
+                    val duoLum = when {
+                        // A whole-body model takes the light of the skin here too, so its cream
+                        // belly shows the colour and does not stay pale.
+                        onlyEyes -> (skinLight + 0.10f * (lum - bodyMean)).coerceIn(0.08f, 0.92f)
+                        isCustom -> (0.12f + tone * (0.55f + customHsl[2] * 0.45f)).coerceIn(0.08f, 0.92f)
+                        else -> ((0.12f + tone * 0.76f) * makerSkin!!.lightMult).coerceIn(0.06f, 0.92f)
                     }
                     hslToRgb(hue, (duoSat * strength).coerceAtMost(0.98f), duoLum)
                 }

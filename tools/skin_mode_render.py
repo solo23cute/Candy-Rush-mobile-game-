@@ -331,7 +331,8 @@ def recolor(rgb, mode, strength, keep, only_eyes=False):
     else:
         tone = (0.299 * r + 0.587 * g + 0.114 * b) / 255.0
         ds = 0.38 if PALETTE["light"] < 0.5 else 0.86
-        dl = np.clip((0.12 + tone * 0.76) * LIGHT_MULT, 0.06, 0.92)
+        dl = (np.clip(skin_light + 0.10 * (l - body_mean), 0.08, 0.92) if only_eyes
+              else np.clip((0.12 + tone * 0.76) * LIGHT_MULT, 0.06, 0.92))
         out = hsl_to_rgb(hue, np.full_like(s, min(0.98, ds * strength), dtype=np.float32), dl)
     return np.clip(np.round(np.where(keep[..., None], rgb, out)), 0, 255)
 
