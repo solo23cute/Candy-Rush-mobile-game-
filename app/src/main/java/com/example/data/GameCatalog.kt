@@ -337,8 +337,24 @@ object GameCatalog {
             sponge = 0xFFEBB59A.toInt(), spongeLight = 0xFFFAD2BD.toInt(), spongeDark = 0xFFBF8A74.toInt(),
             skyTint = 0xFFFFD6BE.toInt(), rail = 0xFFFFE28A.toInt(), hurdle = 0xFFFF9EB8.toInt(),
             grav = 0.9f, jump = 1.08f
+        ),
+        BiomeTheme(
+            name = "Alien Candy Galaxy",
+            fogColor = 0xFF2A1450.toInt(),
+            waterColor = 0xFF62FFB0.toInt(),
+            grassBase = 0xFF5B2D8A.toInt(),
+            stripeColor = 0x3362FFB0,
+            sprinkles = listOf(0xFF62FFB0.toInt(), 0xFFFF6BD6.toInt(), 0xFFFFE94D.toInt(), 0xFF6BD8FF.toInt(), 0xFFB07CFF.toInt()),
+            sponge = 0xFF3D1E66.toInt(), spongeLight = 0xFF5E3592.toInt(), spongeDark = 0xFF1F0C38.toInt(),
+            skyTint = 0xFF5A2FA0.toInt(), rail = 0xFF62FFB0.toInt(), hurdle = 0xFFFF6BD6.toInt(),
+            grav = 0.9f, jump = 1.1f
         )
     )
+
+    /** Theme index of the Alien Candy Galaxy biome (the last entry in THEMES). */
+    const val ALIEN_THEME_INDEX = 14
+    /** Level index (0-based) of the alien candy level. */
+    const val ALIEN_FIRST_INDEX = 190
 
     /** Theme index of the Sunrise Dreamland biome (the last entry in THEMES). */
     const val SUNRISE_THEME_INDEX = 13
@@ -403,7 +419,8 @@ object GameCatalog {
         "Twilight Castle Trail","Starry Cloud Crossing","Moonbeam Candy Way","Night Rainbow Ridge","Dusk Lollipop Lane",
         "Comet Cloud Circuit","Velvet Dusk Dunes","Planet Parade Path","Sleepy Star Sprint","Twilight Crown Run",
         "Sunrise Castle Road","Peach Cloud Causeway","Golden Rainbow Rise","Dawn Candy Crossing","Sunbeam Lollipop Lane",
-        "Morning Star Sprint","Apricot Cloud Hop","Sunny Planet Path","Rosy Rainbow Ridge","Sunrise Crown Run"
+        "Morning Star Sprint","Apricot Cloud Hop","Sunny Planet Path","Rosy Rainbow Ridge","Sunrise Crown Run",
+        "Alien Candy Galaxy"
     )
 
     private val LEVEL_TINTS = listOf(
@@ -421,6 +438,7 @@ object GameCatalog {
             name = if (rainbow) "Rainbow $name" else name,
             themeIndex = when {
                 rainbow -> RAINBOW_THEME_INDEX
+                i >= ALIEN_FIRST_INDEX -> ALIEN_THEME_INDEX
                 i >= SUNRISE_FIRST_INDEX -> SUNRISE_THEME_INDEX
                 i >= TWILIGHT_FIRST_INDEX -> TWILIGHT_THEME_INDEX
                 i >= DREAM_FIRST_INDEX -> DREAM_THEME_INDEX
