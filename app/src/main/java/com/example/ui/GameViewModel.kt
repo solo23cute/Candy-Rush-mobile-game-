@@ -69,6 +69,9 @@ data class CandyUiState(
     val makerThumbs: Map<String, Bitmap> = emptyMap(),
     val skinThumbs: Map<String, Bitmap> = emptyMap(),
     val customCharThumbs: Map<String, Bitmap> = emptyMap(),
+    /** The custom model whose own skins are open in the shop, or null. */
+    val skinCharId: String? = null,
+    val charSkinThumbs: Map<String, Bitmap> = emptyMap(),
     val trailThumbs: Map<String, Bitmap> = emptyMap(),
     val worldThumbs: Map<String, Bitmap> = emptyMap(),
     val plushThumb: Bitmap? = null,
@@ -171,7 +174,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
                     for (ch in loadedSave.customCharacters) {
                         val bmp = repo.loadCharacterTexture(ch.texFile)
                         if (bmp != null) {
-                            put(ch.id, bmp.scale(96, 96))
+                            // A shop skin on the model shows on its card too, not only in the game.
+                            val skin = GameCatalog.allSkins(loadedSave.hasCustomSkin).find { it.id == ch.skin }
+                            val thumb = if (skin != null) TexturePainter.recolorSkinBitmap(bmp, skin, 96) else null
+                            put(ch.id, thumb ?: bmp.scale(96, 96))
                         } else {
                             put(ch.id, TexturePainter.drawnFurBitmap(ch.accentColor, 96))
                         }
@@ -475,6 +481,11 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
         if (isSkin) {
             val customChar = cur.customCharacters.find { it.id == id }
             if (customChar != null) {
+                if (cur.skin == id) {
+                    // A second tap on the model you play as shows or hides its own skin list.
+                    toggleCharSkins(id)
+                    return
+                }
                 var chars = cur.customCharacters
                 var gems = cur.gems
                 var crowns = cur.crowns
@@ -511,6 +522,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
                 updateSaveAndSync(updated)
                 applyHeroSkin(updated)
                 showToast("Playing as ${customChar.name}")
+                toggleCharSkins(id)
                 return
             }
         }
@@ -533,6 +545,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
             newOwned = owned + id
         }
         if (purchased) audio.sfxUnlock() else audio.sfxUiClick()
+        // This list is the Puff ball only. A custom model takes its skins from its own list.
         val updated = if (isSkin) {
             cur.copy(gems = gems, skins = newOwned, skin = id, maker = "")
         } else {
@@ -540,6 +553,111 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
         }
         updateSaveAndSync(updated)
         applyHeroSkin(updated)
+    }
+
+    /** Opens or closes the skin list of one custom model. */
+    fun toggleCharSkins(id: String) {
+        val open = if (_uiState.value.skinCharId == id) null else id
+        _uiState.update { it.copy(skinCharId = open, charSkinThumbs = if (open == null) emptyMap() else it.charSkinThumbs) }
+        if (open != null) buildCharSkinThumbs(open)
+    }
+
+    fun closeCharSkins() {
+        audio.sfxUiClick()
+        _uiState.update { it.copy(skinCharId = null, charSkinThumbs = emptyMap()) }
+    }
+
+    /** Makes a small picture of one model in each of its own skins. */
+    private fun buildCharSkinThumbs(charId: String) {
+        val ch = _uiState.value.save.customCharacters.find { it.id == charId } ?: return
+        viewModelScope.launch(Dispatchers.Default) {
+            val tex = repo.loadCharacterTexture(ch.texFile) ?: TexturePainter.drawnFurBitmap(ch.accentColor, 256)
+            val thumbs = GameCatalog.skinsForModel(_uiState.value.save.hasCustomSkin).associate { skin ->
+                val bmp = if (skin.id == "custom") {
+                    TexturePainter.paintOverBitmap(tex, customSkinBitmap, 96)
+                } else {
+                    TexturePainter.recolorSkinBitmap(tex, skin, 96)
+                }
+                skin.id to (bmp ?: tex.scale(96, 96))
+            }
+            _uiState.update { st -> if (st.skinCharId == charId) st.copy(charSkinThumbs = thumbs) else st }
+        }
+    }
+
+    /** Buys a skin for one custom model and puts it on that model. */
+    fun chooseCharSkin(skinId: String) {
+        val cur = _uiState.value.save
+        val charId = _uiState.value.skinCharId ?: return
+        val ch = cur.customCharacters.find { it.id == charId } ?: return
+        if (skinId.isEmpty()) {
+            // Original: back to the texture the model came with.
+            audio.sfxUiClick()
+            val updated = cur.copy(
+                skin = if (ch.unlocked) ch.id else cur.skin,
+                customCharacters = cur.customCharacters.map {
+                    if (it.id == charId) it.copy(skin = "") else it
+                }
+            )
+            updateSaveAndSync(updated)
+            applyHeroSkin(updated)
+            refreshCharThumb(ch.copy(skin = ""))
+            showToast("${ch.name} original skin")
+            return
+        }
+        val skin = GameCatalog.skinsForModel(cur.hasCustomSkin).find { it.id == skinId } ?: return
+        val key = GameCatalog.characterSkinKey(charId, skinId)
+        var gems = cur.gems
+        var owned = cur.skins
+        if (key !in owned) {
+            if (gems < skin.price) {
+                _uiState.update { it.copy(walletShakeTick = it.walletShakeTick + 1) }
+                showToast("Need ${skin.price} ◆ for ${skin.name}")
+                return
+            }
+            gems -= skin.price
+            owned = owned + key
+            audio.sfxUnlock()
+        } else {
+            audio.sfxUiClick()
+        }
+        val updated = cur.copy(
+            gems = gems,
+            skins = owned,
+            skin = if (ch.unlocked) ch.id else cur.skin,
+            customCharacters = cur.customCharacters.map {
+                if (it.id == charId) it.copy(skin = skinId) else it
+            }
+        )
+        updateSaveAndSync(updated)
+        applyHeroSkin(updated)
+        refreshCharThumb(ch.copy(skin = skinId))
+        showToast("${skin.name} on ${ch.name}")
+    }
+
+    /** Rebuilds the shop card of one custom model after its skin changes. */
+    private fun refreshCharThumb(ch: CustomCharacterDef) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val tex = repo.loadCharacterTexture(ch.texFile)
+            val skin = GameCatalog.skinsForModel(_uiState.value.save.hasCustomSkin).find { it.id == ch.skin }
+            val bmp = when {
+                tex == null -> TexturePainter.drawnFurBitmap(ch.accentColor, 96)
+                ch.skin == "custom" -> TexturePainter.paintOverBitmap(tex, customSkinBitmap, 96) ?: tex.scale(96, 96)
+                skin != null -> TexturePainter.recolorSkinBitmap(tex, skin, 96) ?: tex.scale(96, 96)
+                else -> tex.scale(96, 96)
+            }
+            _uiState.update { st -> st.copy(customCharThumbs = st.customCharThumbs + (ch.id to bmp)) }
+        }
+    }
+
+    /** Leaves the custom 3D model and plays as the Puff ball again. */
+    fun playAsPuff() {
+        val cur = _uiState.value.save
+        if (cur.skin == "puff") return
+        audio.sfxUiClick()
+        val updated = cur.copy(skin = "puff", maker = "")
+        updateSaveAndSync(updated)
+        applyHeroSkin(updated)
+        showToast("Playing as Puff Bro")
     }
 
     fun deleteCustomCharacter(id: String) {
@@ -1345,7 +1463,15 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
             val customChar = save.customCharacters.find { it.id == save.skin }
             if (customChar != null) {
                 val meshData = repo.loadCharacterMesh(customChar.meshFile)
-                val texBmp = repo.loadCharacterTexture(customChar.texFile)
+                val ownTex = repo.loadCharacterTexture(customChar.texFile)
+                // The skin colors the model texture and keeps its own eyes, so the model stays readable.
+                val charSkin = GameCatalog.skinsForModel(save.hasCustomSkin).find { it.id == customChar.skin }
+                val texBmp = when {
+                    ownTex == null -> null
+                    customChar.skin == "custom" -> TexturePainter.paintOverBitmap(ownTex, customSkinBitmap, 512) ?: ownTex
+                    charSkin != null -> TexturePainter.recolorSkinBitmap(ownTex, charSkin, 512) ?: ownTex
+                    else -> ownTex
+                }
                 val customHero = meshData?.let { GltfMeshLoader.normalizeHeroMesh(it, texBmp) }
                 glRenderer.requestHeroAppearance(
                     customHero = customHero,

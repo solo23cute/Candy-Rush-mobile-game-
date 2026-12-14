@@ -164,20 +164,29 @@ class SaveRepository(private val context: Context) {
         character.texFile?.let { runCatching { File(charsDir, it).delete() } }
     }
 
+    /** True for a skin that belongs to one custom model, such as "char_donut3::galaxy". */
+    private fun isCharacterSkin(key: String, characterIds: Set<String>, skins: Set<String>): Boolean {
+        val parts = key.split("::")
+        return parts.size == 2 && parts[0] in characterIds && parts[1] in skins
+    }
+
     private fun sanitize(input: SaveData): SaveData {
         val hasCustom = input.hasCustomSkin && customSkinFile.exists()
+        val knownSkins = GameCatalog.allSkins(hasCustom).map { it.id }.toSet()
         val validChars = input.customCharacters.filter { ch ->
             val meshOk = ch.meshFile == null || File(charsDir, ch.meshFile).exists()
             val texOk = ch.texFile == null || File(charsDir, ch.texFile).exists()
             meshOk && texOk
         }.map { ch ->
-            if (!ch.unlocked && ch.unlockType == UnlockRuleType.UNLOCKED) ch.copy(unlocked = true) else ch
+            val open = if (!ch.unlocked && ch.unlockType == UnlockRuleType.UNLOCKED) ch.copy(unlocked = true) else ch
+            if (open.skin in knownSkins) open else open.copy(skin = "")
         }
-        val knownSkins = GameCatalog.allSkins(hasCustom).map { it.id }.toSet()
         val knownCustomCharIds = validChars.filter { it.unlocked }.map { it.id }.toSet()
         val knownTrails = GameCatalog.TRAILS.map { it.id }.toSet()
 
-        val skins = (input.skins.filter { it in knownSkins } + listOf("puff", "plush")).distinct()
+        val allCharIds = validChars.map { it.id }.toSet()
+        val skins = (input.skins.filter { it in knownSkins || isCharacterSkin(it, allCharIds, knownSkins) } +
+            listOf("puff", "plush")).distinct()
         val trails = (input.trails.filter { it in knownTrails } + "none").distinct()
         val skin = if (input.skin in knownSkins || input.skin in knownCustomCharIds) input.skin else "puff"
         val trail = if (input.trail in knownTrails) input.trail else "none"
@@ -252,7 +261,8 @@ class SaveRepository(private val context: Context) {
                         unlockType = unlockType,
                         unlockTarget = co.optInt("unlockTarget", 0),
                         unlocked = co.optBoolean("unlocked", true),
-                        asPrize = co.optBoolean("asPrize", false)
+                        asPrize = co.optBoolean("asPrize", false),
+                        skin = co.optString("skin", "")
                     )
                 )
             }
@@ -319,6 +329,7 @@ class SaveRepository(private val context: Context) {
             co.put("unlockTarget", c.unlockTarget)
             co.put("unlocked", c.unlocked)
             co.put("asPrize", c.asPrize)
+            co.put("skin", c.skin)
             charsArr.put(co)
         }
         obj.put("customCharacters", charsArr)

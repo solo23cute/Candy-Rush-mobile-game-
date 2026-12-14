@@ -295,6 +295,9 @@ fun CandyRushApp(
                 onClose = { viewModel.closeShop() },
                 onSelectTab = { viewModel.selectShopTab(it) },
                 onChooseSkinOrTrail = { isSkin, id -> viewModel.chooseSkinOrTrail(isSkin, id) },
+                onPlayAsPuff = { viewModel.playAsPuff() },
+                onChooseCharSkin = { viewModel.chooseCharSkin(it) },
+                onCloseCharSkins = { viewModel.closeCharSkins() },
                 onDeleteCustomChar = { viewModel.deleteCustomCharacter(it) },
                 onEditCustomChar = { viewModel.editCustomCharacter(it) },
                 onCreateFromImage = {

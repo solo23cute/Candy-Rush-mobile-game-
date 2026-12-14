@@ -111,7 +111,9 @@ data class CustomCharacterDef(
     val unlockTarget: Int = 0,
     val unlocked: Boolean = true,
     /** True when this created skin is the prize of the day-7 reward and a Plinko slot. */
-    val asPrize: Boolean = false
+    val asPrize: Boolean = false,
+    /** Id of the shop skin (Galaxy, Lava...) that recolors this model, or "" for its own texture. */
+    val skin: String = ""
 )
 
 data class DailyRewardDef(
@@ -686,6 +688,22 @@ object GameCatalog {
         DailyRewardDef(day = 6, title = "Candy Crown", gems = 500, crowns = 18),
         DailyRewardDef(day = 7, title = "Grand Sugar Jackpot", gems = 1000, crowns = 30, bonusSkinId = "gold")
     )
+
+    /**
+     * The skins that every custom 3D model can wear. The Puff only skins (its own fur, the plush
+     * photo and the uploaded UV skin) are not here, because those need the Puff texture.
+     */
+    val CHARACTER_SKINS = BASE_SKINS.filter { it.id !in setOf("puff", "plush", "custom") }
+
+    /** One owned skin of one custom model, for example "char_donut3::galaxy". */
+    fun characterSkinKey(characterId: String, skinId: String): String = "$characterId::$skinId"
+
+    /**
+     * Every skin that a custom 3D model can wear: the shop skins and the skin from the maker.
+     * The plush photo skin is left out, because it needs the Puff photo.
+     */
+    fun skinsForModel(hasCustomSkin: Boolean): List<SkinDef> =
+        allSkins(hasCustomSkin).filter { it.id != "plush" }
 
     fun allSkins(hasCustomSkin: Boolean): List<SkinDef> =
         if (hasCustomSkin) {

@@ -80,6 +80,9 @@ fun ShopOverlay(
     onClose: () -> Unit,
     onSelectTab: (ShopTab) -> Unit,
     onChooseSkinOrTrail: (isSkin: Boolean, id: String) -> Unit,
+    onPlayAsPuff: () -> Unit,
+    onChooseCharSkin: (String) -> Unit,
+    onCloseCharSkins: () -> Unit,
     onDeleteCustomChar: (String) -> Unit,
     onEditCustomChar: (String) -> Unit,
     onCreateFromImage: () -> Unit,
@@ -242,7 +245,10 @@ fun ShopOverlay(
 
                     // Content grid
                     when (uiState.shopTab) {
-                        ShopTab.SKINS -> SkinsGrid(uiState, onChooseSkinOrTrail, onDeleteCustomChar, onEditCustomChar, onCreateFromImage) {
+                        ShopTab.SKINS -> SkinsGrid(
+                            uiState, onChooseSkinOrTrail, onPlayAsPuff, onChooseCharSkin, onCloseCharSkins,
+                            onDeleteCustomChar, onEditCustomChar, onCreateFromImage
+                        ) {
                             onSelectTab(ShopTab.MAKER)
                         }
                         ShopTab.TRAILS -> TrailsGrid(uiState, onChooseSkinOrTrail)
@@ -329,6 +335,9 @@ private fun ShopTabPill(
 private fun SkinsGrid(
     uiState: CandyUiState,
     onChoose: (Boolean, String) -> Unit,
+    onPlayAsPuff: () -> Unit,
+    onChooseCharSkin: (String) -> Unit,
+    onCloseCharSkins: () -> Unit,
     onDeleteCustomChar: (String) -> Unit,
     onEditCustomChar: (String) -> Unit,
     onCreateFromImage: () -> Unit,
@@ -336,6 +345,8 @@ private fun SkinsGrid(
 ) {
     val baseSkins = GameCatalog.allSkins(uiState.save.hasCustomSkin)
     val customChars = uiState.save.customCharacters
+    // The model you play as, when it is a custom 3D model. Skins then go on that model.
+    val equippedChar = customChars.find { it.id == uiState.save.skin }
 
     LazyVerticalGrid(
         columns = GridCells.Fixed(3),
@@ -414,8 +425,9 @@ private fun SkinsGrid(
             items(customChars, key = { it.id }) { ch ->
                 val equipped = uiState.save.skin == ch.id
                 val thumb = uiState.customCharThumbs[ch.id]
+                val skinName = GameCatalog.allSkins(uiState.save.hasCustomSkin).find { it.id == ch.skin }?.name
                 val statusText = when {
-                    equipped -> "Equipped"
+                    equipped -> if (skinName != null) "Equipped · $skinName" else "Equipped"
                     ch.unlocked -> "Equip"
                     ch.asPrize -> "🎁 Prize"
                     ch.unlockType == UnlockRuleType.SCORE -> "${ch.unlockTarget} pts"
@@ -493,8 +505,126 @@ private fun SkinsGrid(
                     }
                 }
             }
+            // The skins that belong to one custom model. A tap on the model opens this list.
+            val skinChar = customChars.find { it.id == uiState.skinCharId }
+            if (skinChar != null) {
+                item(span = { GridItemSpan(3) }) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        WorldSectionHeader("${skinChar.name} Skins")
+                        Text(
+                            text = "HIDE",
+                            style = MaterialTheme.typography.labelLarge.copy(fontSize = 14.sp),
+                            color = CandyPalette.GoldHighlight,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(8.dp))
+                                .clickable(onClick = onCloseCharSkins)
+                                .padding(horizontal = 8.dp, vertical = 4.dp)
+                        )
+                    }
+                }
+                item(key = "csk:${skinChar.id}:original") {
+                    val applied = skinChar.skin.isEmpty()
+                    ShopItemCard(
+                        name = "Original",
+                        stateText = if (applied) "On model" else "Use",
+                        equipped = applied,
+                        art = {
+                            Box(
+                                modifier = Modifier
+                                    .size(52.dp)
+                                    .clip(CircleShape)
+                                    .background(opaqueColor(skinChar.accentColor)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                uiState.customCharThumbs[skinChar.id]?.let { bmp ->
+                                    Image(
+                                        bitmap = bmp.asImageBitmap(),
+                                        contentDescription = "Original",
+                                        contentScale = ContentScale.Crop,
+                                        modifier = Modifier.fillMaxSize()
+                                    )
+                                }
+                            }
+                        },
+                        onClick = { onChooseCharSkin("") }
+                    )
+                }
+                items(GameCatalog.skinsForModel(uiState.save.hasCustomSkin), key = { "csk:${skinChar.id}:${it.id}" }) { skin ->
+                    val skinKey = GameCatalog.characterSkinKey(skinChar.id, skin.id)
+                    val owned = skinKey in uiState.save.skins
+                    val applied = skinChar.skin == skin.id
+                    val thumb = uiState.charSkinThumbs[skin.id]
+                    ShopItemCard(
+                        name = skin.name,
+                        stateText = when {
+                            applied -> "On model"
+                            owned -> "Use"
+                            else -> "${skin.price} ◆"
+                        },
+                        equipped = applied,
+                        art = {
+                            Box(
+                                modifier = Modifier
+                                    .size(52.dp)
+                                    .clip(CircleShape)
+                                    .background(opaqueColor(skin.color)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                if (thumb != null) {
+                                    Image(
+                                        bitmap = thumb.asImageBitmap(),
+                                        contentDescription = skin.name,
+                                        contentScale = ContentScale.Crop,
+                                        modifier = Modifier.fillMaxSize()
+                                    )
+                                }
+                            }
+                        },
+                        onClick = { onChooseCharSkin(skin.id) }
+                    )
+                }
+            }
+
             item(span = { GridItemSpan(3) }) {
                 WorldSectionHeader("Puff Bros Roster")
+            }
+        }
+
+        if (equippedChar != null) {
+            item(span = { GridItemSpan(3) }) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(Brush.horizontalGradient(listOf(Color(0x332FE0D2), Color(0x33FF8FC2))))
+                        .border(2.dp, CandyPalette.TealBright, RoundedCornerShape(14.dp))
+                        .clickable(onClick = onPlayAsPuff)
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Playing as ${equippedChar.name}",
+                            style = MaterialTheme.typography.titleMedium.copy(fontSize = 16.sp),
+                            color = Color.White
+                        )
+                        Text(
+                            text = "This model takes its skins from its own list. Tap here to go back to the Puff ball.",
+                            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp),
+                            color = CandyPalette.IceBlue
+                        )
+                    }
+                    Text(
+                        text = "PUFF BRO",
+                        style = MaterialTheme.typography.labelLarge.copy(fontSize = 14.sp),
+                        color = CandyPalette.GoldHighlight
+                    )
+                }
             }
         }
 
