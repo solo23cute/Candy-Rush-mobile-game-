@@ -1037,13 +1037,27 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
                 val customCol = if (st.makerSelection == "custom") st.makerColorHex else null
                 TexturePainter.recolorMakerBitmap(source, null, customCol, size, preserveEyes = st.labKeepModelEyes)
             }
-        } ?: return null
+        }?.let { keepOwnEyes(it, st, size) } ?: return null
         val rough = uploadedRoughBitmap
         return if (rough != null && st.labSourceMode == LabSourceMode.PUFF_UV) {
             PatternLabPainter.applyRoughnessModulation(raw, rough).also { raw.recycle() }
         } else {
             raw
         }
+    }
+
+    /**
+     * For a 3D model, the eyes live in its own texture at its own UV positions. Every colour or
+     * type change puts them back from that texture, so the eyes stay on the model.
+     */
+    private fun keepOwnEyes(recolored: Bitmap, st: CandyUiState, size: Int): Bitmap {
+        if (!st.labKeepModelEyes) return recolored
+        val own = when (st.labSourceMode) {
+            LabSourceMode.MODEL_3D -> importedModelHero?.baseColor
+            LabSourceMode.FROM_IMAGE -> image3DSourceBitmap
+            else -> null
+        } ?: return recolored
+        return TexturePainter.stampFeaturePixels(recolored, own, size)
     }
 
     private fun rebuildMakerThumbs() {
