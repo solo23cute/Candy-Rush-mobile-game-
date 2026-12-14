@@ -348,8 +348,24 @@ object GameCatalog {
             sponge = 0xFF3D1E66.toInt(), spongeLight = 0xFF5E3592.toInt(), spongeDark = 0xFF1F0C38.toInt(),
             skyTint = 0xFF5A2FA0.toInt(), rail = 0xFF62FFB0.toInt(), hurdle = 0xFFFF6BD6.toInt(),
             grav = 0.9f, jump = 1.1f
+        ),
+        BiomeTheme(
+            name = "Chocolate Cafe Night",
+            fogColor = 0xFF1E1036.toInt(),
+            waterColor = 0xFF4A2412.toInt(),
+            grassBase = 0xFF7A3B6B.toInt(),
+            stripeColor = 0x33FFD27A,
+            sprinkles = listOf(0xFFFFD27A.toInt(), 0xFFFF6FB7.toInt(), 0xFF7CF0FF.toInt(), 0xFFFF9F4A.toInt(), 0xFFB9FF6B.toInt()),
+            sponge = 0xFF6B3A1E.toInt(), spongeLight = 0xFF8C5230.toInt(), spongeDark = 0xFF3D1E0F.toInt(),
+            skyTint = 0xFF3A2175.toInt(), rail = 0xFFFF6FB7.toInt(), hurdle = 0xFFFFD27A.toInt(),
+            grav = 0.92f, jump = 1.06f
         )
     )
+
+    /** Theme index of the Chocolate Cafe Night biome (the last entry in THEMES). */
+    const val CAFE_THEME_INDEX = 15
+    /** First level index (0-based) that uses the cafe night look. */
+    const val CAFE_FIRST_INDEX = 191
 
     /** Theme index of the Alien Candy Galaxy biome (the last entry in THEMES). */
     const val ALIEN_THEME_INDEX = 14
@@ -420,7 +436,9 @@ object GameCatalog {
         "Comet Cloud Circuit","Velvet Dusk Dunes","Planet Parade Path","Sleepy Star Sprint","Twilight Crown Run",
         "Sunrise Castle Road","Peach Cloud Causeway","Golden Rainbow Rise","Dawn Candy Crossing","Sunbeam Lollipop Lane",
         "Morning Star Sprint","Apricot Cloud Hop","Sunny Planet Path","Rosy Rainbow Ridge","Sunrise Crown Run",
-        "Alien Candy Galaxy"
+        "Alien Candy Galaxy",
+        "Chocolate Cafe Crossing","Mushroom Gummy Grove","Iced Latte Lane","Root Beer Rapids","Donut Drift Dash",
+        "Foam Float Way","Caramel Mushroom Mesa","Chocolate Fountain Falls","Sprinkle Shake Sprint","Cafe Crown Run"
     )
 
     private val LEVEL_TINTS = listOf(
@@ -438,6 +456,7 @@ object GameCatalog {
             name = if (rainbow) "Rainbow $name" else name,
             themeIndex = when {
                 rainbow -> RAINBOW_THEME_INDEX
+                i >= CAFE_FIRST_INDEX -> CAFE_THEME_INDEX
                 i >= ALIEN_FIRST_INDEX -> ALIEN_THEME_INDEX
                 i >= SUNRISE_FIRST_INDEX -> SUNRISE_THEME_INDEX
                 i >= TWILIGHT_FIRST_INDEX -> TWILIGHT_THEME_INDEX
