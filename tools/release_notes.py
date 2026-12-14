@@ -26,6 +26,14 @@ def git(*args: str) -> str:
     return result.stdout
 
 
+def read_at(ref: str, path: str) -> str | None:
+    """The file at the given tag, or None when the tag does not have it."""
+    try:
+        return git("show", f"{ref}:{path}")
+    except SystemExit:
+        return None
+
+
 def read_version(text: str) -> tuple[str, int]:
     name = re.search(r'versionName\s*=\s*"([^"]+)"', text)
     code = re.search(r"versionCode\s*=\s*(\d+)", text)
@@ -46,8 +54,12 @@ def count_levels(text: str) -> int:
 
 
 def previous_tag(tag: str) -> str | None:
-    """The newest v* tag that is not this one."""
-    tags = [t for t in git("tag", "--list", "v*", "--sort=-v:refname").split() if t != tag]
+    """The newest v* tag before this one, on the history of this tag."""
+    try:
+        found = git("tag", "--merged", f"{tag}^{{commit}}", "--list", "v*", "--sort=-v:refname").split()
+    except SystemExit:
+        found = git("tag", "--list", "v*", "--sort=-v:refname").split()
+    tags = [t for t in found if t != tag]
     return tags[0] if tags else None
 
 
@@ -90,16 +102,14 @@ def main() -> int:
     if not tag:
         raise SystemExit("no tag: pass --tag or set GITHUB_REF_NAME")
 
-    version, code = read_version(open(GRADLE, encoding="utf-8").read())
-    total = count_levels(open(CATALOG, encoding="utf-8").read())
+    version, code = read_version(read_at(tag, GRADLE) or open(GRADLE, encoding="utf-8").read())
+    total = count_levels(read_at(tag, CATALOG) or open(CATALOG, encoding="utf-8").read())
 
     old_tag = args.previous or previous_tag(tag)
     old_total = None
     if old_tag:
-        try:
-            old_total = count_levels(git("show", f"{old_tag}:{CATALOG}"))
-        except SystemExit:
-            old_total = None
+        old_catalog = read_at(old_tag, CATALOG)
+        old_total = count_levels(old_catalog) if old_catalog else None
 
     server = os.environ.get("GITHUB_SERVER_URL", "https://github.com").rstrip("/")
     repo = os.environ.get("GITHUB_REPOSITORY", "")
