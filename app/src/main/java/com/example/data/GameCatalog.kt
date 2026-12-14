@@ -326,8 +326,24 @@ object GameCatalog {
             sponge = 0xFFB78CCB.toInt(), spongeLight = 0xFFD7AEE0.toInt(), spongeDark = 0xFF8A6AA6.toInt(),
             skyTint = 0xFFB9A3F0.toInt(), rail = 0xFFA8ECFF.toInt(), hurdle = 0xFFF59BD0.toInt(),
             grav = 0.9f, jump = 1.08f
+        ),
+        BiomeTheme(
+            name = "Sunrise Dreamland",
+            fogColor = 0xFFFFE0D6.toInt(),
+            waterColor = 0xFFFFC9E0.toInt(),
+            grassBase = 0xFFFFE9DA.toInt(),
+            stripeColor = 0x33FFFFFF,
+            sprinkles = listOf(0xFFFFFFFF.toInt(), 0xFFFFB38A.toInt(), 0xFFFFE08A.toInt(), 0xFFFFA8C8.toInt(), 0xFFC8F0FF.toInt(), 0xFFD8C8FF.toInt()),
+            sponge = 0xFFEBB59A.toInt(), spongeLight = 0xFFFAD2BD.toInt(), spongeDark = 0xFFBF8A74.toInt(),
+            skyTint = 0xFFFFD6BE.toInt(), rail = 0xFFFFE28A.toInt(), hurdle = 0xFFFF9EB8.toInt(),
+            grav = 0.9f, jump = 1.08f
         )
     )
+
+    /** Theme index of the Sunrise Dreamland biome (the last entry in THEMES). */
+    const val SUNRISE_THEME_INDEX = 13
+    /** First level index (0-based) that uses the sunrise dreamland look. */
+    const val SUNRISE_FIRST_INDEX = 180
 
     /** Theme index of the Twilight Dreamland biome (the last entry in THEMES). */
     const val TWILIGHT_THEME_INDEX = 12
@@ -385,7 +401,9 @@ object GameCatalog {
         "Dreamland Castle Run","Cloud Candy Causeway","Pastel Planet Path","Rainbow Moon Rail","Sunbeam Sugar Sprint",
         "Star Sprinkle Skyway","Heart Cloud Hop","Floating Lollipop Lane","Fluffy Rainbow Ridge","Dreamcastle Crown",
         "Twilight Castle Trail","Starry Cloud Crossing","Moonbeam Candy Way","Night Rainbow Ridge","Dusk Lollipop Lane",
-        "Comet Cloud Circuit","Velvet Dusk Dunes","Planet Parade Path","Sleepy Star Sprint","Twilight Crown Run"
+        "Comet Cloud Circuit","Velvet Dusk Dunes","Planet Parade Path","Sleepy Star Sprint","Twilight Crown Run",
+        "Sunrise Castle Road","Peach Cloud Causeway","Golden Rainbow Rise","Dawn Candy Crossing","Sunbeam Lollipop Lane",
+        "Morning Star Sprint","Apricot Cloud Hop","Sunny Planet Path","Rosy Rainbow Ridge","Sunrise Crown Run"
     )
 
     private val LEVEL_TINTS = listOf(
@@ -403,6 +421,7 @@ object GameCatalog {
             name = if (rainbow) "Rainbow $name" else name,
             themeIndex = when {
                 rainbow -> RAINBOW_THEME_INDEX
+                i >= SUNRISE_FIRST_INDEX -> SUNRISE_THEME_INDEX
                 i >= TWILIGHT_FIRST_INDEX -> TWILIGHT_THEME_INDEX
                 i >= DREAM_FIRST_INDEX -> DREAM_THEME_INDEX
                 i >= NEON_FIRST_INDEX -> NEON_THEME_INDEX
