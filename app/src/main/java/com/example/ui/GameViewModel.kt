@@ -841,7 +841,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
                 showToast("Could not load ${ch.name}")
                 return@launch
             }
-            importedModelHero = GltfMeshLoader.normalizeHeroMesh(mesh, null)
+            // The saved look is the base, so the model's own eyes can stay on it.
+            val savedLook = repo.loadCharacterTexture(ch.texFile)
+            val hasEyes = builtInCharacters.find { it.id == id }?.hasEyes ?: modelHasEyes(savedLook)
+            importedModelHero = GltfMeshLoader.normalizeHeroMesh(mesh, savedLook)
             uploadedAlbedoBitmap = null
             uploadedAlbedoWithEyes = null
             stampedFromModel = null
@@ -851,8 +854,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
                     labModelLoadedName = ch.name,
                     labCharacterName = ch.name,
                     labEditingCharId = id,
-                    labModelHasEyes = false,
-                    labKeepModelEyes = false,
+                    labModelHasEyes = hasEyes,
+                    labKeepModelEyes = hasEyes,
                     labKeepOriginalTexture = false,
                     makerSelection = "custom",
                     makerColorHex = ch.accentColor
@@ -1234,13 +1237,29 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
         val name: String,
         val asset: String,
         val accent: Int,
-        val replaces: List<String> = emptyList()
+        val replaces: List<String> = emptyList(),
+        /** Texture shipped with the model, used instead of a plain colour. */
+        val texAsset: String? = null,
+        /** True when the texture has eyes that stay when the skin changes. */
+        val hasEyes: Boolean = false
     )
 
     private val builtInCharacters = listOf(
-        BuiltInCharacter("char_donut2", "Donut Sphere", "models/donut_sphere.glb", 0xFF7AB8, replaces = listOf("char_donut")),
-        BuiltInCharacter("char_puffle2", "Blue Puffle", "models/blue_puffle.glb", 0x5AA9FF, replaces = listOf("char_puffle")),
-        BuiltInCharacter("char_fluffy", "Fluffy Creature", "models/fluffy_creature.glb", 0xFFD36B)
+        BuiltInCharacter(
+            "char_donut3", "Donut Sphere", "models/donut_sphere.glb", 0xFF7AB8,
+            replaces = listOf("char_donut", "char_donut2"),
+            texAsset = "textures/sprinkles.jpg"
+        ),
+        BuiltInCharacter(
+            "char_puffle3", "Blue Puffle", "models/blue_puffle.glb", 0x5AA9FF,
+            replaces = listOf("char_puffle", "char_puffle2"),
+            texAsset = "textures/puffle_face.png", hasEyes = true
+        ),
+        BuiltInCharacter(
+            "char_fluffy2", "Fluffy Creature", "models/fluffy_creature.glb", 0xFFD36B,
+            replaces = listOf("char_fluffy"),
+            texAsset = "textures/fluffy_face.png", hasEyes = true
+        )
     )
 
     private suspend fun seedBuiltInCharacters(save: SaveData): SaveData = withContext(Dispatchers.IO) {
@@ -1259,7 +1278,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
                 val hero = GltfMeshLoader.loadCustomModelFromUri(app, Uri.fromFile(cacheFile))
                     ?: return@runCatching
                 val meshFile = repo.saveCharacterMesh(b.id, hero.mesh) ?: return@runCatching
-                val texBmp = hero.baseColor ?: TexturePainter.drawnFurBitmap(b.accent, 512)
+                val texBmp = b.texAsset?.let { TexturePainter.loadAssetBitmap(app, it, 512) }
+                    ?: hero.baseColor
+                    ?: TexturePainter.drawnFurBitmap(b.accent, 512)
                 val texFile = repo.saveCharacterTexture(b.id, texBmp) ?: return@runCatching
 
                 // Only after the new model is ready, retire the older version of this character.
