@@ -1,5 +1,6 @@
 package com.example.ui
 
+import android.graphics.Bitmap
 import android.opengl.GLSurfaceView
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
@@ -19,6 +20,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -103,7 +105,10 @@ fun SkinMakerSheet(
     onSaveAll32Sheet: () -> Unit,
     onSaveAll12UvSkins: () -> Unit,
     onApply: () -> Unit,
-    onSavePng: () -> Unit
+    onSavePng: () -> Unit,
+    onSelectViewerModel: (String) -> Unit,
+    onCloseViewer: () -> Unit,
+    onViewerChooseSkin: (String) -> Unit
 ) {
     Column(
         modifier = Modifier
@@ -213,6 +218,14 @@ fun SkinMakerSheet(
                         .padding(horizontal = 8.dp, vertical = 3.dp)
                 )
             }
+
+            // The 3D viewer: every model, one row, with the skins of the model it shows.
+            ModelViewerStrip(
+                uiState = uiState,
+                onSelectModel = onSelectViewerModel,
+                onCloseViewer = onCloseViewer,
+                onChooseSkin = onViewerChooseSkin
+            )
 
             // 4 Creation Source Pills
             Row(
@@ -661,6 +674,166 @@ fun SkinMakerSheet(
                     )
                 }
             }
+        }
+    }
+}
+
+/**
+ * The 3D viewer row. One chip for the Puff Bro model and one for each model the player has, so
+ * every model can be seen and compared in the same viewer. The model it shows also gets its own
+ * skin row, so a skin goes on the model right here, not only in the shop.
+ */
+@Composable
+private fun ModelViewerStrip(
+    uiState: CandyUiState,
+    onSelectModel: (String) -> Unit,
+    onCloseViewer: () -> Unit,
+    onChooseSkin: (String) -> Unit
+) {
+    val viewerId = uiState.viewerCharId
+    val models = uiState.save.customCharacters
+    val viewerChar = models.find { it.id == viewerId }
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text(
+                text = "3D VIEWER",
+                style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp),
+                color = CandyPalette.MutedBlue
+            )
+            if (viewerId != null) {
+                Text(
+                    text = "BACK TO LAB",
+                    style = MaterialTheme.typography.labelLarge.copy(fontSize = 12.sp),
+                    color = CandyPalette.GoldHighlight,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(8.dp))
+                        .clickable(onClick = onCloseViewer)
+                        .padding(horizontal = 8.dp, vertical = 2.dp)
+                        .testTag("viewer_close")
+                )
+            }
+        }
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            item(key = "viewer:puff") {
+                LabChoiceChip(
+                    label = "Puff Bro",
+                    active = viewerId == "puff",
+                    modifier = Modifier.testTag("viewer_model_puff"),
+                    onClick = { onSelectModel("puff") }
+                )
+            }
+            items(models, key = { "viewer:${it.id}" }) { ch ->
+                LabChoiceChip(
+                    label = ch.name,
+                    active = viewerId == ch.id,
+                    modifier = Modifier.widthIn(max = 130.dp).testTag("viewer_model_${ch.id}"),
+                    onClick = { onSelectModel(ch.id) }
+                )
+            }
+            if (models.isEmpty()) {
+                item(key = "viewer:none") {
+                    Text(
+                        text = "Make a model, then it shows here.",
+                        style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp),
+                        color = Color.White.copy(alpha = 0.7f),
+                        modifier = Modifier.padding(vertical = 8.dp)
+                    )
+                }
+            }
+        }
+        if (viewerChar != null) {
+            // Every skin of this model, so a skin goes on it inside the viewer.
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                item(key = "viewer:original") {
+                    ViewerSkinChip(
+                        name = "Original",
+                        colorRgb = viewerChar.accentColor,
+                        active = viewerChar.skin.isEmpty(),
+                        thumb = uiState.customCharThumbs[viewerChar.id],
+                        price = null,
+                        tag = "viewer_skin_original",
+                        onClick = { onChooseSkin("") }
+                    )
+                }
+                items(GameCatalog.skinsForModel(uiState.save.hasCustomSkin), key = { "viewer:s:${it.id}" }) { skin ->
+                    val owned = GameCatalog.characterSkinKey(viewerChar.id, skin.id) in uiState.save.skins
+                    ViewerSkinChip(
+                        name = skin.name,
+                        colorRgb = skin.color,
+                        active = viewerChar.skin == skin.id,
+                        thumb = uiState.viewerSkinThumbs[skin.id],
+                        price = if (owned) null else skin.price,
+                        tag = "viewer_skin_${skin.id}",
+                        onClick = { onChooseSkin(skin.id) }
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** One skin of the model in the viewer: its picture, its name and its price. */
+@Composable
+private fun ViewerSkinChip(
+    name: String,
+    colorRgb: Int,
+    active: Boolean,
+    thumb: Bitmap?,
+    price: Int?,
+    tag: String,
+    onClick: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .width(66.dp)
+            .clip(RoundedCornerShape(10.dp))
+            .border(
+                1.5.dp,
+                if (active) CandyPalette.GoldHighlight else Color(0x2EFFFFFF),
+                RoundedCornerShape(10.dp)
+            )
+            .background(if (active) Color(0x29FDE047) else Color(0x10FFFFFF))
+            .clickable(onClick = onClick)
+            .padding(4.dp)
+            .testTag(tag),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(2.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(44.dp)
+                .clip(CircleShape)
+                .background(Color(0xFF000000L or (colorRgb.toLong() and 0xFFFFFFL))),
+            contentAlignment = Alignment.Center
+        ) {
+            if (thumb != null) {
+                Image(
+                    bitmap = thumb.asImageBitmap(),
+                    contentDescription = name,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
+        }
+        Text(
+            text = name,
+            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+            color = Color.White.copy(alpha = 0.92f),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center
+        )
+        if (price != null) {
+            Text(
+                text = "$price \u25C6",
+                style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
+                color = CandyPalette.GoldHighlight,
+                maxLines = 1
+            )
         }
     }
 }

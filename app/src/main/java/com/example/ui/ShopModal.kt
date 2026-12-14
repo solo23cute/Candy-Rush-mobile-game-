@@ -77,6 +77,9 @@ private fun opaqueColor(rgb: Int): Color = Color((0xFF000000L or (rgb.toLong() a
 fun ShopOverlay(
     uiState: CandyUiState,
     makerRenderer: MakerPreviewGLRenderer,
+    onSelectViewerModel: (String) -> Unit,
+    onCloseViewer: () -> Unit,
+    onViewerChooseSkin: (String) -> Unit,
     onClose: () -> Unit,
     onSelectTab: (ShopTab) -> Unit,
     onChooseSkinOrTrail: (isSkin: Boolean, id: String) -> Unit,
@@ -287,7 +290,10 @@ fun ShopOverlay(
                         onSaveAll32Sheet = onSaveAll32Sheet,
                         onSaveAll12UvSkins = onSaveAll12UvSkins,
                         onApply = onCreateCharacter,
-                        onSavePng = onSaveMakerPng
+                        onSavePng = onSaveMakerPng,
+                        onSelectViewerModel = onSelectViewerModel,
+                        onCloseViewer = onCloseViewer,
+                        onViewerChooseSkin = onViewerChooseSkin
                     )
                 }
 

@@ -51,6 +51,9 @@ import java.io.OutputStream
 enum class ShopTab { SKINS, TRAILS, WORLD, MAKER }
 enum class LabSourceMode { PUFF_UV, PATTERN_LAB, MODEL_3D, FROM_IMAGE }
 
+/** The viewer id of the Puff Bro model, next to the ids of the custom models. */
+private const val VIEWER_PUFF = "puff"
+
 @Immutable
 data class CandyUiState(
     val save: SaveData = SaveData(),
@@ -72,6 +75,9 @@ data class CandyUiState(
     /** The custom model whose own skins are open in the shop, or null. */
     val skinCharId: String? = null,
     val charSkinThumbs: Map<String, Bitmap> = emptyMap(),
+    /** The model the 3D viewer shows: "puff", a custom model id, or null for the lab preview. */
+    val viewerCharId: String? = null,
+    val viewerSkinThumbs: Map<String, Bitmap> = emptyMap(),
     val trailThumbs: Map<String, Bitmap> = emptyMap(),
     val worldThumbs: Map<String, Bitmap> = emptyMap(),
     val plushThumb: Bitmap? = null,
@@ -584,22 +590,115 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
         }
     }
 
+    /** Shows one model in the 3D viewer: "puff", or the id of a model the player has. */
+    fun viewerSelectModel(id: String) {
+        val st = _uiState.value
+        val known = id == VIEWER_PUFF || st.save.customCharacters.any { it.id == id }
+        if (!known) return
+        audio.sfxUiClick()
+        _uiState.update { it.copy(viewerCharId = id, viewerSkinThumbs = emptyMap()) }
+        paintViewerModel()
+        if (id != VIEWER_PUFF) buildViewerSkinThumbs(id)
+    }
+
+    /** Leaves the 3D viewer, so the preview shows the model you are making again. */
+    fun viewerClose() {
+        if (_uiState.value.viewerCharId == null) return
+        audio.sfxUiClick()
+        _uiState.update { it.copy(viewerCharId = null, viewerSkinThumbs = emptyMap()) }
+        updateMakerPreviewModel()
+    }
+
+    /**
+     * Puts a skin on the model the 3D viewer shows, for this preview only. The model you play as
+     * does not change, so looking at a model never changes your game.
+     */
+    fun viewerChooseSkin(skinId: String) {
+        val charId = _uiState.value.viewerCharId ?: return
+        if (charId == VIEWER_PUFF) return
+        buyAndWearCharSkin(charId, skinId, equipModel = false)
+        paintViewerModel()
+        buildViewerSkinThumbs(charId)
+    }
+
+    /** Paints the model the viewer shows, with the skin that model wears. */
+    private fun paintViewerModel() {
+        val st = _uiState.value
+        val id = st.viewerCharId ?: return
+        viewModelScope.launch(Dispatchers.Default) {
+            if (id == VIEWER_PUFF) {
+                val skin = GameCatalog.allSkins(st.save.hasCustomSkin).find { it.id == st.save.skin }
+                    ?: GameCatalog.BASE_SKINS[0]
+                val tex = TexturePainter.recolorSkinBitmap(baseAlbedoBitmap, skin, 512)
+                // A slow load must not paint over the model the player picked after it.
+                if (_uiState.value.viewerCharId != id) return@launch
+                makerPreviewRenderer.updatePreviewModel(customHero = null, texBmp = tex, resetToDefault = true)
+                return@launch
+            }
+            val ch = st.save.customCharacters.find { it.id == id } ?: return@launch
+            val ownTex = repo.loadCharacterTexture(ch.texFile)
+            val skin = GameCatalog.skinsForModel(st.save.hasCustomSkin).find { it.id == ch.skin }
+            // The same look the game puts on the model, so the viewer shows the real skin.
+            val look = when {
+                ownTex == null -> null
+                ch.skin == "custom" -> madeSkinTexture(ownTex, 512) ?: ownTex
+                skin != null -> TexturePainter.recolorSkinBitmap(ownTex, skin, 512) ?: ownTex
+                else -> ownTex
+            }
+            val mesh = repo.loadCharacterMesh(ch.meshFile)
+            if (mesh == null) {
+                showToast("Could not load ${ch.name} in 3D")
+                return@launch
+            }
+            val hero = GltfMeshLoader.normalizeHeroMesh(mesh, look)
+            // A slow load must not paint over the model the player picked after it.
+            if (_uiState.value.viewerCharId != id) return@launch
+            makerPreviewRenderer.updatePreviewModel(customHero = hero, texBmp = look, resetToDefault = false)
+        }
+    }
+
+    /** Makes a small picture of the viewer model in each of its own skins. */
+    private fun buildViewerSkinThumbs(charId: String) {
+        val ch = _uiState.value.save.customCharacters.find { it.id == charId } ?: return
+        viewModelScope.launch(Dispatchers.Default) {
+            val tex = repo.loadCharacterTexture(ch.texFile)
+                ?: TexturePainter.drawnFurBitmap(ch.accentColor, 256)
+            val thumbs = GameCatalog.skinsForModel(_uiState.value.save.hasCustomSkin).associate { skin ->
+                val bmp = if (skin.id == "custom") {
+                    madeSkinTexture(tex, 96)
+                } else {
+                    TexturePainter.recolorSkinBitmap(tex, skin, 96)
+                }
+                skin.id to (bmp ?: tex.scale(96, 96))
+            }
+            _uiState.update { s -> if (s.viewerCharId == charId) s.copy(viewerSkinThumbs = thumbs) else s }
+        }
+    }
+
     /** Buys a skin for one custom model and puts it on that model. */
     fun chooseCharSkin(skinId: String) {
-        val cur = _uiState.value.save
         val charId = _uiState.value.skinCharId ?: return
+        buyAndWearCharSkin(charId, skinId)
+    }
+
+    /**
+     * Buys a skin and puts it on a custom model. With [equipModel] off, the model only wears the
+     * skin and the model you play as stays the same.
+     */
+    private fun buyAndWearCharSkin(charId: String, skinId: String, equipModel: Boolean = true) {
+        val cur = _uiState.value.save
         val ch = cur.customCharacters.find { it.id == charId } ?: return
         if (skinId.isEmpty()) {
             // Original: back to the texture the model came with.
             audio.sfxUiClick()
             val updated = cur.copy(
-                skin = if (ch.unlocked) ch.id else cur.skin,
+                skin = if (equipModel && ch.unlocked) ch.id else cur.skin,
                 customCharacters = cur.customCharacters.map {
                     if (it.id == charId) it.copy(skin = "") else it
                 }
             )
             updateSaveAndSync(updated)
-            applyHeroSkin(updated)
+            if (equipModel || updated.skin == charId) applyHeroSkin(updated)
             refreshCharThumb(ch.copy(skin = ""))
             showToast("${ch.name} original skin")
             return
@@ -623,13 +722,13 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
         val updated = cur.copy(
             gems = gems,
             skins = owned,
-            skin = if (ch.unlocked) ch.id else cur.skin,
+            skin = if (equipModel && ch.unlocked) ch.id else cur.skin,
             customCharacters = cur.customCharacters.map {
                 if (it.id == charId) it.copy(skin = skinId) else it
             }
         )
         updateSaveAndSync(updated)
-        applyHeroSkin(updated)
+        if (equipModel || updated.skin == charId) applyHeroSkin(updated)
         refreshCharThumb(ch.copy(skin = skinId))
         showToast("${skin.name} on ${ch.name}")
     }
@@ -1345,6 +1444,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
     }
 
     private fun updateMakerPreviewModel() {
+        // A lab change takes the preview back from the viewer.
+        if (_uiState.value.viewerCharId != null) {
+            _uiState.update { it.copy(viewerCharId = null, viewerSkinThumbs = emptyMap()) }
+        }
         val st = _uiState.value
         viewModelScope.launch(Dispatchers.Default) {
             val texBmp = resolveLabPreviewBitmap(st, 512)
