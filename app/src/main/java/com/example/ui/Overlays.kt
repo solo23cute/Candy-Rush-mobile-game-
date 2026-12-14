@@ -52,6 +52,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -62,6 +63,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -71,6 +73,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.pm.PackageInfoCompat
 import com.example.R
 import com.example.data.GameCatalog
 import com.example.data.GameLevel
@@ -150,6 +153,24 @@ fun CandyActionButton(
         textOutline = if (primary) Color(0xFF034E5C) else Color(0xFF101A3A),
         fontSize = 20.sp
     )
+}
+
+/**
+ * Reads the version name and code of the installed APK, so a phone shows which build it runs.
+ */
+@Composable
+fun appVersionLabel(): String {
+    val context = LocalContext.current
+    return remember(context) {
+        runCatching {
+            val info = context.packageManager.getPackageInfo(context.packageName, 0)
+            context.getString(
+                R.string.label_version,
+                info.versionName ?: "?",
+                PackageInfoCompat.getLongVersionCode(info)
+            )
+        }.getOrDefault("")
+    }
 }
 
 @Composable
@@ -330,6 +351,13 @@ fun StartOverlay(
                 color = Color.White.copy(alpha = 0.94f),
                 textAlign = TextAlign.Center
             )
+            Text(
+                text = appVersionLabel(),
+                style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp, fontWeight = FontWeight.Bold),
+                color = Color.White.copy(alpha = 0.7f),
+                textAlign = TextAlign.Center,
+                modifier = Modifier.testTag("app_version_label")
+            )
         }
     }
 }
@@ -449,6 +477,15 @@ fun PauseOverlay(
             onClick = onQuitGame,
             primary = false,
             modifier = Modifier.testTag("pause_quit_button")
+        )
+        Text(
+            text = appVersionLabel(),
+            style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp),
+            color = Color.White.copy(alpha = 0.55f),
+            textAlign = TextAlign.Center,
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("pause_version_label")
         )
     }
 }
