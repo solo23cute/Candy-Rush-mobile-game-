@@ -17,6 +17,11 @@ import sys
 
 GRADLE = "app/build.gradle.kts"
 CATALOG = "app/src/main/java/com/example/data/GameCatalog.kt"
+VIEWMODEL = "app/src/main/java/com/example/ui/GameViewModel.kt"
+
+# A playable character and a shop skin both start with an id and a name.
+CHARACTER_RE = r'BuiltInCharacter\("([^"]+)",\s*"([^"]+)"'
+SKIN_RE = r'SkinDef\("([^"]+)",\s*"([^"]+)"'
 
 
 def git(*args: str) -> str:
@@ -32,6 +37,24 @@ def read_at(ref: str, path: str) -> str | None:
         return git("show", f"{ref}:{path}")
     except SystemExit:
         return None
+
+
+def named_items(text: str, pattern: str) -> list[tuple[str, str]]:
+    """The (id, name) pairs that match the pattern, without repeats."""
+    found: list[tuple[str, str]] = []
+    seen: set[str] = set()
+    for match in re.finditer(pattern, text):
+        item_id = match.group(1)
+        if item_id not in seen:
+            seen.add(item_id)
+            found.append((item_id, match.group(2)))
+    return found
+
+
+def new_items(old_text: str, new_text: str, pattern: str) -> list[str]:
+    """The names that are in the new text but not in the old text."""
+    old_ids = {item_id for item_id, _ in named_items(old_text, pattern)}
+    return [name for item_id, name in named_items(new_text, pattern) if item_id not in old_ids]
 
 
 def read_version(text: str) -> tuple[str, int]:
@@ -70,6 +93,8 @@ def build_body(
     old_total: int | None,
     old_tag: str | None,
     compare: str | None,
+    new_characters: list[str],
+    new_skins: list[str],
 ) -> str:
     lines = [f"## Candy Rush {version}", "", f"Version {version}, versionCode {code}.", ""]
     if old_total is None or total <= old_total:
@@ -86,6 +111,10 @@ def build_body(
                 f"- {since}levels {first} to {total} are new ({total - old_total} levels).",
                 "",
             ]
+    if new_characters:
+        lines += ["**New characters**", "", f"- {', '.join(new_characters)}.", ""]
+    if new_skins:
+        lines += ["**New skins**", "", f"- {', '.join(new_skins)}.", ""]
     if compare:
         lines += [f"**Full Changelog**: {compare}"]
     return "\n".join(lines).rstrip() + "\n"
@@ -103,19 +132,27 @@ def main() -> int:
         raise SystemExit("no tag: pass --tag or set GITHUB_REF_NAME")
 
     version, code = read_version(read_at(tag, GRADLE) or open(GRADLE, encoding="utf-8").read())
-    total = count_levels(read_at(tag, CATALOG) or open(CATALOG, encoding="utf-8").read())
+    catalog_text = read_at(tag, CATALOG) or open(CATALOG, encoding="utf-8").read()
+    total = count_levels(catalog_text)
 
     old_tag = args.previous or previous_tag(tag)
     old_total = None
+    new_characters: list[str] = []
+    new_skins: list[str] = []
     if old_tag:
         old_catalog = read_at(old_tag, CATALOG)
         old_total = count_levels(old_catalog) if old_catalog else None
+        old_viewmodel = read_at(old_tag, VIEWMODEL)
+        new_viewmodel = read_at(tag, VIEWMODEL)
+        if old_catalog and old_viewmodel and new_viewmodel:
+            new_characters = new_items(old_viewmodel, new_viewmodel, CHARACTER_RE)
+            new_skins = new_items(old_catalog, catalog_text, SKIN_RE)
 
     server = os.environ.get("GITHUB_SERVER_URL", "https://github.com").rstrip("/")
     repo = os.environ.get("GITHUB_REPOSITORY", "")
     compare = f"{server}/{repo}/compare/{old_tag}...{tag}" if old_tag and repo else None
 
-    body = build_body(version, code, total, old_total, old_tag, compare)
+    body = build_body(version, code, total, old_total, old_tag, compare, new_characters, new_skins)
     with open(args.out, "w", encoding="utf-8") as handle:
         handle.write(body)
     print(body, end="")
