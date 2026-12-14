@@ -7,6 +7,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import com.example.input.TiltController
 import com.example.ui.CandyRushApp
 import com.example.ui.GameViewModel
 import com.example.ui.theme.CandyRushTheme
@@ -15,6 +16,7 @@ class MainActivity : ComponentActivity() {
     private val viewModel: GameViewModel by viewModels()
 
     private enum class ImagePickPurpose { ALBEDO, ROUGHNESS, IMAGE_TO_3D }
+    private var tilt: TiltController? = null
     private var pickPurpose = ImagePickPurpose.ALBEDO
 
     private val pickMediaLauncher = registerForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
@@ -35,6 +37,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        tilt = TiltController(this, windowManager.defaultDisplay.rotation) { viewModel.engine.onTilt(it) }
         enableEdgeToEdge()
         setContent {
             CandyRushTheme {
@@ -61,12 +64,14 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onPause() {
+        tilt?.stop()
         viewModel.pauseIfPlaying()
         viewModel.setAppVisible(false)
         super.onPause()
     }
 
     override fun onResume() {
+        tilt?.start()
         super.onResume()
         viewModel.setAppVisible(true)
     }

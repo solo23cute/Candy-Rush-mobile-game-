@@ -255,6 +255,8 @@ class CandyRushEngine(
 
     // Input & timers
     private var targetX = 0f
+    /** Phone tilt from the TiltController: -1 full left, 1 full right. */
+    private var tiltX = 0f
     private var rearZ = 0f
     private var slamCooldown = 0f
     private var coyoteT = 0f
@@ -358,6 +360,10 @@ class CandyRushEngine(
         viewHeight = max(1f, h)
         swipeThresholdPx = 42f * max(1f, density)
         tapSlopPx = 18f * max(1f, density)
+    }
+
+    fun onTilt(value: Float) {
+        tiltX = value.coerceIn(-1f, 1f)
     }
 
     fun onTouchDown(x: Float, y: Float) {
@@ -717,6 +723,10 @@ class CandyRushEngine(
         if (jumpBufT > 0f) jumpBufT = max(0f, jumpBufT - dt)
 
         checkBoosters()
+        // Tilting the phone steers the character when no finger is on the screen
+        if (!fingerOn && mode == GameMode.PLAYING) {
+            targetX = (tiltX * PhysicsConfig.STEER_LIMIT).coerceIn(-PhysicsConfig.STEER_LIMIT, PhysicsConfig.STEER_LIMIT)
+        }
         if (fingerOn && !ballAir && mode == GameMode.PLAYING) {
             val pad = padUnderFinger(lastPointerX, lastPointerY)
             if (pad != null) {
