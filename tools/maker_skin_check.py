@@ -1,0 +1,296 @@
+#!/usr/bin/env python3
+"""Offline check for My UV Skin on a custom model.
+
+The skin maker saves a pattern. When the shop puts that skin on a model, the
+game draws the pattern again in the model's own UV space
+(TexturePainter.patternOnModelBitmap) and keeps the model eyes with the eye
+mask. This script copies that rule in Python and checks the result:
+
+  * the model eyes stay eyes (the model is still readable),
+  * the body takes the pattern colors (the skin is visible),
+  * each model texel takes the pattern hue of its own UV position, with the
+    mirror repeat, so the pattern lines up on the model.
+
+It also reads the game code and fails when the made-skin path stops using
+patternOnModelBitmap, or when that function stops using the eye mask.
+
+Usage:
+    python3 tools/maker_skin_check.py [--size 512] [--repeat 3]
+    python3 tools/maker_skin_check.py --model <model texture> [--size 512]
+
+Exit code 0 means My UV Skin keeps the eyes and paints in the model UV space.
+Exit code 1 means a regression.
+Needs Pillow: pip install pillow
+"""
+
+from __future__ import annotations
+
+import argparse
+import colorsys
+import re
+import sys
+import warnings
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+TEXTURE_PAINTER = ROOT / "app/src/main/java/com/example/graphics/TexturePainter.kt"
+VIEW_MODEL = ROOT / "app/src/main/java/com/example/ui/GameViewModel.kt"
+TEXTURE = ROOT / "app/src/main/assets/model2/baseColor_1.jpg"
+
+# Fixed baseline, on purpose: it must not follow the game rule, or a changed
+# rule could hide itself. Same numbers as tools/eye_check.py.
+EYE_MAX_SAT = 0.11
+EYE_MAX_DARK = 0.14
+EYE_MIN_BRIGHT = 0.90
+
+# Two pattern colors far from the fur colors, so "the body changed" means something.
+PATTERN_HUE_A = 0.06
+PATTERN_HUE_B = 0.47
+PATTERN_SAT = 0.80
+PATTERN_LIGHT = 0.50
+PATTERN_CELLS = 8
+
+
+def read(path: Path) -> str:
+    if not path.is_file():
+        sys.exit(f"maker_skin_check: cannot read {path.relative_to(ROOT)}")
+    return path.read_text(encoding="utf-8")
+
+
+def kotlin_function(text: str, name: str) -> str:
+    """The body of a Kotlin function, from its header to the next function."""
+    start = text.find(f"fun {name}")
+    if start < 0:
+        sys.exit(f"maker_skin_check: cannot find the function {name}. Update the parser.")
+    rest = text[start:]
+    nxt = rest.find("\n    fun ", 1)
+    if nxt < 0:
+        nxt = len(rest)
+    return rest[:nxt]
+
+
+def rgb_to_hsl(r: int, g: int, b: int) -> tuple[float, float, float]:
+    h, l, s = colorsys.rgb_to_hls(r / 255.0, g / 255.0, b / 255.0)
+    return h, s, l
+
+
+def hsl_to_rgb(h: float, s: float, l: float) -> tuple[int, int, int]:
+    r, g, b = colorsys.hls_to_rgb(h, l, s)
+    return round(r * 255), round(g * 255), round(b * 255)
+
+
+def is_baseline_eye(c: tuple[int, int, int]) -> bool:
+    _, s, l = rgb_to_hsl(*c)
+    return s <= EYE_MAX_SAT or l <= EYE_MAX_DARK or l >= EYE_MIN_BRIGHT
+
+
+def hue_gap(a: float, b: float) -> float:
+    d = abs(a - b) % 1.0
+    return min(d, 1.0 - d)
+
+
+def mirror_tile(v: int, size: int) -> int:
+    """One texel of a mirrored tile, as TexturePainter.mirrorTile does."""
+    m = v % (size * 2)
+    return m if m < size else size * 2 - 1 - m
+
+
+def eye_mask(source, size: int, feature) -> list[int]:
+    """TexturePainter.eyeMask: the strongest detail pixel of each block, or 0."""
+    hi_size = min(source.width, 512)
+    if hi_size != source.width:
+        hi = source.resize((hi_size, hi_size))
+    elif size > hi_size:
+        hi = source.resize((size, size))
+    else:
+        hi = source
+    side = hi.width
+    hi_px = list(hi.getdata())
+    mask = [0] * (size * size)
+    for y in range(size):
+        y0 = y * side // size
+        y1 = max(y0 + 1, min(side, ((y + 1) * side + size - 1) // size))
+        for x in range(size):
+            x0 = x * side // size
+            x1 = max(x0 + 1, min(side, ((x + 1) * side + size - 1) // size))
+            best = 0
+            best_score = -1.0
+            for yy in range(y0, y1):
+                row = yy * side
+                for xx in range(x0, x1):
+                    c = hi_px[row + xx]
+                    if feature(c):
+                        score = abs(rgb_to_hsl(*c)[2] - 0.5)
+                        if score > best_score:
+                            best_score = score
+                            best = c
+            mask[y * size + x] = best
+    return mask
+
+
+def pattern_on_model(base, pattern, repeat: int, size: int, feature) -> list[tuple[int, int, int]]:
+    """TexturePainter.patternOnModelBitmap, copied in Python."""
+    out = base.resize((size, size)).convert("RGB")
+    pat = pattern.resize((size, size)).convert("RGB")
+    out_px = list(out.getdata())
+    pat_px = list(pat.getdata())
+    eyes = eye_mask(base, size, feature)
+
+    light_sum = 0.0
+    count = 0
+    for i, c in enumerate(out_px):
+        if eyes[i] != 0:
+            continue
+        light_sum += rgb_to_hsl(*c)[2]
+        count += 1
+    mean_light = max(0.08, light_sum / count if count else 0.5)
+
+    r = max(1, repeat)
+    result = [None] * (size * size)
+    for y in range(size):
+        for x in range(size):
+            i = y * size + x
+            if eyes[i] != 0:
+                result[i] = eyes[i]
+                continue
+            p = pat_px[mirror_tile(y * r, size) * size + mirror_tile(x * r, size)]
+            ph, ps, pl = rgb_to_hsl(*p)
+            model_l = rgb_to_hsl(*out_px[i])[2]
+            light = min(0.95, max(0.05, pl * (model_l / mean_light)))
+            result[i] = hsl_to_rgb(ph, ps, light)
+    return result
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Check that My UV Skin keeps the model eyes and uses the model UV.")
+    parser.add_argument("--model", default=None, help="model texture to check (default: model2/baseColor_1.jpg)")
+    parser.add_argument("--size", type=int, default=512, help="texture size the game uses")
+    parser.add_argument("--repeat", type=int, default=3, help="pattern repeat the maker saves")
+    parser.add_argument("--min-keep", type=float, default=99.0, help="eye pass mark in percent")
+    parser.add_argument("--min-uv", type=float, default=95.0, help="UV pass mark in percent")
+    args = parser.parse_args()
+
+    try:
+        from PIL import Image, ImageDraw
+    except ImportError:
+        sys.exit("maker_skin_check: Pillow is missing. Run: pip install pillow")
+    warnings.filterwarnings("ignore", category=DeprecationWarning)
+
+    painter = read(TEXTURE_PAINTER)
+    view_model = read(VIEW_MODEL)
+
+    # 1. The game code must send the made skin through the model UV painter.
+    made_path = kotlin_function(view_model, "madeSkinTexture")
+    if "patternOnModelBitmap(base," not in made_path:
+        sys.exit("maker_skin_check: GameViewModel.madeSkinTexture no longer paints the made skin "
+                 "with TexturePainter.patternOnModelBitmap(base, ...). Update the parser or the code.")
+    model_painter = kotlin_function(painter, "patternOnModelBitmap")
+    if "eyeMask(" not in model_painter:
+        sys.exit("maker_skin_check: TexturePainter.patternOnModelBitmap no longer uses eyeMask, "
+                 "so the model would lose its eyes.")
+    if "mirrorTile(" not in model_painter:
+        sys.exit("maker_skin_check: TexturePainter.patternOnModelBitmap no longer repeats the pattern "
+                 "with mirrorTile, so the pattern would not cover the model UV.")
+
+    # 2. The eye mask rule of eyeMask(), read from the Kotlin source.
+    rule = re.search(
+        r"return hsl\[1\] <= ([\d.]+)f \|\| hsl\[2\] <= ([\d.]+)f \|\| hsl\[2\] >= ([\d.]+)f",
+        painter,
+    )
+    if not rule:
+        sys.exit("maker_skin_check: cannot read the eye mask rule of TexturePainter. Update the parser.")
+    game_max_sat, game_dark, game_bright = (float(v) for v in rule.groups())
+
+    def in_game_mask(c: tuple[int, int, int]) -> bool:
+        _, s, l = rgb_to_hsl(*c)
+        return s <= game_max_sat or l <= game_dark or l >= game_bright
+
+    # 3. Use the game rule when the game rule is the baseline, so this check is real.
+    if (game_max_sat, game_dark, game_bright) != (EYE_MAX_SAT, EYE_MAX_DARK, EYE_MIN_BRIGHT):
+        print("note: the game eye rule moved away from the fixed baseline "
+              f"({game_max_sat}, {game_dark}, {game_bright}); the baseline decides the pass mark.")
+
+    source_path = Path(args.model) if args.model else TEXTURE
+    if not source_path.is_file():
+        sys.exit(f"maker_skin_check: cannot read {source_path}")
+    size = args.size
+    model_image = Image.open(source_path).convert("RGB").resize((size, size), Image.BILINEAR)
+    base_px = list(model_image.getdata())
+
+    eyes = [i for i, c in enumerate(base_px) if is_baseline_eye(c)]
+    if len(eyes) < len(base_px) // 200:
+        print(f"FAIL: {source_path.name} has almost no eye pixels, so this check proves nothing")
+        return 1
+
+    # A pattern of two colors, so a painted texel shows which color its UV position holds.
+    pattern_image = Image.new("RGB", (size, size))
+    draw = ImageDraw.Draw(pattern_image)
+    cell = max(1, size // PATTERN_CELLS)
+    for gy in range(0, size, cell):
+        for gx in range(0, size, cell):
+            hue = PATTERN_HUE_A if ((gx // cell) + (gy // cell)) % 2 == 0 else PATTERN_HUE_B
+            draw.rectangle([gx, gy, gx + cell - 1, gy + cell - 1],
+                           fill=hsl_to_rgb(hue, PATTERN_SAT, PATTERN_LIGHT))
+    pat_px = list(pattern_image.getdata())
+
+    painted = pattern_on_model(model_image, pattern_image, args.repeat, size, in_game_mask)
+
+    # The model eyes must still look like eyes, and must not take a pattern color.
+    kept = sum(1 for i in eyes if is_baseline_eye(painted[i]))
+    keep_percent = 100.0 * kept / len(eyes)
+
+    # The body must take the pattern colors, or the skin would not show at all.
+    eye_set = set(eyes)
+    body = [i for i in range(len(base_px)) if i not in eye_set]
+    changed = sum(1 for i in body if painted[i] != base_px[i])
+    body_percent = 100.0 * changed / len(body) if body else 0.0
+
+    # Each texel must take the hue of its own UV position, with the mirror repeat.
+    r = max(1, args.repeat)
+    on_uv = 0
+    compare = 0
+    both_colors = set()
+    for i in body:
+        x = i % size
+        y = i // size
+        expected = pat_px[mirror_tile(y * r, size) * size + mirror_tile(x * r, size)]
+        if hue_gap(rgb_to_hsl(*expected)[0], rgb_to_hsl(*base_px[i])[0]) < 0.08:
+            continue  # the model color is too close to this pattern color to tell them apart
+        compare += 1
+        if hue_gap(rgb_to_hsl(*painted[i])[0], rgb_to_hsl(*expected)[0]) <= 0.03:
+            on_uv += 1
+            both_colors.add(round(rgb_to_hsl(*expected)[0], 2))
+    uv_percent = 100.0 * on_uv / compare if compare else 0.0
+
+    print(f"model {source_path.name} at {size} px, pattern repeat {args.repeat}")
+    print(f"made skin path: GameViewModel.madeSkinTexture uses TexturePainter.patternOnModelBitmap")
+    print(f"eye mask rule from TexturePainter: saturation <= {game_max_sat}, "
+          f"light <= {game_dark} or >= {game_bright}")
+    print(f"eye pixels in the model texture: {len(eyes)} ({len(eyes) * 100.0 / len(base_px):.2f}%)")
+    print(f"eye pixels that stay eyes on the made skin: {kept} ({keep_percent:.1f}%)")
+    print(f"body pixels that take a pattern color: {changed} ({body_percent:.1f}%)")
+    print(f"body pixels that take the pattern hue of their UV position: {on_uv} of {compare} "
+          f"({uv_percent:.1f}%, {len(both_colors)} pattern colors seen)")
+
+    if keep_percent < args.min_keep:
+        print(f"FAIL: only {keep_percent:.1f}% of the model eyes stay, need {args.min_keep:.0f}%")
+        return 1
+    if body_percent < 95.0:
+        print(f"FAIL: only {body_percent:.1f}% of the body takes the pattern, so the skin is not painted")
+        return 1
+    if compare < len(body) // 10:
+        print("FAIL: the pattern colors are too close to the model colors, so this check proves nothing")
+        return 1
+    if len(both_colors) < 2:
+        print("FAIL: only one pattern color showed up, so the UV mapping is not proven")
+        return 1
+    if uv_percent < args.min_uv:
+        print(f"FAIL: only {uv_percent:.1f}% of the body takes the pattern hue of its UV position, "
+              f"need {args.min_uv:.0f}%")
+        return 1
+    print("PASS: My UV Skin keeps the model eyes and paints the pattern in the model UV space")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
