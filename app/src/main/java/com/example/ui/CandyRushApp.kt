@@ -318,6 +318,8 @@ fun CandyRushApp(
                 onToggleLabAsPrize = { viewModel.toggleLabAsPrize() },
                 onToggleKeepOriginalTexture = { viewModel.setLabKeepOriginalTexture(it) },
                 onToggleLabKeepModelEyes = { viewModel.toggleLabKeepModelEyes() },
+                onSetLabUvMode = { viewModel.setLabUvMode(it) },
+                onToggleLabFlipV = { viewModel.toggleLabFlipV() },
                 onSelectMakerPalette = { viewModel.selectMakerPalette(it) },
                 onPickMakerColor = { viewModel.setMakerColor(it) },
                 onSetRecolorMode = { viewModel.setRecolorMode(it) },

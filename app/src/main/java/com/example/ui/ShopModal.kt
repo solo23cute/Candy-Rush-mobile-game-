@@ -69,6 +69,7 @@ import com.example.data.GameCatalog
 import com.example.data.RecolorMode
 import com.example.data.UnlockRuleType
 import com.example.engine.MakerPreviewGLRenderer
+import com.example.graphics.GltfMeshLoader
 import com.example.ui.theme.CandyPalette
 import com.example.ui.theme.JetBrainsMonoFontFamily
 
@@ -101,6 +102,8 @@ fun ShopOverlay(
     onToggleLabAsPrize: () -> Unit,
     onToggleKeepOriginalTexture: (Boolean) -> Unit,
     onToggleLabKeepModelEyes: () -> Unit,
+    onSetLabUvMode: (GltfMeshLoader.UvMode) -> Unit,
+    onToggleLabFlipV: () -> Unit,
     onSelectMakerPalette: (String) -> Unit,
     onPickMakerColor: (Int) -> Unit,
     onSetRecolorMode: (RecolorMode) -> Unit,
@@ -304,6 +307,8 @@ fun ShopOverlay(
                         onToggleLabAsPrize = onToggleLabAsPrize,
                         onToggleKeepOriginalTexture = onToggleKeepOriginalTexture,
                         onToggleLabKeepModelEyes = onToggleLabKeepModelEyes,
+                        onSetLabUvMode = onSetLabUvMode,
+                        onToggleLabFlipV = onToggleLabFlipV,
                         onPick3DModel = onPick3DModel,
                         onPickImageTo3D = onPickImageTo3D,
                         onPickAlbedo = onPickAlbedoImage,

@@ -64,6 +64,7 @@ import com.example.data.GameCatalog
 import com.example.data.RecolorMode
 import com.example.data.UnlockRuleType
 import com.example.engine.MakerPreviewGLRenderer
+import com.example.graphics.GltfMeshLoader
 import com.example.ui.theme.CandyPalette
 
 private val FUR_COLOR_SWATCHES = listOf(
@@ -90,6 +91,8 @@ fun SkinMakerSheet(
     onToggleLabAsPrize: () -> Unit,
     onToggleKeepOriginalTexture: (Boolean) -> Unit,
     onToggleLabKeepModelEyes: () -> Unit,
+    onSetLabUvMode: (GltfMeshLoader.UvMode) -> Unit,
+    onToggleLabFlipV: () -> Unit,
     onPick3DModel: () -> Unit,
     onPickImageTo3D: () -> Unit,
     onPickAlbedo: () -> Unit,
@@ -261,6 +264,62 @@ fun SkinMakerSheet(
                             modifier = Modifier.weight(1f),
                             onClick = { onToggleKeepOriginalTexture(false) }
                         )
+                    }
+                    // The UV wrap: how the image goes on the model. Any image fits any model.
+                    Text(
+                        text = "UV wrap",
+                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp),
+                        color = CandyPalette.MutedBlue
+                    )
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        item(key = "uv:auto") {
+                            LabChoiceChip(
+                                label = "Auto",
+                                active = uiState.labUvMode == GltfMeshLoader.UvMode.AUTO,
+                                modifier = Modifier.testTag("lab_uv_auto"),
+                                onClick = { onSetLabUvMode(GltfMeshLoader.UvMode.AUTO) }
+                            )
+                        }
+                        item(key = "uv:box") {
+                            LabChoiceChip(
+                                label = "Box",
+                                active = uiState.labUvMode == GltfMeshLoader.UvMode.BOX,
+                                modifier = Modifier.testTag("lab_uv_box"),
+                                onClick = { onSetLabUvMode(GltfMeshLoader.UvMode.BOX) }
+                            )
+                        }
+                        item(key = "uv:sphere") {
+                            LabChoiceChip(
+                                label = "Ball",
+                                active = uiState.labUvMode == GltfMeshLoader.UvMode.SPHERE,
+                                modifier = Modifier.testTag("lab_uv_ball"),
+                                onClick = { onSetLabUvMode(GltfMeshLoader.UvMode.SPHERE) }
+                            )
+                        }
+                        item(key = "uv:cylinder") {
+                            LabChoiceChip(
+                                label = "Tube",
+                                active = uiState.labUvMode == GltfMeshLoader.UvMode.CYLINDER,
+                                modifier = Modifier.testTag("lab_uv_tube"),
+                                onClick = { onSetLabUvMode(GltfMeshLoader.UvMode.CYLINDER) }
+                            )
+                        }
+                        item(key = "uv:planar") {
+                            LabChoiceChip(
+                                label = "Front",
+                                active = uiState.labUvMode == GltfMeshLoader.UvMode.PLANAR,
+                                modifier = Modifier.testTag("lab_uv_front"),
+                                onClick = { onSetLabUvMode(GltfMeshLoader.UvMode.PLANAR) }
+                            )
+                        }
+                        item(key = "uv:flip") {
+                            LabChoiceChip(
+                                label = "Flip up/down",
+                                active = uiState.labFlipV,
+                                modifier = Modifier.testTag("lab_uv_flip"),
+                                onClick = onToggleLabFlipV
+                            )
+                        }
                     }
                 }
 

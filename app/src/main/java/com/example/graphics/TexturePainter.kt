@@ -537,7 +537,12 @@ object TexturePainter {
      * details of the model kept. A square photo cannot be used as a UV texture, so only its
      * colour is copied, not the picture itself.
      */
-    fun plushSkinBitmap(base: Bitmap, photo: Bitmap, size: Int = 512): Bitmap {
+    fun plushSkinBitmap(
+        base: Bitmap,
+        photo: Bitmap,
+        size: Int = 512,
+        onlyEyes: Boolean = false
+    ): Bitmap {
         val furColor = dominantFurColor(photo)
         val furHsl = FloatArray(3)
         rgbToHsl(Color.red(furColor), Color.green(furColor), Color.blue(furColor), furHsl)
@@ -545,7 +550,7 @@ object TexturePainter {
         val out = base.scale(size, size).copy(Bitmap.Config.ARGB_8888, true)
         val pixels = IntArray(size * size)
         out.getPixels(pixels, 0, size, 0, 0, size, size)
-        val eyes = eyeMask(base, size)
+        val eyes = eyeMask(base, size, onlyEyes)
         val hsl = FloatArray(3)
         for (i in pixels.indices) {
             val eye = eyes[i]

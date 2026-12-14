@@ -22,6 +22,7 @@ import com.example.data.CustomModelKind
 import com.example.data.GameCatalog
 import com.example.data.GameMode
 import com.example.data.RecolorMode
+import com.example.data.SkinDef
 import com.example.data.SaveData
 import com.example.data.SaveRepository
 import com.example.data.UnlockRuleType
@@ -90,6 +91,10 @@ data class CandyUiState(
     val labSourceMode: LabSourceMode = LabSourceMode.PUFF_UV,
     val labCharacterName: String = "My Candy Bro",
     val labModelLoadedName: String? = null,
+    /** How the skin image wraps the imported model: its own UVs, a box, a ball, a tube or the front. */
+    val labUvMode: GltfMeshLoader.UvMode = GltfMeshLoader.UvMode.AUTO,
+    /** True when the image is turned upside down on the model. */
+    val labFlipV: Boolean = false,
     val labImageSourceLoaded: Boolean = false,
     val labImageStyle: CustomModelKind = CustomModelKind.IMAGE_3D_RELIEF,
     val labUnlockType: UnlockRuleType = UnlockRuleType.UNLOCKED,
@@ -194,12 +199,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
                         if (bmp != null) {
                             // A shop skin on the model shows on its card too, not only in the game.
                             val skin = GameCatalog.allSkins(loadedSave.hasCustomSkin).find { it.id == ch.skin }
-                            val thumb = if (skin != null) {
-                                TexturePainter.recolorSkinBitmap(bmp, skin, 96, onlyEyesFor(ch.id))
-                            } else {
-                                null
-                            }
-                            put(ch.id, thumb ?: bmp.scale(96, 96))
+                            put(ch.id, skinnedTexture(bmp, skin, ch.id, 96) ?: bmp.scale(96, 96))
                         } else {
                             put(ch.id, TexturePainter.drawnFurBitmap(ch.accentColor, 96))
                         }
@@ -604,12 +604,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
         viewModelScope.launch(Dispatchers.Default) {
             val tex = repo.loadCharacterTexture(ch.texFile) ?: TexturePainter.drawnFurBitmap(ch.accentColor, 256)
             val thumbs = GameCatalog.skinsForModel(_uiState.value.save.hasCustomSkin).associate { skin ->
-                val bmp = if (skin.id == "custom") {
-                    madeSkinTexture(tex, 96, onlyEyesFor(charId))
-                } else {
-                    TexturePainter.recolorSkinBitmap(tex, skin, 96, onlyEyesFor(charId))
-                }
-                skin.id to (bmp ?: tex.scale(96, 96))
+                skin.id to (skinnedTexture(tex, skin, charId, 96) ?: tex.scale(96, 96))
             }
             _uiState.update { st -> if (st.skinCharId == charId) st.copy(charSkinThumbs = thumbs) else st }
         }
@@ -716,13 +711,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
             val ownTex = repo.loadCharacterTexture(ch.texFile)
             val skin = GameCatalog.skinsForModel(st.save.hasCustomSkin).find { it.id == ch.skin }
             // The same look the game puts on the model, so the viewer shows the real skin.
-            val look = when {
-                ownTex == null -> null
-                ch.skin == "custom" -> madeSkinTexture(ownTex, 512, onlyEyesFor(id)) ?: ownTex
-                skin != null -> TexturePainter.recolorSkinBitmap(ownTex, skin, 512, onlyEyesFor(id))
-                    ?: ownTex
-                else -> ownTex
-            }
+            val look = skinnedTexture(ownTex, skin, id, 512)
             val mesh = repo.loadCharacterMesh(ch.meshFile)
             if (mesh == null) {
                 showToast("Could not load ${ch.name} in 3D")
@@ -744,12 +733,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
             val tex = repo.loadCharacterTexture(ch.texFile)
                 ?: TexturePainter.drawnFurBitmap(ch.accentColor, 256)
             val thumbs = GameCatalog.skinsForModel(_uiState.value.save.hasCustomSkin).associate { skin ->
-                val bmp = if (skin.id == "custom") {
-                    madeSkinTexture(tex, 96, onlyEyesFor(charId))
-                } else {
-                    TexturePainter.recolorSkinBitmap(tex, skin, 96, onlyEyesFor(charId))
-                }
-                skin.id to (bmp ?: tex.scale(96, 96))
+                skin.id to (skinnedTexture(tex, skin, charId, 96) ?: tex.scale(96, 96))
             }
             _uiState.update { s -> if (s.viewerCharId == charId) s.copy(viewerSkinThumbs = thumbs) else s }
         }
@@ -839,18 +823,31 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
             }
     }
 
+    /**
+     * The texture of one model with one skin on it, or null when the model has no texture.
+     * Every place that shows a model uses this, so a model made in the lab wears every skin the
+     * hero wears: the shop skins, the plush photo, the skin from the maker and the made skin.
+     */
+    private fun skinnedTexture(tex: Bitmap?, skin: SkinDef?, charId: String, size: Int): Bitmap? {
+        if (tex == null) return null
+        val only = onlyEyesFor(charId)
+        return when {
+            skin == null -> tex.scale(size, size)
+            skin.id == "custom" -> madeSkinTexture(tex, size, only) ?: tex.scale(size, size)
+            skin.id == "plush" -> plushPhotoBitmap?.let {
+                TexturePainter.plushSkinBitmap(tex, it, size, only)
+            } ?: tex.scale(size, size)
+            else -> TexturePainter.recolorSkinBitmap(tex, skin, size, only) ?: tex.scale(size, size)
+        }
+    }
+
     /** Rebuilds the shop card of one custom model after its skin changes. */
     private fun refreshCharThumb(ch: CustomCharacterDef) {
         viewModelScope.launch(Dispatchers.IO) {
             val tex = repo.loadCharacterTexture(ch.texFile)
             val skin = GameCatalog.skinsForModel(_uiState.value.save.hasCustomSkin).find { it.id == ch.skin }
-            val bmp = when {
-                tex == null -> TexturePainter.drawnFurBitmap(ch.accentColor, 96)
-                ch.skin == "custom" -> madeSkinTexture(tex, 96, onlyEyesFor(ch.id)) ?: tex.scale(96, 96)
-                skin != null -> TexturePainter.recolorSkinBitmap(tex, skin, 96, onlyEyesFor(ch.id))
-                    ?: tex.scale(96, 96)
-                else -> tex.scale(96, 96)
-            }
+            val bmp = skinnedTexture(tex, skin, ch.id, 96)
+                ?: TexturePainter.drawnFurBitmap(ch.accentColor, 96)
             _uiState.update { st -> st.copy(customCharThumbs = st.customCharThumbs + (ch.id to bmp)) }
         }
     }
@@ -1092,33 +1089,60 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
         updateMakerPreviewModel()
     }
 
-    fun loadCustom3DModel(uri: Uri) {
+    /** The model file the lab last loaded, so a new UV wrap loads the same file again. */
+    private var labModelUri: Uri? = null
+
+    /**
+     * Loads a 3D model into the lab. [keepLook] keeps the name, the skin and the eye choice, so a
+     * new UV wrap only changes how the image wraps the model.
+     */
+    fun loadCustom3DModel(uri: Uri, keepLook: Boolean = false) {
         viewModelScope.launch(Dispatchers.IO) {
             val ctx = getApplication<Application>()
             val fileName = resolveFileName(ctx, uri) ?: "CustomModel.glb"
-            val hero = GltfMeshLoader.loadCustomModelFromUri(ctx, uri)
+            val st0 = _uiState.value
+            val hero = GltfMeshLoader.loadCustomModelFromUri(ctx, uri, st0.labUvMode, st0.labFlipV)
             if (hero == null) {
                 showToast("Could not parse 3D model. Use .glb, .gltf, or .obj")
                 return@launch
             }
             val hasEyes = modelHasEyes(hero.baseColor)
             importedModelHero = hero
+            labModelUri = uri
             val baseName = fileName.substringBeforeLast('.').take(18).ifBlank { "3D Model" }
             _uiState.update {
                 it.copy(
                     labSourceMode = LabSourceMode.MODEL_3D,
                     labModelLoadedName = fileName,
-                    labCharacterName = if (it.labCharacterName == "My Candy Bro" || it.labCharacterName.isBlank()) baseName else it.labCharacterName,
-                    labKeepOriginalTexture = uploadedAlbedoBitmap == null && hero.baseColor != null,
+                    labCharacterName = if (keepLook || it.labCharacterName != "My Candy Bro" && it.labCharacterName.isNotBlank()) it.labCharacterName else baseName,
+                    labKeepOriginalTexture = if (keepLook) it.labKeepOriginalTexture else uploadedAlbedoBitmap == null && hero.baseColor != null,
                     labModelHasEyes = hasEyes,
-                    labKeepModelEyes = hasEyes,
-                    labEditingCharId = null
+                    labKeepModelEyes = if (keepLook) it.labKeepModelEyes else hasEyes,
+                    labEditingCharId = if (keepLook) it.labEditingCharId else null
                 )
             }
             rebuildMakerThumbs()
             updateMakerPreviewModel()
-            showToast("Loaded 3D model: $fileName")
+            if (!keepLook) showToast("Loaded 3D model: $fileName")
         }
+    }
+
+    /** Picks how the skin image wraps the model, then loads the model again with that wrap. */
+    fun setLabUvMode(mode: GltfMeshLoader.UvMode) {
+        if (_uiState.value.labUvMode == mode) return
+        _uiState.update { it.copy(labUvMode = mode) }
+        reloadLabModel()
+    }
+
+    /** Turns the image upside down on the model. */
+    fun toggleLabFlipV() {
+        _uiState.update { it.copy(labFlipV = !it.labFlipV) }
+        reloadLabModel()
+    }
+
+    private fun reloadLabModel() {
+        val uri = labModelUri ?: return
+        loadCustom3DModel(uri, keepLook = true)
     }
 
     fun loadImageFor3DCharacter(uri: Uri) {
@@ -1859,15 +1883,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
                 val ownTex = repo.loadCharacterTexture(customChar.texFile)
                 // The skin colors the model texture and keeps its own eyes, so the model stays readable.
                 val charSkin = GameCatalog.skinsForModel(save.hasCustomSkin).find { it.id == customChar.skin }
-                val texBmp = when {
-                    ownTex == null -> null
-                    customChar.skin == "custom" ->
-                        madeSkinTexture(ownTex, 512, onlyEyesFor(customChar.id)) ?: ownTex
-                    charSkin != null ->
-                        TexturePainter.recolorSkinBitmap(ownTex, charSkin, 512, onlyEyesFor(customChar.id))
-                            ?: ownTex
-                    else -> ownTex
-                }
+                val texBmp = skinnedTexture(ownTex, charSkin, customChar.id, 512)
                 val customHero = meshData?.let {
                     GltfMeshLoader.normalizeHeroMesh(
                         it, texBmp, eyesOf(customChar), useFaceEyes = faceEyesFor(customChar.id)
