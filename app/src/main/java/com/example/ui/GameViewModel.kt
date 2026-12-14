@@ -1626,19 +1626,21 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
             eyeRect = listOf(0.35f, 0.37f, 0.65f, 0.52f)
         ),
         BuiltInCharacter(
-            // char_fluffy11: the face of the reference picture, higher on the head, with smaller
-            // eyes. Two dark eyes with a white shine, a small mouth between them and a pale pink
-            // cheek on each side. The cheeks are pale on purpose, so a skin keeps them like the eyes
-            // and the mouth. Saves that hold the older ids are upgraded, so the model is made again.
-            "char_fluffy11", "Fluffy Creature", "models/fluffy_creature.glb", 0xFFD36B,
+            // char_fluffy12: the eyes sit where the marked reference sheet shows them, side by side
+            // on the face. Two dark eyes with a white shine, a small mouth between them and a pale
+            // pink cheek on each side. The cheeks are pale on purpose, so a skin keeps them like the
+            // eyes and the mouth. Saves that hold the older ids are upgraded, so the model is made
+            // again.
+            "char_fluffy12", "Fluffy Creature", "models/fluffy_creature.glb", 0xFFD36B,
             replaces = listOf(
                 "char_fluffy", "char_fluffy2", "char_fluffy3", "char_fluffy4", "char_fluffy5",
-                "char_fluffy6", "char_fluffy7", "char_fluffy8", "char_fluffy9", "char_fluffy10"
+                "char_fluffy6", "char_fluffy7", "char_fluffy8", "char_fluffy9", "char_fluffy10",
+                "char_fluffy11"
             ),
             texAsset = "textures/fluffy_face.png", hasEyes = true,
             // The whole face (eyes, mouth and both cheeks) sits deep in the fur, as on the
             // reference picture. The area is copied back when a skin repaints the body.
-            eyeRect = listOf(0.40f, 0.51f, 0.62f, 0.59f)
+            eyeRect = listOf(0.40f, 0.525f, 0.62f, 0.61f)
         ),
         // Merged offline into one mesh with one 512px atlas (body, eyes, grey fill), so it has no
         // separate texAsset: the loader takes the atlas embedded in the GLB.
