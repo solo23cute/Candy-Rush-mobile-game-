@@ -3,7 +3,9 @@
 The game maps a model with no texture places with a wrap-around UV:
   u = atan2(x, z) / 2*pi + 0.5          v = 0.5 - clamp(y * 0.25, -0.45, 0.45)
 This tool paints the texture in that same space, from the shape of the model, so
-the face, the belly, the beak and the eyes land in the right place.
+the face, the belly, the beak and the eyes land in the right place. The skin sheets
+and the UV skin sheet are made by tools/skin_mode_render.py and
+ tools/penguin_uv_skin_render.py.
 """
 import io
 import json
@@ -16,23 +18,21 @@ import sys
 import numpy as np
 from PIL import Image, ImageDraw
 
-sys.path.insert(0, "tools")
-import skin_mode_render as R  # noqa: E402
-
 SRC = "penguin.glb"
 OUT_GLB = "app/src/main/assets/models/penguin.glb"
 OUT_TEX = "app/src/main/assets/textures/penguin_base.png"
-TEX = 1024
+# The game reads a model texture at 512 px, so more here would be lost.
+TEX = 512
 
-# The penguin is the one model that paints its whole body under a skin ("onlyEyes" in the game),
-# so the cream of the face and the belly is a true cream and does not depend on a colour rule.
-# Only the very dark eyes and their neutral grey shine stay the same.
+# The penguin is the one model that paints its whole body under a skin ("onlyEyes" in the game).
+# The game keeps a pixel as an eye when it is grey or very dark, so only EYE and SHINE stay:
+# the cream, the beak and the feet all take the colour of a skin.
 BODY = (58, 38, 71)
 CREAM = (255, 247, 230)
 BEAK = (240, 138, 90)
 FOOT = (233, 130, 88)
 EYE = (18, 14, 32)
-SHINE = (226, 226, 226)
+SHINE = (255, 255, 255)
 
 
 def stop(message):
@@ -84,6 +84,8 @@ def load(path):
             binc = body
         off += cl
     prim = js["meshes"][0]["primitives"][0]
+    if "KHR_draco_mesh_compression" not in prim.get("extensions", {}):
+        stop("%s is not Draco packed. This tool reads the Draco upload only." % path)
     bvs = js["bufferViews"]
     import DracoPy
     bv = bvs[prim["extensions"]["KHR_draco_mesh_compression"]["bufferView"]]
@@ -123,7 +125,10 @@ def uv_of(pos):
 
 
 def eye_centres(pos):
-    """The middle of each white eye patch: the front upper part of its side."""
+    """The middle of each white eye patch: the front upper part of its side.
+
+    The marks are in the units of the model, so they stay right after the decimation.
+    """
     centres = []
     for side in (1, -1):
         m = (
@@ -142,7 +147,7 @@ def eye_centres(pos):
     return centres
 
 
-def vertex_colour(pos, centres):
+def vertex_colour(pos):
     x, y, z = pos[:, 0], pos[:, 1], pos[:, 2]
     col = np.tile(np.array(BODY, dtype=np.float32), (len(pos), 1))
     # The cream face and the cream belly are the front of the model.
@@ -158,17 +163,21 @@ def vertex_colour(pos, centres):
 
 
 def draw_face(img, pos, centres):
-    """Draw the beak and the two eyes in the texture, at the model UV places."""
+    """Draw the beak and the two eyes in the texture, at the model UV places.
+
+    The sizes are a part of the texture, so the face is the same at any size.
+    """
     d = ImageDraw.Draw(img)
+    k = TEX / 1024.0
     tip = pos[np.argmax(pos[:, 2])]
     u, v = uv_of(np.array([tip]))
     bx, by = u[0] * (TEX - 1), v[0] * (TEX - 1)
-    d.ellipse([bx - 26, by - 34, bx + 26, by + 34], fill=BEAK)
+    d.ellipse([bx - 26 * k, by - 34 * k, bx + 26 * k, by + 34 * k], fill=BEAK)
     u, v = uv_of(np.array(centres))
     for i in range(len(centres)):
         cx, cy = u[i] * (TEX - 1), v[i] * (TEX - 1)
-        d.ellipse([cx - 23, cy - 28, cx + 23, cy + 28], fill=EYE)
-        d.ellipse([cx - 15, cy - 22, cx + 1, cy - 8], fill=SHINE)
+        d.ellipse([cx - 23 * k, cy - 28 * k, cx + 23 * k, cy + 28 * k], fill=EYE)
+        d.ellipse([cx - 15 * k, cy - 22 * k, cx + 1 * k, cy - 8 * k], fill=SHINE)
     return img
 
 
@@ -219,22 +228,10 @@ def bake(pos, col, idx):
             acc[good] = src_col[good]
             grow |= good
         tex, seen = acc, grow
+    # The rest of the picture is not on the model. Paint it with the body colour, so the texture
+    # has no black holes and a check can count the body without guessing.
+    tex[~seen] = np.array(BODY, dtype=np.float32)
     return Image.fromarray(np.clip(tex, 0, 255).astype(np.uint8))
-
-
-def draw_eyes(img, pos, centres):
-    """Paint a round dark eye with a white shine at the place of each eye bump."""
-    u, v = uv_of(np.array(centres))
-    d = ImageDraw.Draw(img)
-    for i, c in enumerate(centres):
-        cx = u[i] * (TEX - 1)
-        cy = v[i] * (TEX - 1)
-        r = 0.075 * TEX / 2.0
-        d.ellipse([cx - r, cy - r * 1.05, cx + r, cy + r * 1.05], fill=EYE)
-        sr = r * 0.30
-        d.ellipse([cx - sr - r * 0.25, cy - sr - r * 0.25,
-                   cx + sr - r * 0.25, cy + sr - r * 0.25], fill=SHINE)
-    return img
 
 
 def write_glb(path, pos, nrm, idx):
@@ -242,7 +239,6 @@ def write_glb(path, pos, nrm, idx):
     pos = np.asarray(pos, dtype=np.float32)
     nrm = np.asarray(nrm, dtype=np.float32)
     idx = np.asarray(idx, dtype=np.uint32).reshape(-1)
-    header = struct.pack("<III", 0x46546C67, 2, 0)
     bin_parts = [pos.tobytes(), nrm.tobytes(), idx.tobytes()]
     pad = (-len(b"".join(bin_parts))) % 4
     bin_parts.append(b"\x00" * pad)
@@ -286,31 +282,6 @@ def write_glb(path, pos, nrm, idx):
         f.write(out.getvalue())
 
 
-def preview(pos, nrm, idx, tex, path):
-    # The texture places come from the model size, so find them before any fit.
-    u, v = uv_of(pos)
-    uv = np.stack([u, v], axis=1)
-    scale = 0.5 / max(np.abs(pos).max(), 1e-6)
-    pos = pos * scale
-    tiles = []
-    for name, yaw in [("front", 0), ("side", 65), ("back", 180)]:
-        a = math.radians(yaw)
-        ca, sa = math.cos(a), math.sin(a)
-        p, n = pos.copy(), nrm.copy()
-        x, z = p[:, 0].copy(), p[:, 2].copy()
-        p[:, 0], p[:, 2] = x * ca - z * sa, x * sa + z * ca
-        x, z = n[:, 0].copy(), n[:, 2].copy()
-        n[:, 0], n[:, 2] = x * ca - z * sa, x * sa + z * ca
-        uvm, nm, zb = R.rasterize(p, n, uv, idx, (300, 320))
-        tiles.append((name, Image.fromarray(R.shade(uvm, nm, zb, np.array(tex)))))
-    sheet = Image.new("RGB", (900, 370), (18, 12, 43))
-    d = ImageDraw.Draw(sheet)
-    for i, (name, t) in enumerate(tiles):
-        sheet.paste(t, (i * 300, 46))
-        d.text((i * 300 + 10, 14), name, fill=(255, 255, 255))
-    sheet.save(path)
-
-
 def main():
     ensure_source()
     ensure_dracopy()
@@ -320,14 +291,12 @@ def main():
     print("decimated", npos.shape, "tris", len(nidx))
     centres = eye_centres(npos)
     print("eyes", [np.round(c, 3).tolist() for c in centres])
-    col = vertex_colour(npos, centres)
+    col = vertex_colour(npos)
     tex = bake(npos, col, nidx)
     tex = draw_face(tex, npos, centres)
     tex.save(OUT_TEX)
     write_glb(OUT_GLB, npos, nnrm, nidx)
     print("wrote", OUT_TEX, "and", OUT_GLB)
-    preview(npos, nnrm, nidx, tex, "out/penguin_preview.png")
-    print("wrote out/penguin_preview.png")
 
 
 if __name__ == "__main__":

@@ -1774,10 +1774,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
             "char_puffle4", "Puffle", "models/puffle.glb", 0x4FB3E8,
             hasEyes = true
         ),
-        // The penguin came as a 1,000,000-triangle sculpt. It is made small offline (96,000
-        // triangles) and painted in the wrap-around texture space: dark body, cream face and
-        // belly, orange beak and feet, and two dark eyes. The cream is very bright and the eyes
-        // are very dark, so every skin changes the body and keeps the face and the eyes.
+        // The penguin came as a 1,000,000-triangle sculpt. tools/penguin_build.py makes it small
+        // (96,000 triangles) and paints it in the wrap-around texture space: dark body, cream
+        // face and belly, orange beak and feet, two dark eyes. onlyEyes gives a skin the whole
+        // body and keeps the dark eyes, so no colour rule has to decide what an eye is.
         BuiltInCharacter(
             "char_penguin", "Penguin", "models/penguin.glb", 0x6C4A96,
             texAsset = "textures/penguin_base.png", hasEyes = true,

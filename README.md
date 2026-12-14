@@ -56,7 +56,7 @@ To make these files again, put `penguin.glb` in the project folder and run one c
 python3 tools/penguin_build.py
 ```
 
-The tool needs Python 3 with Pillow and NumPy. It installs DracoPy itself when it is missing (one download on the first run), reads the Draco data, makes the model small, paints the face, the belly, the beak, the feet and the eyes, and writes the two files plus a rough preview in `out/penguin_preview.png`. The tool is offline after the first run.
+The tool needs Python 3 with Pillow and NumPy. It installs DracoPy itself when it is missing (one download on the first run), reads the Draco data, makes the model small, paints the face, the belly, the beak, the feet and the eyes, and writes the two files. The tool is offline after the first run. The texture is 512 px, because the game reads a model texture at 512 px.
 
 If `penguin.glb` is not in the project folder, the tool stops with `STOP: penguin.glb is not in the project folder...` and changes nothing. The two game files stay as they are, so the app keeps the penguin you had. Put the file back and run the command again to update it.
 
@@ -65,6 +65,7 @@ The penguin is the one model with `onlyEyes = true` in `BuiltInCharacter` (`Game
 To check the penguin after a change:
 
 ```bash
+python3 tools/eye_check.py --only-eyes --eyes-from app/src/main/assets/textures/penguin_base.png --skin gold
 python3 tools/maker_skin_check.py --model app/src/main/assets/textures/penguin_base.png --only-eyes
 python3 tools/skin_mode_render.py   # writes out/skin_modes_penguin.png
 ```

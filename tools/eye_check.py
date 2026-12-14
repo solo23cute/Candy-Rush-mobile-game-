@@ -9,8 +9,12 @@ color, so a change that loses the eyes fails here without a phone.
 Usage:
     python3 tools/eye_check.py [--skin gold] [--size 512] [--min-keep 99]
     python3 tools/eye_check.py --stamp [--eyes-from <model texture>] [--size 512]
+    python3 tools/eye_check.py --only-eyes --eyes-from <whole-body model texture>
 
 --stamp checks the path that draws a model's eyes onto an uploaded picture.
+
+--only-eyes checks a whole-body model (the penguin, "onlyEyes" in the game): the skin must
+paint every pixel of the texture and keep only the dark eyes and the grey shine in them.
 
 Exit code 0 means the eyes are kept. Exit code 1 means a regression.
 Needs Pillow: pip install pillow
@@ -66,6 +70,14 @@ def hsl_to_rgb(h: float, s: float, l: float) -> tuple[int, int, int]:
     return round(r * 255), round(g * 255), round(b * 255)
 
 
+def is_baseline_eye(r: int, g: int, b: int, only_eyes: bool = False) -> bool:
+    """An eye pixel by the fixed baseline. A whole-body model has no bright eye mark."""
+    _, s, l = rgb_to_hsl(r, g, b)
+    if only_eyes:
+        return s <= EYE_MAX_SAT or l <= EYE_MAX_DARK
+    return s <= EYE_MAX_SAT or l <= EYE_MAX_DARK or l >= EYE_MIN_BRIGHT
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Check that a shop skin keeps the model eyes.")
     parser.add_argument("--skin", default="gold", help="shop skin id (default: gold)")
@@ -73,6 +85,10 @@ def main() -> int:
     parser.add_argument("--min-keep", type=float, default=99.0, help="pass mark in percent")
     parser.add_argument("--stamp", action="store_true", help="check the eye stamp on a picture")
     parser.add_argument("--eyes-from", default=None, help="model texture that holds the eyes")
+    parser.add_argument(
+        "--only-eyes", action="store_true",
+        help="the model paints its whole body under a skin and keeps only its eyes (the penguin)"
+    )
     args = parser.parse_args()
 
     try:
@@ -102,6 +118,16 @@ def main() -> int:
         sys.exit("eye_check: cannot read the eye mask rule of TexturePainter. Update the parser.")
     game_max_sat, game_dark, game_bright = (float(v) for v in rule.groups())
 
+    # The rule of a whole-body model: only very dark and grey pixels are eyes.
+    only_rule = re.search(
+        r"fun isEyeOnlyPixel[\s\S]{0,600}?return hsl\[1\] <= ([\d.]+)f \|\| hsl\[2\] <= ([\d.]+)f",
+        painter,
+    )
+    if args.only_eyes and not only_rule:
+        sys.exit("eye_check: cannot read the eye-only rule of TexturePainter.isEyeOnlyPixel. "
+                 "Update the parser.")
+    only_sat, only_dark = (float(v) for v in only_rule.groups()) if only_rule else (0.0, 0.0)
+
     eye_source = Path(args.eyes_from) if args.eyes_from else TEXTURE
     if not eye_source.is_file():
         sys.exit(f"eye_check: cannot read {eye_source}")
@@ -111,11 +137,13 @@ def main() -> int:
 
     eyes = [
         i for i, (r, g, b) in enumerate(pixels)
-        if (lambda hsl: hsl[1] <= EYE_MAX_SAT or hsl[2] <= EYE_MAX_DARK or hsl[2] >= EYE_MIN_BRIGHT)(rgb_to_hsl(r, g, b))
+        if is_baseline_eye(r, g, b, args.only_eyes)
     ]
 
     def in_mask(r: int, g: int, b: int) -> bool:
         h, s, l = rgb_to_hsl(r, g, b)
+        if args.only_eyes:
+            return s <= only_sat or l <= only_dark
         return s <= game_max_sat or l <= game_dark or l >= game_bright
 
     mask = [in_mask(*c) for c in pixels]
@@ -138,6 +166,22 @@ def main() -> int:
         return 0
 
     # Every pixel outside the mask must take the skin color, so the skin can be any color.
+    # A whole-body model must also take the light of the skin: the light cream of its face must
+    # not stay light, or the colour looks pale on the model.
+    body_lights = [rgb_to_hsl(r, g, b)[2] for i, (r, g, b) in enumerate(pixels) if not mask[i]]
+    body_mean = max(0.05, sum(body_lights) / len(body_lights)) if body_lights else 0.5
+    skin_light = min(0.85, max(0.30, 0.55 * light_mult))
+    light_body = [
+        i for i, (r, g, b) in enumerate(pixels)
+        if not mask[i] and rgb_to_hsl(r, g, b)[2] >= 0.85
+    ]
+    on_skin_light = 0
+    for i in light_body:
+        r, g, b = pixels[i]
+        want = min(0.92, max(0.06, skin_light + 0.10 * (rgb_to_hsl(r, g, b)[2] - body_mean)))
+        if abs(want - skin_light) <= 0.15:
+            on_skin_light += 1
+    light_percent = 100.0 * on_skin_light / len(light_body) if light_body else 100.0
     body_changed = sum(
         1 for i, (r, g, b) in enumerate(pixels)
         if not mask[i] and hsl_to_rgb(target_hue, min(rgb_to_hsl(r, g, b)[1] * sat_mult, 0.95),
@@ -147,10 +191,20 @@ def main() -> int:
     body_percent = 100.0 * body_changed / body_total if body_total else 0.0
 
     print(f"texture {eye_source} at {size} px")
+    if args.only_eyes:
+        print(f"eye mask rule from TexturePainter.isEyeOnlyPixel: saturation <= {only_sat}, "
+              f"light <= {only_dark} (whole-body model, bright cream is painted)")
+    else:
+        print(f"eye mask rule from TexturePainter: saturation <= {game_max_sat}, "
+              f"light <= {game_dark} or >= {game_bright}")
     print(f"skin {args.skin}: hue {target_hue}, saturation x{sat_mult}, light x{light_mult}")
     print(f"eye pixels found: {len(eyes)} ({len(eyes) * 100.0 / len(pixels):.2f}% of the texture)")
     print(f"eye pixels inside the mask: {covered} ({percent:.1f}%)")
     print(f"body pixels that take the skin color: {body_changed} ({body_percent:.1f}%)")
+    if args.only_eyes:
+        print(f"light body pixels that take the light of the skin: {on_skin_light} of "
+              f"{len(light_body)} ({light_percent:.1f}%), skin light {skin_light:.2f}, "
+              f"body mean {body_mean:.2f}")
     print(f"mask covers the texture: {mask_share:.2f}%")
 
     if len(eyes) < len(pixels) // 200:
@@ -162,7 +216,14 @@ def main() -> int:
     if mask_share > MASK_MAX_SHARE:
         print(f"FAIL: the mask covers {mask_share:.1f}% of the texture, so it eats the body")
         return 1
-    print("PASS: the skin keeps the model eyes")
+    if args.only_eyes and light_percent < args.min_keep:
+        print(f"FAIL: only {light_percent:.1f}% of the light body pixels take the light of the "
+              f"skin, need {args.min_keep:.0f}%, so the colour looks pale")
+        return 1
+    if args.only_eyes:
+        print("PASS: the skin keeps only the model eyes and paints the rest")
+    else:
+        print("PASS: the skin keeps the model eyes")
     return 0
 
 

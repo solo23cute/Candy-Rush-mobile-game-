@@ -298,9 +298,16 @@ def eye_mask(rgb, only_eyes=False):
     return feat & (l < max(RULES["bright_floor"], med + RULES["bright_margin"]))
 
 
-def recolor(rgb, mode, strength, keep):
+def recolor(rgb, mode, strength, keep, only_eyes=False):
     """Copy of TexturePainter.recolorMakerBitmap for one palette and one strength."""
     h, s, l = rgb_to_hsl(rgb)
+    # A whole-body model takes the light of the skin, not the light of its own cream belly.
+    body_mean = 0.5
+    skin_light = 0.5
+    if only_eyes:
+        body = ~keep
+        body_mean = float(min(max(l[body].mean() if body.any() else 0.5, 0.05), 0.95))
+        skin_light = float(min(max(0.55 * LIGHT_MULT, 0.30), 0.85))
     px = np.arange(rgb.shape[1])[None, :].repeat(rgb.shape[0], 0) / rgb.shape[1]
     py = np.arange(rgb.shape[0])[:, None].repeat(rgb.shape[1], 1) / rgb.shape[0]
     hue = ((px * 0.85 + py * 0.45) % 1.0) if PALETTE["rainbow"] else np.full_like(h, HUE)
@@ -308,13 +315,15 @@ def recolor(rgb, mode, strength, keep):
     r, g, b = rgb[..., 0], rgb[..., 1], rgb[..., 2]
     if mode == "FUR":
         ns = np.clip(s * SAT_MULT * strength, 0, 0.95)
-        nl = np.clip(l * LIGHT_MULT, 0.06, 0.92)
+        nl = (np.clip(skin_light + 0.10 * (l - body_mean), 0.06, 0.92) if only_eyes
+              else np.clip(l * LIGHT_MULT, 0.06, 0.92))
         out = hsl_to_rgb(hue, ns, nl)
     elif mode == "TINT":
         target = 0.35 if PALETTE["light"] < 0.5 else np.minimum(
             0.92, np.maximum(0.55, s * 1.15) * (SAT_MULT / 1.25))
         ns = np.clip(target * strength, 0, 0.98)
-        nl = np.clip(l * LIGHT_MULT, 0.05, 0.94)
+        nl = (np.clip(skin_light + 0.10 * (l - body_mean), 0.05, 0.94) if only_eyes
+              else np.clip(l * LIGHT_MULT, 0.05, 0.94))
         t = hsl_to_rgb(hue, ns, nl)
         out = np.stack([r * (1 - blend) + t[..., 0] * blend,
                         g * (1 - blend) + t[..., 1] * blend,
@@ -510,7 +519,7 @@ def main():
             # The same original picture starts each row, so every mode is easy to compare.
             tiles[(r, 0)] = original
             for c, (st, _lab) in enumerate(STRENGTHS):
-                tiles[(r, c + 1)] = picture(recolor(base_rgb, mode, st, keep))
+                tiles[(r, c + 1)] = picture(recolor(base_rgb, mode, st, keep, only_eyes))
         path = OUT + "skin_modes_" + name.split()[0].lower() + ".png"
         sheet(name, tiles, ["Original", "Light", "Normal", "Max"], MODES, path)
         made.append(path)

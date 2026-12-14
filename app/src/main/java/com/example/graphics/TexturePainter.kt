@@ -259,6 +259,9 @@ object TexturePainter {
         val hsl = FloatArray(3)
         // The eyes come from the mask of the model texture, so no color rule decides here.
         val eyes = eyeMask(source, size, onlyEyes)
+        // A whole-body model takes the light of the skin, not the light of its own cream.
+        val bodyMean = if (onlyEyes) meanBodyLight(pixels, eyes) else 0.5f
+        val skinLight = (0.55f * lightMult).coerceIn(0.30f, 0.85f)
         for (i in pixels.indices) {
             val eye = eyes[i]
             if (eye != 0) {
@@ -275,7 +278,11 @@ object TexturePainter {
             val l = hsl[2]
             val hue = targetHue ?: hsl[0]
             val sat = (s * satMult).coerceAtMost(0.95f)
-            val lum = (l * lightMult).coerceIn(0.06f, 0.92f)
+            val lum = if (onlyEyes) {
+                (skinLight + 0.10f * (l - bodyMean)).coerceIn(0.06f, 0.92f)
+            } else {
+                (l * lightMult).coerceIn(0.06f, 0.92f)
+            }
             val rgb = hslToRgb(hue, sat, lum)
             pixels[i] = (a shl 24) or (rgb and 0x00FFFFFF)
         }
@@ -304,6 +311,30 @@ object TexturePainter {
         if (((c ushr 24) and 0xFF) < 8) return false
         rgbToHsl((c ushr 16) and 0xFF, (c ushr 8) and 0xFF, c and 0xFF, hsl)
         return hsl[1] <= 0.11f || hsl[2] <= 0.14f
+    }
+
+    /**
+     * The middle light of the body of a texture, with the eye pixels left out. A whole-body model
+     * uses it to keep a little of its own shading when a skin replaces its light.
+     */
+    private fun meanBodyLight(pixels: IntArray, eyes: IntArray?): Float {
+        val hsl = FloatArray(3)
+        var sum = 0f
+        var n = 0
+        var i = 0
+        while (i < pixels.size) {
+            if (eyes == null || eyes[i] == 0) {
+                val c = pixels[i]
+                if (((c ushr 24) and 0xFF) >= 8) {
+                    rgbToHsl((c ushr 16) and 0xFF, (c ushr 8) and 0xFF, c and 0xFF, hsl)
+                    sum += hsl[2]
+                    n++
+                }
+            }
+            // Every third pixel is enough for a mean and keeps the work small on a phone.
+            i += 3
+        }
+        return if (n == 0) 0.5f else (sum / n).coerceAtLeast(0.05f)
     }
 
     /**
@@ -570,6 +601,14 @@ object TexturePainter {
         val strength = tintStrength.coerceIn(0.25f, 1.5f)
         // How much of the new colour goes over the old pixel. 1.0 replaces it.
         val blend = min(1f, strength)
+        // A whole-body model has a very light face and a dark back. Under a skin the light comes
+        // from the skin, so the cream belly shows the colour, and only a little of the model's own
+        // shading stays to keep the shape.
+        val bodyMean = if (onlyEyes) meanBodyLight(pixels, eyes) else 0.5f
+        val skinLight = if (!onlyEyes) 0.5f else {
+            (if (isCustom) customHsl[2] * 0.85f else 0.55f * makerSkin!!.lightMult)
+                .coerceIn(0.30f, 0.85f)
+        }
 
         for (i in pixels.indices) {
             if (eyes != null && eyes[i] != 0) {
@@ -600,10 +639,10 @@ object TexturePainter {
                     } else {
                         (sat * makerSkin!!.satMult * strength).coerceAtMost(0.95f)
                     }
-                    val newLum = if (isCustom) {
-                        (lum * (customHsl[2] / 0.5f)).coerceIn(0.08f, 0.88f)
-                    } else {
-                        (lum * makerSkin!!.lightMult).coerceIn(0.06f, 0.92f)
+                    val newLum = when {
+                        onlyEyes -> (skinLight + 0.10f * (lum - bodyMean)).coerceIn(0.06f, 0.92f)
+                        isCustom -> (lum * (customHsl[2] / 0.5f)).coerceIn(0.08f, 0.88f)
+                        else -> (lum * makerSkin!!.lightMult).coerceIn(0.06f, 0.92f)
                     }
                     hslToRgb(hue, newSat, newLum)
                 }
@@ -617,10 +656,10 @@ object TexturePainter {
                         (max(0.55f, sat * 1.15f) * (makerSkin!!.satMult / 1.25f)).coerceAtMost(0.92f)
                     }
                     val newSat = (targetSat * strength).coerceAtMost(0.98f)
-                    val newLum = if (isCustom) {
-                        (lum * (0.65f + customHsl[2] * 0.7f)).coerceIn(0.05f, 0.94f)
-                    } else {
-                        (lum * makerSkin!!.lightMult).coerceIn(0.05f, 0.94f)
+                    val newLum = when {
+                        onlyEyes -> (skinLight + 0.10f * (lum - bodyMean)).coerceIn(0.05f, 0.94f)
+                        isCustom -> (lum * (0.65f + customHsl[2] * 0.7f)).coerceIn(0.05f, 0.94f)
+                        else -> (lum * makerSkin!!.lightMult).coerceIn(0.05f, 0.94f)
                     }
                     val t = hslToRgb(hue, newSat, newLum)
                     val tr = (t ushr 16) and 0xFF
