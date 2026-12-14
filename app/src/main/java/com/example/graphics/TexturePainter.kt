@@ -157,6 +157,8 @@ object TexturePainter {
         val satMult = GameCatalog.SKIN_SAT[skin.id] ?: 1f
         val lightMult = GameCatalog.SKIN_LIGHT[skin.id] ?: 1f
         val hsl = FloatArray(3)
+        // Keep the eyes and other details of the model in their own color, as the maker path does.
+        val bodyHue = dominantHueOf(pixels)
         for (i in pixels.indices) {
             val c = pixels[i]
             val a = (c ushr 24) and 0xFF
@@ -167,6 +169,7 @@ object TexturePainter {
             val s = hsl[1]
             val l = hsl[2]
             if (s <= 0.11f || l <= 0.14f || l >= 0.90f) continue
+            if (bodyHue != null && s > 0.18f && hueDistance(hsl[0], bodyHue) > FEATURE_HUE_KEEP) continue
             val hue = targetHue ?: hsl[0]
             val sat = (s * satMult).coerceAtMost(0.95f)
             val lum = (l * lightMult).coerceIn(0.06f, 0.92f)
@@ -175,8 +178,64 @@ object TexturePainter {
         }
         val out = createBitmap(size, size)
         out.setPixels(pixels, 0, size, 0, 0, size, size)
+        copyFeaturePixels(out, source, size)
         if (scaled !== source) scaled.recycle()
         return out
+    }
+
+    /** Largest texture side that the eye search reads. Keeps the cost low on a phone. */
+    private const val FEATURE_SAMPLE = 512
+
+    /** True for eye, pupil, mouth and badge pixels, which keep their own color. */
+    private fun isFeaturePixel(c: Int, bodyHue: Float?, hsl: FloatArray): Boolean {
+        rgbToHsl((c ushr 16) and 0xFF, (c ushr 8) and 0xFF, c and 0xFF, hsl)
+        val sat = hsl[1]
+        val lum = hsl[2]
+        if (sat <= 0.11f || lum <= 0.14f || lum >= 0.90f) return true
+        return bodyHue != null && sat > 0.18f && hueDistance(hsl[0], bodyHue) > FEATURE_HUE_KEEP
+    }
+
+    /**
+     * Copies the eye and mouth pixels of the full-size [source] into [out].
+     * A small eye island fades into the fur color when the texture is scaled down, so each output
+     * pixel takes the strongest original detail pixel of its block. Whites and blacks win.
+     */
+    private fun copyFeaturePixels(out: Bitmap, source: Bitmap, size: Int) {
+        val hiSize = min(source.width, FEATURE_SAMPLE).coerceAtLeast(size)
+        val hi = if (hiSize != source.width) source.scale(hiSize, hiSize) else source
+        val hiPixels = IntArray(hiSize * hiSize)
+        hi.getPixels(hiPixels, 0, hiSize, 0, 0, hiSize, hiSize)
+        val bodyHue = dominantHueOf(hiPixels)
+        val outPixels = IntArray(size * size)
+        out.getPixels(outPixels, 0, size, 0, 0, size, size)
+        val step = max(1, hiSize / size)
+        val hsl = FloatArray(3)
+        for (y in 0 until size) {
+            for (x in 0 until size) {
+                var best = 0
+                var bestScore = -1f
+                var yy = y * step
+                while (yy < min((y + 1) * step, hiSize)) {
+                    val row = yy * hiSize
+                    var xx = x * step
+                    while (xx < min((x + 1) * step, hiSize)) {
+                        val c = hiPixels[row + xx]
+                        if (isFeaturePixel(c, bodyHue, hsl)) {
+                            val score = abs(hsl[2] - 0.5f)
+                            if (score > bestScore) {
+                                bestScore = score
+                                best = c or (0xFF shl 24)
+                            }
+                        }
+                        xx++
+                    }
+                    yy++
+                }
+                if (bestScore >= 0f) outPixels[y * size + x] = best
+            }
+        }
+        out.setPixels(outPixels, 0, size, 0, 0, size, size)
+        if (hi !== source) hi.recycle()
     }
 
     /** Hue buckets farther than this from the body hue are kept, so eyes keep their own color. */
@@ -264,6 +323,7 @@ object TexturePainter {
             pixels[i] = (a shl 24) or (rgb and 0x00FFFFFF)
         }
         out.setPixels(pixels, 0, size, 0, 0, size, size)
+        if (preserveEyes) copyFeaturePixels(out, source, size)
         return out
     }
 
