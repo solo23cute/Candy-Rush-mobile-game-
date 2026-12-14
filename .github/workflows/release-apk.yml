@@ -30,11 +30,24 @@ jobs:
           set -euo pipefail
           python3 tools/spawn_sim.py | tee spawn_report.txt
 
-      - name: Upload the spawner report
+      - name: Check that a shop skin keeps the model eyes
+        # tools/eye_check.py recolors the model texture with the skin colors from the game code
+        # and fails when the eyes are recolored too.
+        run: |
+          set -euo pipefail
+          python3 -m pip install --quiet pillow
+          {
+            python3 tools/eye_check.py
+            python3 tools/eye_check.py --stamp
+          } | tee eye_report.txt
+
+      - name: Upload the spawner and eye reports
         uses: actions/upload-artifact@v4
         with:
           name: spawn-report
-          path: spawn_report.txt
+          path: |
+            spawn_report.txt
+            eye_report.txt
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4

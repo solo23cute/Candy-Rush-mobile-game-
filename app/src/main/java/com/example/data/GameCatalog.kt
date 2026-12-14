@@ -43,7 +43,6 @@ data class SkinDef(
     val price: Int,
     val color: Int,
     val emissive: Int = 0,
-    val isPlushImage: Boolean = false,
     val isCustom: Boolean = false
 )
 
@@ -97,7 +96,8 @@ enum class CustomModelKind {
 enum class UnlockRuleType {
     UNLOCKED,
     GEMS,
-    SCORE
+    SCORE,
+    COINS
 }
 
 data class CustomCharacterDef(
@@ -109,7 +109,9 @@ data class CustomCharacterDef(
     val accentColor: Int = 0xB07CF0,
     val unlockType: UnlockRuleType = UnlockRuleType.UNLOCKED,
     val unlockTarget: Int = 0,
-    val unlocked: Boolean = true
+    val unlocked: Boolean = true,
+    /** True when this created skin is the prize of the day-7 reward and a Plinko slot. */
+    val asPrize: Boolean = false
 )
 
 data class DailyRewardDef(
@@ -482,7 +484,7 @@ object GameCatalog {
 
     val BASE_SKINS = listOf(
         SkinDef("puff", "Puff", 0, 0xB07CF0, 0x7A5AA8),
-        SkinDef("plush", "Plush Puff", 0, 0x9A6CE0, 0x6A4A98, isPlushImage = true),
+        SkinDef("plush", "Plush Puff", 0, 0x9A6CE0, 0x6A4A98),
         SkinDef("galaxy", "Galaxy", 300, 0x3B2A6B),
         SkinDef("lava", "Lava", 320, 0x3A1A12, 0xFF4A00),
         SkinDef("gold", "Gold", 400, 0xD8A93A),
@@ -635,31 +637,4 @@ object GameCatalog {
             BASE_SKINS
         }
 
-    fun generateSkinCode(skinId: String): String = buildString {
-        appendLine("// Candy Rush skin: $skinId")
-        appendLine("// Drop this file in your game: puffle_uv_$skinId.png")
-        appendLine("// The fur is recoloured; the white/black eye islands stay as they are.")
-        appendLine()
-        appendLine("import * as THREE from 'three';")
-        appendLine()
-        appendLine("const SKIN_FILES = {")
-        appendLine("  '$skinId': 'puffle_uv_$skinId.png',")
-        appendLine("};")
-        appendLine()
-        appendLine("const texLoader = new THREE.TextureLoader();")
-        appendLine()
-        appendLine("function applySkinToModel(modelScene, skinId = '$skinId') {")
-        appendLine("  const albedoTex = texLoader.load(SKIN_FILES[skinId] || SKIN_FILES['$skinId']);")
-        appendLine("  albedoTex.flipY = false;        // .gltf/.glb UVs are read bottom-up")
-        appendLine("  albedoTex.colorSpace = THREE.SRGBColorSpace;")
-        appendLine()
-        appendLine("  modelScene.traverse((node) => {")
-        appendLine("    if (node.isMesh && node.material) {")
-        appendLine("      node.material.map = albedoTex;")
-        appendLine("      node.material.color.setHex(0xffffff);")
-        appendLine("      node.material.needsUpdate = true;")
-        appendLine("    }")
-        appendLine("  });")
-        appendLine("}")
-    }
 }

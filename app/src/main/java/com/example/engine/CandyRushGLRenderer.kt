@@ -228,7 +228,6 @@ class CandyRushGLRenderer(
     private var texLolliBlue = 0
     private var texSky = 0
     private var texPoster = 0
-    private var texPlush = 0
     private var texGrass = 0
     private var texHeroDefault = 0
     private var texHeroCurrent = 0
@@ -238,7 +237,6 @@ class CandyRushGLRenderer(
 
     private var heroSourceBmp: Bitmap? = null
     private var desiredHeroTexBmp: Bitmap? = null
-    private var desiredHeroIsPlush: Boolean = false
     private val glQueue = ConcurrentLinkedQueue<() -> Unit>()
     private var lastFrameNs = System.nanoTime()
     private val farMounts = mutableListOf<FarMount>()
@@ -266,15 +264,10 @@ class CandyRushGLRenderer(
         }
     }
 
-    fun requestHeroTextureUpdate(bmp: Bitmap?, isPlush: Boolean) {
-        requestHeroAppearance(customHero = null, clearCustomMesh = true, texBmp = bmp, isPlush = isPlush)
-    }
-
     fun requestHeroAppearance(
         customHero: LoadedGltfHero?,
         clearCustomMesh: Boolean,
-        texBmp: Bitmap?,
-        isPlush: Boolean
+        texBmp: Bitmap?
     ) {
         glQueue.add {
             if (customHero != null) {
@@ -286,17 +279,14 @@ class CandyRushGLRenderer(
                 mCustomHero = null
                 customHeroInfo = null
             }
-            desiredHeroIsPlush = isPlush
             desiredHeroTexBmp = texBmp
-            if (isPlush) {
-                texHeroCurrent = texPlush
-            } else if (texBmp != null) {
-                if (texHeroCurrent != 0 && texHeroCurrent != texPlush && texHeroCurrent != texHeroDefault) {
+            if (texBmp != null) {
+                if (texHeroCurrent != 0 && texHeroCurrent != texHeroDefault) {
                     GLES30.glDeleteTextures(1, intArrayOf(texHeroCurrent), 0)
                 }
                 texHeroCurrent = GlHelper.uploadTexture(texBmp, repeat = false, recycleAfter = false)
             } else if (customHero != null) {
-                if (texHeroCurrent != 0 && texHeroCurrent != texPlush && texHeroCurrent != texHeroDefault) {
+                if (texHeroCurrent != 0 && texHeroCurrent != texHeroDefault) {
                     GLES30.glDeleteTextures(1, intArrayOf(texHeroCurrent), 0)
                 }
                 texHeroCurrent = if (customHero.baseColor != null) {
@@ -342,7 +332,7 @@ class CandyRushGLRenderer(
         frostingTex.fill(0)
         spongeTex.fill(0)
         signTex.fill(0)
-        texSky = 0; texPoster = 0; texPlush = 0
+        texSky = 0; texPoster = 0
         texHeroDefault = 0; texHeroCurrent = 0
         texCoins.clear(); texSparks.clear(); texTrails.clear()
 
@@ -409,7 +399,6 @@ class CandyRushGLRenderer(
             val loadedHero = GltfMeshLoader.loadPuffHero(context)
             val skyBmp = TexturePainter.loadAssetBitmap(context, "assets/sky.jpg", maxDim = 1024)
             val posterBmp = TexturePainter.loadAssetBitmap(context, "assets/puff-poster.jpg", maxDim = 512)
-            val plushBmp = TexturePainter.loadAssetBitmap(context, "Gemini_Generated_Image_srk9e0srk9e0srk9.jpeg", maxDim = 512)
             val grassBmp = TexturePainter.loadAssetBitmap(context, "assets/island_grass.webp", maxDim = 256)
             glQueue.add {
                 loadedHero?.let { info ->
@@ -420,10 +409,8 @@ class CandyRushGLRenderer(
                 }
                 if (skyBmp != null) texSky = GlHelper.uploadTexture(skyBmp, repeat = false, recycleAfter = true)
                 if (posterBmp != null) texPoster = GlHelper.uploadTexture(posterBmp, repeat = false, recycleAfter = true)
-                if (plushBmp != null) texPlush = GlHelper.uploadTexture(plushBmp, repeat = false, recycleAfter = true)
                 if (grassBmp != null) texGrass = GlHelper.uploadTexture(grassBmp, repeat = true, recycleAfter = true)
                 texHeroCurrent = when {
-                    desiredHeroIsPlush && texPlush != 0 -> texPlush
                     desiredHeroTexBmp != null -> GlHelper.uploadTexture(desiredHeroTexBmp, repeat = false, recycleAfter = false)
                     customHeroInfo?.baseColor != null -> GlHelper.uploadTexture(customHeroInfo?.baseColor, repeat = false, recycleAfter = false)
                     else -> texHeroDefault

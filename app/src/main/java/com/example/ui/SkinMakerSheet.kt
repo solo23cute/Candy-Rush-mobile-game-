@@ -71,6 +71,8 @@ private val FUR_COLOR_SWATCHES = listOf(
 
 private val SCORE_TARGETS = listOf(250, 500, 1000, 2500)
 private val GEM_TARGETS = listOf(150, 300, 500, 800)
+// A run pays score / 10 crowns, and the daily rewards pay 2 to 30, so these are a few runs each.
+private val COIN_TARGETS = listOf(250, 500, 1000, 2000)
 
 @Composable
 fun SkinMakerSheet(
@@ -82,6 +84,7 @@ fun SkinMakerSheet(
     onSetLabImageStyle: (CustomModelKind) -> Unit,
     onSetLabUnlockType: (UnlockRuleType) -> Unit,
     onSetLabUnlockTarget: (Int) -> Unit,
+    onToggleLabAsPrize: () -> Unit,
     onToggleKeepOriginalTexture: (Boolean) -> Unit,
     onToggleLabKeepModelEyes: () -> Unit,
     onPick3DModel: () -> Unit,
@@ -529,27 +532,41 @@ fun SkinMakerSheet(
                     onClick = { onSetLabUnlockType(UnlockRuleType.UNLOCKED) }
                 )
                 LabChoiceChip(
-                    label = "Score Goal",
+                    label = "Score",
                     active = uiState.labUnlockType == UnlockRuleType.SCORE,
                     modifier = Modifier.weight(1f).testTag("lab_unlock_score"),
                     onClick = { onSetLabUnlockType(UnlockRuleType.SCORE) }
                 )
                 LabChoiceChip(
-                    label = "Gem Unlock",
+                    label = "Gems",
                     active = uiState.labUnlockType == UnlockRuleType.GEMS,
                     modifier = Modifier.weight(1f).testTag("lab_unlock_gems"),
                     onClick = { onSetLabUnlockType(UnlockRuleType.GEMS) }
                 )
+                LabChoiceChip(
+                    label = "Coins",
+                    active = uiState.labUnlockType == UnlockRuleType.COINS,
+                    modifier = Modifier.weight(1f).testTag("lab_unlock_coins"),
+                    onClick = { onSetLabUnlockType(UnlockRuleType.COINS) }
+                )
             }
 
             if (uiState.labUnlockType != UnlockRuleType.UNLOCKED) {
-                val options = if (uiState.labUnlockType == UnlockRuleType.SCORE) SCORE_TARGETS else GEM_TARGETS
+                val options = when (uiState.labUnlockType) {
+                    UnlockRuleType.SCORE -> SCORE_TARGETS
+                    UnlockRuleType.COINS -> COIN_TARGETS
+                    else -> GEM_TARGETS
+                }
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     options.forEach { target ->
-                        val suffix = if (uiState.labUnlockType == UnlockRuleType.SCORE) "pts" else "◆"
+                        val suffix = when (uiState.labUnlockType) {
+                            UnlockRuleType.SCORE -> "pts"
+                            UnlockRuleType.COINS -> "👑"
+                            else -> "◆"
+                        }
                         LabChoiceChip(
                             label = "$target $suffix",
                             active = uiState.labUnlockTarget == target,
@@ -558,6 +575,31 @@ fun SkinMakerSheet(
                         )
                     }
                 }
+            }
+
+            // The prize works for every created skin, also for one made from an image.
+            LabChoiceChip(
+                label = if (uiState.labAsPrize) {
+                    "Prize: day 7 + Plinko"
+                } else {
+                    "Make it the day 7 + Plinko prize"
+                },
+                active = uiState.labAsPrize,
+                modifier = Modifier.fillMaxWidth().testTag("lab_prize_chip"),
+                onClick = onToggleLabAsPrize
+            )
+            if (uiState.labAsPrize) {
+                Text(
+                    text = "Win it on day 7 of the daily reward, or from the Plinko board.",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = CandyPalette.IceBlue
+                )
+            } else if (uiState.labUnlockType == UnlockRuleType.UNLOCKED) {
+                Text(
+                    text = "Turning this on sets a gem price, so the skin can be won.",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = CandyPalette.IceBlue
+                )
             }
         }
 
@@ -579,10 +621,16 @@ fun SkinMakerSheet(
                         .padding(horizontal = 8.dp, vertical = 10.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    val ctaText = when (uiState.labUnlockType) {
-                        UnlockRuleType.UNLOCKED -> "Add & Play Now"
-                        UnlockRuleType.SCORE -> "Add Unlockable (${uiState.labUnlockTarget} pts)"
-                        UnlockRuleType.GEMS -> "Add Unlockable (${uiState.labUnlockTarget} ◆)"
+                    val price = when (uiState.labUnlockType) {
+                        UnlockRuleType.UNLOCKED -> ""
+                        UnlockRuleType.SCORE -> " (${uiState.labUnlockTarget} pts)"
+                        UnlockRuleType.COINS -> " (${uiState.labUnlockTarget} 👑)"
+                        UnlockRuleType.GEMS -> " (${uiState.labUnlockTarget} ◆)"
+                    }
+                    val ctaText = when {
+                        uiState.labAsPrize -> "Add Prize Skin$price"
+                        uiState.labUnlockType == UnlockRuleType.UNLOCKED -> "Add & Play Now"
+                        else -> "Add Unlockable$price"
                     }
                     Text(
                         text = ctaText,

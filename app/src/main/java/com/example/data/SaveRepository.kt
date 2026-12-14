@@ -251,7 +251,8 @@ class SaveRepository(private val context: Context) {
                         accentColor = co.optInt("accentColor", 0xB07CF0),
                         unlockType = unlockType,
                         unlockTarget = co.optInt("unlockTarget", 0),
-                        unlocked = co.optBoolean("unlocked", true)
+                        unlocked = co.optBoolean("unlocked", true),
+                        asPrize = co.optBoolean("asPrize", false)
                     )
                 )
             }
@@ -317,6 +318,7 @@ class SaveRepository(private val context: Context) {
             co.put("unlockType", c.unlockType.name)
             co.put("unlockTarget", c.unlockTarget)
             co.put("unlocked", c.unlocked)
+            co.put("asPrize", c.asPrize)
             charsArr.put(co)
         }
         obj.put("customCharacters", charsArr)

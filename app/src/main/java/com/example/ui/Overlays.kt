@@ -485,6 +485,7 @@ fun DailyAwardsOverlay(
     streak: Int,
     nextDayIndex: Int,
     claimable: Boolean,
+    prizeName: String? = null,
     onClaim: () -> Unit,
     onClose: () -> Unit
 ) {
@@ -642,7 +643,7 @@ fun DailyAwardsOverlay(
                                 color = CandyPalette.GoldTop
                             )
                             Text(
-                                text = "+${day7.gems} Gems · +${day7.crowns} Crowns · Gold Puff",
+                                text = "+${day7.gems} Gems · +${day7.crowns} Crowns · ${prizeName ?: "Gold Puff"}",
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = Color.White
                             )
@@ -800,6 +801,7 @@ fun QuitMenuOverlay(
 @Composable
 fun PlinkoOverlay(
     hud: HudSnapshot,
+    prizeName: String? = null,
     onDropBall: () -> Unit
 ) {
     val slotIds = GameCatalog.PLINKO_SKINS
@@ -830,6 +832,14 @@ fun PlinkoOverlay(
                     color = Color.White.copy(alpha = 0.85f),
                     textAlign = TextAlign.Center
                 )
+                if (prizeName != null) {
+                    Text(
+                        text = "Prize skin on the board: $prizeName",
+                        style = MaterialTheme.typography.titleSmall,
+                        color = CandyPalette.GoldTop,
+                        textAlign = TextAlign.Center
+                    )
+                }
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
