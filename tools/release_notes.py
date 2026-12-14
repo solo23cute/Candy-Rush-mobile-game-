@@ -20,8 +20,9 @@ CATALOG = "app/src/main/java/com/example/data/GameCatalog.kt"
 VIEWMODEL = "app/src/main/java/com/example/ui/GameViewModel.kt"
 
 # A playable character and a shop skin both start with an id and a name.
-CHARACTER_RE = r'BuiltInCharacter\("([^"]+)",\s*"([^"]+)"'
-SKIN_RE = r'SkinDef\("([^"]+)",\s*"([^"]+)"'
+# The fields can sit on more than one line, so the pattern allows white space.
+CHARACTER_RE = r'BuiltInCharacter\(\s*"([^"]+)",\s*"([^"]+)"'
+SKIN_RE = r'SkinDef\(\s*"([^"]+)",\s*"([^"]+)"'
 
 
 def git(*args: str) -> str:
@@ -52,9 +53,17 @@ def named_items(text: str, pattern: str) -> list[tuple[str, str]]:
 
 
 def new_items(old_text: str, new_text: str, pattern: str) -> list[str]:
-    """The names that are in the new text but not in the old text."""
-    old_ids = {item_id for item_id, _ in named_items(old_text, pattern)}
-    return [name for item_id, name in named_items(new_text, pattern) if item_id not in old_ids]
+    """The names that are in the new text but not in the old text.
+
+    The id can change when a model gets a new version (for example
+    char_donut2 replaces char_donut), so compare the names.
+    """
+    old_names = {name.casefold() for _, name in named_items(old_text, pattern)}
+    return [
+        name
+        for _, name in named_items(new_text, pattern)
+        if name.casefold() not in old_names
+    ]
 
 
 def read_version(text: str) -> tuple[str, int]:
