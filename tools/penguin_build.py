@@ -32,6 +32,12 @@ CREAM = (255, 247, 230)
 BEAK = (240, 138, 90)
 FOOT = (233, 130, 88)
 EYE = (18, 14, 32)
+# Layout from the reference picture, as parts of the body height (top 0.935, bottom -0.957):
+# the face patch top sits 16% down, the eyes 31% down, the beak 36% down.
+FACE_TOP = 0.63
+EYE_Y = 0.35
+BEAK_Y = 0.25
+EYE_X = 0.33
 SHINE = (255, 255, 255)
 
 
@@ -125,26 +131,28 @@ def uv_of(pos):
 
 
 def eye_centres(pos):
-    """The middle of each white eye patch: the front upper part of its side.
+    """The eye places on the front of the face: the surface points nearest the layout targets.
 
-    The marks are in the units of the model, so they stay right after the decimation.
+    The targets are fractions of the model (EYE_X, EYE_Y), so the eyes stay on the model shape.
     """
     centres = []
+    front = pos[:, 2] > 0.28
     for side in (1, -1):
-        m = (
-            (np.sign(pos[:, 0]) == side)
-            & (np.abs(pos[:, 0]) > 0.10)
-            & (np.abs(pos[:, 0]) < 0.62)
-            & (pos[:, 1] > 0.10)
-            & (pos[:, 2] > 0.28)
-        )
-        if not m.any():
-            continue
-        c = pos[m].mean(axis=0)
+        target = np.array([side * EYE_X, EYE_Y])
+        d = (pos[:, 0] - target[0]) ** 2 + (pos[:, 1] - target[1]) ** 2
+        d[~front] = np.inf
+        c = pos[int(np.argmin(d))].copy()
         # The eye sits on the surface, a little above the middle of its patch.
         c[1] += 0.02
         centres.append(c)
     return centres
+
+
+def beak_place(pos):
+    """The beak place: the front surface point at the middle of the face, at BEAK_Y."""
+    d = pos[:, 0] ** 2 + (pos[:, 1] - BEAK_Y) ** 2
+    d[pos[:, 2] < 0.4] = np.inf
+    return pos[int(np.argmin(d))]
 
 
 def vertex_colour(pos):
@@ -152,7 +160,8 @@ def vertex_colour(pos):
     col = np.tile(np.array(BODY, dtype=np.float32), (len(pos), 1))
     # The cream face and the cream belly are the front of the model.
     front = z > 0.18
-    face = front & (y > -0.02) & (np.abs(x) < 0.66)
+    # Reference layout: the white face patch ends at FACE_TOP, so the head above it is dark.
+    face = front & (y > -0.02) & (y <= FACE_TOP) & (np.abs(x) < 0.66)
     belly = front & (y <= -0.02) & (np.abs(x) < 0.66)
     col[face] = CREAM
     col[belly] = CREAM
@@ -169,7 +178,7 @@ def draw_face(img, pos, centres):
     """
     d = ImageDraw.Draw(img)
     k = TEX / 1024.0
-    tip = pos[np.argmax(pos[:, 2])]
+    tip = beak_place(pos)
     u, v = uv_of(np.array([tip]))
     bx, by = u[0] * (TEX - 1), v[0] * (TEX - 1)
     d.ellipse([bx - 26 * k, by - 34 * k, bx + 26 * k, by + 34 * k], fill=BEAK)

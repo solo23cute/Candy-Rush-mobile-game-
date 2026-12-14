@@ -631,7 +631,7 @@ object GameCatalog {
         "Midnight Cane Run","Neon Rainbow Ridge","Gummy Bear Grotto","Crystal Candy Cove","Ice Cream Cone Pass",
         "Starlit Cane Sprint","Frosted Fluff Night","Glow Gummy Grove","Thundercloud Parade","Midnight Candy Crown",
         "Hatching Chick Hollow","Gummy Bear Egg Hunt","Rainy Rainbow Nests","Gummy Garden Grove","Cupcake Chick Cottage",
-        "Midnight Fast Food Rush"
+        "Midnight Fast Food Rush","Candy Runway Dash"
     )
 
     private val LEVEL_TINTS = listOf(

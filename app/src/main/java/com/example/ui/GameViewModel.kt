@@ -970,7 +970,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
                 return@launch
             }
             val hero = GltfMeshLoader.normalizeHeroMesh(
-                mesh, look, eyesOf(ch), useFaceEyes = faceEyesFor(id)
+                mesh, look, eyesOf(ch), useFaceEyes = faceEyesFor(id), faceEyeHeight = faceEyeHeightFor(id)
             )
             // A slow load must not paint over the model the player picked after it.
             if (token != labPreviewToken || _uiState.value.viewerCharId != id) return@launch
@@ -1605,7 +1605,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
                 skinnedTexture(savedLook, skin, id, 512) ?: savedLook
             }
             importedModelHero = GltfMeshLoader.normalizeHeroMesh(
-                mesh, worn, eyesOf(ch), useFaceEyes = faceEyesFor(id)
+                mesh, worn, eyesOf(ch), useFaceEyes = faceEyesFor(id), faceEyeHeight = faceEyeHeightFor(id)
             )
             uploadedAlbedoBitmap = null
             uploadedAlbedoWithEyes = null
@@ -2161,6 +2161,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
         val hasEyes: Boolean = false,
         /** True when the model takes its two eyes from the shape of its face. */
         val faceEyes: Boolean = false,
+        /** Height of the face eyes on the model, as a part of its radius. */
+        val faceEyeHeight: Float = GltfMeshLoader.FACE_EYE_HEIGHT,
         /** True when a skin paints the whole body of this model and keeps only its eyes. */
         val onlyEyes: Boolean = false
     )
@@ -2168,6 +2170,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
     /** True when this model gets its two eyes from the shape of its face. */
     private fun faceEyesFor(charId: String?): Boolean =
         charId?.let { id -> builtInCharacters.find { it.id == id }?.faceEyes } ?: false
+
+    /** The face eye height of a built-in model, or the default for any other model. */
+    private fun faceEyeHeightFor(charId: String?): Float =
+        charId?.let { id -> builtInCharacters.find { it.id == id }?.faceEyeHeight } ?: GltfMeshLoader.FACE_EYE_HEIGHT
 
     /** The eye balls saved with a character. They stay on the model with every skin. */
     private fun eyesOf(ch: CustomCharacterDef): List<HeroEye> =
@@ -2190,7 +2196,17 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
             // (unlock state and equip carry over), so they get the new texture too.
             "char_puffle5", "Blue Puffle", "models/blue_puffle.glb", 0x5AA9FF,
             replaces = listOf("char_puffle", "char_puffle2", "char_puffle3"),
-            texAsset = "textures/puffle_face.png", hasEyes = true
+            texAsset = "textures/puffle_face.png", hasEyes = true,
+            // The eyes are painted on the texture from the eye texture, at the model's eye places.
+            faceEyes = false,
+            // Height of the eyes on the model (the painted eyes sit at the middle of the face).
+            faceEyeHeight = 0f
+        ),
+        BuiltInCharacter(
+            // The Sketchfab puffle, baked into one texture: the body and the eye texture share it,
+            // so a skin changes the body colour and the dark eyes stay on the model.
+            "char_puffle7", "Sketch Puffle", "models/puffle_new.glb", 0x5AA9FF,
+            texAsset = "textures/puffle_new_atlas.png", hasEyes = true
         ),
         BuiltInCharacter(
             // char_fluffy14: small eyes, each one in a fur hollow on the face, like the close-up of
@@ -2297,7 +2313,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
                     asPrize = false,
                     // The eyes of the model are saved with it, so a skin never takes them away.
                     eyeData = eyeDataOf(
-                        GltfMeshLoader.eyeAnchors(hero.mesh, useFaceEyes = b.faceEyes)
+                        GltfMeshLoader.eyeAnchors(hero.mesh, useFaceEyes = b.faceEyes, heightFrac = b.faceEyeHeight)
                     )
                 )
                 old.forEach { repo.deleteCharacterAssets(it) }
@@ -2328,7 +2344,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
                 val texBmp = skinnedTexture(ownTex, charSkin, customChar.id, 512)
                 val customHero = meshData?.let {
                     GltfMeshLoader.normalizeHeroMesh(
-                        it, texBmp, eyesOf(customChar), useFaceEyes = faceEyesFor(customChar.id)
+                        it, texBmp, eyesOf(customChar), useFaceEyes = faceEyesFor(customChar.id), faceEyeHeight = faceEyeHeightFor(customChar.id)
                     )
                 }
                 glRenderer.requestHeroAppearance(
