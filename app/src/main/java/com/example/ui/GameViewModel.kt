@@ -1155,14 +1155,15 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
         val missing = builtInCharacters.filter { b -> save.customCharacters.none { it.id == b.id } }
         if (missing.isEmpty()) return@withContext save
 
+        val app = getApplication<Application>()
         var chars = save.customCharacters
         for (b in missing) {
             runCatching {
-                val cacheFile = File(application.cacheDir, b.asset.substringAfterLast('/'))
-                application.assets.open(b.asset).use { input ->
+                val cacheFile = File(app.cacheDir, b.asset.substringAfterLast('/'))
+                app.assets.open(b.asset).use { input ->
                     cacheFile.outputStream().use { input.copyTo(it) }
                 }
-                val hero = GltfMeshLoader.loadCustomModelFromUri(application, Uri.fromFile(cacheFile))
+                val hero = GltfMeshLoader.loadCustomModelFromUri(app, Uri.fromFile(cacheFile))
                     ?: return@runCatching
                 val meshFile = repo.saveCharacterMesh(b.id, hero.mesh) ?: return@runCatching
                 val texBmp = hero.baseColor ?: TexturePainter.drawnFurBitmap(b.accent, 512)
