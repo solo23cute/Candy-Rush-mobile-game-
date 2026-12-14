@@ -56,6 +56,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.Modifier
@@ -333,6 +334,14 @@ fun CandyRushApp(
         StageToastBanner(message = uiState.toastMessage)
     }
 }
+
+/** Where floating combo callouts appear. Each new one takes the next spot, away from the score and multiplier. */
+private val calloutSpots: List<Alignment> = listOf(
+    BiasAlignment(0f, -0.5f),
+    BiasAlignment(-0.42f, -0.1f),
+    BiasAlignment(0.3f, -0.22f),
+    BiasAlignment(-0.1f, 0.12f)
+)
 
 @Composable
 private fun GameHud(
@@ -734,25 +743,32 @@ private fun GameHud(
                     }
                 }
 
-                AnimatedVisibility(
-                    visible = !hud.comboCalloutText.isNullOrEmpty(),
-                    enter = fadeIn(tween(100)) + scaleIn(initialScale = 0.72f),
-                    exit = fadeOut(tween(220)) + scaleOut(targetScale = 0.9f)
+            }
+
+            // Floating combo callouts: small, and each new one appears in a different spot
+            // so consecutive callouts do not cover each other or the multiplier.
+            val calloutSpot = calloutSpots[Math.floorMod(hud.comboCalloutId, calloutSpots.size.toLong()).toInt()]
+            AnimatedVisibility(
+                visible = !hud.comboCalloutText.isNullOrEmpty(),
+                modifier = Modifier.align(calloutSpot),
+                enter = fadeIn(tween(100)) + scaleIn(initialScale = 0.72f),
+                exit = fadeOut(tween(220)) + scaleOut(targetScale = 0.9f)
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(999.dp),
+                    color = Color(0xB321124A),
+                    border = BorderStroke(1.5.dp, CandyPalette.GoldTop),
+                    shadowElevation = 4.dp,
+                    modifier = Modifier.testTag("combo_callout_pill")
                 ) {
-                    Surface(
-                        shape = RoundedCornerShape(999.dp),
-                        color = Color(0xBA21124A),
-                        border = BorderStroke(2.5.dp, CandyPalette.GoldTop),
-                        shadowElevation = 6.dp,
-                        modifier = Modifier.testTag("combo_callout_pill")
-                    ) {
-                        CandyBrickBreakCallout(
-                            text = hud.comboCalloutText.orEmpty(),
-                            calloutId = hud.comboCalloutId,
-                            candyCrushActive = hud.candyCrushActive,
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
-                        )
-                    }
+                    CandyBrickBreakCallout(
+                        text = hud.comboCalloutText.orEmpty(),
+                        calloutId = hud.comboCalloutId,
+                        candyCrushActive = hud.candyCrushActive,
+                        fontSize = 15.sp,
+                        strokeWidthDp = 2.2.dp,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                    )
                 }
             }
 

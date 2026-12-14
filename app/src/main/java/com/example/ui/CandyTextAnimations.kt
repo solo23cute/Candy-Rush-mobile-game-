@@ -359,7 +359,9 @@ fun CandyBrickBreakCallout(
     text: String,
     calloutId: Long,
     candyCrushActive: Boolean,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    fontSize: TextUnit = 24.sp,
+    strokeWidthDp: Dp = 3.5.dp
 ) {
     key(calloutId) {
         val scale = remember { Animatable(0.86f) }
@@ -379,7 +381,7 @@ fun CandyBrickBreakCallout(
 
         CandyBouncingText(
             text = text,
-            fontSize = 24.sp,
+            fontSize = fontSize,
             fillColors = if (candyCrushActive) {
                 listOf(Color(0xFFFFF8B0), Color(0xFFFF75CA))
             } else {
@@ -389,7 +391,7 @@ fun CandyBrickBreakCallout(
             bounceDp = 5f,
             tiltDeg = 9f,
             rainbow = candyCrushActive,
-            strokeWidthDp = 3.5.dp,
+            strokeWidthDp = strokeWidthDp,
             modifier = modifier.graphicsLayer {
                 scaleX = scale.value
                 scaleY = scale.value
