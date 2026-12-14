@@ -178,7 +178,7 @@ object TexturePainter {
         }
         val out = createBitmap(size, size)
         out.setPixels(pixels, 0, size, 0, 0, size, size)
-        copyFeaturePixels(out, source, size)
+        copyFeaturePixels(out, source, size, bodyHue)
         if (scaled !== source) scaled.recycle()
         return out
     }
@@ -187,7 +187,8 @@ object TexturePainter {
     private const val FEATURE_SAMPLE = 512
 
     /** True for eye, pupil, mouth and badge pixels, which keep their own color. */
-    private fun isFeaturePixel(c: Int, bodyHue: Float?, hsl: FloatArray): Boolean {
+    internal fun isFeaturePixel(c: Int, bodyHue: Float?, hsl: FloatArray): Boolean {
+        if (((c ushr 24) and 0xFF) < 8) return false
         rgbToHsl((c ushr 16) and 0xFF, (c ushr 8) and 0xFF, c and 0xFF, hsl)
         val sat = hsl[1]
         val lum = hsl[2]
@@ -196,40 +197,40 @@ object TexturePainter {
     }
 
     /**
-     * Copies the eye and mouth pixels of the full-size [source] into [out].
+     * Puts the eye and mouth pixels of [source] back into the scaled [out] for [size].
      * A small eye island fades into the fur color when the texture is scaled down, so each output
      * pixel takes the strongest original detail pixel of its block. Whites and blacks win.
+     * When [source] is not larger than [size], the recolor loop already skipped those pixels.
      */
-    private fun copyFeaturePixels(out: Bitmap, source: Bitmap, size: Int) {
-        val hiSize = min(source.width, FEATURE_SAMPLE).coerceAtLeast(size)
+    private fun copyFeaturePixels(out: Bitmap, source: Bitmap, size: Int, bodyHue: Float?) {
+        val hiSize = min(source.width, FEATURE_SAMPLE)
+        if (size >= hiSize) return
         val hi = if (hiSize != source.width) source.scale(hiSize, hiSize) else source
         val hiPixels = IntArray(hiSize * hiSize)
         hi.getPixels(hiPixels, 0, hiSize, 0, 0, hiSize, hiSize)
-        val bodyHue = dominantHueOf(hiPixels)
         val outPixels = IntArray(size * size)
         out.getPixels(outPixels, 0, size, 0, 0, size, size)
-        val step = max(1, hiSize / size)
         val hsl = FloatArray(3)
         for (y in 0 until size) {
+            val y0 = y * hiSize / size
+            val y1 = (((y + 1) * hiSize + size - 1) / size).coerceAtMost(hiSize)
             for (x in 0 until size) {
+                val x0 = x * hiSize / size
+                val x1 = (((x + 1) * hiSize + size - 1) / size).coerceAtMost(hiSize)
                 var best = 0
                 var bestScore = -1f
-                var yy = y * step
-                while (yy < min((y + 1) * step, hiSize)) {
+                for (yy in y0 until max(y0 + 1, y1)) {
                     val row = yy * hiSize
-                    var xx = x * step
-                    while (xx < min((x + 1) * step, hiSize)) {
+                    for (xx in x0 until max(x0 + 1, x1)) {
                         val c = hiPixels[row + xx]
                         if (isFeaturePixel(c, bodyHue, hsl)) {
                             val score = abs(hsl[2] - 0.5f)
                             if (score > bestScore) {
                                 bestScore = score
-                                best = c or (0xFF shl 24)
+                                best = c
                             }
                         }
-                        xx++
                     }
-                    yy++
                 }
                 if (bestScore >= 0f) outPixels[y * size + x] = best
             }
@@ -323,7 +324,7 @@ object TexturePainter {
             pixels[i] = (a shl 24) or (rgb and 0x00FFFFFF)
         }
         out.setPixels(pixels, 0, size, 0, 0, size, size)
-        if (preserveEyes) copyFeaturePixels(out, source, size)
+        if (preserveEyes) copyFeaturePixels(out, source, size, bodyHue)
         return out
     }
 

@@ -120,15 +120,11 @@ object PatternLabPainter {
         roughApplied.getPixels(outPixels, 0, size, 0, 0, size, size)
         eyeRef.getPixels(refPixels, 0, size, 0, 0, size, size)
         val hsl = FloatArray(3)
+        // Same rule as the skin recolor: grey, very dark, very bright or off-hue pixels are the eyes.
+        val bodyHue = TexturePainter.dominantHueOf(refPixels)
         for (i in refPixels.indices) {
             val c = refPixels[i]
-            val r = (c ushr 16) and 0xFF
-            val g = (c ushr 8) and 0xFF
-            val b = c and 0xFF
-            TexturePainter.rgbToHsl(r, g, b, hsl)
-            val sat = hsl[1]
-            val lum = hsl[2]
-            if (sat <= 0.11f || lum <= 0.14f || lum >= 0.90f) {
+            if (TexturePainter.isFeaturePixel(c, bodyHue, hsl)) {
                 outPixels[i] = c
             }
         }
