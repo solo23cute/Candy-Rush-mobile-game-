@@ -177,6 +177,13 @@ fun ShopOverlay(
                                 strokeWidthDp = 3.dp
                             )
                         }
+                    }
+
+                    // Wallet on its own line, so the title keeps the full width of the header
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.End
+                    ) {
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             Surface(
                                 modifier = Modifier.offset { IntOffset(walletShake.value.dp.roundToPx(), 0) },
