@@ -1810,20 +1810,18 @@ class CandyRushEngine(
     private fun buildPlinkoBoard() {
         plinkoPegs.clear()
         plinkoSlots.clear()
-        var row = 0
-        var y = 6.4f
-        while (y > 1.2f) {
-            val count = 5 + row
+        // Full triangle: each row adds one peg, so the pegs widen evenly down to the slots
+        val rows = 7
+        for (row in 0 until rows) {
+            val count = 3 + row
+            val y = 6.8f - row * 0.85f
             for (i in 0 until count) {
-                val x = (i - (count - 1) / 2f) * 1.05f * 1.4f
-                if (abs(x) > 8.4f) continue
+                val x = (i - (count - 1) / 2f) * 1.5f
                 plinkoPegs.add(PlinkoPeg(x, y, -6f + (row % 2) * 0.9f))
             }
-            row += 1
-            y -= 1.15f
         }
         for (i in 0 until 4) {
-            val x = (i - 1.5f) * 3.4f
+            val x = (i - 1.5f) * 3.2f
             plinkoSlots.add(PlinkoSlot(x, 0.55f, 1.6f, (i - 1.5f) * 0.12f))
         }
     }

@@ -559,8 +559,8 @@ private fun GameHud(
 
                 // Active Candy Power-Up Badges with live countdown timer bars
                 if (hud.activePowerUps.isNotEmpty()) {
-                    Column(
-                        verticalArrangement = Arrangement.spacedBy(5.dp),
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
                         modifier = Modifier.testTag("active_powerups_column")
                     ) {
                         hud.activePowerUps.forEach { power ->
@@ -571,7 +571,7 @@ private fun GameHud(
             }
 
             // Place-your-finger prompt: shown only inside the run, before it starts
-            if (hud.mode == GameMode.INTRO) {
+            if (hud.mode == GameMode.INTRO && !uiState.shopOpen && !uiState.levelsOpen && !uiState.dailyOpen && !uiState.quitMenuOpen) {
                 PixelPanel(modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 36.dp)) {
                     CandyBouncingText(
                         text = stringResource(R.string.hint_place_finger),
@@ -587,10 +587,10 @@ private fun GameHud(
             }
 
             // Top-Right Cluster: blue distance pill + candy-cane pause ring
-            Row(
+            Column(
                 modifier = Modifier.align(Alignment.TopEnd),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                horizontalAlignment = Alignment.End,
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Box(
                     modifier = Modifier
@@ -612,17 +612,21 @@ private fun GameHud(
                     )
                 }
 
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
                 SoundCircleButton(
                     soundEnabled = uiState.save.soundEnabled,
                     musicEnabled = uiState.save.musicEnabled,
                     onClick = onToggleSound,
-                    modifier = Modifier.size(52.dp)
+                    modifier = Modifier.size(44.dp)
                 )
 
                 Surface(
                     onClick = onPauseClick,
                     modifier = Modifier
-                        .size(64.dp)
+                        .size(52.dp)
                         .testTag("pause_button"),
                     shape = CircleShape,
                     color = Color.Transparent,
@@ -673,6 +677,7 @@ private fun GameHud(
                             }
                         }
                     }
+                }
                 }
             }
 

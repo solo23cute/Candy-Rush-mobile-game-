@@ -491,6 +491,11 @@ class CandyRushGLRenderer(
             0f, 1f, 0f
         )
         Matrix.multiplyMM(vp, 0, proj, 0, view, 0)
+        if (engine.plinkoActive) {
+            // Dedicated Plinko camera: frames the whole peg board head-on
+            Matrix.setLookAtM(view, 0, 0f, 4.2f, 52f, 0f, 4.2f, -6f, 0f, 1f, 0f)
+            Matrix.multiplyMM(vp, 0, proj, 0, view, 0)
+        }
 
         GLES30.glUniform3f(uLightDir, -0.45f, 0.85f, 0.35f)
         GLES30.glUniform3f(uCamPos, engine.camPos[0], engine.camPos[1], engine.camPos[2])
@@ -500,12 +505,11 @@ class CandyRushGLRenderer(
         GLES30.glActiveTexture(GLES30.GL_TEXTURE0)
         GLES30.glUniform1i(uTex, 0)
 
-        drawSkyAndFarLand()
-        drawOcean()
-
         if (engine.plinkoActive) {
             drawPlinkoBoard()
         } else {
+            drawSkyAndFarLand()
+            drawOcean()
             for (seg in engine.segments) {
                 drawSegment(seg)
             }
