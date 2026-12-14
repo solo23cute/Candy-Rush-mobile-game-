@@ -148,28 +148,6 @@ object TexturePainter {
         return Color.argb(255, ri, gi, bi)
     }
 
-    /**
-     * Puts the colors of [paint] on [source], such as the skin from the maker on a model.
-     * The eyes of [source] stay, so the model is still readable.
-     */
-    fun paintOverBitmap(source: Bitmap?, paint: Bitmap?, size: Int = 512): Bitmap? {
-        if (source == null || paint == null) return null
-        val out = source.scale(size, size).copy(Bitmap.Config.ARGB_8888, true)
-        val painted = paint.scale(size, size)
-        val pixels = IntArray(size * size)
-        painted.getPixels(pixels, 0, size, 0, 0, size, size)
-        val eyes = eyeMask(source, size)
-        for (i in pixels.indices) {
-            if (eyes[i] != 0) {
-                pixels[i] = eyes[i]
-            } else {
-                pixels[i] = pixels[i] or (0xFF shl 24)
-            }
-        }
-        out.setPixels(pixels, 0, size, 0, 0, size, size)
-        return out
-    }
-
     fun recolorSkinBitmap(source: Bitmap?, skin: SkinDef, size: Int = 512): Bitmap? {
         if (source == null) return null
         val scaled = source.scale(size, size)

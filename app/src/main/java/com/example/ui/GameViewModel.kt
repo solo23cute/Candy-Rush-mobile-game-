@@ -573,12 +573,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
         viewModelScope.launch(Dispatchers.Default) {
             val tex = repo.loadCharacterTexture(ch.texFile) ?: TexturePainter.drawnFurBitmap(ch.accentColor, 256)
             val thumbs = GameCatalog.skinsForModel(_uiState.value.save.hasCustomSkin).associate { skin ->
-                val bmp = if (skin.id == "custom") {
-                    TexturePainter.paintOverBitmap(tex, customSkinBitmap, 96)
-                } else {
-                    TexturePainter.recolorSkinBitmap(tex, skin, 96)
-                }
-                skin.id to (bmp ?: tex.scale(96, 96))
+                skin.id to (TexturePainter.recolorSkinBitmap(tex, skin, 96) ?: tex.scale(96, 96))
             }
             _uiState.update { st -> if (st.skinCharId == charId) st.copy(charSkinThumbs = thumbs) else st }
         }
@@ -641,7 +636,6 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
             val skin = GameCatalog.skinsForModel(_uiState.value.save.hasCustomSkin).find { it.id == ch.skin }
             val bmp = when {
                 tex == null -> TexturePainter.drawnFurBitmap(ch.accentColor, 96)
-                ch.skin == "custom" -> TexturePainter.paintOverBitmap(tex, customSkinBitmap, 96) ?: tex.scale(96, 96)
                 skin != null -> TexturePainter.recolorSkinBitmap(tex, skin, 96) ?: tex.scale(96, 96)
                 else -> tex.scale(96, 96)
             }
@@ -1466,11 +1460,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
                 val ownTex = repo.loadCharacterTexture(customChar.texFile)
                 // The skin colors the model texture and keeps its own eyes, so the model stays readable.
                 val charSkin = GameCatalog.skinsForModel(save.hasCustomSkin).find { it.id == customChar.skin }
-                val texBmp = when {
-                    ownTex == null -> null
-                    customChar.skin == "custom" -> TexturePainter.paintOverBitmap(ownTex, customSkinBitmap, 512) ?: ownTex
-                    charSkin != null -> TexturePainter.recolorSkinBitmap(ownTex, charSkin, 512) ?: ownTex
-                    else -> ownTex
+                val texBmp = if (charSkin != null && ownTex != null) {
+                    TexturePainter.recolorSkinBitmap(ownTex, charSkin, 512) ?: ownTex
+                } else {
+                    ownTex
                 }
                 val customHero = meshData?.let { GltfMeshLoader.normalizeHeroMesh(it, texBmp) }
                 glRenderer.requestHeroAppearance(

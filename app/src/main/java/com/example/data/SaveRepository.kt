@@ -179,7 +179,7 @@ class SaveRepository(private val context: Context) {
             meshOk && texOk
         }.map { ch ->
             val open = if (!ch.unlocked && ch.unlockType == UnlockRuleType.UNLOCKED) ch.copy(unlocked = true) else ch
-            if (open.skin in knownSkins) open else open.copy(skin = "")
+            if (open.skin in knownSkins && open.skin != "custom") open else open.copy(skin = "")
         }
         val knownCustomCharIds = validChars.filter { it.unlocked }.map { it.id }.toSet()
         val knownTrails = GameCatalog.TRAILS.map { it.id }.toSet()
