@@ -1631,6 +1631,49 @@ class CandyRushEngine(
             seg.scenery.add(SceneryObj(SceneryKind.GUMMY_BEAR, s * rand(18.5f, 22f), 2.4f, rand(-8f, 8f), rand(1.0f, 1.35f), rotY = -s * 0.3f))
         }
 
+        // Midnight Candy Cane level: gummy bears, glowing crystals, fluffy white trees and ice
+        // cream cone hills stand on the pink ground on both sides of the road, as in the picture.
+        // The pink ground is the top of the frosted bank: the frosting box sits at y 2.32 with a
+        // height of 0.65, so its top is y 2.645 and it runs from x 16.5 out to x 34. The props
+        // stand a hair above that top, so they are not sunk into the bank.
+        if (lv.themeIndex == GameCatalog.MIDNIGHT_THEME_INDEX) {
+            val bankTop = 2.64f
+            for (s in intArrayOf(-1, 1)) {
+                // A gummy bear beside the road, on every part of the track.
+                seg.scenery.add(
+                    SceneryObj(
+                        SceneryKind.GUMMY_BEAR, s * rand(17.2f, 19.6f), bankTop, rand(-8f, 8f),
+                        rand(1.2f, 1.6f), rotY = -s * 0.35f, variant = Random.nextInt(5)
+                    )
+                )
+                // Big glowing crystals.
+                seg.scenery.add(
+                    SceneryObj(
+                        SceneryKind.CRYSTAL_CLUSTER, s * rand(20.2f, 23f), bankTop, rand(-8f, 8f),
+                        rand(1.3f, 1.8f), variant = if (s < 0) 0 else 1
+                    )
+                )
+                // Fluffy white trees.
+                if (Random.nextFloat() < 0.85f) {
+                    seg.scenery.add(
+                        SceneryObj(
+                            SceneryKind.CANDY_TREE, s * rand(23.2f, 26.5f), bankTop, rand(-8f, 8f),
+                            rand(1.0f, 1.4f), variant = 1
+                        )
+                    )
+                }
+            }
+            // Ice cream cone hills behind the bank, tall enough to stand over it.
+            if (Random.nextFloat() < 0.9f) {
+                seg.scenery.add(
+                    SceneryObj(
+                        SceneryKind.WAFFLE_MOUNTAIN, sideSign() * rand(30f, 42f), 0f, rand(-8f, 8f),
+                        rand(1.5f, 2.1f), variant = 0
+                    )
+                )
+            }
+        }
+
         // Periodic iconic Candy Cane Archways spanning the 3-lane track with rainbow jellybean & coin arc above
         val segIndex = ((-seg.z) / PhysicsConfig.SEG_LEN).roundToInt()
         val d0 = -seg.z

@@ -270,7 +270,8 @@ class SaveRepository(private val context: Context) {
                         unlockTarget = co.optInt("unlockTarget", 0),
                         unlocked = co.optBoolean("unlocked", true),
                         asPrize = co.optBoolean("asPrize", false),
-                        skin = co.optString("skin", "")
+                        skin = co.optString("skin", ""),
+                        eyeData = floatList(co.optJSONArray("eyes"))
                     )
                 )
             }
@@ -342,10 +343,24 @@ class SaveRepository(private val context: Context) {
             co.put("unlocked", c.unlocked)
             co.put("asPrize", c.asPrize)
             co.put("skin", c.skin)
+            if (c.eyeData.isNotEmpty()) {
+                val eyes = JSONArray()
+                c.eyeData.forEach { eyes.put(it.toDouble()) }
+                co.put("eyes", eyes)
+            }
             charsArr.put(co)
         }
         obj.put("customCharacters", charsArr)
         return obj.toString()
+    }
+
+    private fun floatList(arr: JSONArray?): List<Float> {
+        if (arr == null) return emptyList()
+        val out = ArrayList<Float>(arr.length())
+        for (i in 0 until arr.length()) {
+            out.add(arr.optDouble(i, 0.0).toFloat())
+        }
+        return out
     }
 
     private fun JSONArray?.toStringList(): List<String> {

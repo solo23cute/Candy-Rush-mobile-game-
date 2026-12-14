@@ -18,6 +18,17 @@ import kotlin.math.atan2
 import kotlin.math.max
 import kotlin.math.sqrt
 
+/** One eye of a hero model, as a ball that sits in the face. */
+data class HeroEye(
+    val x: Float,
+    val y: Float,
+    val z: Float,
+    val nx: Float,
+    val ny: Float,
+    val nz: Float,
+    val radius: Float
+)
+
 data class LoadedGltfHero(
     val mesh: MeshData,
     val baseColor: Bitmap?,
@@ -25,12 +36,18 @@ data class LoadedGltfHero(
     val offsetX: Float,
     val offsetY: Float,
     val offsetZ: Float,
-    val heroRadius: Float
+    val heroRadius: Float,
+    val eyes: List<HeroEye> = emptyList()
 )
 
 object GltfMeshLoader {
 
-    fun normalizeHeroMesh(mesh: MeshData, baseColor: Bitmap?): LoadedGltfHero {
+    fun normalizeHeroMesh(
+        mesh: MeshData,
+        baseColor: Bitmap?,
+        eyeUvs: List<FloatArray> = emptyList(),
+        storedEyes: List<HeroEye> = emptyList()
+    ): LoadedGltfHero {
         val verts = mesh.vertices
         var minX = Float.MAX_VALUE; var maxX = -Float.MAX_VALUE
         var minY = Float.MAX_VALUE; var maxY = -Float.MAX_VALUE
@@ -61,6 +78,13 @@ object GltfMeshLoader {
         val scale = (PhysicsConfig.BALL_R * 2f * 1.06f) / maxDim
         val heroR = (maxDim * scale) * 0.5f
 
+        // Eye balls are real shapes, not paint: each one sits on the fur of the face and goes a
+        // little into the head, so it keeps its depth when the head turns. The eyes saved with the
+        // model win, so a skin or a copy of the model never takes them away.
+        val eyes = if (storedEyes.isNotEmpty()) storedEyes else eyeUvs.mapNotNull {
+            anchorEye(mesh, it[0], it[1], maxDim * 0.034f)
+        }
+
         return LoadedGltfHero(
             mesh = mesh,
             baseColor = baseColor,
@@ -68,8 +92,74 @@ object GltfMeshLoader {
             offsetX = -cx * scale,
             offsetY = -cy * scale,
             offsetZ = -cz * scale,
-            heroRadius = heroR
+            heroRadius = heroR,
+            eyes = eyes
         )
+    }
+
+    /** The eye balls of a model, in the units of the model. Use them to keep the eyes with it. */
+    fun eyeAnchors(mesh: MeshData, eyeUvs: List<FloatArray>): List<HeroEye> {
+        if (eyeUvs.isEmpty()) return emptyList()
+        val verts = mesh.vertices
+        var maxDim = 0.001f
+        var i = 0
+        var minX = Float.MAX_VALUE; var maxX = -Float.MAX_VALUE
+        var minY = Float.MAX_VALUE; var maxY = -Float.MAX_VALUE
+        var minZ = Float.MAX_VALUE; var maxZ = -Float.MAX_VALUE
+        while (i + 7 < verts.size) {
+            val px = verts[i]; val py = verts[i + 1]; val pz = verts[i + 2]
+            if (px < minX) minX = px; if (px > maxX) maxX = px
+            if (py < minY) minY = py; if (py > maxY) maxY = py
+            if (pz < minZ) minZ = pz; if (pz > maxZ) maxZ = pz
+            i += 8
+        }
+        if (minX <= maxX) maxDim = max(maxX - minX, max(maxY - minY, maxZ - minZ))
+        return eyeUvs.mapNotNull { anchorEye(mesh, it[0], it[1], maxDim * 0.034f) }
+    }
+
+    /** How far each eye ball turns sideways, in degrees, when you look at the face. */
+    const val EYE_TILT_DEG = -20f
+
+    /**
+     * Find the fur under one point of the model texture and put an eye ball there.
+     * The eye UV is the place of the painted eye in the texture of the model.
+     */
+    private fun anchorEye(mesh: MeshData, tu: Float, tv: Float, radius: Float): HeroEye? {
+        val verts = mesh.vertices
+        var bestX = 0f; var bestY = 0f; var bestZ = 0f
+        var bestNx = 0f; var bestNy = 0f; var bestNz = 1f
+        var bestD = Float.MAX_VALUE
+        var i = 0
+        while (i + 7 < verts.size) {
+            val x = verts[i]; val y = verts[i + 1]; val z = verts[i + 2]
+            val nx = verts[i + 3]; val ny = verts[i + 4]; val nz = verts[i + 5]
+            // Look only at fur that faces out of the front of the head.
+            if (nz < 0.15f) {
+                i += 8
+                continue
+            }
+            val u = ((atan2(x.toDouble(), z.toDouble()) / (2.0 * Math.PI)) + 0.5).toFloat()
+            val v = 0.5f - (y * 0.25f).coerceIn(-0.45f, 0.45f)
+            var du = u - tu
+            if (du > 0.5f) du -= 1f
+            if (du < -0.5f) du += 1f
+            // A step in v moves over more fur than a step in u, so it must count more.
+            val d = du * du + (v - tv) * (v - tv) * 2.4f
+            val outward = x * x + y * y + z * z
+            val bestOut = bestX * bestX + bestY * bestY + bestZ * bestZ
+            // Take a vertex with the right texture place. If two are about as close, take the one
+            // furthest out from the middle of the model, so the eye sits on the skin, not inside.
+            val better = d < bestD - 0.002f || (d <= bestD + 0.002f && outward > bestOut)
+            if (better) {
+                if (d < bestD) bestD = d
+                bestX = x; bestY = y; bestZ = z
+                val nl = sqrt(nx * nx + ny * ny + nz * nz).coerceAtLeast(0.0001f)
+                bestNx = nx / nl; bestNy = ny / nl; bestNz = nz / nl
+            }
+            i += 8
+        }
+        if (bestD > 0.02f) return null
+        return HeroEye(bestX, bestY, bestZ, bestNx, bestNy, bestNz, radius)
     }
 
     @Volatile
@@ -120,6 +210,7 @@ object GltfMeshLoader {
                 }
 
                 val baseColor = TexturePainter.loadAssetBitmap(context, "model2/baseColor_1.jpg", maxDim = 512)
+                // The big purple puff keeps its own painted eyes, as it always had.
                 normalizeHeroMesh(MeshData(vertices, indices), baseColor)
             }.getOrNull()
             cachedPuffHero = loaded

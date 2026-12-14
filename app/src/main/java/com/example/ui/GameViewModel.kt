@@ -4,8 +4,6 @@ import android.app.Application
 import android.content.ContentValues
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
-import android.graphics.Canvas
-import android.graphics.Rect
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
@@ -32,6 +30,7 @@ import com.example.engine.EngineEventListener
 import com.example.engine.HudSnapshot
 import com.example.engine.MakerPreviewGLRenderer
 import com.example.graphics.GltfMeshLoader
+import com.example.graphics.HeroEye
 import com.example.graphics.ImageTo3DGenerator
 import com.example.graphics.LoadedGltfHero
 import com.example.graphics.PatternLabPainter
@@ -715,7 +714,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
                 showToast("Could not load ${ch.name} in 3D")
                 return@launch
             }
-            val hero = GltfMeshLoader.normalizeHeroMesh(mesh, look)
+            val hero = GltfMeshLoader.normalizeHeroMesh(mesh, look, eyeUvsFor(id), eyesOf(ch))
             // A slow load must not paint over the model the player picked after it.
             if (_uiState.value.viewerCharId != id) return@launch
             makerPreviewRenderer.updatePreviewModel(customHero = hero, texBmp = look, resetToDefault = false)
@@ -1152,7 +1151,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
             // The saved look is the base, so the model's own eyes can stay on it.
             val savedLook = repo.loadCharacterTexture(ch.texFile)
             val hasEyes = builtInCharacters.find { it.id == id }?.hasEyes ?: modelHasEyes(savedLook)
-            importedModelHero = GltfMeshLoader.normalizeHeroMesh(mesh, savedLook)
+            importedModelHero = GltfMeshLoader.normalizeHeroMesh(mesh, savedLook, eyeUvsFor(id), eyesOf(ch))
             uploadedAlbedoBitmap = null
             uploadedAlbedoWithEyes = null
             stampedFromModel = null
@@ -1260,7 +1259,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
                 unlockType = st.labUnlockType,
                 unlockTarget = if (unlockedNow) 0 else st.labUnlockTarget,
                 unlocked = unlockedNow,
-                asPrize = st.labAsPrize && !unlockedNow
+                asPrize = st.labAsPrize && !unlockedNow,
+                // The eyes of the model travel with it, so every skin keeps them.
+                eyeData = hero?.eyes?.let { eyes -> eyeDataOf(eyes) } ?: emptyList()
             )
 
             // The skin maker also keeps the made skin as My UV Skin, so every model can wear it.
@@ -1488,24 +1489,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
             LabSourceMode.FROM_IMAGE -> image3DSourceBitmap
             else -> null
         } ?: return recolored
-        // Built-in characters know where their eyes are, so copy that area exactly.
-        val rect = st.labEditingCharId?.let { id -> builtInCharacters.find { it.id == id }?.eyeRect }
-        if (rect != null) return copyEyeRegion(recolored, own, rect)
+        // Only the eye, mouth and cheek pixels come back, each at its own place in the model
+        // texture. No box is copied, so a new skin never shows a square patch on the model.
         return TexturePainter.stampFeaturePixels(recolored, own, size)
-    }
-
-    private fun copyEyeRegion(target: Bitmap, source: Bitmap, rect: List<Float>): Bitmap {
-        val out = target.copy(Bitmap.Config.ARGB_8888, true)
-        val src = Rect(
-            (rect[0] * source.width).toInt(), (rect[1] * source.height).toInt(),
-            (rect[2] * source.width).toInt(), (rect[3] * source.height).toInt()
-        )
-        val dst = Rect(
-            (rect[0] * out.width).toInt(), (rect[1] * out.height).toInt(),
-            (rect[2] * out.width).toInt(), (rect[3] * out.height).toInt()
-        )
-        Canvas(out).drawBitmap(source, src, dst, null)
-        return out
     }
 
     private fun rebuildMakerThumbs() {
@@ -1607,9 +1593,23 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
         val texAsset: String? = null,
         /** True when the texture has eyes that stay when the skin changes. */
         val hasEyes: Boolean = false,
-        /** Eye area of the texture as left, top, right, bottom (0..1). Copied back when a skin changes. */
-        val eyeRect: List<Float>? = null
+        /** Place of each eye in the model texture (u, v). The game puts a real eye ball there. */
+        val eyeUvs: List<FloatArray>? = null
     )
+
+    /** The eye places of a built-in model. Every viewer uses them, so no view of a model is blank. */
+    private fun eyeUvsFor(charId: String?): List<FloatArray> =
+        charId?.let { id -> builtInCharacters.find { it.id == id }?.eyeUvs } ?: emptyList()
+
+    /** The eye balls saved with a character. They stay on the model with every skin. */
+    private fun eyesOf(ch: CustomCharacterDef): List<HeroEye> =
+        ch.eyeData.chunked(7).filter { it.size == 7 }.map {
+            HeroEye(it[0], it[1], it[2], it[3], it[4], it[5], it[6])
+        }
+
+    /** The numbers kept in the save file for the eye balls of a model. */
+    private fun eyeDataOf(eyes: List<HeroEye>): List<Float> =
+        eyes.flatMap { listOf(it.x, it.y, it.z, it.nx, it.ny, it.nz, it.radius) }
 
     private val builtInCharacters = listOf(
         BuiltInCharacter(
@@ -1622,32 +1622,32 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
             // (unlock state and equip carry over), so they get the new texture too.
             "char_puffle5", "Blue Puffle", "models/blue_puffle.glb", 0x5AA9FF,
             replaces = listOf("char_puffle", "char_puffle2", "char_puffle3"),
-            texAsset = "textures/puffle_face.png", hasEyes = true,
-            eyeRect = listOf(0.35f, 0.37f, 0.65f, 0.52f)
+            texAsset = "textures/puffle_face.png", hasEyes = true
         ),
         BuiltInCharacter(
-            // char_fluffy12: the eyes sit where the marked reference sheet shows them, side by side
-            // on the face. Two dark eyes with a white shine, a small mouth between them and a pale
-            // pink cheek on each side. The cheeks are pale on purpose, so a skin keeps them like the
-            // eyes and the mouth. Saves that hold the older ids are upgraded, so the model is made
-            // again.
-            "char_fluffy12", "Fluffy Creature", "models/fluffy_creature.glb", 0xFFD36B,
+            // char_fluffy14: small eyes, each one in a fur hollow on the face, like the close-up of
+            // the reference sheet. Each eye has a dark ring, an indigo middle and a white star, a
+            // small mouth sits between them and a pale pink cheek on each side. The eye and the
+            // cheek colors stay under the rules that keep them when a skin paints the body. Saves
+            // that hold the older ids are upgraded, so the model is made again.
+            "char_fluffy15", "Fluffy Creature", "models/fluffy_creature.glb", 0xFFD36B,
             replaces = listOf(
                 "char_fluffy", "char_fluffy2", "char_fluffy3", "char_fluffy4", "char_fluffy5",
                 "char_fluffy6", "char_fluffy7", "char_fluffy8", "char_fluffy9", "char_fluffy10",
-                "char_fluffy11"
+                "char_fluffy11", "char_fluffy12", "char_fluffy13", "char_fluffy14"
             ),
             texAsset = "textures/fluffy_face.png", hasEyes = true,
-            // The whole face (eyes, mouth and both cheeks) sits deep in the fur, as on the
-            // reference picture. The area is copied back when a skin repaints the body.
-            eyeRect = listOf(0.40f, 0.525f, 0.62f, 0.61f)
+            // Each eye is a real ball in the fur, not paint, so it keeps its depth from the side.
+            eyeUvs = listOf(
+                floatArrayOf(244f / 512f, 288f / 512f),
+                floatArrayOf(278f / 512f, 288f / 512f)
+            )
         ),
         // Merged offline into one mesh with one 512px atlas (body, eyes, grey fill), so it has no
         // separate texAsset: the loader takes the atlas embedded in the GLB.
         BuiltInCharacter(
             "char_puffle4", "Puffle", "models/puffle.glb", 0x4FB3E8,
-            hasEyes = true,
-            eyeRect = listOf(0.74f, 0.74f, 1.0f, 1.0f)
+            hasEyes = true
         )
     )
 
@@ -1668,6 +1668,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
                 val hero = GltfMeshLoader.loadCustomModelFromUri(app, Uri.fromFile(cacheFile))
                     ?: return@runCatching
                 val meshFile = repo.saveCharacterMesh(b.id, hero.mesh) ?: return@runCatching
+                // The eye balls are put on the model when it is drawn.
                 val texBmp = b.texAsset?.let { TexturePainter.loadAssetBitmap(app, it, 512) }
                     ?: hero.baseColor
                     ?: TexturePainter.drawnFurBitmap(b.accent, 512)
@@ -1685,7 +1686,11 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
                     unlockType = UnlockRuleType.GEMS,
                     unlockTarget = 100,
                     unlocked = old.any { it.unlocked },
-                    asPrize = false
+                    asPrize = false,
+                    // The eyes of the model are saved with it, so a skin never takes them away.
+                    eyeData = eyeDataOf(
+                        GltfMeshLoader.eyeAnchors(hero.mesh, b.eyeUvs ?: emptyList())
+                    )
                 )
                 old.forEach { repo.deleteCharacterAssets(it) }
                 chars = chars.filterNot { it.id in b.replaces } + newDef
@@ -1718,7 +1723,11 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
                     charSkin != null -> TexturePainter.recolorSkinBitmap(ownTex, charSkin, 512) ?: ownTex
                     else -> ownTex
                 }
-                val customHero = meshData?.let { GltfMeshLoader.normalizeHeroMesh(it, texBmp) }
+                val customHero = meshData?.let {
+                    GltfMeshLoader.normalizeHeroMesh(
+                        it, texBmp, eyeUvsFor(customChar.id), eyesOf(customChar)
+                    )
+                }
                 glRenderer.requestHeroAppearance(
                     customHero = customHero,
                     clearCustomMesh = customHero == null,

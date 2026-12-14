@@ -113,7 +113,12 @@ data class CustomCharacterDef(
     /** True when this created skin is the prize of the day-7 reward and a Plinko slot. */
     val asPrize: Boolean = false,
     /** Id of the shop skin (Galaxy, Lava...) that recolors this model, or "" for its own texture. */
-    val skin: String = ""
+    val skin: String = "",
+    /**
+     * The eye balls of this model, 7 numbers each: x, y, z, nx, ny, nz and radius, in the units
+     * of the model. They are kept with the model, so a skin never takes the eyes away.
+     */
+    val eyeData: List<Float> = emptyList()
 )
 
 data class DailyRewardDef(
@@ -401,8 +406,25 @@ object GameCatalog {
             sponge = 0xFFF2B8DC.toInt(), spongeLight = 0xFFFFD9EE.toInt(), spongeDark = 0xFFC48AB8.toInt(),
             skyTint = 0xFFE8CCFF.toInt(), rail = 0xFFFFB6E1.toInt(), hurdle = 0xFF9BDFFF.toInt(),
             grav = 0.88f, jump = 1.08f
+        ),
+        // Night sky, neon rainbow arcs, candy cane rails and a glowing ice road.
+        BiomeTheme(
+            name = "Midnight Candy Cane",
+            fogColor = 0xFF231146.toInt(),
+            waterColor = 0xFF4FD8FF.toInt(),
+            grassBase = 0xFFE7C0F8.toInt(),
+            stripeColor = 0x33FFFFFF,
+            sprinkles = listOf(0xFFFFFFFF.toInt(), 0xFFFF4D6D.toInt(), 0xFF5CE1E6.toInt(), 0xFFFFE45C.toInt(), 0xFF8CFFB0.toInt()),
+            sponge = 0xFF4A2A6E.toInt(), spongeLight = 0xFF6B4290.toInt(), spongeDark = 0xFF2E1948.toInt(),
+            skyTint = 0xFF8B6BD8.toInt(), rail = 0xFFFF5C8A.toInt(), hurdle = 0xFF5CE1E6.toInt(),
+            grav = 0.86f, jump = 1.06f
         )
     )
+
+    /** Theme index of the Midnight Candy Cane biome (the last entry in THEMES). */
+    const val MIDNIGHT_THEME_INDEX = 19
+    /** First level index (0-based) of the midnight candy cane levels. */
+    const val MIDNIGHT_FIRST_INDEX = 231
 
     /** Theme index of the Cotton Candy Clouds biome (the last entry in THEMES). */
     const val COTTON_THEME_INDEX = 18
@@ -501,7 +523,9 @@ object GameCatalog {
         "Boardwalk Churro Run","Sprinkle Donut Dash","Eclair Lane","Wafer Roll Rush","Caramel Drop Crossing",
         "Whipped Cream Hop","Boardwalk Candy Sprint","Churro Crown Circuit","Sugar Stroll Way","Sweet Treats Crown",
         "Cotton Cloud Run","Pink Fluff Path","Spun Sugar Sprint","Candy Floss Hop","Fluffy Rainbow Lane",
-        "Cloud Puff Crossing","Blue Swirl Sprint","Sugar Cloud Circuit","Floss Crown Dash","Cotton Candy Crown"
+        "Cloud Puff Crossing","Blue Swirl Sprint","Sugar Cloud Circuit","Floss Crown Dash","Cotton Candy Crown",
+        "Midnight Cane Run","Neon Rainbow Ridge","Gummy Bear Grotto","Crystal Candy Cove","Ice Cream Cone Pass",
+        "Starlit Cane Sprint","Frosted Fluff Night","Glow Gummy Grove","Thundercloud Parade","Midnight Candy Crown"
     )
 
     private val LEVEL_TINTS = listOf(
@@ -519,6 +543,7 @@ object GameCatalog {
             name = if (rainbow) "Rainbow $name" else name,
             themeIndex = when {
                 rainbow -> RAINBOW_THEME_INDEX
+                i >= MIDNIGHT_FIRST_INDEX -> MIDNIGHT_THEME_INDEX
                 i >= COTTON_FIRST_INDEX -> COTTON_THEME_INDEX
                 i >= SWEETS_FIRST_INDEX -> SWEETS_THEME_INDEX
                 i >= CAKE_FIRST_INDEX -> CAKE_THEME_INDEX

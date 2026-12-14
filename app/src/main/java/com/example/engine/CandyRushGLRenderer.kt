@@ -12,6 +12,7 @@ import com.example.data.PhysicsConfig
 import com.example.data.TrailKind
 import com.example.data.TreeKind
 import com.example.graphics.GltfMeshLoader
+import com.example.graphics.HeroEye
 import com.example.graphics.LoadedGltfHero
 import com.example.graphics.MeshBuilder
 import com.example.graphics.MeshData
@@ -192,6 +193,19 @@ class CandyRushGLRenderer(
     private val vp = FloatArray(16)
     private val model = FloatArray(16)
     private val mvp = FloatArray(16)
+
+    /** Fixed place of each star in the night sky: x, y, z offset and size. */
+    private val nightStars: List<FloatArray> = run {
+        val r = Random(11)
+        List(100) {
+            floatArrayOf(
+                r.nextFloat() * 430f - 215f,
+                16f + r.nextFloat() * 135f,
+                r.nextFloat() * 70f - 35f,
+                0.7f + r.nextFloat() * 1.7f
+            )
+        }
+    }
 
     // Meshes
     private lateinit var mBox: GpuMesh
@@ -535,11 +549,38 @@ class CandyRushGLRenderer(
             unlit = true
         )
 
-        // Pastel rainbow arch on right & center horizon
-        val rainbowCols = intArrayOf(0xFF8AA5, 0xFFB784, 0xFFEA8A, 0x9DF0B8, 0x8BE2FF, 0xC7B8FF)
-        rainbowCols.forEachIndexed { i, c ->
-            val r = 46f - i * 2.2f
-            drawMesh(mTorusHalf, tx = cx + 28f, ty = -2f, tz = cz - 225f, sx = r, sy = r * 0.85f, sz = 4f, colorHex = c, alpha = 0.72f, unlit = true)
+        if (engine.activeThemeIndex == GameCatalog.MIDNIGHT_THEME_INDEX) {
+            // Night level: two thick neon rainbows in the sky, a field of stars and a pale moon.
+            val neon = intArrayOf(0xFF4D6D, 0xFFB347, 0xFFE64D, 0x5CE07A, 0x4DD2FF, 0x8C6BFF)
+            for (arc in 0 until 2) {
+                val bx = cx + if (arc == 0) -38f else 48f
+                neon.forEachIndexed { i, c ->
+                    val r = 60f - i * 3.6f + arc * 7f
+                    drawMesh(
+                        mTorusHalf, tx = bx, ty = -2f, tz = cz - 232f,
+                        sx = r, sy = r * 0.9f, sz = 5f,
+                        colorHex = c, alpha = 0.85f, unlit = true
+                    )
+                }
+            }
+            // Stars: small white balls that sit far behind the track.
+            for (st in nightStars) {
+                drawMesh(
+                    mSphere, tx = cx + st[0], ty = st[1], tz = cz - 210f + st[2],
+                    sx = st[3], sy = st[3], sz = st[3],
+                    colorHex = 0xFFFFFF, unlit = true
+                )
+            }
+            // Moon
+            drawMesh(mSphere, tx = cx + 104f, ty = 82f, tz = cz - 245f, sx = 15f, sy = 15f, sz = 15f, colorHex = 0xFFF6E0, unlit = true)
+            drawMesh(mSphere, tx = cx + 100f, ty = 79f, tz = cz - 244f, sx = 18f, sy = 18f, sz = 18f, colorHex = 0x8F7ADA, alpha = 0.18f, unlit = true)
+        } else {
+            // Pastel rainbow arch on right & center horizon
+            val rainbowCols = intArrayOf(0xFF8AA5, 0xFFB784, 0xFFEA8A, 0x9DF0B8, 0x8BE2FF, 0xC7B8FF)
+            rainbowCols.forEachIndexed { i, c ->
+                val r = 46f - i * 2.2f
+                drawMesh(mTorusHalf, tx = cx + 28f, ty = -2f, tz = cz - 225f, sx = r, sy = r * 0.85f, sz = 4f, colorHex = c, alpha = 0.72f, unlit = true)
+            }
         }
         GLES30.glDepthMask(true)
         GLES30.glUniform1f(uFogNear, 105f)
@@ -576,6 +617,20 @@ class CandyRushGLRenderer(
         // Whipped-cream icing snowcap + drips + colorful sprinkles
         drawMesh(mCone, tx = x, ty = h * 0.82f - 2f, tz = z, sx = w * 0.38f, sy = h * 0.36f, sz = w * 0.38f, colorHex = 0xFFFBFE)
         drawMesh(mSphere, tx = x, ty = h * 0.70f - 2f, tz = z, sx = w * 0.34f, sy = h * 0.12f, sz = w * 0.34f, colorHex = 0xFFFBFE)
+        // Night level: sprinkles on the cream, so the cone hills match the picture.
+        if (engine.activeThemeIndex == GameCatalog.MIDNIGHT_THEME_INDEX) {
+            val cols = intArrayOf(0xFF4D6D, 0xFFE64D, 0x4DD2FF, 0x8C6BFF, 0x5CE07A)
+            for (i in 0 until 6) {
+                val a = i * 1.05f
+                val rr = w * 0.30f
+                drawMesh(
+                    mSphere,
+                    tx = x + cos(a) * rr, ty = h * 0.70f - 2f + h * 0.05f, tz = z + sin(a) * rr,
+                    sx = w * 0.07f, sy = w * 0.07f, sz = w * 0.07f,
+                    colorHex = cols[i % cols.size], unlit = true
+                )
+            }
+        }
     }
 
     private fun drawOcean() {
@@ -638,13 +693,30 @@ class CandyRushGLRenderer(
         drawMesh(mBox, tx = divRight, ty = 0.09f, tz = sz, sx = 0.56f, sy = 0.04f, sz = PhysicsConfig.SEG_LEN, colorHex = divColR, alpha = 0.35f, unlit = true)
 
         // Outer Candy-Cane Striped Border Rails (cylindrical along track edges)
-        for (s in intArrayOf(-1, 1)) {
-            drawMesh(
-                mCylinder, tex = texCane,
-                tx = s * (halfW + 0.32f), ty = 0.18f, tz = sz,
-                rx = 90f, sx = 0.42f, sy = PhysicsConfig.SEG_LEN, sz = 0.42f,
-                uvRepX = 1f, uvRepY = 6f
-            )
+        if (ti == GameCatalog.MIDNIGHT_THEME_INDEX) {
+            // Midnight level: a real candy cane, made of red and white pieces in a row.
+            val pins = 6
+            val step = PhysicsConfig.SEG_LEN / pins
+            for (s in intArrayOf(-1, 1)) {
+                for (p in 0 until pins) {
+                    val zz = sz - PhysicsConfig.SEG_LEN * 0.5f + step * (p + 0.5f)
+                    drawMesh(
+                        mCylinder,
+                        tx = s * (halfW + 0.34f), ty = 0.26f, tz = zz,
+                        rx = 90f, sx = 0.50f, sy = step * 1.02f, sz = 0.50f,
+                        colorHex = if (p % 2 == 0) 0xFFE62B47.toInt() else 0xFFFFF8F5.toInt()
+                    )
+                }
+            }
+        } else {
+            for (s in intArrayOf(-1, 1)) {
+                drawMesh(
+                    mCylinder, tex = texCane,
+                    tx = s * (halfW + 0.32f), ty = 0.18f, tz = sz,
+                    rx = 90f, sx = 0.42f, sy = PhysicsConfig.SEG_LEN, sz = 0.42f,
+                    uvRepX = 1f, uvRepY = 6f
+                )
+            }
         }
 
         // Scenery
@@ -860,6 +932,18 @@ class CandyRushGLRenderer(
                     drawMesh(mCylinder, tex = texCane, tx = side * 8.3f, ty = 2.6f, tz = wz, sx = 0.58f, sy = 5.2f, sz = 0.58f, uvRepX = 1f, uvRepY = 4f)
                 }
                 drawMesh(mTorusHalf, tex = texCane, tx = 0f, ty = 5.2f, tz = wz, sx = 8.3f, sy = 3.1f, sz = 1.35f, uvRepX = 6f, uvRepY = 1f)
+                // Night level: a neon rainbow arc over the road, as in the picture.
+                if (engine.activeThemeIndex == GameCatalog.MIDNIGHT_THEME_INDEX) {
+                    val neon = intArrayOf(0xFF4D6D, 0xFFB347, 0xFFE64D, 0x5CE07A, 0x4DD2FF, 0x8C6BFF)
+                    neon.forEachIndexed { i, c ->
+                        val r = 13.5f - i * 0.55f
+                        drawMesh(
+                            mTorusHalf, tx = 0f, ty = 5.2f, tz = wz - 1.2f,
+                            sx = r, sy = r * 0.62f, sz = 0.5f,
+                            colorHex = c, alpha = 0.85f, unlit = true
+                        )
+                    }
+                }
             }
             SceneryKind.WAFFLE_MOUNTAIN -> {
                 drawWafflePeak(wx, wz, 8.5f * s, 14.5f * s, isWaffle = sc.variant != 2)
@@ -888,12 +972,17 @@ class CandyRushGLRenderer(
             }
             SceneryKind.CANDY_TREE -> {
                 // Lush Pink Cotton Candy Tree on wafer trunk
+                val nightTree = engine.activeThemeIndex == GameCatalog.MIDNIGHT_THEME_INDEX
                 drawMesh(mCylinder, tx = wx, ty = wy + 1.5f * s, tz = wz, sx = 0.34f * s, sy = 3.0f * s, sz = 0.34f * s, colorHex = 0xFFD3AE)
-                val crownCol = intArrayOf(0xFFB2D8, 0xFF9ECE, 0xFFC8E6)[(sc.treeKind.ordinal) % 3]
+                // Night level: the tree is fluffy and white, like the picture.
+                val crownCol = if (nightTree) 0xFFFFFF else intArrayOf(0xFFB2D8, 0xFF9ECE, 0xFFC8E6)[(sc.treeKind.ordinal) % 3]
+                if (nightTree) {
+                    drawMesh(mSphere, tx = wx, ty = wy + 3.3f * s, tz = wz, sx = 1.75f * s, sy = 1.5f * s, sz = 1.75f * s, colorHex = crownCol, alpha = 0.22f, unlit = true)
+                }
                 drawMesh(mSphere, tx = wx, ty = wy + 3.3f * s, tz = wz, sx = 1.5f * s, sy = 1.3f * s, sz = 1.5f * s, colorHex = crownCol)
                 drawMesh(mSphere, tx = wx - 0.85f * s, ty = wy + 2.85f * s, tz = wz + 0.2f * s, sx = 1.0f * s, sy = 0.95f * s, sz = 1.0f * s, colorHex = crownCol)
                 drawMesh(mSphere, tx = wx + 0.85f * s, ty = wy + 2.9f * s, tz = wz - 0.2f * s, sx = 1.05f * s, sy = 0.95f * s, sz = 1.05f * s, colorHex = crownCol)
-                drawMesh(mSphere, tx = wx, ty = wy + 4.15f * s, tz = wz, sx = 0.95f * s, sy = 0.9f * s, sz = 0.95f * s, colorHex = 0xFFD8EE)
+                drawMesh(mSphere, tx = wx, ty = wy + 4.15f * s, tz = wz, sx = 0.95f * s, sy = 0.9f * s, sz = 0.95f * s, colorHex = if (nightTree) 0xFFF6FF else 0xFFD8EE)
             }
             SceneryKind.ICE_CREAM -> {
                 val scoopCol = intArrayOf(0xFFB3D9, 0xB8F0D8, 0xFFF3D6, 0x9C6446)[sc.variant % 4]
@@ -903,6 +992,11 @@ class CandyRushGLRenderer(
             SceneryKind.CRYSTAL_CLUSTER -> {
                 // Luminous Faceted Candy Crystals (Amber Gold on left, Ice Cyan on right)
                 val c = if (sc.variant == 0) 0xFFBD42 else 0x5EE8FF
+                // Night level: the crystals glow from inside, like the picture.
+                if (engine.activeThemeIndex == GameCatalog.MIDNIGHT_THEME_INDEX) {
+                    drawMesh(mSphere, tx = wx, ty = wy + 0.5f * s, tz = wz, sx = 2.4f * s, sy = 2.6f * s, sz = 2.4f * s, colorHex = c, alpha = 0.20f, unlit = true)
+                    drawMesh(mCrystal, tx = wx + 0.2f * s, ty = wy + 0.4f * s, tz = wz, rz = -6f, sx = 1.5f * s, sy = 2.1f * s, sz = 1.5f * s, colorHex = 0xFFFFFF, alpha = 0.30f, unlit = true)
+                }
                 drawMesh(mCrystal, tx = wx, ty = wy, tz = wz, rz = 8f, sx = 1.4f * s, sy = 1.85f * s, sz = 1.4f * s, colorHex = c, alpha = 0.90f)
                 drawMesh(mCrystal, tx = wx + 0.85f * s, ty = wy, tz = wz + 0.35f * s, rz = -22f, sx = 1.05f * s, sy = 1.3f * s, sz = 1.05f * s, colorHex = c, alpha = 0.86f)
                 drawMesh(mCrystal, tx = wx - 0.75f * s, ty = wy, tz = wz + 0.45f * s, rz = 26f, sx = 0.9f * s, sy = 1.05f * s, sz = 0.9f * s, colorHex = c, alpha = 0.86f)
@@ -915,7 +1009,7 @@ class CandyRushGLRenderer(
                 drawMesh(mBox, tx = wx, ty = wy + 0.65f * s, tz = wz + 1.45f * s, sx = 0.65f * s, sy = 1.1f * s, sz = 0.2f, colorHex = 0x6B3B22)
             }
             SceneryKind.GUMMY_BEAR -> {
-                drawGummyBear(wx, wy, wz, s, sc.rotY * 57.3f)
+                drawGummyBear(wx, wy, wz, s, sc.rotY * 57.3f, sc.variant)
             }
             SceneryKind.GATE -> {
                 for (side in intArrayOf(-1, 1)) {
@@ -945,10 +1039,21 @@ class CandyRushGLRenderer(
         }
     }
 
-    private fun drawGummyBear(wx: Float, wy: Float, wz: Float, s: Float, rotYDeg: Float) {
+    private fun drawGummyBear(wx: Float, wy: Float, wz: Float, s: Float, rotYDeg: Float, variant: Int = 0) {
         // Rainbow Candy levels: every gummy bear cycles through the rainbow down the track
-        val pink = if (engine.rainbowRun) hueToRgb(engine.t * 0.35f + wz * 0.03f) else 0xFFFF4D96.toInt()
+        val night = engine.activeThemeIndex == GameCatalog.MIDNIGHT_THEME_INDEX
+        val nightCols = intArrayOf(0xFF3B4D, 0xFFD24D, 0x5BE05B, 0x3B8CFF, 0xB05BFF)
+        val pink = when {
+            engine.rainbowRun -> hueToRgb(engine.t * 0.35f + wz * 0.03f)
+            // Night level: each bear is a bright gummy color, like the picture.
+            night -> nightCols[Math.floorMod(variant, nightCols.size)]
+            else -> 0xFFFF4D96.toInt()
+        }
         val alpha = 0.90f
+        // Night level: a soft glow around the gummy bear, so it shines in the dark.
+        if (night) {
+            drawMesh(mSphere, tx = wx, ty = wy + 1.3f * s, tz = wz, sx = 1.5f * s, sy = 1.75f * s, sz = 1.35f * s, colorHex = pink, alpha = 0.22f, unlit = true)
+        }
         // Seated plump gummy legs
         drawMesh(mSphere, tx = wx - 0.58f * s, ty = wy + 0.42f * s, tz = wz + 0.55f * s, sx = 0.45f * s, sy = 0.4f * s, sz = 0.65f * s, colorHex = pink, alpha = alpha)
         drawMesh(mSphere, tx = wx + 0.58f * s, ty = wy + 0.42f * s, tz = wz + 0.55f * s, sx = 0.45f * s, sy = 0.4f * s, sz = 0.65f * s, colorHex = pink, alpha = alpha)
@@ -1051,6 +1156,44 @@ class CandyRushGLRenderer(
         }
     }
 
+    /**
+     * Draw one eye as a child of the hero model, so it moves and turns with it. The oval eye
+     * turns sideways, so it sits on the face at an angle, as in the reference picture.
+     */
+    private fun drawHeroBall(base: FloatArray, eye: HeroEye, dark: Boolean) {
+        val r = eye.radius
+        val local = FloatArray(16)
+        val child = FloatArray(16)
+        val childMvp = FloatArray(16)
+        Matrix.setIdentityM(local, 0)
+        if (dark) {
+            Matrix.translateM(local, 0, eye.x - eye.nx * r * 0.45f, eye.y - eye.ny * r * 0.45f, eye.z - eye.nz * r * 0.45f)
+            Matrix.rotateM(local, 0, GltfMeshLoader.EYE_TILT_DEG, eye.nx, eye.ny, eye.nz)
+            Matrix.scaleM(local, 0, r * 0.95f, r * 1.15f, r * 0.95f)
+            GLES30.glUniform4f(uColor, 0x2A / 255f, 0x21 / 255f, 0x42 / 255f, 1f)
+            GLES30.glUniform1f(uUnlit, 0f)
+        } else {
+            Matrix.translateM(
+                local, 0,
+                eye.x + eye.nx * r * 0.60f - r * 0.12f,
+                eye.y + eye.ny * r * 0.60f + r * 0.36f,
+                eye.z + eye.nz * r * 0.60f - r * 0.16f
+            )
+            Matrix.scaleM(local, 0, r * 0.26f, r * 0.26f, r * 0.26f)
+            GLES30.glUniform4f(uColor, 1f, 1f, 1f, 1f)
+            GLES30.glUniform1f(uUnlit, 1f)
+        }
+        Matrix.multiplyMM(child, 0, base, 0, local, 0)
+        Matrix.multiplyMM(childMvp, 0, vp, 0, child, 0)
+        GLES30.glUniformMatrix4fv(uMvp, 1, false, childMvp, 0)
+        GLES30.glUniformMatrix4fv(uModel, 1, false, child, 0)
+        GLES30.glUniform2f(uUvRepeat, 1f, 1f)
+        GLES30.glUniform2f(uUvOffset, 0f, 0f)
+        GLES30.glUniform3f(uEmissive, 0f, 0f, 0f)
+        GLES30.glUniform1f(uHasTex, 0f)
+        mSphere.bindAndDraw()
+    }
+
     private fun drawHero() {
         // Blob shadow
         val lift = (engine.ballY - PhysicsConfig.groundY(engine.ballX) - PhysicsConfig.BALL_R).coerceAtLeast(0f)
@@ -1093,6 +1236,14 @@ class CandyRushGLRenderer(
                 GLES30.glUniform1f(uHasTex, 0f)
             }
             heroMesh.bindAndDraw()
+
+            // The eyes are small balls in the fur of the face, not paint. When the head turns,
+            // each eye keeps its round shape and stays in its hollow.
+            for (eye in info.eyes) {
+                drawHeroBall(base = model, eye = eye, dark = true)
+                // The white star shine at the top left of each eye.
+                drawHeroBall(base = model, eye = eye, dark = false)
+            }
         } else {
             drawMesh(mSphere, tx = engine.ballX, ty = engine.heroRenderY, tz = engine.ballZ, sx = PhysicsConfig.BALL_R, sy = PhysicsConfig.BALL_R * 0.96f, sz = PhysicsConfig.BALL_R, colorHex = 0xB07CF0)
         }
@@ -1267,6 +1418,7 @@ class MakerPreviewGLRenderer(private val context: Context) : GLSurfaceView.Rende
     private var heroInfo: LoadedGltfHero? = null
     private var customMesh: GpuMesh? = null
     private var customInfo: LoadedGltfHero? = null
+    private var eyeBallMesh: GpuMesh? = null
     private var desiredTexBmp: Bitmap? = null
     private var texId = 0
     private var defaultTexId = 0
@@ -1342,6 +1494,7 @@ class MakerPreviewGLRenderer(private val context: Context) : GLSurfaceView.Rende
         GLES30.glEnable(GLES30.GL_DEPTH_TEST)
         texId = 0
         heroMesh = null
+        eyeBallMesh = GpuMesh(MeshBuilder.sphere(1f, 16, 12))
         customMesh = customInfo?.let { GpuMesh(it.mesh) }
         if (desiredTexBmp != null) {
             texId = GlHelper.uploadTexture(desiredTexBmp, repeat = false, recycleAfter = false)
@@ -1414,5 +1567,47 @@ class MakerPreviewGLRenderer(private val context: Context) : GLSurfaceView.Rende
             GLES30.glUniform1f(uHasTex, 0f)
         }
         mesh.bindAndDraw()
+
+        // The same eye balls as in the game, so the preview never shows a blank face.
+        val balls = eyeBallMesh ?: return
+        for (eye in info.eyes) {
+            drawEyeBall(balls, model, eye, dark = true)
+            drawEyeBall(balls, model, eye, dark = false)
+        }
+    }
+
+    /** One eye ball or its white shine, as a child of the model. */
+    private fun drawEyeBall(balls: GpuMesh, base: FloatArray, eye: HeroEye, dark: Boolean) {
+        val r = eye.radius
+        val local = FloatArray(16)
+        val child = FloatArray(16)
+        val childMvp = FloatArray(16)
+        Matrix.setIdentityM(local, 0)
+        if (dark) {
+            Matrix.translateM(local, 0, eye.x - eye.nx * r * 0.45f, eye.y - eye.ny * r * 0.45f, eye.z - eye.nz * r * 0.45f)
+            Matrix.rotateM(local, 0, GltfMeshLoader.EYE_TILT_DEG, eye.nx, eye.ny, eye.nz)
+            Matrix.scaleM(local, 0, r * 0.95f, r * 1.15f, r * 0.95f)
+            GLES30.glUniform4f(uColor, 0x2A / 255f, 0x21 / 255f, 0x42 / 255f, 1f)
+            GLES30.glUniform1f(uUnlit, 0f)
+        } else {
+            Matrix.translateM(
+                local, 0,
+                eye.x + eye.nx * r * 0.60f - r * 0.12f,
+                eye.y + eye.ny * r * 0.60f + r * 0.36f,
+                eye.z + eye.nz * r * 0.60f - r * 0.16f
+            )
+            Matrix.scaleM(local, 0, r * 0.26f, r * 0.26f, r * 0.26f)
+            GLES30.glUniform4f(uColor, 1f, 1f, 1f, 1f)
+            GLES30.glUniform1f(uUnlit, 1f)
+        }
+        Matrix.multiplyMM(child, 0, base, 0, local, 0)
+        Matrix.multiplyMM(childMvp, 0, vp, 0, child, 0)
+        GLES30.glUniformMatrix4fv(uMvp, 1, false, childMvp, 0)
+        GLES30.glUniformMatrix4fv(uModel, 1, false, child, 0)
+        GLES30.glUniform2f(uUvRepeat, 1f, 1f)
+        GLES30.glUniform2f(uUvOffset, 0f, 0f)
+        GLES30.glUniform3f(uEmissive, 0f, 0f, 0f)
+        GLES30.glUniform1f(uHasTex, 0f)
+        balls.bindAndDraw()
     }
 }
