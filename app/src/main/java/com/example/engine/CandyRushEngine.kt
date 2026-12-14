@@ -22,9 +22,17 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 import kotlin.random.Random
 
-enum class ObstacleKind { FENCE, MACARON, LOLLIPOP, CHOCOLATE, CITRUS, CLOUD, BAR, DONUT, PEPPERMINT, GUMMY_BEAR }
+enum class ObstacleKind {
+    FENCE, MACARON, LOLLIPOP, CHOCOLATE, CITRUS, CLOUD, BAR, DONUT, PEPPERMINT, GUMMY_BEAR,
+    CARAMEL_CUBE, MARSHMALLOW, SOUR_WORM, HARD_CANDY
+}
+
+/** Candies that reward a random power-up when crushed during candy crush. */
+val CRUSH_POWER_CANDIES = setOf(
+    ObstacleKind.CARAMEL_CUBE, ObstacleKind.MARSHMALLOW, ObstacleKind.SOUR_WORM, ObstacleKind.HARD_CANDY
+)
 enum class BoosterKind { PAD, RAMP, BOUNCY }
-enum class PickupKind { COIN, SPARK, JELLYBEAN, POWERUP }
+enum class PickupKind { COIN, SPARK, JELLYBEAN, POWERUP, BOOSTER }
 
 enum class PowerUpKind(
     val label: String,
@@ -1014,6 +1022,9 @@ class CandyRushEngine(
                     if (crushActive) {
                         obsIter.remove()
                         candiesCrushed += 1
+                        if (o.kind in CRUSH_POWER_CANDIES && Random.nextFloat() < 0.5f) {
+                            activatePowerUp(PowerUpKind.values().random())
+                        }
                         registerComboAction(
                             streakGain = 3,
                             basePoints = 60,
@@ -1029,6 +1040,9 @@ class CandyRushEngine(
                         powerUpTimers.remove(PowerUpKind.SHIELD)
                         obsIter.remove()
                         candiesCrushed += 1
+                        if (o.kind in CRUSH_POWER_CANDIES && Random.nextFloat() < 0.5f) {
+                            activatePowerUp(PowerUpKind.values().random())
+                        }
                         ballAir = true
                         ballSlam = false
                         ballVy = 9.5f
@@ -1071,6 +1085,18 @@ class CandyRushEngine(
             }
             for (p in seg.pickups) {
                 if (!p.visible) continue
+                if (p.kind == PickupKind.BOOSTER) {
+                    if (abs(p.y - ballY) > 1.9f) continue
+                    if (hits(p.x, seg.z + p.z, PhysicsConfig.PICK_R * 1.25f)) {
+                        p.visible = false
+                        boostMeter += 0.4f
+                        if (boost <= 0f && boostMeter >= 1f) {
+                            activateCandyCrushBoost(full = true)
+                            showComboCallout("SUGAR BOOSTER!")
+                        }
+                    }
+                    continue
+                }
                 if (p.kind == PickupKind.POWERUP && p.powerUpKind != null) {
                     if (abs(p.y - ballY) > 1.9f) continue
                     if (hits(p.x, seg.z + p.z, PhysicsConfig.PICK_R * 1.25f)) {
@@ -1647,6 +1673,9 @@ class CandyRushEngine(
         // Center lollipop coin / collectible
         if (Random.nextFloat() < 0.5f) {
             seg.pickups.add(PickupObj(PickupKind.SPARK, 0f, 1.35f, rand(-6f, 6f)))
+            if (Random.nextFloat() < 0.14f) {
+                seg.pickups.add(PickupObj(PickupKind.BOOSTER, rand(-5f, 5f), 1.35f, rand(-6f, 6f)))
+            }
         }
 
         if (seg.z > -PhysicsConfig.SPAWN_SAFE_ZONE) return
@@ -1742,7 +1771,11 @@ class CandyRushEngine(
             ObstacleKind.CITRUS,
             ObstacleKind.CLOUD,
             ObstacleKind.FENCE,
-            ObstacleKind.BAR
+            ObstacleKind.BAR,
+            ObstacleKind.CARAMEL_CUBE,
+            ObstacleKind.MARSHMALLOW,
+            ObstacleKind.SOUR_WORM,
+            ObstacleKind.HARD_CANDY
         )
 
         for (i in 0 until count) {
@@ -1756,6 +1789,10 @@ class CandyRushEngine(
                 ObstacleKind.CITRUS -> 0.98f to 1.95f
                 ObstacleKind.CLOUD -> 1.05f to 1.6f
                 ObstacleKind.BAR -> 1.60f to 2.0f
+                ObstacleKind.CARAMEL_CUBE -> 1.05f to 1.25f
+                ObstacleKind.MARSHMALLOW -> 1.0f to 1.0f
+                ObstacleKind.SOUR_WORM -> 0.9f to 0.9f
+                ObstacleKind.HARD_CANDY -> 1.15f to 1.5f
                 ObstacleKind.DONUT -> 1.38f to 2.25f
                 ObstacleKind.PEPPERMINT -> 1.25f to 2.75f
                 ObstacleKind.GUMMY_BEAR -> 1.10f to 3.1f

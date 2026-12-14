@@ -705,6 +705,11 @@ class CandyRushGLRenderer(
                     val tex = texCoins[curCoinId] ?: 0
                     drawMesh(mPlane, tex = tex, tx = wx, ty = wy, tz = wz, ry = sin(engine.t * 2.5f + wz * 0.2f) * 22f, sx = 1.65f * magPulse, sy = 1.65f * magPulse, sz = 1f, unlit = true)
                 }
+                PickupKind.BOOSTER -> {
+                    val bob = sin(engine.t * 4.2f + wz * 0.2f) * 0.2f
+                    drawMesh(mSphere, tx = wx, ty = wy + bob, tz = wz, sx = 0.62f * magPulse, sy = 0.62f * magPulse, sz = 0.62f * magPulse, colorHex = 0x7CFFEA, unlit = true)
+                    drawMesh(mSphere, tx = wx, ty = wy + bob, tz = wz, sx = 0.95f * magPulse, sy = 0.95f * magPulse, sz = 0.95f * magPulse, colorHex = 0x7CFFEA, alpha = 0.3f, unlit = true)
+                }
                 PickupKind.POWERUP -> {
                     val pk = p.powerUpKind ?: PowerUpKind.MAGNET
                     val bob = sin(engine.t * 3.8f + wz * 0.15f) * 0.22f
@@ -975,6 +980,23 @@ class CandyRushGLRenderer(
             }
             ObstacleKind.GUMMY_BEAR -> {
                 drawGummyBear(wx, 0f, wz, 1.05f, o.rotY * 57.3f)
+            }
+            ObstacleKind.CARAMEL_CUBE -> {
+                drawMesh(mBox, tx = wx, ty = 0.62f, tz = wz, ry = o.rotY * 57.3f, sx = 1.05f, sy = 1.05f, sz = 1.05f, colorHex = 0xC8792B)
+                drawMesh(mBox, tx = wx, ty = 1.2f, tz = wz, ry = o.rotY * 57.3f, sx = 1.12f, sy = 0.22f, sz = 1.12f, colorHex = 0xF2C14E)
+            }
+            ObstacleKind.MARSHMALLOW -> {
+                drawMesh(mSphere, tx = wx, ty = 0.7f, tz = wz, sx = 1.0f, sy = 0.7f, sz = 1.0f, colorHex = 0xFFF8FA)
+                drawMesh(mSphere, tx = wx, ty = 0.18f, tz = wz, sx = 0.72f, sy = 0.22f, sz = 0.72f, colorHex = 0xFFD6E8)
+            }
+            ObstacleKind.SOUR_WORM -> {
+                for (k in -1..1) {
+                    drawMesh(mSphere, tx = wx + k * 0.55f, ty = 0.45f + (if (k == 0) 0.25f else 0f), tz = wz, sx = 0.5f, sy = 0.5f, sz = 0.5f, colorHex = if (k % 2 == 0) 0x7CFF4D else 0xFFE94D)
+                }
+            }
+            ObstacleKind.HARD_CANDY -> {
+                drawMesh(mCylinder, tx = wx, ty = 1.2f, tz = wz, rx = 90f, rz = o.rotY * 57.3f, sx = 1.15f, sy = 0.22f, sz = 1.15f, colorHex = 0xFF7AB8)
+                drawMesh(mCylinder, tx = wx, ty = 1.2f, tz = wz, rx = 90f, rz = o.rotY * 57.3f, sx = 0.8f, sy = 0.24f, sz = 0.8f, colorHex = 0xFFF0A8)
             }
             ObstacleKind.FENCE -> {
                 for (s in intArrayOf(-1, 1)) {

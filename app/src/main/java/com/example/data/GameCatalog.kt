@@ -366,8 +366,24 @@ object GameCatalog {
             sponge = 0xFF6B3A1E.toInt(), spongeLight = 0xFF8C5230.toInt(), spongeDark = 0xFF3D1E0F.toInt(),
             skyTint = 0xFF3A2175.toInt(), rail = 0xFFFF6FB7.toInt(), hurdle = 0xFFFFD27A.toInt(),
             grav = 0.92f, jump = 1.06f
+        ),
+        BiomeTheme(
+            name = "Cake Kingdom",
+            fogColor = 0xFFFFE7F2.toInt(),
+            waterColor = 0xFFFFB3D9.toInt(),
+            grassBase = 0xFFFFF0F7.toInt(),
+            stripeColor = 0x33FFFFFF,
+            sprinkles = listOf(0xFFFFFFFF.toInt(), 0xFFFF7AA8.toInt(), 0xFF9BE7FF.toInt(), 0xFFFFE27A.toInt(), 0xFFC9A6FF.toInt()),
+            sponge = 0xFFE7C08E.toInt(), spongeLight = 0xFFF7DDB8.toInt(), spongeDark = 0xFFB98A52.toInt(),
+            skyTint = 0xFFFFD1E8.toInt(), rail = 0xFFFFFFFF.toInt(), hurdle = 0xFFFF7AA8.toInt(),
+            grav = 0.9f, jump = 1.07f
         )
     )
+
+    /** Theme index of the Cake Kingdom biome (the last entry in THEMES). */
+    const val CAKE_THEME_INDEX = 16
+    /** First level index (0-based) of the cake levels. */
+    const val CAKE_FIRST_INDEX = 201
 
     /** Theme index of the Chocolate Cafe Night biome (the last entry in THEMES). */
     const val CAFE_THEME_INDEX = 15
@@ -445,7 +461,9 @@ object GameCatalog {
         "Morning Star Sprint","Apricot Cloud Hop","Sunny Planet Path","Rosy Rainbow Ridge","Sunrise Crown Run",
         "Alien Candy Galaxy",
         "Chocolate Cafe Crossing","Mushroom Gummy Grove","Iced Latte Lane","Root Beer Rapids","Donut Drift Dash",
-        "Foam Float Way","Caramel Mushroom Mesa","Chocolate Fountain Falls","Sprinkle Shake Sprint","Cafe Crown Run"
+        "Foam Float Way","Caramel Mushroom Mesa","Chocolate Fountain Falls","Sprinkle Shake Sprint","Cafe Crown Run",
+        "Cake Kingdom Road","Sponge Hill Sprint","Frosting Falls Run","Layer Cake Lane","Candle Glow Circuit",
+        "Cherry Cake Crossing","Velvet Crumb Dash","Sugar Rose Ridge","Tiered Treat Trail","Cake Crown Run"
     )
 
     private val LEVEL_TINTS = listOf(
@@ -463,6 +481,7 @@ object GameCatalog {
             name = if (rainbow) "Rainbow $name" else name,
             themeIndex = when {
                 rainbow -> RAINBOW_THEME_INDEX
+                i >= CAKE_FIRST_INDEX -> CAKE_THEME_INDEX
                 i >= CAFE_FIRST_INDEX -> CAFE_THEME_INDEX
                 i >= ALIEN_FIRST_INDEX -> ALIEN_THEME_INDEX
                 i >= SUNRISE_FIRST_INDEX -> SUNRISE_THEME_INDEX
