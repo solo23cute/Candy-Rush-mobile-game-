@@ -295,6 +295,7 @@ fun CandyRushApp(
                 onSelectTab = { viewModel.selectShopTab(it) },
                 onChooseSkinOrTrail = { isSkin, id -> viewModel.chooseSkinOrTrail(isSkin, id) },
                 onDeleteCustomChar = { viewModel.deleteCustomCharacter(it) },
+                onEditCustomChar = { viewModel.editCustomCharacter(it) },
                 onCreateFromImage = {
                     viewModel.selectShopTab(ShopTab.MAKER)
                     viewModel.setLabSourceMode(LabSourceMode.FROM_IMAGE)

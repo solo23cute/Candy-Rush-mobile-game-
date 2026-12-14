@@ -38,6 +38,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -80,6 +81,7 @@ fun ShopOverlay(
     onSelectTab: (ShopTab) -> Unit,
     onChooseSkinOrTrail: (isSkin: Boolean, id: String) -> Unit,
     onDeleteCustomChar: (String) -> Unit,
+    onEditCustomChar: (String) -> Unit,
     onCreateFromImage: () -> Unit,
     onChooseWorld: (key: String, id: String) -> Unit,
     onSetLabSourceMode: (LabSourceMode) -> Unit,
@@ -233,7 +235,7 @@ fun ShopOverlay(
 
                     // Content grid
                     when (uiState.shopTab) {
-                        ShopTab.SKINS -> SkinsGrid(uiState, onChooseSkinOrTrail, onDeleteCustomChar, onCreateFromImage) {
+                        ShopTab.SKINS -> SkinsGrid(uiState, onChooseSkinOrTrail, onDeleteCustomChar, onEditCustomChar, onCreateFromImage) {
                             onSelectTab(ShopTab.MAKER)
                         }
                         ShopTab.TRAILS -> TrailsGrid(uiState, onChooseSkinOrTrail)
@@ -321,6 +323,7 @@ private fun SkinsGrid(
     uiState: CandyUiState,
     onChoose: (Boolean, String) -> Unit,
     onDeleteCustomChar: (String) -> Unit,
+    onEditCustomChar: (String) -> Unit,
     onCreateFromImage: () -> Unit,
     onOpenLab: () -> Unit
 ) {
@@ -410,6 +413,7 @@ private fun SkinsGrid(
                     ch.asPrize -> "🎁 Prize"
                     ch.unlockType == UnlockRuleType.SCORE -> "${ch.unlockTarget} pts"
                     ch.unlockType == UnlockRuleType.COINS -> "${ch.unlockTarget} 👑"
+                    ch.unlockType == UnlockRuleType.GEMS -> "${ch.unlockTarget} coins"
                     else -> "${ch.unlockTarget} ◆"
                 }
                 Box {
@@ -450,6 +454,21 @@ private fun SkinsGrid(
                         },
                         onClick = { onChoose(true, ch.id) }
                     )
+                    IconButton(
+                        onClick = { onEditCustomChar(ch.id) },
+                        modifier = Modifier
+                            .align(Alignment.TopStart)
+                            .size(28.dp)
+                            .padding(2.dp)
+                            .testTag("edit_char_${ch.id}")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Edit,
+                            contentDescription = "Edit ${ch.name}",
+                            tint = Color.White.copy(alpha = 0.72f),
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
                     IconButton(
                         onClick = { onDeleteCustomChar(ch.id) },
                         modifier = Modifier

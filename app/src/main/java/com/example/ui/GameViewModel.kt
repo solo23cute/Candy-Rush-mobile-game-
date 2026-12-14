@@ -83,6 +83,10 @@ data class CandyUiState(
     val labAsPrize: Boolean = false,
     val labKeepOriginalTexture: Boolean = true,
     val labKeepModelEyes: Boolean = true,
+    /** False when the loaded 3D model has no eye features, so the eye option is hidden. */
+    val labModelHasEyes: Boolean = true,
+    /** The custom character being re-skinned in the lab, or null when the lab creates a new one. */
+    val labEditingCharId: String? = null,
     // 2D Pattern Lab state
     val patternId: String = "lilac_fur",
     val patternCategory: String = "All",
@@ -724,6 +728,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
                 showToast("Could not parse 3D model. Use .glb, .gltf, or .obj")
                 return@launch
             }
+            val hasEyes = modelHasEyes(hero.baseColor)
             importedModelHero = hero
             val baseName = fileName.substringBeforeLast('.').take(18).ifBlank { "3D Model" }
             _uiState.update {
@@ -731,7 +736,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
                     labSourceMode = LabSourceMode.MODEL_3D,
                     labModelLoadedName = fileName,
                     labCharacterName = if (it.labCharacterName == "My Candy Bro" || it.labCharacterName.isBlank()) baseName else it.labCharacterName,
-                    labKeepOriginalTexture = uploadedAlbedoBitmap == null && hero.baseColor != null
+                    labKeepOriginalTexture = uploadedAlbedoBitmap == null && hero.baseColor != null,
+                    labModelHasEyes = hasEyes,
+                    labKeepModelEyes = hasEyes,
+                    labEditingCharId = null
                 )
             }
             rebuildMakerThumbs()
@@ -811,6 +819,77 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
         }
     }
 
+    /** Whether a 3D model's texture has eye features to keep. A model without a texture has none. */
+    private fun modelHasEyes(texture: Bitmap?): Boolean {
+        if (texture == null) return false
+        return TexturePainter.eyeMask(texture, 256).count { it != 0 } > 64
+    }
+
+    /** A plain base for models that come without a texture, so palettes paint the whole body. */
+    private val plainModelBase: Bitmap by lazy { TexturePainter.drawnFurBitmap(0xF4F4F4, 512) }
+
+    /** Opens a saved 3D character in the lab, so any skin can be put on its model. */
+    fun editCustomCharacter(id: String) {
+        val ch = _uiState.value.save.customCharacters.find { it.id == id } ?: return
+        if (ch.modelKind != CustomModelKind.IMPORTED_3D) {
+            showToast("${ch.name} can't be opened in the 3D editor")
+            return
+        }
+        viewModelScope.launch {
+            val mesh = repo.loadCharacterMesh(ch.meshFile)
+            if (mesh == null) {
+                showToast("Could not load ${ch.name}")
+                return@launch
+            }
+            importedModelHero = GltfMeshLoader.normalizeHeroMesh(mesh, null)
+            uploadedAlbedoBitmap = null
+            uploadedAlbedoWithEyes = null
+            stampedFromModel = null
+            _uiState.update {
+                it.copy(
+                    labSourceMode = LabSourceMode.MODEL_3D,
+                    labModelLoadedName = ch.name,
+                    labCharacterName = ch.name,
+                    labEditingCharId = id,
+                    labModelHasEyes = false,
+                    labKeepModelEyes = false,
+                    labKeepOriginalTexture = false,
+                    makerSelection = "custom",
+                    makerColorHex = ch.accentColor
+                )
+            }
+            openShop(ShopTab.MAKER)
+            rebuildMakerThumbs()
+            updateMakerPreviewModel()
+        }
+    }
+
+    /** Puts a new skin on an existing character, keeping its id, name price and unlock state. */
+    private suspend fun saveEditedCharacter(existing: CustomCharacterDef, st: CandyUiState) {
+        val texBitmap = resolveLabPreviewBitmap(st) ?: TexturePainter.drawnFurBitmap(st.makerColorHex, 512)
+        val texFile = repo.saveCharacterTexture(existing.id, texBitmap)
+        if (texFile == null) {
+            showToast("Could not save character assets")
+            return
+        }
+        val cleanName = st.labCharacterName.trim().ifBlank { existing.name }
+        val updatedChar = existing.copy(name = cleanName, texFile = texFile, accentColor = st.makerColorHex)
+        val cur = _uiState.value.save
+        val updated = cur.copy(
+            customCharacters = cur.customCharacters.map { if (it.id == existing.id) updatedChar else it }
+        )
+        _uiState.update { state ->
+            state.copy(
+                customCharThumbs = state.customCharThumbs + (existing.id to texBitmap.scale(96, 96)),
+                shopTab = ShopTab.SKINS,
+                labEditingCharId = null
+            )
+        }
+        updateSaveAndSync(updated)
+        if (cur.skin == existing.id) applyHeroSkin(updated)
+        showToast("Saved $cleanName's new look")
+    }
+
     fun createAndAddCharacter() {
         val st = _uiState.value
         if (st.labSourceMode == LabSourceMode.MODEL_3D && importedModelHero == null) {
@@ -823,6 +902,11 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
         }
 
         viewModelScope.launch(Dispatchers.Default) {
+            val editing = st.labEditingCharId?.let { eid -> _uiState.value.save.customCharacters.find { it.id == eid } }
+            if (editing != null) {
+                saveEditedCharacter(editing, st)
+                return@launch
+            }
             val charId = "char_${System.currentTimeMillis()}"
             val cleanName = st.labCharacterName.trim().ifBlank {
                 when (st.labSourceMode) {
@@ -989,7 +1073,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
 
     /** The texture of the model that is being textured. Its own eyes live here. */
     private fun modelTextureOf(st: CandyUiState): Bitmap? = when (st.labSourceMode) {
-        LabSourceMode.MODEL_3D -> importedModelHero?.baseColor ?: baseAlbedoBitmap
+        LabSourceMode.MODEL_3D -> importedModelHero?.baseColor ?: plainModelBase
         LabSourceMode.FROM_IMAGE -> image3DHero?.baseColor ?: image3DSourceBitmap ?: baseAlbedoBitmap
         LabSourceMode.PUFF_UV, LabSourceMode.PATTERN_LAB -> baseAlbedoBitmap
     }
@@ -1008,7 +1092,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
     }
 
     private fun resolveLabBaseBitmap(st: CandyUiState): Bitmap? = when (st.labSourceMode) {
-        LabSourceMode.MODEL_3D -> uploadedTexture(st) ?: importedModelHero?.baseColor ?: baseAlbedoBitmap
+        LabSourceMode.MODEL_3D -> uploadedTexture(st) ?: importedModelHero?.baseColor ?: plainModelBase
         LabSourceMode.FROM_IMAGE -> uploadedTexture(st) ?: image3DSourceBitmap ?: baseAlbedoBitmap
         LabSourceMode.PUFF_UV, LabSourceMode.PATTERN_LAB -> uploadedTexture(st) ?: baseAlbedoBitmap
     }

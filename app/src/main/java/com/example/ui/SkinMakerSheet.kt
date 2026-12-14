@@ -381,7 +381,9 @@ fun SkinMakerSheet(
                 }
             }
 
-            if (uiState.labSourceMode != LabSourceMode.PATTERN_LAB) {
+            if (uiState.labSourceMode != LabSourceMode.PATTERN_LAB &&
+                (uiState.labSourceMode != LabSourceMode.MODEL_3D || uiState.labModelHasEyes)
+            ) {
                 // Eyes stay as they are in the model texture unless you turn this off
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -628,6 +630,7 @@ fun SkinMakerSheet(
                         UnlockRuleType.GEMS -> " (${uiState.labUnlockTarget} ◆)"
                     }
                     val ctaText = when {
+                        uiState.labEditingCharId != null -> "Save Changes"
                         uiState.labAsPrize -> "Add Prize Skin$price"
                         uiState.labUnlockType == UnlockRuleType.UNLOCKED -> "Add & Play Now"
                         else -> "Add Unlockable$price"
