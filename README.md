@@ -42,3 +42,7 @@ git push origin v1.1.0
 ```
 
 The workflow can also be started by hand from the Actions tab (`workflow_dispatch`), which uploads the APK as a workflow artifact without creating a Release.
+
+## Credits
+
+- **Puffle** 3D model (`app/src/main/assets/models/puffle.glb`) by [crisradeolun](https://sketchfab.com/crisradeolun), [source](https://sketchfab.com/3d-models/puffle-e25f72ebb8db4ae88c42150eb2534a29), licensed [CC-BY-4.0](http://creativecommons.org/licenses/by/4.0/). Merged into a single mesh with one texture atlas for use in the game.

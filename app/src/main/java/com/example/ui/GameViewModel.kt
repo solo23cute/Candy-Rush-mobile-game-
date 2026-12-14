@@ -1251,14 +1251,22 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
             texAsset = "textures/sprinkles.jpg"
         ),
         BuiltInCharacter(
-            "char_puffle3", "Blue Puffle", "models/blue_puffle.glb", 0x5AA9FF,
-            replaces = listOf("char_puffle", "char_puffle2"),
+            // char_puffle5: new white-and-black eyes. Saves that hold the older ids are upgraded
+            // (unlock state and equip carry over), so they get the new texture too.
+            "char_puffle5", "Blue Puffle", "models/blue_puffle.glb", 0x5AA9FF,
+            replaces = listOf("char_puffle", "char_puffle2", "char_puffle3"),
             texAsset = "textures/puffle_face.png", hasEyes = true
         ),
         BuiltInCharacter(
             "char_fluffy2", "Fluffy Creature", "models/fluffy_creature.glb", 0xFFD36B,
             replaces = listOf("char_fluffy"),
             texAsset = "textures/fluffy_face.png", hasEyes = true
+        ),
+        // Merged offline into one mesh with one 512px atlas (body, eyes, grey fill), so it has no
+        // separate texAsset: the loader takes the atlas embedded in the GLB.
+        BuiltInCharacter(
+            "char_puffle4", "Puffle", "models/puffle.glb", 0x4FB3E8,
+            hasEyes = true
         )
     )
 
