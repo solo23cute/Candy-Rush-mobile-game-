@@ -526,10 +526,15 @@ def main():
 
         # The blue puffle has its own eye height in GameViewModel.kt; the others use the shared one.
         eye_height = None
+        vm = open(ROOT + "ui/GameViewModel.kt").read()
         if name.startswith("Blue"):
-            vm = open(ROOT + "ui/GameViewModel.kt").read()
             blk = vm[vm.index('"char_puffle5"'):]
             eye_height = float(re.search(r"faceEyeHeight = (-?[\d.]+)f", blk).group(1))
+        elif name in ("Galaxy Ram", "Pink Fluffy", "Crystal Creature"):
+            # The new characters set their own eye height in GameViewModel.kt.
+            blk = vm[vm.index('"' + glb.replace("models/", "models/") + '"'):]
+            m = re.search(r"faceEyeHeight = (-?[\d.]+)f", blk)
+            eye_height = float(m.group(1)) if m else None
 
         def picture(rgb):
             shot = shade(uvm, nrm_m, zbuf, rgb)
