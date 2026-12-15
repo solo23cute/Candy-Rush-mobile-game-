@@ -428,10 +428,104 @@ object GameCatalog {
             sponge = 0xFF4A2A6E.toInt(), spongeLight = 0xFF6B4290.toInt(), spongeDark = 0xFF2E1948.toInt(),
             skyTint = 0xFF8B6BD8.toInt(), rail = 0xFFFF5C8A.toInt(), hurdle = 0xFF5CE1E6.toInt(),
             grav = 0.86f, jump = 1.06f
+        ),
+        // Six night levels from the new pictures: chicks and eggs, gummy bears, rain, gummy
+        // garden, cupcake chick house and the midnight fast food rush. They all share the
+        // night sky, candy cane rails and neon rainbow of the Midnight look.
+        BiomeTheme(
+            name = "Chick Nest Hollow",
+            fogColor = 0xFF231146.toInt(),
+            waterColor = 0xFF4FD8FF.toInt(),
+            grassBase = 0xFFE7C0F8.toInt(),
+            stripeColor = 0x33FFFFFF,
+            sprinkles = listOf(0xFFFFFFFF.toInt(), 0xFFFFE45C.toInt(), 0xFFFF6FA8.toInt(), 0xFF5CE1E6.toInt(), 0xFF8CFFB0.toInt()),
+            sponge = 0xFF4A2A6E.toInt(), spongeLight = 0xFF6B4290.toInt(), spongeDark = 0xFF2E1948.toInt(),
+            skyTint = 0xFF8B6BD8.toInt(), rail = 0xFFFF5C8A.toInt(), hurdle = 0xFF5CE1E6.toInt(),
+            grav = 0.86f, jump = 1.06f
+        ),
+        BiomeTheme(
+            name = "Gummy Bear Egg Hunt",
+            fogColor = 0xFF261048.toInt(),
+            waterColor = 0xFF6FCBFF.toInt(),
+            grassBase = 0xFFE9C6FF.toInt(),
+            stripeColor = 0x33FFFFFF,
+            sprinkles = listOf(0xFFFFFFFF.toInt(), 0xFFFF4D6D.toInt(), 0xFF8CFFB0.toInt(), 0xFF5CE1E6.toInt(), 0xFFFFE45C.toInt()),
+            sponge = 0xFF4C2C74.toInt(), spongeLight = 0xFF6E4696.toInt(), spongeDark = 0xFF2F1A4C.toInt(),
+            skyTint = 0xFF8F6FDF.toInt(), rail = 0xFFFF6FB5.toInt(), hurdle = 0xFFFFD84D.toInt(),
+            grav = 0.88f, jump = 1.08f
+        ),
+        BiomeTheme(
+            name = "Rainy Rainbow Nests",
+            fogColor = 0xFF1F1A4A.toInt(),
+            waterColor = 0xFF6FA8FF.toInt(),
+            grassBase = 0xFFDCCBF5.toInt(),
+            stripeColor = 0x33FFFFFF,
+            sprinkles = listOf(0xFFFFFFFF.toInt(), 0xFF9BD8FF.toInt(), 0xFFFFD6F0.toInt(), 0xFFFFE45C.toInt(), 0xFFB388FF.toInt()),
+            sponge = 0xFF42306E.toInt(), spongeLight = 0xFF634A92.toInt(), spongeDark = 0xFF2A1E48.toInt(),
+            skyTint = 0xFF7D74C9.toInt(), rail = 0xFF7CD4FF.toInt(), hurdle = 0xFFB388FF.toInt(),
+            grav = 0.84f, jump = 1.05f
+        ),
+        BiomeTheme(
+            name = "Gummy Garden Grove",
+            fogColor = 0xFF1D1A3C.toInt(),
+            waterColor = 0xFF56E0B0.toInt(),
+            grassBase = 0xFFD8F0D0.toInt(),
+            stripeColor = 0x33FFFFFF,
+            sprinkles = listOf(0xFFFFFFFF.toInt(), 0xFF8CFF8A.toInt(), 0xFFFF8A3D.toInt(), 0xFFC9A6FF.toInt(), 0xFFFFE45C.toInt()),
+            sponge = 0xFF3E2E62.toInt(), spongeLight = 0xFF5E4886.toInt(), spongeDark = 0xFF281C44.toInt(),
+            skyTint = 0xFF7C79C4.toInt(), rail = 0xFFFF7A8A.toInt(), hurdle = 0xFF8CFF8A.toInt(),
+            grav = 0.88f, jump = 1.07f
+        ),
+        BiomeTheme(
+            name = "Cupcake Chick Cottage",
+            fogColor = 0xFF2A1148.toInt(),
+            waterColor = 0xFF63D8FF.toInt(),
+            grassBase = 0xFFF2C8E8.toInt(),
+            stripeColor = 0x33FFFFFF,
+            sprinkles = listOf(0xFFFFFFFF.toInt(), 0xFFFF9ACB.toInt(), 0xFF9BE8FF.toInt(), 0xFFFFE45C.toInt(), 0xFFC9A6FF.toInt()),
+            sponge = 0xFF522A70.toInt(), spongeLight = 0xFF744094.toInt(), spongeDark = 0xFF32184C.toInt(),
+            skyTint = 0xFF9C6FD8.toInt(), rail = 0xFFFF8FC0.toInt(), hurdle = 0xFF9BE8FF.toInt(),
+            grav = 0.90f, jump = 1.08f
+        ),
+        BiomeTheme(
+            name = "Midnight Fast Food Rush",
+            fogColor = 0xFF2B1440.toInt(),
+            waterColor = 0xFFFFB45C.toInt(),
+            grassBase = 0xFFF5D6A8.toInt(),
+            stripeColor = 0x33FFFFFF,
+            sprinkles = listOf(0xFFFFFFFF.toInt(), 0xFFFFD24D.toInt(), 0xFFFF8A3D.toInt(), 0xFFE23D4D.toInt(), 0xFF8CFF8A.toInt()),
+            sponge = 0xFF5A2E4E.toInt(), spongeLight = 0xFF7C4468.toInt(), spongeDark = 0xFF3A1C32.toInt(),
+            skyTint = 0xFFA06FCB.toInt(), rail = 0xFFFFD24D.toInt(), hurdle = 0xFFFF8A3D.toInt(),
+            grav = 0.90f, jump = 1.06f
         )
     )
 
-    /** Theme index of the Midnight Candy Cane biome (the last entry in THEMES). */
+    /** Theme index of the Midnight Snack level (the last entry in THEMES). */
+    const val SNACK_THEME_INDEX = 25
+    /** Level index (0-based) of the Midnight Snack level. */
+    const val SNACK_FIRST_INDEX = 246
+    /** Theme index of the Cupcake Chick Cottage level. */
+    const val CUPCAKE_HOUSE_THEME_INDEX = 24
+    /** Level index (0-based) of the Cupcake Chick Cottage level. */
+    const val CUPCAKE_HOUSE_FIRST_INDEX = 245
+    /** Theme index of the Gummy Garden Grove level. */
+    const val GARDEN_THEME_INDEX = 23
+    /** Level index (0-based) of the Gummy Garden Grove level. */
+    const val GARDEN_FIRST_INDEX = 244
+    /** Theme index of the Rainy Rainbow Nests level. */
+    const val RAINY_THEME_INDEX = 22
+    /** Level index (0-based) of the Rainy Rainbow Nests level. */
+    const val RAINY_FIRST_INDEX = 243
+    /** Theme index of the Gummy Bear Egg Hunt level. */
+    const val GUMMY_EGG_THEME_INDEX = 21
+    /** Level index (0-based) of the Gummy Bear Egg Hunt level. */
+    const val GUMMY_EGG_FIRST_INDEX = 242
+    /** Theme index of the Chick Nest Hollow level. */
+    const val CHICK_THEME_INDEX = 20
+    /** Level index (0-based) of the Chick Nest Hollow level. */
+    const val CHICK_FIRST_INDEX = 241
+
+    /** Theme index of the Midnight Candy Cane biome. */
     const val MIDNIGHT_THEME_INDEX = 19
     /** First level index (0-based) of the midnight candy cane levels. */
     const val MIDNIGHT_FIRST_INDEX = 231
@@ -535,7 +629,9 @@ object GameCatalog {
         "Cotton Cloud Run","Pink Fluff Path","Spun Sugar Sprint","Candy Floss Hop","Fluffy Rainbow Lane",
         "Cloud Puff Crossing","Blue Swirl Sprint","Sugar Cloud Circuit","Floss Crown Dash","Cotton Candy Crown",
         "Midnight Cane Run","Neon Rainbow Ridge","Gummy Bear Grotto","Crystal Candy Cove","Ice Cream Cone Pass",
-        "Starlit Cane Sprint","Frosted Fluff Night","Glow Gummy Grove","Thundercloud Parade","Midnight Candy Crown"
+        "Starlit Cane Sprint","Frosted Fluff Night","Glow Gummy Grove","Thundercloud Parade","Midnight Candy Crown",
+        "Hatching Chick Hollow","Gummy Bear Egg Hunt","Rainy Rainbow Nests","Gummy Garden Grove","Cupcake Chick Cottage",
+        "Midnight Fast Food Rush"
     )
 
     private val LEVEL_TINTS = listOf(
@@ -546,12 +642,19 @@ object GameCatalog {
     private val LEVEL_THEMES = listOf(0, 1, 2, 3, 4, 6, 7, 8)
 
     val LEVELS: List<GameLevel> = LEVEL_NAMES.mapIndexed { i, name ->
-        val rainbow = (i + 1) % RAINBOW_EVERY == 0
+        // The six new night levels (241-246) keep their own look, so they are not rainbow levels.
+        val rainbow = (i + 1) % RAINBOW_EVERY == 0 && i < CHICK_FIRST_INDEX
         GameLevel(
             id = "lv${i + 1}",
             index = i,
             name = if (rainbow) "Rainbow $name" else name,
             themeIndex = when {
+                i >= SNACK_FIRST_INDEX -> SNACK_THEME_INDEX
+                i >= CUPCAKE_HOUSE_FIRST_INDEX -> CUPCAKE_HOUSE_THEME_INDEX
+                i >= GARDEN_FIRST_INDEX -> GARDEN_THEME_INDEX
+                i >= RAINY_FIRST_INDEX -> RAINY_THEME_INDEX
+                i >= GUMMY_EGG_FIRST_INDEX -> GUMMY_EGG_THEME_INDEX
+                i >= CHICK_FIRST_INDEX -> CHICK_THEME_INDEX
                 rainbow -> RAINBOW_THEME_INDEX
                 i >= MIDNIGHT_FIRST_INDEX -> MIDNIGHT_THEME_INDEX
                 i >= COTTON_FIRST_INDEX -> COTTON_THEME_INDEX

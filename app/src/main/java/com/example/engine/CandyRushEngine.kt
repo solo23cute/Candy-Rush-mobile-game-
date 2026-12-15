@@ -68,7 +68,8 @@ enum class SceneryKind {
     CANDY_TREE, ICE_CREAM, CRYSTAL_CLUSTER, CUPCAKE, GUMMY_BEAR,
     CAKE_ISLET, CANDY_CANE, CANE_COLUMN, BUSH, POSTER, GATE,
     MACARON_DECOR, LOLLIPOP_DECOR, GUMDROP_DECOR, MARSHMALLOW_DECOR,
-    ARCHWAY, BANK_CLIFF, WATERFALL, MARSHMALLOW_CLUSTER, WAFFLE_MOUNTAIN, WINDMILL
+    ARCHWAY, BANK_CLIFF, WATERFALL, MARSHMALLOW_CLUSTER, WAFFLE_MOUNTAIN, WINDMILL,
+    CHICK, HEN_NEST, GOLDEN_EGG, CANDY_EGG, FAST_FOOD, VEGGIE, CUPCAKE_HOUSE
 }
 
 data class ObstacleObj(
@@ -1671,6 +1672,83 @@ class CandyRushEngine(
                         rand(1.5f, 2.1f), variant = 0
                     )
                 )
+            }
+        }
+
+        // Six night picture levels (241-246): each one adds its own props on the pink bank.
+        if (lv.themeIndex >= GameCatalog.CHICK_THEME_INDEX) {
+            val bankTop = 2.64f
+            val t = lv.themeIndex
+            for (s in intArrayOf(-1, 1)) {
+                when (t) {
+                    GameCatalog.CHICK_THEME_INDEX -> {
+                        // Chicks and white hens in nests, and big golden eggs.
+                        seg.scenery.add(SceneryObj(SceneryKind.HEN_NEST, s * rand(17.3f, 19.2f), bankTop, rand(-8f, 8f), rand(1.15f, 1.5f), rotY = -s * 0.25f, variant = 0))
+                        seg.scenery.add(SceneryObj(SceneryKind.CHICK, s * rand(17.5f, 20.5f), bankTop, rand(-8f, 8f), rand(1.0f, 1.35f), rotY = -s * 0.3f, variant = 0))
+                        if (Random.nextFloat() < 0.8f) {
+                            seg.scenery.add(SceneryObj(SceneryKind.GOLDEN_EGG, s * rand(16.8f, 18.2f), bankTop, rand(-8f, 8f), rand(1.1f, 1.5f)))
+                        }
+                        if (Random.nextFloat() < 0.35f) {
+                            seg.scenery.add(SceneryObj(SceneryKind.CHICK, s * rand(11.2f, 14.4f), -0.95f, rand(-8f, 8f), rand(0.95f, 1.2f), rotY = -s * 0.4f))
+                        }
+                    }
+                    GameCatalog.GUMMY_EGG_THEME_INDEX -> {
+                        // Bright gummy bears, golden eggs and pastel candy eggs.
+                        seg.scenery.add(SceneryObj(SceneryKind.GUMMY_BEAR, s * rand(17.2f, 19.4f), bankTop, rand(-8f, 8f), rand(1.25f, 1.65f), rotY = -s * 0.35f, variant = Random.nextInt(5)))
+                        seg.scenery.add(SceneryObj(SceneryKind.CANDY_EGG, s * rand(18.2f, 20.6f), bankTop, rand(-8f, 8f), rand(1.05f, 1.5f), variant = Random.nextInt(4)))
+                        if (Random.nextFloat() < 0.85f) {
+                            seg.scenery.add(SceneryObj(SceneryKind.GOLDEN_EGG, s * rand(19.4f, 22f), bankTop, rand(-8f, 8f), rand(1.15f, 1.55f)))
+                        }
+                    }
+                    GameCatalog.RAINY_THEME_INDEX -> {
+                        // Chicks with umbrellas, hens in nests and golden eggs in the rain.
+                        seg.scenery.add(SceneryObj(SceneryKind.HEN_NEST, s * rand(17.4f, 19.6f), bankTop, rand(-8f, 8f), rand(1.15f, 1.5f), rotY = -s * 0.25f, variant = 0))
+                        seg.scenery.add(SceneryObj(SceneryKind.CHICK, s * rand(18f, 21f), bankTop, rand(-8f, 8f), rand(1.1f, 1.4f), rotY = -s * 0.3f, variant = 1))
+                        seg.scenery.add(SceneryObj(SceneryKind.GOLDEN_EGG, s * rand(16.8f, 18.4f), bankTop, rand(-8f, 8f), rand(1.05f, 1.45f)))
+                        if (Random.nextFloat() < 0.45f) {
+                            seg.scenery.add(SceneryObj(SceneryKind.CANDY_EGG, s * rand(20f, 22.5f), bankTop, rand(-8f, 8f), rand(1.0f, 1.4f), variant = Random.nextInt(4)))
+                        }
+                    }
+                    GameCatalog.GARDEN_THEME_INDEX -> {
+                        // Gummy bears, corn and carrots, and chicks by a nest.
+                        seg.scenery.add(SceneryObj(SceneryKind.GUMMY_BEAR, s * rand(17.2f, 19.4f), bankTop, rand(-8f, 8f), rand(1.2f, 1.6f), rotY = -s * 0.35f, variant = Random.nextInt(5)))
+                        seg.scenery.add(SceneryObj(SceneryKind.VEGGIE, s * rand(18.2f, 20.8f), bankTop, rand(-8f, 8f), rand(1.15f, 1.55f), variant = if (s < 0) 0 else 1))
+                        if (Random.nextFloat() < 0.8f) {
+                            seg.scenery.add(SceneryObj(SceneryKind.CHICK, s * rand(17.4f, 19.8f), bankTop, rand(-8f, 8f), rand(1.0f, 1.3f), rotY = -s * 0.3f))
+                        }
+                        if (Random.nextFloat() < 0.55f) {
+                            seg.scenery.add(SceneryObj(SceneryKind.HEN_NEST, s * rand(20.4f, 22.6f), bankTop, rand(-8f, 8f), rand(1.05f, 1.35f), rotY = -s * 0.25f, variant = 1))
+                        }
+                    }
+                    GameCatalog.CUPCAKE_HOUSE_THEME_INDEX -> {
+                        // A cupcake cottage on one bank, with a chick nest and eggs in front.
+                        val houseSide = if (Random.nextBoolean()) 1 else -1
+                        seg.scenery.add(SceneryObj(SceneryKind.CUPCAKE_HOUSE, houseSide * rand(20.8f, 23.2f), bankTop, rand(-7f, 7f), rand(1.15f, 1.45f), rotY = -houseSide * 0.35f))
+                        seg.scenery.add(SceneryObj(SceneryKind.HEN_NEST, s * rand(17.4f, 19.4f), bankTop, rand(-8f, 8f), rand(1.15f, 1.5f), rotY = -s * 0.25f, variant = 0))
+                        seg.scenery.add(SceneryObj(SceneryKind.CHICK, s * rand(17.2f, 20.2f), bankTop, rand(-8f, 8f), rand(1.05f, 1.35f), rotY = -s * 0.3f))
+                        if (Random.nextFloat() < 0.8f) {
+                            seg.scenery.add(SceneryObj(SceneryKind.GOLDEN_EGG, s * rand(16.8f, 18.2f), bankTop, rand(-8f, 8f), rand(1.1f, 1.45f)))
+                        }
+                        if (Random.nextFloat() < 0.6f) {
+                            seg.scenery.add(SceneryObj(SceneryKind.MARSHMALLOW_CLUSTER, s * rand(11.5f, 15.5f), -0.95f, rand(-8f, 8f), rand(0.9f, 1.3f), variant = Random.nextInt(3)))
+                        }
+                    }
+                    else -> {
+                        // Midnight Fast Food Rush: burgers, fries, hot dogs, soda cups and pretzels.
+                        seg.scenery.add(SceneryObj(SceneryKind.FAST_FOOD, s * rand(17.4f, 19.6f), bankTop, rand(-8f, 8f), rand(1.25f, 1.65f), rotY = -s * 0.30f, variant = if (s < 0) 0 else 1))
+                        seg.scenery.add(SceneryObj(SceneryKind.FAST_FOOD, s * rand(19.8f, 22.4f), bankTop, rand(-8f, 8f), rand(1.15f, 1.55f), rotY = -s * 0.30f, variant = if (s < 0) 2 else 4))
+                        if (Random.nextFloat() < 0.7f) {
+                            seg.scenery.add(SceneryObj(SceneryKind.FAST_FOOD, s * rand(21.6f, 24f), bankTop, rand(-8f, 8f), rand(1.15f, 1.5f), rotY = -s * 0.30f, variant = 3))
+                        }
+                        if (Random.nextFloat() < 0.6f) {
+                            seg.scenery.add(SceneryObj(SceneryKind.GUMMY_BEAR, s * rand(17.2f, 18.6f), bankTop, rand(-8f, 8f), rand(1.15f, 1.5f), rotY = -s * 0.35f, variant = Random.nextInt(5)))
+                        }
+                    }
+                }
+            }
+            // Ice cream cone hills behind the bank, tall enough to stand over it.
+            if (Random.nextFloat() < 0.9f) {
+                seg.scenery.add(SceneryObj(SceneryKind.WAFFLE_MOUNTAIN, sideSign() * rand(30f, 42f), 0f, rand(-8f, 8f), rand(1.5f, 2.1f), variant = 0))
             }
         }
 

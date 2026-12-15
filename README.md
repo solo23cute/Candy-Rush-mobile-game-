@@ -4,7 +4,7 @@ Candy Rush is a native Android 3D endless runner built with Kotlin, Jetpack Comp
 
 ## Features
 
-- **3D Endless Runner**: Swipe and drag controls to steer, hop, slide/duck, and ground-slam across 10 biomes and 150 unlockable levels, plus launch pads, wafer ramps, and bouncy cupcakes.
+- **3D Endless Runner**: Swipe and drag controls to steer, hop, slide/duck, and ground-slam across 26 themed worlds and 247 unlockable levels, plus launch pads, wafer ramps, and bouncy cupcakes.
 - **Rainbow Candy Levels**: Every 6th level is a Rainbow Candy level in the Rainbow Candy Parade biome. Its track lights cycle through the rainbow, jellybean trails become rainbow candy, bouncy cupcakes bounce higher with a rainbow frosting swirl, and landings throw rainbow sparkles.
 - **14 Candy Power-Ups**: Magnet, Bubblegum Shield, 2x Sugar Fever, Gummy Bounce, Sugar Rush, Candy Rain, Mint Chill, plus Jawbreaker Crush (crush everything), Caramel Glide (slow, floating fall), 3x Sprinkle Fever (stacks with 2x), and Cane Combo Lock (keeps your combo streak from decaying), Taffy Turbo (1.6x speed), Candy Comet (1.45x speed, crushes everything), and Sugar Wings (glide high over the track; if the next level is unlocked, you fly into it when the wings run out).
 - **Faster Rolling**: Higher starting speed, faster ramp-up, and a higher top speed, with the ball's visual spin tuned to match.
