@@ -127,6 +127,24 @@ class SaveRepository(private val context: Context) {
         runCatching { BitmapFactory.decodeFile(target.absolutePath) }.getOrNull()
     }
 
+    private fun customCharSkinFile(id: String): File = File(charsDir, "${id}_custom.png")
+
+    /** The Lab skin of one model, kept in that model's own UV space. */
+    suspend fun saveCharacterCustomSkin(id: String, bitmap: Bitmap): Boolean = withContext(Dispatchers.IO) {
+        runCatching {
+            FileOutputStream(customCharSkinFile(id)).use { out ->
+                bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
+            }
+            true
+        }.getOrDefault(false)
+    }
+
+    suspend fun loadCharacterCustomSkin(id: String): Bitmap? = withContext(Dispatchers.IO) {
+        val target = customCharSkinFile(id)
+        if (!target.exists()) return@withContext null
+        runCatching { BitmapFactory.decodeFile(target.absolutePath) }.getOrNull()
+    }
+
     suspend fun saveCharacterMesh(id: String, mesh: MeshData): String? = withContext(Dispatchers.IO) {
         val fileName = "${id}_mesh.cmesh"
         val target = File(charsDir, fileName)
@@ -166,6 +184,7 @@ class SaveRepository(private val context: Context) {
     suspend fun deleteCharacterAssets(character: CustomCharacterDef) = withContext(Dispatchers.IO) {
         character.meshFile?.let { runCatching { File(charsDir, it).delete() } }
         character.texFile?.let { runCatching { File(charsDir, it).delete() } }
+        runCatching { customCharSkinFile(character.id).delete() }
     }
 
     /** True for a skin that belongs to one custom model, such as "char_donut3::galaxy". */

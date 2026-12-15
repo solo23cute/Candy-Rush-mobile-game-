@@ -178,47 +178,9 @@ fun SkinMakerSheet(
             ViewerGlBox(makerRenderer = makerRenderer)
 
             // The whole UV set of the model, over its own texture. A skin never moves it.
-            val uvMap = uiState.labUvMap
-            if (uiState.labUvMapOpen && uvMap != null) {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Image(
-                        bitmap = uvMap.asImageBitmap(),
-                        contentDescription = "UV map",
-                        contentScale = ContentScale.Fit,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(230.dp)
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(Color(0xFF1A1426))
-                            .border(1.5.dp, CandyPalette.TealBright, RoundedCornerShape(10.dp))
-                            .testTag("lab_uv_map_image")
-                    )
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Text(
-                            text = "UV map of ${uiState.labUvMapLabel ?: "this model"} - every skin keeps it",
-                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
-                            color = CandyPalette.MutedBlue,
-                            modifier = Modifier.weight(1f)
-                        )
-                        Text(
-                            text = "HIDE",
-                            style = MaterialTheme.typography.labelLarge.copy(fontSize = 12.sp),
-                            color = CandyPalette.GoldHighlight,
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(8.dp))
-                                .clickable(onClick = onToggleUvMap)
-                                .padding(horizontal = 8.dp, vertical = 2.dp)
-                                .testTag("lab_uv_map_hide")
-                        )
-                    }
-                }
-            }
+            UvMapPanel(uiState = uiState, onToggleUvMap = onToggleUvMap)
 
-            // The 3D viewer: every model, one row, with the skins of the model it shows.
+            // The 3D viewer: every model, one row. A tap picks that model for the Lab tools.
             ModelViewerStrip(
                 uiState = uiState,
                 onSelectModel = onSelectViewerModel,
@@ -226,7 +188,8 @@ fun SkinMakerSheet(
                 onChooseSkin = onViewerChooseSkin,
                 onChoosePuffSkin = onViewerChoosePuffSkin,
                 onTargetModel = onTargetModel,
-                onToggleUvMap = onToggleUvMap
+                onToggleUvMap = onToggleUvMap,
+                autoTarget = true
             )
 
             // 4 Creation Source Pills
@@ -856,6 +819,7 @@ fun SkinMakerSheet(
                     }
                     val ctaText = when {
                         uiState.labEditingCharId != null -> "Save Changes"
+                        skinTargetId != null -> "Put this skin on ${if (skinTargetId == "puff") "Puff Bro" else uiState.save.customCharacters.find { it.id == skinTargetId }?.name ?: "this model"}"
                         uiState.labAsPrize -> "Add Prize Skin$price"
                         uiState.labUnlockType == UnlockRuleType.UNLOCKED -> "Add & Play Now"
                         else -> "Add Unlockable$price"
@@ -964,19 +928,68 @@ fun ModelViewerPanel(
     onCloseViewer: () -> Unit,
     onChooseSkin: (String) -> Unit,
     onChoosePuffSkin: (String) -> Unit,
+    onTargetModel: (String?) -> Unit = {},
+    onToggleUvMap: () -> Unit = {},
     closeLabel: String = "BACK TO LAB",
     modifier: Modifier = Modifier
 ) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         ViewerGlBox(makerRenderer = makerRenderer)
+        UvMapPanel(uiState = uiState, onToggleUvMap = onToggleUvMap)
         ModelViewerStrip(
             uiState = uiState,
             onSelectModel = onSelectModel,
             onCloseViewer = onCloseViewer,
             onChooseSkin = onChooseSkin,
             onChoosePuffSkin = onChoosePuffSkin,
+            onTargetModel = onTargetModel,
+            onToggleUvMap = onToggleUvMap,
             closeLabel = closeLabel
         )
+    }
+}
+
+/** The whole UV set of the model over its own texture, with a hide chip. */
+@Composable
+private fun UvMapPanel(uiState: CandyUiState, onToggleUvMap: () -> Unit) {
+    val uvMap = uiState.labUvMap
+    if (uiState.labUvMapOpen && uvMap != null) {
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Image(
+                bitmap = uvMap.asImageBitmap(),
+                contentDescription = "UV map",
+                contentScale = ContentScale.Fit,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(230.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(Color(0xFF1A1426))
+                    .border(1.5.dp, CandyPalette.TealBright, RoundedCornerShape(10.dp))
+                    .testTag("lab_uv_map_image")
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = "UV map of ${uiState.labUvMapLabel ?: "this model"} - every skin keeps it",
+                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
+                    color = CandyPalette.MutedBlue,
+                    modifier = Modifier.weight(1f)
+                )
+                Text(
+                    text = "HIDE",
+                    style = MaterialTheme.typography.labelLarge.copy(fontSize = 12.sp),
+                    color = CandyPalette.GoldHighlight,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(8.dp))
+                        .clickable(onClick = onToggleUvMap)
+                        .padding(horizontal = 8.dp, vertical = 2.dp)
+                        .testTag("lab_uv_map_hide")
+                )
+            }
+        }
     }
 }
 
@@ -994,11 +1007,14 @@ private fun ModelViewerStrip(
     onChoosePuffSkin: (String) -> Unit,
     onTargetModel: (String?) -> Unit = {},
     onToggleUvMap: () -> Unit = {},
+    autoTarget: Boolean = false,
     closeLabel: String = "BACK TO LAB"
 ) {
     val viewerId = uiState.viewerCharId
     val models = uiState.save.customCharacters
     val viewerChar = models.find { it.id == viewerId }
+    // In the Lab, also light the model that is open for editing.
+    val activeModelId = viewerId ?: uiState.labEditingCharId
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -1011,7 +1027,7 @@ private fun ModelViewerStrip(
                 color = CandyPalette.MutedBlue
             )
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                if (viewerId != null && viewerId != "puff") {
+                if (activeModelId != null && activeModelId != "puff") {
                     // Shows the whole UV set of the model over its own texture.
                     Text(
                         text = "UV MAP",
@@ -1025,7 +1041,7 @@ private fun ModelViewerStrip(
                             .testTag("viewer_uv_map")
                     )
                 }
-                if (viewerId != null) {
+                if (viewerId != null && !autoTarget) {
                     // Puts the Lab skin tools on the model in the viewer, so any model takes a skin.
                     val skinning = uiState.labSkinTargetId == viewerId
                     Text(
@@ -1058,7 +1074,7 @@ private fun ModelViewerStrip(
             item(key = "viewer:puff") {
                 LabChoiceChip(
                     label = "Puff Bro",
-                    active = viewerId == "puff",
+                    active = activeModelId == "puff",
                     modifier = Modifier.testTag("viewer_model_puff"),
                     onClick = { onSelectModel("puff") }
                 )
@@ -1066,7 +1082,7 @@ private fun ModelViewerStrip(
             items(models, key = { "viewer:${it.id}" }) { ch ->
                 LabChoiceChip(
                     label = ch.name,
-                    active = viewerId == ch.id,
+                    active = activeModelId == ch.id,
                     modifier = Modifier.widthIn(max = 130.dp).testTag("viewer_model_${ch.id}"),
                     onClick = { onSelectModel(ch.id) }
                 )

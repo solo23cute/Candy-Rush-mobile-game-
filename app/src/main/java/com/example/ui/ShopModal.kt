@@ -278,6 +278,8 @@ fun ShopOverlay(
                                     onCloseViewer = onCloseViewer,
                                     onChooseSkin = onViewerChooseSkin,
                                     onChoosePuffSkin = onViewerChoosePuffSkin,
+                                    onTargetModel = onTargetModel,
+                                    onToggleUvMap = onToggleUvMap,
                                     closeLabel = "DONE",
                                     modifier = Modifier.fillMaxWidth()
                                 )
