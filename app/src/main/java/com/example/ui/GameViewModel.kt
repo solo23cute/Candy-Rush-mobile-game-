@@ -2224,6 +2224,13 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
             "char_puffle4", "Puffle", "models/puffle.glb", 0x4FB3E8,
             hasEyes = true
         ),
+        // A second, separate Puffle from the same upload (puffle (1).glb), built by
+        // tools/puffle_build.py into its own file. It has its own save entry, its own skins and
+        // its own UVs and eyes, like Puffle above.
+        BuiltInCharacter(
+            "char_puffle6", "Puffle 2", "models/puffle2.glb", 0x4FB3E8,
+            hasEyes = true
+        ),
         // The penguin came as a 1,000,000-triangle sculpt. tools/penguin_build.py makes it small
         // (96,000 triangles) and paints it in the wrap-around texture space: dark body, cream
         // face and belly, orange beak and feet, two dark eyes. onlyEyes gives a skin the whole

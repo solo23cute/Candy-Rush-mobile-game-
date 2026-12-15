@@ -18,11 +18,17 @@ The owner of the model, the licence and the source stay in the GLB extras.
 
 Source: puffle (1).glb in the project folder (Sketchfab, CC-BY-4.0).
 Output:
-  app/src/main/assets/models/puffle.glb
-  out/puffle_atlas.png    the atlas the model uses
+  app/src/main/assets/models/puffle.glb    (Puffle, char_puffle4)
+  out/puffle_atlas.png                      the atlas the model uses
+
+A second file is built from the same upload for the second Puffle character
+(Puffle 2, char_puffle6):
+  python3 tools/puffle_build.py --out app/src/main/assets/models/puffle2.glb \\
+      --atlas out/puffle2_atlas.png --name "Puffle 2"
 
 Run: python3 tools/puffle_build.py
 """
+import argparse
 import io
 import json
 import struct
@@ -31,10 +37,6 @@ from pathlib import Path
 
 import numpy as np
 from PIL import Image
-
-SRC = "puffle (1).glb"
-OUT_GLB = "app/src/main/assets/models/puffle.glb"
-OUT_ATLAS = "out/puffle_atlas.png"
 
 ATLAS = 512
 BODY_SIDE = 384        # body island: 0.75 of the atlas
@@ -96,11 +98,20 @@ def linear_to_srgb(v):
 
 
 def main():
-    src = Path(SRC)
+    parser = argparse.ArgumentParser(description="Build a Puffle GLB from puffle (1).glb.")
+    parser.add_argument("--src", default="puffle (1).glb", help="the uploaded model")
+    parser.add_argument("--out", default="app/src/main/assets/models/puffle.glb", help="GLB to write")
+    parser.add_argument("--atlas", default="out/puffle_atlas.png", help="atlas PNG to write")
+    parser.add_argument("--name", default="Puffle", help="model name in the GLB")
+    args = parser.parse_args()
+    src = Path(args.src)
+    out_glb = Path(args.out)
+    out_atlas = Path(args.atlas)
+    name = args.name
     if not src.is_file():
         stop(
-            f"{SRC} is not in the project folder. Put the Puffle model there "
-            f"(the same file name), then run this tool again. The game file in {OUT_GLB} is kept."
+            f"{args.src} is not in the project folder. Put the Puffle model there "
+            f"(the same file name), then run this tool again. The game file in {out_glb} is kept."
         )
 
     js, binc = read_glb(src)
@@ -203,25 +214,26 @@ def main():
         {"buffer": 0, "byteOffset": len(pos_b) + len(nrm_b) + len(uv_b) + len(idx_b),
          "byteLength": len(png_bytes)},
     ]
+    slug = name.lower().replace(" ", "_")
     extras = js.get("asset", {}).get("extras", {})
     out = {
         "asset": {
             "version": "2.0",
-            "generator": "puffle_build.py (one mesh, one 512 atlas from puffle (1).glb)",
+            "generator": f"puffle_build.py (one mesh, one 512 atlas from {src.name})",
             "extras": extras,
         },
         "scene": 0,
-        "scenes": [{"name": "Puffle", "nodes": [0]}],
-        "nodes": [{"name": "Puffle", "mesh": 0}],
+        "scenes": [{"name": name, "nodes": [0]}],
+        "nodes": [{"name": name, "mesh": 0}],
         "meshes": [{
-            "name": "Puffle",
+            "name": name,
             "primitives": [{
                 "attributes": {"POSITION": 0, "NORMAL": 1, "TEXCOORD_0": 2},
                 "indices": 3, "material": 0, "mode": 4,
             }],
         }],
         "materials": [{
-            "name": "puffle_atlas", "doubleSided": True,
+            "name": f"{slug}_atlas", "doubleSided": True,
             "pbrMetallicRoughness": {"baseColorTexture": {"index": 0}, "metallicFactor": 0.0},
         }],
         "textures": [{"sampler": 0, "source": 0}],
@@ -243,18 +255,19 @@ def main():
         + struct.pack("<I", len(json_b)) + b"JSON" + json_b
         + struct.pack("<I", len(bin_buf)) + b"BIN\x00" + bin_buf
     )
-    Path(OUT_GLB).write_bytes(glb)
-    Path(OUT_ATLAS).parent.mkdir(parents=True, exist_ok=True)
-    atlas.save(OUT_ATLAS)
+    out_glb.parent.mkdir(parents=True, exist_ok=True)
+    out_glb.write_bytes(glb)
+    out_atlas.parent.mkdir(parents=True, exist_ok=True)
+    atlas.save(out_atlas)
 
     print(f"source {src}: body {len(body['pos'])} verts, eyes {len(eyes['pos'])} verts, "
           f"grey {len(grey['pos'])} verts; body texture {body['tex'].size}, "
           f"eye texture {eyes['tex'].size}, grey {grey_rgb}")
-    print(f"output {OUT_GLB}: {len(pos)} verts, {len(idx) // 3} triangles, "
+    print(f"output {out_glb}: {len(pos)} verts, {len(idx) // 3} triangles, "
           f"{len(glb)} bytes, atlas {ATLAS}px")
     print(f"  body UV 0..{BODY_UV:.2f}, eyes UV round ({EYE_CENTRE:.3f}, {EYE_CENTRE:.3f}), "
           f"grey UV {GREY_UV}")
-    print(f"  atlas saved to {OUT_ATLAS}")
+    print(f"  atlas saved to {out_atlas}")
     return 0
 
 

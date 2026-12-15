@@ -35,6 +35,7 @@ MIN_EYE_SHARE = {
     "char_bunny": "0.1",
     "char_fluffy16": "0.1",
     "char_puffle4": "0.1",
+    "char_puffle6": "0.1",
 }
 
 MODEL_RULE = re.compile(

@@ -167,6 +167,10 @@ fun SkinMakerSheet(
             }
         }
 
+        // Live 3D Character Lab preview (drag to rotate). Pinned at the top of the Lab, outside
+        // the scroll, so the model stays in view while the skin tools scroll.
+        ViewerGlBox(makerRenderer = makerRenderer)
+
         // Scrollable lab workspace
         Column(
             modifier = Modifier
@@ -174,9 +178,6 @@ fun SkinMakerSheet(
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            // Live 3D Character Lab preview (drag to rotate)
-            ViewerGlBox(makerRenderer = makerRenderer)
-
             // The whole UV set of the model, over its own texture. A skin never moves it.
             UvMapPanel(uiState = uiState, onToggleUvMap = onToggleUvMap)
 
