@@ -9,6 +9,8 @@ For each model in GameViewModel.builtInCharacters it runs:
     pattern in the model own UV space (not run for a model without eyes).
 
 The texture of a model with no texAsset (Puffle) is the atlas inside its .glb.
+A model with faceEyes and no texAsset gets real eye balls on its face from the game code:
+the skin paints its plain fur texture, so there are no texture eyes to check.
 
 Usage:
     python3 tools/models_eye_check.py [--skin gold] [--size 512]
@@ -38,6 +40,13 @@ MIN_EYE_SHARE = {
     "char_puffle6": "0.1",
 }
 
+# The atlas of Sketch Puffle has unused black space around the body. The eye rule takes that
+# space for eyes, so the mask covers more than half of the empty atlas, while 100% of the
+# visible body still takes the skin color.
+MAX_MASK_SHARE = {
+    "char_puffle7": "45.0",
+}
+
 MODEL_RULE = re.compile(
     r'BuiltInCharacter\(\s*(?://[^\n]*\n\s*)*"(\w+)",\s*"([^"]+)",\s*"(models/[^"]+)",\s*0x[0-9A-Fa-f]+,(.*?)\n        \)',
     re.S,
@@ -57,6 +66,7 @@ def built_in_models() -> list[dict[str, object]]:
             "tex": tex.group(1) if tex else None,
             "has_eyes": "hasEyes = true" in body,
             "only_eyes": "onlyEyes = true" in body,
+            "face_eyes": "faceEyes = true" in body,
         })
     if not models:
         sys.exit("models_eye_check: cannot read builtInCharacters in GameViewModel.kt.")
@@ -90,6 +100,11 @@ def main() -> int:
     for model in built_in_models():
         model_id = str(model["id"])
         name = str(model["name"])
+        if model["face_eyes"] and not model["tex"]:
+            # The eyes are real eye balls added by GltfMeshLoader.faceEyes, and the model's own
+            # texture is a plain fur color drawn by the game. No skin can paint these eyes.
+            print(f"SKIP {name}: face eye balls on the model (faceEyes), no texture eyes to keep")
+            continue
         asset = ASSETS / (str(model["tex"]) if model["tex"] else str(model["glb"]))
         if not asset.is_file():
             print(f"FAIL {name}: cannot read {asset.relative_to(ROOT)}")
@@ -107,6 +122,9 @@ def main() -> int:
             share = MIN_EYE_SHARE.get(model_id)
             if share:
                 eye_cmd += ["--min-eye-share", share]
+            max_share = MAX_MASK_SHARE.get(model_id)
+            if max_share:
+                eye_cmd += ["--max-mask-share", max_share]
         all_ok = run(f"{name}: shop skin keeps the eyes and paints the body", eye_cmd) and all_ok
         if not model["has_eyes"]:
             print(f"SKIP {name}: no eyes, so My UV Skin paints its whole body")

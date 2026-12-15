@@ -108,12 +108,12 @@ def game_rules():
     if not modes:
         raise SystemExit("STOP: GameCatalog.RecolorMode was not found.")
 
-    face_height = float(_find(r"const val FACE_EYE_HEIGHT = ([\d.]+)f", loader,
+    face_height = float(_find(r"const val FACE_EYE_HEIGHT = (-?[\d.]+)f", loader,
                               "FACE_EYE_HEIGHT").group(1))
     face_spread = float(_find(r"const val FACE_EYE_SPREAD = ([\d.]+)f", loader,
                               "FACE_EYE_SPREAD").group(1))
     normal_body = _body(loader, "fun normalizeHeroMesh(", "GltfMeshLoader.normalizeHeroMesh")
-    eye_radius = float(_find(r"faceEyes\(mesh, maxDim \* ([\d.]+)f\)", normal_body,
+    eye_radius = float(_find(r"faceEyes\(mesh, maxDim \* ([\d.]+)f", normal_body,
                              "the eye radius of GltfMeshLoader").group(1))
 
     face_body = _body(loader, "fun faceEyes(", "GltfMeshLoader.faceEyes")
@@ -209,13 +209,15 @@ def cylindrical_uv(pos):
     return np.stack([u, v], axis=1)
 
 
-def face_eyes_with_normals(pos, nrm, radius):
+def face_eyes_with_normals(pos, nrm, radius, height=None):
     """GltfMeshLoader.faceEyes: two eyes in the middle of the face, mirrored."""
+    if height is None:
+        height = RULES["face_height"]
     lo, hi = pos.min(axis=0), pos.max(axis=0)
     cx, cy = (lo[0] + hi[0]) * 0.5, (lo[1] + hi[1]) * 0.5
     r = float(max(hi - lo)) * 0.5
     target_x = cx + RULES["face_spread"] * r
-    target_y = cy + RULES["face_height"] * r
+    target_y = cy + height * r
     best = None
     best_score = 1e9
     for i in range(len(pos)):
@@ -436,10 +438,10 @@ def draw_ball(img, pos, centre2d, radius_px, colour):
     img[y0:y1, x0:x1] = region
 
 
-def draw_fluffy_eyes(picture, pos, nrm, size, radius):
+def draw_fluffy_eyes(picture, pos, nrm, size, radius, height=None):
     W, H = size
     _, _, z, fpix = project(pos, size)
-    for (x, y, zz, nx, ny, nz, r) in face_eyes_with_normals(pos, nrm, radius):
+    for (x, y, zz, nx, ny, nz, r) in face_eyes_with_normals(pos, nrm, radius, height):
         depth = DIST - zz
         cx = W / 2 + fpix * x / depth
         cy = H / 2 - fpix * (y + 0.04) / depth
@@ -479,6 +481,13 @@ def sheet(model_name, tiles, labels_top, labels_side, path):
     return path
 
 
+PLAIN_BODY = {
+    "Galaxy Ram": (92, 52, 190),
+    "Pink Fluffy": (240, 120, 180),
+    "Crystal Creature": (120, 180, 240),
+}
+
+
 def main():
     Image.MAX_IMAGE_PIXELS = None
     print(
@@ -496,6 +505,10 @@ def main():
         ("Purple Hero (Puffle)", "models/puffle.glb", None, False, False),
         # The penguin is the whole-body model: only its eyes keep their colour.
         ("Penguin", "models/penguin.glb", "textures/penguin_base.png", False, True),
+        ("New Puffle", "models/puffle_new.glb", "textures/puffle_new_atlas.png", False, False),
+        ("Galaxy Ram", "models/galaxy_ram.glb", None, True, False),
+        ("Pink Fluffy", "models/pink_fluffy.glb", None, True, False),
+        ("Crystal Creature", "models/crystal_creature.glb", None, True, False),
     ]
     made = []
     for name, glb, texpath, wants_eyes, only_eyes in models:
@@ -504,16 +517,34 @@ def main():
         pos, nrm, centre, dim = normalize(pos, nrm)
         if uv is None:
             uv = cylindrical_uv(raw_pos)
-        tex = img if img is not None else Image.open(ASSETS + texpath).convert("RGB")
+        if img is not None:
+            tex = img
+        elif texpath is not None:
+            tex = Image.open(ASSETS + texpath).convert("RGB")
+        else:
+            # Untextured models (no UVs in the file): a plain body colour, like the game's tint.
+            tex = Image.new("RGB", (512, 512), PLAIN_BODY.get(name, (150, 150, 200)))
         base_rgb = np.array(tex.resize((512, 512), Image.LANCZOS), dtype=np.float32)
         uvm, nrm_m, zbuf = rasterize(pos, nrm, uv, idx, TILE)
+
+        # The blue puffle has its own eye height in GameViewModel.kt; the others use the shared one.
+        eye_height = None
+        vm = open(ROOT + "ui/GameViewModel.kt").read()
+        if name.startswith("Blue"):
+            blk = vm[vm.index('"char_puffle5"'):]
+            eye_height = float(re.search(r"faceEyeHeight = (-?[\d.]+)f", blk).group(1))
+        elif name in ("Galaxy Ram", "Pink Fluffy", "Crystal Creature"):
+            # The new characters set their own eye height in GameViewModel.kt.
+            blk = vm[vm.index('"' + glb.replace("models/", "models/") + '"'):]
+            m = re.search(r"faceEyeHeight = (-?[\d.]+)f", blk)
+            eye_height = float(m.group(1)) if m else None
 
         def picture(rgb):
             shot = shade(uvm, nrm_m, zbuf, rgb)
             if wants_eyes:
                 # The real model is not normalised in the app, so the eyes are placed on the
                 # normalised copy with the same rule.
-                draw_fluffy_eyes(shot, pos, nrm, TILE, RULES["eye_radius"])
+                draw_fluffy_eyes(shot, pos, nrm, TILE, RULES["eye_radius"], eye_height)
             return Image.fromarray(shot)
 
         keep = eye_mask(base_rgb, only_eyes)

@@ -151,6 +151,12 @@ def main() -> int:
              "A model whose UV atlas spreads over many islands has small eyes, so pass a lower "
              "value for it (the eye-keep pass mark stays the same)"
     )
+    parser.add_argument(
+        "--max-mask-share", type=float, default=MASK_MAX_SHARE,
+        help="highest share of the texture that the eye mask may cover, in percent (default: "
+             f"{MASK_MAX_SHARE}). A model whose atlas has unused black space counts that space "
+             "as eyes, so pass a higher value for it"
+    )
     parser.add_argument("--stamp", action="store_true", help="check the eye stamp on a picture")
     parser.add_argument("--eyes-from", default=None, help="model texture or .glb model that holds the eyes")
     parser.add_argument(
@@ -331,7 +337,7 @@ def main() -> int:
     if percent < args.min_keep:
         print(f"FAIL: the mask holds only {percent:.1f}% of the eyes, need {args.min_keep:.0f}%")
         return 1
-    if mask_share > MASK_MAX_SHARE:
+    if mask_share > args.max_mask_share:
         print(f"FAIL: the mask covers {mask_share:.1f}% of the texture, so it eats the body")
         return 1
     if args.only_eyes and light_percent < args.min_keep:

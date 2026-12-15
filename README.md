@@ -4,7 +4,7 @@ Candy Rush is a native Android 3D endless runner built with Kotlin, Jetpack Comp
 
 ## Features
 
-- **3D Endless Runner**: Swipe and drag controls to steer, hop, slide/duck, and ground-slam across 26 themed worlds and 247 unlockable levels, plus launch pads, wafer ramps, and bouncy cupcakes.
+- **3D Endless Runner**: Swipe and drag controls to steer, hop, slide/duck, and ground-slam across 26 themed worlds and 248 unlockable levels, plus launch pads, wafer ramps, and bouncy cupcakes.
 - **Rainbow Candy Levels**: Every 6th level is a Rainbow Candy level in the Rainbow Candy Parade biome. Its track lights cycle through the rainbow, jellybean trails become rainbow candy, bouncy cupcakes bounce higher with a rainbow frosting swirl, and landings throw rainbow sparkles.
 - **14 Candy Power-Ups**: Magnet, Bubblegum Shield, 2x Sugar Fever, Gummy Bounce, Sugar Rush, Candy Rain, Mint Chill, plus Jawbreaker Crush (crush everything), Caramel Glide (slow, floating fall), 3x Sprinkle Fever (stacks with 2x), and Cane Combo Lock (keeps your combo streak from decaying), Taffy Turbo (1.6x speed), Candy Comet (1.45x speed, crushes everything), and Sugar Wings (glide high over the track; if the next level is unlocked, you fly into it when the wings run out).
 - **Faster Rolling**: Higher starting speed, faster ramp-up, and a higher top speed, with the ball's visual spin tuned to match.
@@ -73,4 +73,5 @@ python3 tools/skin_mode_render.py   # writes out/skin_modes_penguin.png
 ## Credits
 
 - **Penguin** 3D model: added by the project owner (`penguin.glb`, kept at the top of the project). Made small and painted by `tools/penguin_build.py`.
+- **Sketch Puffle** 3D model (`app/src/main/assets/models/puffle_new.glb`, baked into `textures/puffle_new_atlas.png`) by [crisradeolun](https://sketchfab.com/crisradeolun), [source](https://sketchfab.com/3d-models/puffle-e25f72ebb8db4ae88c42150eb2534a29), licensed [CC-BY-4.0](http://creativecommons.org/licenses/by/4.0/). This work is based on "Puffle" (https://sketchfab.com/3d-models/puffle-e25f72ebb8db4ae88c42150eb2534a29) by crisradeolun (https://sketchfab.com/crisradeolun) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/).
 - **Puffle** 3D model (`app/src/main/assets/models/puffle.glb`) by [crisradeolun](https://sketchfab.com/crisradeolun), [source](https://sketchfab.com/3d-models/puffle-e25f72ebb8db4ae88c42150eb2534a29), licensed [CC-BY-4.0](http://creativecommons.org/licenses/by/4.0/). Built by `tools/puffle_build.py` from `puffle (1).glb` (kept at the top of the project): one mesh with one 512 atlas, the model's own UVs, a body island, an eye island and a grey square. The game characters are `Puffle` (`char_puffle4`, `models/puffle.glb`) and `Puffle 2` (`char_puffle6`, `models/puffle2.glb`), both with `hasEyes = true`. To build `puffle2.glb` again: `python3 tools/puffle_build.py --out app/src/main/assets/models/puffle2.glb --atlas out/puffle2_atlas.png --name "Puffle 2"`.

@@ -927,6 +927,7 @@ fun LevelsOverlay(
                     // Levels 121-150 use the new candy level design
                     painter = painterResource(
                         when {
+                            curLevel.id == "lv248" -> R.drawable.level_design_candy_runway
                             // Six night picture levels get their own banner art.
                             curLevel.index >= GameCatalog.SNACK_FIRST_INDEX -> R.drawable.level_design_snack
                             curLevel.index >= GameCatalog.CUPCAKE_HOUSE_FIRST_INDEX -> R.drawable.level_design_cupcake_house
