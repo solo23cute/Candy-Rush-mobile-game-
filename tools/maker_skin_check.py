@@ -29,6 +29,7 @@ import argparse
 import colorsys
 import io
 import json
+import math
 import re
 import struct
 import sys
@@ -48,9 +49,10 @@ EYE_MIN_BRIGHT = 0.90
 # On a pale texture the bright mark moves up by this much over the median light.
 EYE_PALE_MARGIN = 0.02
 
-# Two pattern colors far from the fur colors, so "the body changed" means something.
-PATTERN_HUE_A = 0.06
-PATTERN_HUE_B = 0.47
+# Two pattern colors, each a third of the hue circle away from the model body color, so
+# "the body changed" and "this texel holds its own UV color" both mean something on every model.
+PATTERN_HUE_OFFSET_A = 0.33
+PATTERN_HUE_OFFSET_B = 0.66
 PATTERN_SAT = 0.80
 PATTERN_LIGHT = 0.50
 PATTERN_CELLS = 8
@@ -325,12 +327,22 @@ def main() -> int:
         return 1
 
     # A pattern of two colors, so a painted texel shows which color its UV position holds.
+    # The middle of the body hue keeps both pattern colors far from the model color.
+    sx = sy = 0.0
+    for c in base_px:
+        h, s, _ = rgb_to_hsl(*c)
+        if s >= 0.15:
+            sx += math.cos(2 * math.pi * h)
+            sy += math.sin(2 * math.pi * h)
+    body_hue = (math.atan2(sy, sx) / (2 * math.pi)) % 1.0 if (sx or sy) else 0.1
+    pattern_hue_a = (body_hue + PATTERN_HUE_OFFSET_A) % 1.0
+    pattern_hue_b = (body_hue + PATTERN_HUE_OFFSET_B) % 1.0
     pattern_image = Image.new("RGB", (size, size))
     draw = ImageDraw.Draw(pattern_image)
     cell = max(1, size // PATTERN_CELLS)
     for gy in range(0, size, cell):
         for gx in range(0, size, cell):
-            hue = PATTERN_HUE_A if ((gx // cell) + (gy // cell)) % 2 == 0 else PATTERN_HUE_B
+            hue = pattern_hue_a if ((gx // cell) + (gy // cell)) % 2 == 0 else pattern_hue_b
             draw.rectangle([gx, gy, gx + cell - 1, gy + cell - 1],
                            fill=hsl_to_rgb(hue, PATTERN_SAT, PATTERN_LIGHT))
     pat_px = list(pattern_image.getdata())
