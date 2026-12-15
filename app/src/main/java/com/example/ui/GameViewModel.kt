@@ -2238,15 +2238,18 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
         // like the Fluffy Creature, so the eyes stay on the body when a skin paints it.
         BuiltInCharacter(
             "char_galaxy_ram", "Galaxy Ram", "models/galaxy_ram.glb", 0x7A4BFF,
-            hasEyes = true, faceEyes = true
+            hasEyes = true, faceEyes = true,
+            faceEyeHeight = -0.07f
         ),
         BuiltInCharacter(
             "char_pink_fluffy", "Pink Fluffy", "models/pink_fluffy.glb", 0xFF8FC8,
-            hasEyes = true, faceEyes = true
+            hasEyes = true, faceEyes = true,
+            faceEyeHeight = -0.15f
         ),
         BuiltInCharacter(
             "char_crystal_creature", "Crystal Creature", "models/crystal_creature.glb", 0x7FD8FF,
-            hasEyes = true, faceEyes = true
+            hasEyes = true, faceEyes = true,
+            faceEyeHeight = -0.07f
         ),
         // Merged offline into one mesh with one 512px atlas (body, eyes, grey fill), so it has no
         // separate texAsset: the loader takes the atlas embedded in the GLB.
