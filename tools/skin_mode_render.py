@@ -478,6 +478,13 @@ def sheet(model_name, tiles, labels_top, labels_side, path):
     return path
 
 
+PLAIN_BODY = {
+    "Galaxy Ram": (92, 52, 190),
+    "Pink Fluffy": (240, 120, 180),
+    "Crystal Creature": (120, 180, 240),
+}
+
+
 def main():
     Image.MAX_IMAGE_PIXELS = None
     print(
@@ -496,6 +503,9 @@ def main():
         # The penguin is the whole-body model: only its eyes keep their colour.
         ("Penguin", "models/penguin.glb", "textures/penguin_base.png", False, True),
         ("New Puffle", "models/puffle_new.glb", "textures/puffle_new_atlas.png", False, False),
+        ("Galaxy Ram", "models/galaxy_ram.glb", None, True, False),
+        ("Pink Fluffy", "models/pink_fluffy.glb", None, True, False),
+        ("Crystal Creature", "models/crystal_creature.glb", None, True, False),
     ]
     made = []
     for name, glb, texpath, wants_eyes, only_eyes in models:
@@ -504,7 +514,13 @@ def main():
         pos, nrm, centre, dim = normalize(pos, nrm)
         if uv is None:
             uv = cylindrical_uv(raw_pos)
-        tex = img if img is not None else Image.open(ASSETS + texpath).convert("RGB")
+        if img is not None:
+            tex = img
+        elif texpath is not None:
+            tex = Image.open(ASSETS + texpath).convert("RGB")
+        else:
+            # Untextured models (no UVs in the file): a plain body colour, like the game's tint.
+            tex = Image.new("RGB", (512, 512), PLAIN_BODY.get(name, (150, 150, 200)))
         base_rgb = np.array(tex.resize((512, 512), Image.LANCZOS), dtype=np.float32)
         uvm, nrm_m, zbuf = rasterize(pos, nrm, uv, idx, TILE)
 
