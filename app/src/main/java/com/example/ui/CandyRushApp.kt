@@ -305,6 +305,7 @@ fun CandyRushApp(
                 onViewerChoosePuffSkin = { viewModel.viewerChoosePuffSkin(it) },
                 onTargetModel = { viewModel.labTargetModel(it) },
                 onApplySkinToTarget = { viewModel.labApplySkinToTarget() },
+                onToggleUvMap = { viewModel.toggleLabUvMap() },
                 onDeleteCustomChar = { viewModel.deleteCustomCharacter(it) },
                 onEditCustomChar = { viewModel.editCustomCharacter(it) },
                 onCreateFromImage = {

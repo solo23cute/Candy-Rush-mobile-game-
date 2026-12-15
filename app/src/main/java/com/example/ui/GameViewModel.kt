@@ -37,6 +37,7 @@ import com.example.graphics.ImageTo3DGenerator
 import com.example.graphics.LoadedGltfHero
 import com.example.graphics.PatternLabPainter
 import com.example.graphics.TexturePainter
+import com.example.graphics.UvLayoutPainter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -117,6 +118,12 @@ data class CandyUiState(
     val labEditingCharId: String? = null,
     /** The model the Lab skin tools paint: "puff", a model id, or null for none. */
     val labSkinTargetId: String? = null,
+    /** The whole UV set of the model the Lab shows, over its own texture. */
+    val labUvMap: Bitmap? = null,
+    /** True when the UV picture is open in the Lab. */
+    val labUvMapOpen: Boolean = false,
+    /** The name of the model whose UV map is open. */
+    val labUvMapLabel: String? = null,
     // 2D Pattern Lab state
     val patternId: String = "lilac_fur",
     val patternCategory: String = "All",
@@ -661,6 +668,38 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
         updateMakerStatusText()
         updateMakerPreviewModel()
         showToast("Skin tools on ${labTargetName(id)}")
+    }
+
+    /**
+     * Shows or hides the whole UV set of the model in the viewer. Every model with a mesh has its
+     * own UV map, and the map stays the same when a skin goes on it.
+     */
+    fun toggleLabUvMap() {
+        if (_uiState.value.labUvMapOpen) {
+            audio.sfxUiClick()
+            _uiState.update { it.copy(labUvMapOpen = false) }
+            return
+        }
+        val st = _uiState.value
+        val id = st.viewerCharId ?: st.labSkinTargetId
+        val ch = id?.let { cid -> st.save.customCharacters.find { it.id == cid } }
+        if (ch == null) {
+            showToast("Pick a 3D model, then tap UV MAP")
+            return
+        }
+        audio.sfxUiClick()
+        viewModelScope.launch(Dispatchers.Default) {
+            val mesh = repo.loadCharacterMesh(ch.meshFile)
+            if (mesh == null) {
+                showToast("${ch.name} has no mesh to show")
+                return@launch
+            }
+            val tex = repo.loadCharacterTexture(ch.texFile)
+            val bmp = UvLayoutPainter.draw(mesh, tex, 512)
+            _uiState.update {
+                it.copy(labUvMap = bmp, labUvMapOpen = true, labUvMapLabel = ch.name)
+            }
+        }
     }
 
     /** The name of the model the Lab paints, for the buttons and the messages. */
@@ -1868,6 +1907,14 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
             // The eyes sit in the middle of the face and come from the shape of the model, one
             // mirrored from the other, so they are always level and never too low.
             faceEyes = true
+        ),
+        // A marshmallow bunny, built by tools/bunny_build.py. It carries its own UV map: one
+        // square per part in a 3x3 atlas, so the texture places of this model are kept and the
+        // whole UV set can be shown. onlyEyes paints the whole body under a skin and keeps its
+        // dark eyes and the grey-white shine, like the penguin.
+        BuiltInCharacter(
+            "char_bunny", "Mallow Bunny", "models/bunny.glb", 0xFFE0C0,
+            texAsset = "textures/bunny_base.png", hasEyes = true, onlyEyes = true
         ),
         // Merged offline into one mesh with one 512px atlas (body, eyes, grey fill), so it has no
         // separate texAsset: the loader takes the atlas embedded in the GLB.

@@ -86,6 +86,7 @@ fun ShopOverlay(
     onViewerChoosePuffSkin: (String) -> Unit,
     onTargetModel: (String?) -> Unit,
     onApplySkinToTarget: () -> Unit,
+    onToggleUvMap: () -> Unit,
     onClose: () -> Unit,
     onSelectTab: (ShopTab) -> Unit,
     onChooseSkinOrTrail: (isSkin: Boolean, id: String) -> Unit,
@@ -339,7 +340,8 @@ fun ShopOverlay(
                         onViewerChooseSkin = onViewerChooseSkin,
                         onViewerChoosePuffSkin = onViewerChoosePuffSkin,
                         onTargetModel = onTargetModel,
-                        onApplySkinToTarget = onApplySkinToTarget
+                        onApplySkinToTarget = onApplySkinToTarget,
+                        onToggleUvMap = onToggleUvMap
                     )
                 }
 

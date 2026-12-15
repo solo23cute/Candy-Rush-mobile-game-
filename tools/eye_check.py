@@ -83,6 +83,12 @@ def main() -> int:
     parser.add_argument("--skin", default="gold", help="shop skin id (default: gold)")
     parser.add_argument("--size", type=int, default=512, help="texture size the game uses")
     parser.add_argument("--min-keep", type=float, default=99.0, help="pass mark in percent")
+    parser.add_argument(
+        "--min-eye-share", type=float, default=0.5,
+        help="share of the texture that must be eyes, in percent, so the check proves something. "
+             "A model whose UV atlas spreads over many islands has small eyes, so pass a lower "
+             "value for it (the eye-keep pass mark stays the same)"
+    )
     parser.add_argument("--stamp", action="store_true", help="check the eye stamp on a picture")
     parser.add_argument("--eyes-from", default=None, help="model texture that holds the eyes")
     parser.add_argument(
@@ -156,7 +162,7 @@ def main() -> int:
         print(f"eyes from {eye_source} at {size} px, stamped onto a plain picture")
         print(f"eye pixels in the model texture: {len(eyes)} ({len(eyes) * 100.0 / len(pixels):.2f}%)")
         print(f"eye pixels stamped on the picture: {covered} ({percent:.1f}%)")
-        if len(eyes) < len(pixels) // 200:
+        if len(eyes) < int(len(pixels) * args.min_eye_share / 100.0):
             print("FAIL: the model texture has almost no eye pixels, so this check proves nothing")
             return 1
         if percent < args.min_keep:
@@ -207,7 +213,7 @@ def main() -> int:
               f"body mean {body_mean:.2f}")
     print(f"mask covers the texture: {mask_share:.2f}%")
 
-    if len(eyes) < len(pixels) // 200:
+    if len(eyes) < int(len(pixels) * args.min_eye_share / 100.0):
         print("FAIL: the texture has almost no eye pixels, so this check proves nothing")
         return 1
     if percent < args.min_keep:
