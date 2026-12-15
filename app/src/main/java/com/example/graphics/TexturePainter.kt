@@ -198,7 +198,8 @@ object TexturePainter {
         pattern: Bitmap?,
         repeat: Int = 3,
         size: Int = 512,
-        onlyEyes: Boolean = false
+        onlyEyes: Boolean = false,
+        preserveEyes: Boolean = true
     ): Bitmap? {
         if (source == null || pattern == null) return null
         val out = source.scale(size, size).copy(Bitmap.Config.ARGB_8888, true)
@@ -207,13 +208,14 @@ object TexturePainter {
         val patPx = IntArray(size * size)
         out.getPixels(outPx, 0, size, 0, 0, size, size)
         pat.getPixels(patPx, 0, size, 0, 0, size, size)
-        val eyes = eyeMask(source, size, onlyEyes)
+        // A model without eyes takes the pattern on its whole body.
+        val eyes = if (preserveEyes) eyeMask(source, size, onlyEyes) else null
         val hsl = FloatArray(3)
         // The mean body light keeps a dark model dark and a bright model bright.
         var lightSum = 0f
         var count = 0
         for (i in outPx.indices) {
-            if (eyes[i] != 0) continue
+            if (eyes != null && eyes[i] != 0) continue
             val c = outPx[i]
             rgbToHsl((c ushr 16) and 0xFF, (c ushr 8) and 0xFF, c and 0xFF, hsl)
             lightSum += hsl[2]
@@ -225,7 +227,7 @@ object TexturePainter {
         for (y in 0 until size) {
             for (x in 0 until size) {
                 val i = y * size + x
-                if (eyes[i] != 0) {
+                if (eyes != null && eyes[i] != 0) {
                     outPx[i] = eyes[i]
                     continue
                 }
@@ -247,7 +249,8 @@ object TexturePainter {
         source: Bitmap?,
         skin: SkinDef,
         size: Int = 512,
-        onlyEyes: Boolean = false
+        onlyEyes: Boolean = false,
+        preserveEyes: Boolean = true
     ): Bitmap? {
         if (source == null) return null
         val scaled = source.scale(size, size)
@@ -258,12 +261,13 @@ object TexturePainter {
         val lightMult = GameCatalog.SKIN_LIGHT[skin.id] ?: 1f
         val hsl = FloatArray(3)
         // The eyes come from the mask of the model texture, so no color rule decides here.
-        val eyes = eyeMask(source, size, onlyEyes)
+        // A model without eyes, like Donut Sphere, takes the skin on its whole body.
+        val eyes = if (preserveEyes) eyeMask(source, size, onlyEyes) else null
         // A whole-body model takes the light of the skin, not the light of its own cream.
-        val bodyMean = if (onlyEyes) meanBodyLight(pixels, eyes) else 0.5f
+        val bodyMean = if (onlyEyes && eyes != null) meanBodyLight(pixels, eyes) else 0.5f
         val skinLight = (0.55f * lightMult).coerceIn(0.30f, 0.85f)
         for (i in pixels.indices) {
-            val eye = eyes[i]
+            val eye = if (eyes != null) eyes[i] else 0
             if (eye != 0) {
                 pixels[i] = eye
                 continue
@@ -385,7 +389,7 @@ object TexturePainter {
         val side = hi.width
         val hiPixels = IntArray(side * side)
         hi.getPixels(hiPixels, 0, side, 0, 0, side, side)
-        val brightCut = max(0.90f, medianLight(hiPixels) + 0.03f)
+        val brightCut = max(0.90f, medianLight(hiPixels) + 0.02f)
         val mask = IntArray(size * size)
         val hsl = FloatArray(3)
         for (y in 0 until size) {
@@ -402,8 +406,11 @@ object TexturePainter {
                         val c = hiPixels[row + xx]
                         // A model that paints its whole body keeps only its dark eyes and the grey
                         // shine in them. Any other model keeps the rule it always had.
+                        // The bright mark of isFeaturePixel is 0.90. On a pale model the fur is
+                        // that bright, so the bright mark moves up to brightCut: only pixels
+                        // brighter than the fur count as eyes, and the body takes the skin.
                         val isEye = if (onlyEyes) isEyeOnlyPixel(c, hsl)
-                        else isFeaturePixel(c, hsl) && hsl[2] < brightCut
+                        else isFeaturePixel(c, hsl) && (hsl[2] < 0.90f || hsl[2] >= brightCut)
                         if (isEye) {
                             val score = abs(hsl[2] - 0.5f)
                             if (score > bestScore) {
@@ -541,7 +548,8 @@ object TexturePainter {
         base: Bitmap,
         photo: Bitmap,
         size: Int = 512,
-        onlyEyes: Boolean = false
+        onlyEyes: Boolean = false,
+        preserveEyes: Boolean = true
     ): Bitmap {
         val furColor = dominantFurColor(photo)
         val furHsl = FloatArray(3)
@@ -550,10 +558,10 @@ object TexturePainter {
         val out = base.scale(size, size).copy(Bitmap.Config.ARGB_8888, true)
         val pixels = IntArray(size * size)
         out.getPixels(pixels, 0, size, 0, 0, size, size)
-        val eyes = eyeMask(base, size, onlyEyes)
+        val eyes = if (preserveEyes) eyeMask(base, size, onlyEyes) else null
         val hsl = FloatArray(3)
         for (i in pixels.indices) {
-            val eye = eyes[i]
+            val eye = if (eyes != null) eyes[i] else 0
             if (eye != 0) {
                 pixels[i] = eye
                 continue

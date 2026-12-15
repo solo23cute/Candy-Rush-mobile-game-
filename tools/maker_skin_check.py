@@ -27,7 +27,10 @@ from __future__ import annotations
 
 import argparse
 import colorsys
+import io
+import json
 import re
+import struct
 import sys
 import warnings
 from pathlib import Path
@@ -42,6 +45,8 @@ TEXTURE = ROOT / "app/src/main/assets/model2/baseColor_1.jpg"
 EYE_MAX_SAT = 0.11
 EYE_MAX_DARK = 0.14
 EYE_MIN_BRIGHT = 0.90
+# On a pale texture the bright mark moves up by this much over the median light.
+EYE_PALE_MARGIN = 0.02
 
 # Two pattern colors far from the fur colors, so "the body changed" means something.
 PATTERN_HUE_A = 0.06
@@ -79,12 +84,59 @@ def hsl_to_rgb(h: float, s: float, l: float) -> tuple[int, int, int]:
     return round(r * 255), round(g * 255), round(b * 255)
 
 
-def is_baseline_eye(c: tuple[int, int, int], only_eyes: bool = False) -> bool:
+def is_baseline_eye(c: tuple[int, int, int], only_eyes: bool = False,
+                    bright_cut: float = EYE_MIN_BRIGHT) -> bool:
     """An eye pixel by the fixed baseline. A whole-body model has no bright eye mark."""
     _, s, l = rgb_to_hsl(*c)
     if only_eyes:
         return s <= EYE_MAX_SAT or l <= EYE_MAX_DARK
-    return s <= EYE_MAX_SAT or l <= EYE_MAX_DARK or l >= EYE_MIN_BRIGHT
+    if l >= bright_cut:
+        return True
+    if bright_cut > EYE_MIN_BRIGHT and l >= EYE_MIN_BRIGHT:
+        return False
+    return s <= EYE_MAX_SAT or l <= EYE_MAX_DARK
+
+
+def median_light(pixels: list[tuple[int, int, int]]) -> float:
+    """TexturePainter.medianLight: every 7th pixel in 64 light buckets."""
+    buckets = [0] * 64
+    n = 0
+    for i in range(0, len(pixels), 7):
+        r, g, b = pixels[i]
+        l = rgb_to_hsl(r, g, b)[2]
+        buckets[min(63, int(l * 64))] += 1
+        n += 1
+    acc = 0
+    for b in range(64):
+        acc += buckets[b]
+        if n and acc * 2 >= n:
+            return (b + 0.5) / 64.0
+    return 0.5
+
+
+def open_texture(path: Path):
+    """Opens a texture file, or the first picture inside a .glb model."""
+    from PIL import Image
+    if path.suffix.lower() != ".glb":
+        return Image.open(path)
+    data = path.read_bytes()
+    off = 12
+    js = None
+    binc = None
+    while off < len(data):
+        clen, ctype = struct.unpack_from("<II", data, off)
+        off += 8
+        body = data[off:off + clen]
+        if ctype == 0x4E4F534A:
+            js = json.loads(body)
+        elif ctype == 0x004E4942:
+            binc = body
+        off += clen
+    if js is None or binc is None or not js.get("images"):
+        sys.exit(f"maker_skin_check: no picture inside {path.name}")
+    bv = js["bufferViews"][js["images"][0]["bufferView"]]
+    start = bv.get("byteOffset", 0)
+    return Image.open(io.BytesIO(binc[start:start + bv["byteLength"]]))
 
 
 def hue_gap(a: float, b: float) -> float:
@@ -172,6 +224,12 @@ def main() -> int:
     parser.add_argument("--min-keep", type=float, default=99.0, help="eye pass mark in percent")
     parser.add_argument("--min-uv", type=float, default=95.0, help="UV pass mark in percent")
     parser.add_argument(
+        "--min-eye-share", type=float, default=0.5,
+        help="share of the texture that must be eyes, in percent, so the check proves something. "
+             "A model whose UV atlas spreads over many islands has small eyes, so pass a lower "
+             "value for it (the eye-keep pass mark stays the same)"
+    )
+    parser.add_argument(
         "--only-eyes", action="store_true",
         help="the model paints its whole body under a skin and keeps only its eyes (the penguin)"
     )
@@ -188,7 +246,7 @@ def main() -> int:
 
     # 1. The game code must send the made skin through the model UV painter.
     made_path = kotlin_function(view_model, "madeSkinTexture")
-    if "patternOnModelBitmap(base," not in made_path:
+    if "patternOnModelBitmap(" not in made_path or "base," not in made_path:
         sys.exit("maker_skin_check: GameViewModel.madeSkinTexture no longer paints the made skin "
                  "with TexturePainter.patternOnModelBitmap(base, ...). Update the parser or the code.")
     model_painter = kotlin_function(painter, "patternOnModelBitmap")
@@ -218,11 +276,33 @@ def main() -> int:
                  "Update the parser.")
     only_sat, only_dark = (float(v) for v in only_rule.groups()) if only_rule else (0.0, 0.0)
 
+    # The bright rule of eyeMask(): the fixed bright mark (0.90) and the pale cut.
+    mask_func = re.search(r"fun eyeMask\([\s\S]*?\n    \}", painter)
+    if not mask_func:
+        sys.exit("maker_skin_check: cannot find TexturePainter.eyeMask. Update the parser.")
+    bright_rule = re.search(
+        r"isFeaturePixel\(c, hsl\) && \(hsl\[2\] < ([\d.]+)f \|\| hsl\[2\] >= brightCut\)",
+        mask_func.group(0),
+    )
+    if not bright_rule:
+        sys.exit("maker_skin_check: TexturePainter.eyeMask no longer keeps isFeaturePixel with the "
+                 "bright cut test (hsl[2] < X || hsl[2] >= brightCut). Update the parser or the code.")
+    game_bright_floor = float(bright_rule.group(1))
+    cut_rule = re.search(
+        r"val brightCut = max\(([\d.]+)f, medianLight\(hiPixels\) \+ ([\d.]+)f\)",
+        mask_func.group(0),
+    )
+    if not cut_rule:
+        sys.exit("maker_skin_check: cannot read the bright cut of TexturePainter.eyeMask. "
+                 "Update the parser.")
+    cut_floor, cut_margin = float(cut_rule.group(1)), float(cut_rule.group(2))
+
     def in_game_mask(c: tuple[int, int, int]) -> bool:
         _, s, l = rgb_to_hsl(*c)
         if args.only_eyes:
             return s <= only_sat or l <= only_dark
-        return s <= game_max_sat or l <= game_dark or l >= game_bright
+        feature = s <= game_max_sat or l <= game_dark or l >= game_bright
+        return feature and (l < game_bright_floor or l >= game_cut)
 
     # 3. Use the game rule when the game rule is the baseline, so this check is real.
     if (game_max_sat, game_dark, game_bright) != (EYE_MAX_SAT, EYE_MAX_DARK, EYE_MIN_BRIGHT):
@@ -233,11 +313,14 @@ def main() -> int:
     if not source_path.is_file():
         sys.exit(f"maker_skin_check: cannot read {source_path}")
     size = args.size
-    model_image = Image.open(source_path).convert("RGB").resize((size, size), Image.BILINEAR)
+    model_image = open_texture(source_path).convert("RGB").resize((size, size), Image.BILINEAR)
     base_px = list(model_image.getdata())
+    med = median_light(base_px)
+    base_cut = max(EYE_MIN_BRIGHT, med + EYE_PALE_MARGIN)
+    game_cut = max(cut_floor, med + cut_margin)
 
-    eyes = [i for i, c in enumerate(base_px) if is_baseline_eye(c, args.only_eyes)]
-    if len(eyes) < len(base_px) // 200:
+    eyes = [i for i, c in enumerate(base_px) if is_baseline_eye(c, args.only_eyes, base_cut)]
+    if len(eyes) < int(len(base_px) * args.min_eye_share / 100.0):
         print(f"FAIL: {source_path.name} has almost no eye pixels, so this check proves nothing")
         return 1
 
@@ -255,7 +338,7 @@ def main() -> int:
     painted = pattern_on_model(model_image, pattern_image, args.repeat, size, in_game_mask)
 
     # The model eyes must still look like eyes, and must not take a pattern color.
-    kept = sum(1 for i in eyes if is_baseline_eye(painted[i], args.only_eyes))
+    kept = sum(1 for i in eyes if is_baseline_eye(painted[i], args.only_eyes, base_cut))
     keep_percent = 100.0 * kept / len(eyes)
 
     # The body must take the pattern colors, or the skin would not show at all.
@@ -288,7 +371,8 @@ def main() -> int:
               f"light <= {only_dark} (whole-body model, bright cream is painted)")
     else:
         print(f"eye mask rule from TexturePainter: saturation <= {game_max_sat}, "
-              f"light <= {game_dark} or >= {game_bright}")
+              f"light <= {game_dark} or >= {game_bright}, bright cut {game_cut:.3f} "
+              f"(texture median light {med:.3f})")
     print(f"eye pixels in the model texture: {len(eyes)} ({len(eyes) * 100.0 / len(base_px):.2f}%)")
     print(f"eye pixels that stay eyes on the made skin: {kept} ({keep_percent:.1f}%)")
     print(f"body pixels that take a pattern color: {changed} ({body_percent:.1f}%)")

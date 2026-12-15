@@ -668,7 +668,17 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
      * that model, and the eyes stay at their own places in that model's own texture.
      */
     private fun selectLabTarget(id: String) {
+        val st = _uiState.value
         val builtInEyes = builtInCharacters.find { it.id == id }?.hasEyes
+        // Picking a model leaves the editor of the model you edited before, so the tools paint
+        // the picked model and never save over the model you edited.
+        val leavingEdit = st.labEditingCharId != null
+        if (leavingEdit) {
+            importedModelHero = null
+            uploadedAlbedoBitmap = null
+            uploadedAlbedoWithEyes = null
+            stampedFromModel = null
+        }
         _uiState.update {
             it.copy(
                 labSkinTargetId = id,
@@ -676,11 +686,18 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
                 viewerSkinThumbs = emptyMap(),
                 viewerPuffSkin = null,
                 labUvMapOpen = false,
-                labKeepModelEyes = if (id == VIEWER_PUFF) true else builtInEyes ?: true
+                labEditingCharId = null,
+                labKeepModelEyes = if (id == VIEWER_PUFF) true else builtInEyes ?: true,
+                labSourceMode = if (leavingEdit) LabSourceMode.PUFF_UV else it.labSourceMode,
+                labKeepOriginalTexture = if (leavingEdit) false else it.labKeepOriginalTexture,
+                makerSelection = if (leavingEdit) "original" else it.makerSelection,
+                labModelLoadedName = if (leavingEdit) null else it.labModelLoadedName,
+                labCharacterName = if (leavingEdit) "My Candy Bro" else it.labCharacterName
             )
         }
         updateMakerStatusText()
         updateMakerPreviewModel()
+        if (leavingEdit) rebuildMakerThumbs()
         if (id == VIEWER_PUFF) return
         buildViewerSkinThumbs(id)
         // A model made by the player has no eye flag, so its own texture decides.
@@ -947,7 +964,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
             val look = skinnedTexture(ownTex, skin, id, 512)
             val mesh = repo.loadCharacterMesh(ch.meshFile)
             if (mesh == null) {
-                showToast("Could not load ${ch.name} in 3D")
+                // A character made on the Puff shape has no mesh of its own, so it shows on Puff.
+                if (token != labPreviewToken || _uiState.value.viewerCharId != id) return@launch
+                makerPreviewRenderer.updatePreviewModel(customHero = null, texBmp = look, resetToDefault = true)
                 return@launch
             }
             val hero = GltfMeshLoader.normalizeHeroMesh(
@@ -973,7 +992,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
         val ownTex = repo.loadCharacterTexture(ch.texFile)
         val mesh = repo.loadCharacterMesh(ch.meshFile)
         if (mesh == null) {
-            showToast("Could not load ${ch.name} in 3D")
+            // A character made on the Puff shape shows on the Puff model with the Lab look.
+            val look = ownTex?.let { targetLookBitmap(it, st, id, 512) }
+            if (token != labPreviewToken || _uiState.value.labSkinTargetId != id) return
+            makerPreviewRenderer.updatePreviewModel(customHero = null, texBmp = look, resetToDefault = true)
             return
         }
         val look = ownTex?.let { targetLookBitmap(it, st, id, 512) }
@@ -996,7 +1018,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
             val maps = runCatching { PatternLabPainter.generatePattern(st.patternId, size) }.getOrNull()
             if (maps != null) {
                 val painted = TexturePainter.patternOnModelBitmap(
-                    base, maps.color, st.patternTileRepeat.coerceIn(1, 6), size, only
+                    base, maps.color, st.patternTileRepeat.coerceIn(1, 6), size, only, keep
                 )
                 maps.color.recycle()
                 maps.bump.recycle()
@@ -1023,7 +1045,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
             ) ?: work
         }
         if (st.makerSelection == "uvskin" && st.save.hasCustomSkin) {
-            return madeSkinTexture(work, size, only) ?: work
+            return madeSkinTexture(work, size, only, keep) ?: work
         }
         if (st.labKeepOriginalTexture && st.labSourceMode != LabSourceMode.PUFF_UV) return work
         val makerDef = GameCatalog.MAKER_SKINS.find { it.id == st.makerSelection }
@@ -1119,23 +1141,33 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
      * Paints the skin made in the maker on the texture of a model, in the model's own UV space.
      * A pattern is drawn again for the model, so it lines up and the model keeps its eyes.
      */
-    private fun madeSkinTexture(base: Bitmap?, size: Int, onlyEyes: Boolean = false): Bitmap? {
+    private fun madeSkinTexture(
+        base: Bitmap?,
+        size: Int,
+        onlyEyes: Boolean = false,
+        preserveEyes: Boolean = true
+    ): Bitmap? {
         if (base == null) return null
         val save = _uiState.value.save
         val repeat = save.madeSkinRepeat.coerceIn(1, 6)
         if (save.madeSkinPattern.isNotEmpty()) {
             val maps = runCatching { PatternLabPainter.generatePattern(save.madeSkinPattern, size) }.getOrNull()
             if (maps != null) {
-                val painted = TexturePainter.patternOnModelBitmap(base, maps.color, repeat, size, onlyEyes)
+                val painted = TexturePainter.patternOnModelBitmap(
+                    base, maps.color, repeat, size, onlyEyes, preserveEyes
+                )
                 maps.color.recycle()
                 maps.bump.recycle()
                 if (painted != null) return painted
             }
         }
-        return TexturePainter.patternOnModelBitmap(base, customSkinBitmap, repeat, size, onlyEyes)
-            ?: madeSkinColor()?.let {
-                TexturePainter.recolorMakerBitmap(base, null, it, size, onlyEyes = onlyEyes)
-            }
+        return TexturePainter.patternOnModelBitmap(
+            base, customSkinBitmap, repeat, size, onlyEyes, preserveEyes
+        ) ?: madeSkinColor()?.let {
+            TexturePainter.recolorMakerBitmap(
+                base, null, it, size, preserveEyes = preserveEyes, onlyEyes = onlyEyes
+            )
+        }
     }
 
     /**
@@ -1146,19 +1178,21 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
     private suspend fun skinnedTexture(tex: Bitmap?, skin: SkinDef?, charId: String, size: Int): Bitmap? {
         if (tex == null) return null
         val only = onlyEyesFor(charId)
+        // A model without eyes takes the whole skin on its body.
+        val keep = keepsEyesFor(charId)
         return when {
             skin == null -> tex.scale(size, size)
             // A Lab skin of this model is kept in its own UV space. Other models of My UV Skin
             // take the made skin, so its eyes never copy the eyes of another model.
             skin.id == "custom" -> {
                 repo.loadCharacterCustomSkin(charId)?.scale(size, size)
-                    ?: madeSkinTexture(tex, size, only)
+                    ?: madeSkinTexture(tex, size, only, keep)
                     ?: tex.scale(size, size)
             }
             skin.id == "plush" -> plushPhotoBitmap?.let {
-                TexturePainter.plushSkinBitmap(tex, it, size, only)
+                TexturePainter.plushSkinBitmap(tex, it, size, only, keep)
             } ?: tex.scale(size, size)
-            else -> TexturePainter.recolorSkinBitmap(tex, skin, size, only) ?: tex.scale(size, size)
+            else -> TexturePainter.recolorSkinBitmap(tex, skin, size, only, keep) ?: tex.scale(size, size)
         }
     }
 
@@ -1549,8 +1583,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
     /** Opens a saved 3D character in the lab, so any skin can be put on its model. */
     fun editCustomCharacter(id: String) {
         val ch = _uiState.value.save.customCharacters.find { it.id == id } ?: return
-        if (ch.modelKind != CustomModelKind.IMPORTED_3D) {
-            showToast("${ch.name} can't be opened in the 3D editor")
+        if (ch.meshFile == null) {
+            // A character on the Puff shape has no mesh of its own. The Lab tools still paint it
+            // when you pick it in the Lab model strip.
+            showToast("${ch.name} has no 3D mesh to edit. Pick it in the Lab to skin it.")
             return
         }
         viewModelScope.launch {
@@ -1559,11 +1595,17 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
                 showToast("Could not load ${ch.name}")
                 return@launch
             }
-            // The saved look is the base, so the model's own eyes can stay on it.
+            // The editor starts from the look the model wears now, so you change what you see.
             val savedLook = repo.loadCharacterTexture(ch.texFile)
             val hasEyes = builtInCharacters.find { it.id == id }?.hasEyes ?: modelHasEyes(savedLook)
+            val worn = if (ch.skin.isEmpty()) {
+                savedLook
+            } else {
+                val skin = GameCatalog.skinsForModel(_uiState.value.save.hasCustomSkin).find { it.id == ch.skin }
+                skinnedTexture(savedLook, skin, id, 512) ?: savedLook
+            }
             importedModelHero = GltfMeshLoader.normalizeHeroMesh(
-                mesh, savedLook, eyesOf(ch), useFaceEyes = faceEyesFor(id)
+                mesh, worn, eyesOf(ch), useFaceEyes = faceEyesFor(id)
             )
             uploadedAlbedoBitmap = null
             uploadedAlbedoWithEyes = null
@@ -1577,7 +1619,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
                     labModelHasEyes = hasEyes,
                     labKeepModelEyes = hasEyes,
                     labKeepOriginalTexture = false,
-                    makerSelection = "custom",
+                    makerSelection = "original",
                     makerColorHex = ch.accentColor,
                     viewerCharId = null,
                     viewerSkinThumbs = emptyMap(),
@@ -1601,16 +1643,30 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
             return
         }
         val cleanName = st.labCharacterName.trim().ifBlank { existing.name }
-        val updatedChar = existing.copy(name = cleanName, texFile = texFile, accentColor = st.makerColorHex)
+        // The edit becomes the look of the model, so the old skin does not hide it.
+        val updatedChar = existing.copy(
+            name = cleanName, texFile = texFile, accentColor = st.makerColorHex, skin = ""
+        )
         val cur = _uiState.value.save
         val updated = cur.copy(
             customCharacters = cur.customCharacters.map { if (it.id == existing.id) updatedChar else it }
         )
+        importedModelHero = null
+        uploadedAlbedoBitmap = null
+        uploadedAlbedoWithEyes = null
+        stampedFromModel = null
         _uiState.update { state ->
             state.copy(
                 customCharThumbs = state.customCharThumbs + (existing.id to texBitmap.scale(96, 96)),
                 shopTab = ShopTab.SKINS,
-                labEditingCharId = null
+                labEditingCharId = null,
+                labSourceMode = LabSourceMode.PUFF_UV,
+                labModelLoadedName = null,
+                labCharacterName = "My Candy Bro",
+                labSkinTargetId = null,
+                viewerCharId = null,
+                viewerSkinThumbs = emptyMap(),
+                viewerPuffSkin = null
             )
         }
         updateSaveAndSync(updated)
@@ -1621,7 +1677,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
     fun createAndAddCharacter() {
         val st = _uiState.value
         // A picked model takes the Lab skin here too, so the big button changes that model.
-        if (st.labSkinTargetId != null && st.labEditingCharId == null) {
+        if (st.labSkinTargetId != null) {
             labApplySkinToTarget()
             return
         }
@@ -1770,10 +1826,25 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
     fun saveMakerPngToPictures() {
         val st = _uiState.value
         viewModelScope.launch(Dispatchers.IO) {
-            val bmp = resolveLabPreviewBitmap(st, size = 1024) ?: return@launch
+            // When the Lab paints a picked model, the PNG is that model's own texture.
+            val target = st.labSkinTargetId
+            val targetBase = if (target == null) null else if (target == VIEWER_PUFF) {
+                baseAlbedoBitmap
+            } else {
+                val ch = st.save.customCharacters.find { it.id == target }
+                ch?.let { repo.loadCharacterTexture(it.texFile) }
+            }
+            val bmp = if (target != null && targetBase != null) {
+                targetLookBitmap(targetBase, st, target, 1024)
+            } else {
+                resolveLabPreviewBitmap(st, size = 1024)
+            } ?: return@launch
             val safeId = st.labCharacterName.trim().lowercase().replace(Regex("[^a-z0-9]+"), "_").ifBlank { st.makerSelection }
             val fileName = if (st.labSourceMode == LabSourceMode.PATTERN_LAB) {
                 "puffle_${st.patternId}_color.png"
+            } else if (target != null && target != VIEWER_PUFF) {
+                val targetName = labTargetName(target).lowercase().replace(Regex("[^a-z0-9]+"), "_").ifBlank { "model" }
+                "candy_skin_${targetName}.png"
             } else {
                 "candy_char_${safeId}.png"
             }
@@ -1910,7 +1981,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
             ) ?: source.scale(size, size)
         } else if (st.makerSelection == "uvskin" && st.save.hasCustomSkin) {
             // The skin you made from an image goes on this model and keeps its own eyes.
-            madeSkinTexture(source, size, only) ?: source.scale(size, size)
+            madeSkinTexture(source, size, only, st.labKeepModelEyes) ?: source.scale(size, size)
         } else if (st.labKeepOriginalTexture) {
             // A picture attached in the Lab shows itself first, with the eyes of the model on top.
             source.scale(size, size)
@@ -1981,7 +2052,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
                 }
             }
             if (st.save.hasCustomSkin) {
-                madeSkinTexture(source, 96, only)?.let { map["uvskin"] = it }
+                madeSkinTexture(source, 96, only, st.labKeepModelEyes)?.let { map["uvskin"] = it }
             }
             _uiState.update { it.copy(makerThumbs = map) }
             updateMakerStatusText()
@@ -2171,6 +2242,15 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
      */
     private fun onlyEyesFor(charId: String?): Boolean =
         charId != null && builtInCharacters.any { it.id == charId && it.onlyEyes }
+
+    /**
+     * True when a skin must keep the eyes of this model. A model with no eyes, like Donut Sphere,
+     * takes the whole skin on its body, so its texture detail never holds the skin back.
+     */
+    private fun keepsEyesFor(charId: String?): Boolean {
+        if (charId == null) return true
+        return builtInCharacters.find { it.id == charId }?.hasEyes ?: true
+    }
 
     private suspend fun seedBuiltInCharacters(save: SaveData): SaveData = withContext(Dispatchers.IO) {
         val missing = builtInCharacters.filter { b -> save.customCharacters.none { it.id == b.id } }

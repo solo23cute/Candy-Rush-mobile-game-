@@ -295,7 +295,10 @@ def eye_mask(rgb, only_eyes=False):
     buckets = np.bincount(np.clip((l * 63).astype(int), 0, 63).ravel(), minlength=64)
     n = buckets.sum()
     med = ((np.argmax(np.cumsum(buckets) * 2 >= n) + 0.5) / 64.0) if n else 0.5
-    return feat & (l < max(RULES["bright_floor"], med + RULES["bright_margin"]))
+    # On a pale texture the fur is bright, so the bright mark moves up to the cut: only pixels
+    # brighter than the fur count as eyes, and the body takes the skin.
+    cut = max(RULES["bright_floor"], med + RULES["bright_margin"])
+    return feat & ((l < RULES["eye_min_bright"]) | (l >= cut))
 
 
 def recolor(rgb, mode, strength, keep, only_eyes=False):
