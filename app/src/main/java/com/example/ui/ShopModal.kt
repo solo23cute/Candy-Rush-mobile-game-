@@ -84,6 +84,8 @@ fun ShopOverlay(
     onCloseViewer: () -> Unit,
     onViewerChooseSkin: (String) -> Unit,
     onViewerChoosePuffSkin: (String) -> Unit,
+    onTargetModel: (String?) -> Unit,
+    onApplySkinToTarget: () -> Unit,
     onClose: () -> Unit,
     onSelectTab: (ShopTab) -> Unit,
     onChooseSkinOrTrail: (isSkin: Boolean, id: String) -> Unit,
@@ -335,7 +337,9 @@ fun ShopOverlay(
                         onSelectViewerModel = onSelectViewerModel,
                         onCloseViewer = onCloseViewer,
                         onViewerChooseSkin = onViewerChooseSkin,
-                        onViewerChoosePuffSkin = onViewerChoosePuffSkin
+                        onViewerChoosePuffSkin = onViewerChoosePuffSkin,
+                        onTargetModel = onTargetModel,
+                        onApplySkinToTarget = onApplySkinToTarget
                     )
                 }
 

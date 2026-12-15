@@ -119,7 +119,9 @@ fun SkinMakerSheet(
     onSelectViewerModel: (String) -> Unit,
     onCloseViewer: () -> Unit,
     onViewerChooseSkin: (String) -> Unit,
-    onViewerChoosePuffSkin: (String) -> Unit
+    onViewerChoosePuffSkin: (String) -> Unit,
+    onTargetModel: (String?) -> Unit,
+    onApplySkinToTarget: () -> Unit
 ) {
     Column(
         modifier = Modifier
@@ -180,7 +182,8 @@ fun SkinMakerSheet(
                 onSelectModel = onSelectViewerModel,
                 onCloseViewer = onCloseViewer,
                 onChooseSkin = onViewerChooseSkin,
-                onChoosePuffSkin = onViewerChoosePuffSkin
+                onChoosePuffSkin = onViewerChoosePuffSkin,
+                onTargetModel = onTargetModel
             )
 
             // 4 Creation Source Pills
@@ -728,6 +731,35 @@ fun SkinMakerSheet(
             }
         }
 
+        // Puts the skin made here on the model picked in the viewer, eyes kept.
+        val skinTargetId = uiState.labSkinTargetId
+        if (skinTargetId != null) {
+            val skinTargetName = if (skinTargetId == "puff") {
+                "Puff Bro"
+            } else {
+                uiState.save.customCharacters.find { it.id == skinTargetId }?.name ?: "this model"
+            }
+            Surface(
+                onClick = onApplySkinToTarget,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 46.dp).testTag("lab_put_skin_on_model"),
+                shape = RoundedCornerShape(10.dp),
+                border = BorderStroke(2.dp, CandyPalette.GoldHighlight),
+                color = Color(0x24F59E0B)
+            ) {
+                Box(
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 10.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "Put this skin on $skinTargetName",
+                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 14.sp),
+                        color = Color(0xFFFDE68A),
+                        textAlign = TextAlign.Center
+                    )
+                }
+            }
+        }
+
         // Apply / Add Character & Save PNG
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -890,6 +922,7 @@ private fun ModelViewerStrip(
     onCloseViewer: () -> Unit,
     onChooseSkin: (String) -> Unit,
     onChoosePuffSkin: (String) -> Unit,
+    onTargetModel: (String?) -> Unit = {},
     closeLabel: String = "BACK TO LAB"
 ) {
     val viewerId = uiState.viewerCharId
@@ -906,17 +939,34 @@ private fun ModelViewerStrip(
                 style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp),
                 color = CandyPalette.MutedBlue
             )
-            if (viewerId != null) {
-                Text(
-                    text = closeLabel,
-                    style = MaterialTheme.typography.labelLarge.copy(fontSize = 12.sp),
-                    color = CandyPalette.GoldHighlight,
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(8.dp))
-                        .clickable(onClick = onCloseViewer)
-                        .padding(horizontal = 8.dp, vertical = 2.dp)
-                        .testTag("viewer_close")
-                )
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                if (viewerId != null) {
+                    // Puts the Lab skin tools on the model in the viewer, so any model takes a skin.
+                    val skinning = uiState.labSkinTargetId == viewerId
+                    Text(
+                        text = if (skinning) "SKINNING THIS" else "SKIN THIS MODEL",
+                        style = MaterialTheme.typography.labelLarge.copy(fontSize = 12.sp),
+                        color = if (skinning) CandyPalette.MintText else CandyPalette.GoldHighlight,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(if (skinning) Color(0x332FE0D2) else Color(0x1AFFFFFF))
+                            .clickable { onTargetModel(if (skinning) null else viewerId) }
+                            .padding(horizontal = 8.dp, vertical = 2.dp)
+                            .testTag("viewer_skin_this")
+                    )
+                }
+                if (viewerId != null) {
+                    Text(
+                        text = closeLabel,
+                        style = MaterialTheme.typography.labelLarge.copy(fontSize = 12.sp),
+                        color = CandyPalette.GoldHighlight,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(8.dp))
+                            .clickable(onClick = onCloseViewer)
+                            .padding(horizontal = 8.dp, vertical = 2.dp)
+                            .testTag("viewer_close")
+                    )
+                }
             }
         }
         LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {

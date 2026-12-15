@@ -115,6 +115,8 @@ data class CandyUiState(
     val labModelHasEyes: Boolean = true,
     /** The custom character being re-skinned in the lab, or null when the lab creates a new one. */
     val labEditingCharId: String? = null,
+    /** The model the Lab skin tools paint: "puff", a model id, or null for none. */
+    val labSkinTargetId: String? = null,
     // 2D Pattern Lab state
     val patternId: String = "lilac_fur",
     val patternCategory: String = "All",
@@ -501,7 +503,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
                 viewerOpen = false,
                 viewerCharId = null,
                 viewerSkinThumbs = emptyMap(),
-                viewerPuffSkin = null
+                viewerPuffSkin = null,
+                labSkinTargetId = null
             )
         }
         if (tab == ShopTab.MAKER) updateMakerPreviewModel()
@@ -633,9 +636,73 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
         if (_uiState.value.viewerCharId == null && !_uiState.value.viewerOpen) return
         audio.sfxUiClick()
         _uiState.update {
-            it.copy(viewerOpen = false, viewerCharId = null, viewerSkinThumbs = emptyMap(), viewerPuffSkin = null)
+            it.copy(
+                viewerOpen = false,
+                viewerCharId = null,
+                viewerSkinThumbs = emptyMap(),
+                viewerPuffSkin = null,
+                labSkinTargetId = null
+            )
         }
         updateMakerPreviewModel()
+    }
+
+    /**
+     * Chooses the model the Lab skin tools paint. Every model in the viewer can be picked: Puff
+     * Bro, the models that come with the game and the models you made. With null, the tools go
+     * back to the model you are making.
+     */
+    fun labTargetModel(id: String?) {
+        val st = _uiState.value
+        val known = id == null || id == VIEWER_PUFF || st.save.customCharacters.any { it.id == id }
+        if (!known) return
+        audio.sfxUiClick()
+        _uiState.update { it.copy(labSkinTargetId = id) }
+        updateMakerStatusText()
+        updateMakerPreviewModel()
+        showToast("Skin tools on ${labTargetName(id)}")
+    }
+
+    /** The name of the model the Lab paints, for the buttons and the messages. */
+    private fun labTargetName(id: String?): String = when {
+        id == null -> "your own model"
+        id == VIEWER_PUFF -> "Puff Bro"
+        else -> _uiState.value.save.customCharacters.find { it.id == id }?.name ?: "this model"
+    }
+
+    /**
+     * Puts the skin made in the Lab on the model the Lab paints. The skin is kept as My UV Skin,
+     * so it goes on that model's own texture and the model keeps its own eyes.
+     */
+    fun labApplySkinToTarget() {
+        val st = _uiState.value
+        val id = st.labSkinTargetId ?: return
+        val name = labTargetName(id)
+        viewModelScope.launch(Dispatchers.Default) {
+            val made = uploadedAlbedoBitmap ?: resolveLabPreviewBitmap(st, 512)
+            val saved = made != null && repo.saveCustomSkinBitmap(made)
+            if (saved) customSkinBitmap = made
+            withContext(Dispatchers.Main) {
+                if (saved) {
+                    val cur = _uiState.value.save
+                    val pattern = st.labSourceMode == LabSourceMode.PATTERN_LAB
+                    updateSaveAndSync(
+                        cur.copy(
+                            hasCustomSkin = true,
+                            skins = (cur.skins + "custom").distinct(),
+                            madeSkinPattern = if (pattern) st.patternId else "",
+                            madeSkinRepeat = if (pattern) st.patternTileRepeat.coerceIn(1, 6) else 3
+                        )
+                    )
+                }
+                if (id == VIEWER_PUFF) {
+                    viewerChoosePuffSkin("custom")
+                } else {
+                    buyAndWearCharSkin(id, "custom", equipModel = false)
+                }
+                showToast("$name wears your Lab skin")
+            }
+        }
     }
 
     /**
@@ -1658,6 +1725,15 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
     }
 
     private fun updateMakerPreviewModel() {
+        // When the lab paints a model, that model stays in the preview while the tools change.
+        val target = _uiState.value.labSkinTargetId
+        if (target != null) {
+            if (_uiState.value.viewerCharId != target) {
+                _uiState.update { it.copy(viewerCharId = target) }
+            }
+            paintViewerModel()
+            return
+        }
         // A lab change takes the preview back from the viewer.
         if (_uiState.value.viewerCharId != null) {
             _uiState.update { it.copy(viewerCharId = null, viewerSkinThumbs = emptyMap(), viewerPuffSkin = null) }
@@ -1723,7 +1799,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
             st.labSourceMode == LabSourceMode.FROM_IMAGE && st.labImageSourceLoaded -> "Image texture"
             else -> "Game UV texture"
         }
-        _uiState.update { it.copy(makerStatus = "$modelDesc · $texDesc") }
+        val targetDesc = _uiState.value.labSkinTargetId?.let { " · Skin target: ${labTargetName(it)}" } ?: ""
+        _uiState.update { it.copy(makerStatus = "$modelDesc · $texDesc$targetDesc") }
     }
 
     /**
