@@ -527,6 +527,7 @@ class CandyRushGLRenderer(
             for (seg in engine.segments) {
                 drawSegment(seg)
             }
+            if (engine.activeThemeIndex >= GameCatalog.CHICK_THEME_INDEX) drawNightLife()
             if (engine.activeThemeIndex == GameCatalog.RAINY_THEME_INDEX) drawRain()
             drawHero()
             drawDustRing()
@@ -564,13 +565,30 @@ class CandyRushGLRenderer(
                     )
                 }
             }
-            // Stars: small white balls that sit far behind the track.
-            for (st in nightStars) {
+            // Stars: small white balls that sit far behind the track and twinkle.
+            nightStars.forEachIndexed { i, st ->
+                val tw = 0.5f + 0.5f * sin(engine.t * 2.1f + i * 1.7f)
+                val size = st[3] * (0.7f + 0.55f * tw)
                 drawMesh(
                     mSphere, tx = cx + st[0], ty = st[1], tz = cz - 210f + st[2],
-                    sx = st[3], sy = st[3], sz = st[3],
-                    colorHex = 0xFFFFFF, unlit = true
+                    sx = size, sy = size, sz = size,
+                    colorHex = 0xFFFFFF, alpha = 0.55f + 0.45f * tw, unlit = true
                 )
+            }
+            // A shooting star crosses the sky now and then.
+            val shoot = engine.t % 7f
+            if (shoot < 1.1f) {
+                val k = shoot / 1.1f
+                val sx = cx - 130f + k * 240f
+                val sy = 132f - k * 52f
+                for (j in 0 until 5) {
+                    val size = 3.4f - j * 0.6f
+                    drawMesh(
+                        mSphere, tx = sx - j * 4.6f, ty = sy + j * 1.0f, tz = cz - 206f,
+                        sx = size, sy = size, sz = size,
+                        colorHex = 0xFFF3B0, alpha = 0.9f - j * 0.16f, unlit = true
+                    )
+                }
             }
             // Moon
             drawMesh(mSphere, tx = cx + 104f, ty = 82f, tz = cz - 245f, sx = 15f, sy = 15f, sz = 15f, colorHex = 0xFFF6E0, unlit = true)
@@ -650,6 +668,124 @@ class CandyRushGLRenderer(
                 colorHex = 0xD8E8FF, alpha = 0.55f, unlit = true
             )
         }
+    }
+
+    /** Moving details for the six night picture levels: fireflies, leaves, steam and sparks. */
+    private fun drawNightLife() {
+        val cx = engine.camPos[0]
+        val cz = engine.camPos[2]
+        val t = engine.t
+        GLES30.glDepthMask(false)
+        when (engine.activeThemeIndex) {
+            GameCatalog.CHICK_THEME_INDEX -> {
+                // Golden fireflies drift over the nests and the eggs.
+                for (i in 0 until 28) {
+                    val ph = t * 0.9f + i * 1.37f
+                    val x = cx + sin(ph * 0.6f + i * 0.7f) * 26f
+                    val z = cz - 5f - ((i * 11) % 52)
+                    val y = 3.2f + sin(ph * 1.3f) * 1.1f
+                    val glow = 0.5f + 0.5f * sin(ph * 2.3f)
+                    val sz = 0.14f + 0.06f * glow
+                    drawMesh(mSphere, tx = x, ty = y, tz = z, sx = sz, sy = sz, sz = sz, colorHex = 0xFFF08A, alpha = 0.35f + 0.55f * glow, unlit = true)
+                }
+            }
+            GameCatalog.GUMMY_EGG_THEME_INDEX -> {
+                // Pastel sugar sparkles pop over the banks.
+                val cols = intArrayOf(0xFF8ACB, 0xFFFFFF, 0xFF9AD2, 0x8CFFB0, 0xFFE45C)
+                for (i in 0 until 30) {
+                    val side = if (i % 2 == 0) -1f else 1f
+                    val ph = t * 1.4f + i * 0.93f
+                    val x = side * (18.5f + ((i * 7) % 12))
+                    val z = cz - 4f - ((i * 17) % 56)
+                    val y = 3.6f + 1.8f * (0.5f + 0.5f * sin(ph))
+                    val sz = 0.17f * (0.6f + 0.4f * sin(ph * 2f))
+                    drawMesh(mSphere, tx = x, ty = y, tz = z, sx = sz, sy = sz, sz = sz, colorHex = cols[i % cols.size], alpha = 0.85f, unlit = true)
+                }
+            }
+            GameCatalog.RAINY_THEME_INDEX -> {
+                // A lightning bolt flashes in the sky and rain rings spread on the road.
+                val flash = t % 4.5f
+                if (flash < 0.28f) {
+                    val on = if (flash < 0.10f || flash > 0.18f) 1f else 0.35f
+                    val bx = cx + 46f + sin(t * 0.7f) * 22f
+                    val by = 96f
+                    val bz = cz - 176f
+                    for (j in 0 until 6) {
+                        drawMesh(
+                            mBox, tx = bx + ((j * 3) % 5 - 2) * 1.3f, ty = by - j * 3.6f, tz = bz,
+                            rz = if (j % 2 == 0) 24f else -24f,
+                            sx = 0.55f, sy = 4.6f, sz = 0.55f,
+                            colorHex = 0xEAF4FF, alpha = 0.9f * on, unlit = true
+                        )
+                    }
+                    drawMesh(mSphere, tx = bx, ty = by + 4f, tz = bz, sx = 9f, sy = 7f, sz = 2f, colorHex = 0xBFD8FF, alpha = 0.22f * on, unlit = true)
+                }
+                val rippleCols = intArrayOf(0xBFE2FF, 0xFFFFFF, 0xB388FF)
+                for (i in 0 until 18) {
+                    val life = (t * 1.1f + i * 0.61f) % 1f
+                    val x = cx + (((i * 53) % 17) - 8) * 0.95f
+                    val z = cz - 4f - ((i * 19) % 48)
+                    val ring = 0.25f + life * 1.15f
+                    drawMesh(mRing, tx = x, ty = 0.12f, tz = z, rx = -90f, sx = ring, sy = ring, sz = 1f, colorHex = rippleCols[i % rippleCols.size], alpha = (1f - life) * 0.65f, unlit = true)
+                }
+            }
+            GameCatalog.GARDEN_THEME_INDEX -> {
+                // Green and orange leaves fall and spin over the gummy garden.
+                val cols = intArrayOf(0x8CFF8A, 0xFF8A3D, 0xFFD166, 0xC9A6FF)
+                for (i in 0 until 34) {
+                    val side = if (i % 2 == 0) -1f else 1f
+                    val fall = (t * 2.4f + i * 1.37f) % 12f
+                    val x = side * (17.6f + ((i * 9) % 14)) + sin(t * 0.9f + i) * 0.8f
+                    val z = cz - 3f - ((i * 13) % 54)
+                    val y = 10.2f - fall
+                    drawMesh(
+                        mBox, tx = x, ty = y, tz = z,
+                        ry = (t * 85f + i * 41f) % 360f, rz = 22f + sin(t * 2f + i) * 22f,
+                        sx = 0.36f, sy = 0.14f, sz = 0.24f,
+                        colorHex = cols[i % cols.size], alpha = 0.92f
+                    )
+                }
+            }
+            GameCatalog.CUPCAKE_HOUSE_THEME_INDEX -> {
+                // Pink and sky-blue sugar lights float up beside the cupcake cottage.
+                val cols = intArrayOf(0xFF9ACB, 0x9BE8FF, 0xFFFFFF, 0xC9A6FF)
+                for (i in 0 until 26) {
+                    val side = if (i % 2 == 0) -1f else 1f
+                    val rise = (t * 0.85f + i * 0.77f) % 4.2f
+                    val x = side * (18.4f + ((i * 11) % 10)) + sin(t * 1.1f + i) * 0.5f
+                    val z = cz - 5f - ((i * 19) % 54)
+                    val y = 3.0f + rise
+                    val k = rise / 4.2f
+                    val sz = 0.20f * (1f - 0.4f * k)
+                    drawMesh(mSphere, tx = x, ty = y, tz = z, ry = (t * 40f + i * 30f) % 360f, sx = sz * 1.2f, sy = sz, sz = sz * 0.6f, colorHex = cols[i % cols.size], alpha = (1f - k) * 0.9f, unlit = true)
+                }
+            }
+            GameCatalog.SNACK_THEME_INDEX -> {
+                // Steam rises from the fast food stands and the neon signs twinkle.
+                for (i in 0 until 18) {
+                    val side = if (i % 2 == 0) -1f else 1f
+                    val rise = (t * 1.5f + i * 1.13f) % 4.5f
+                    val x = side * (17.8f + ((i * 9) % 12)) + sin(t + i) * 0.45f
+                    val z = cz - 4f - ((i * 15) % 50)
+                    val y = 3.6f + rise
+                    val k = rise / 4.5f
+                    val sz = 0.42f + k * 0.55f
+                    drawMesh(mSphere, tx = x, ty = y, tz = z, sx = sz, sy = sz, sz = sz, colorHex = 0xFFFFFF, alpha = 0.30f * (1f - k), unlit = true)
+                }
+                val cols = intArrayOf(0xFFD24D, 0xFF8A3D, 0xE23D4D, 0x8CFF8A)
+                for (i in 0 until 20) {
+                    val side = if (i % 2 == 0) -1f else 1f
+                    val blink = 0.5f + 0.5f * sin(t * 3.2f + i * 1.9f)
+                    val x = side * (17.2f + ((i * 7) % 11))
+                    val z = cz - 5f - ((i * 17) % 52)
+                    val y = 4.6f + ((i * 5) % 5) * 0.55f
+                    val sz = 0.10f + 0.11f * blink
+                    drawMesh(mSphere, tx = x, ty = y, tz = z, sx = sz, sy = sz, sz = sz, colorHex = cols[i % cols.size], alpha = 0.35f + 0.6f * blink, unlit = true)
+                }
+            }
+            else -> {}
+        }
+        GLES30.glDepthMask(true)
     }
 
     private fun drawOcean() {
