@@ -928,6 +928,10 @@ fun LevelsOverlay(
                     painter = painterResource(
                         when {
                             curLevel.id == "lv248" -> R.drawable.level_design_candy_runway
+                            curLevel.id == "lv249" -> R.drawable.level_design_burger_boulevard
+                            curLevel.id == "lv250" -> R.drawable.level_design_golden_coop
+                            curLevel.id == "lv251" -> R.drawable.level_design_gummy_parade
+                            curLevel.id == "lv252" -> R.drawable.level_design_crystal_nest
                             // Six night picture levels get their own banner art.
                             curLevel.index >= GameCatalog.SNACK_FIRST_INDEX -> R.drawable.level_design_snack
                             curLevel.index >= GameCatalog.CUPCAKE_HOUSE_FIRST_INDEX -> R.drawable.level_design_cupcake_house
