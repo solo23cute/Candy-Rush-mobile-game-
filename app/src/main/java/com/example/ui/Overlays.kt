@@ -1108,7 +1108,7 @@ fun LevelsOverlay(
                                 color = Color(0xFFFFE28A)
                             )
                             Text(
-                                text = "A rotating bonus course · ${dailyLevel.name}",
+                                text = "A rotating bonus course · ${dailyLevel.name} · Win for 100 gems + 5 crowns",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = Color.White.copy(alpha = 0.9f)
                             )
