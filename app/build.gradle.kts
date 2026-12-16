@@ -23,8 +23,8 @@ android {
         applicationId = "com.aistudio.candyrush.kxmpzq"
         minSdk = 24
         targetSdk = 35
-        versionCode = 39
-        versionName = "1.4.36"
+        versionCode = 41
+        versionName = "1.4.38"
     }
 
     signingConfigs {
