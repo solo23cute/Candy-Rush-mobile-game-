@@ -1430,6 +1430,20 @@ object GameCatalog {
     fun halloweenStyle(levelIndex: Int): Int =
         if (isHalloweenLevel(levelIndex)) levelIndex - HALLOWEEN_FIRST_INDEX else -1
 
+    /** Four Christmas stages appended after the Halloween/Wonderland route set. */
+    const val CHRISTMAS_FIRST_INDEX = HALLOWEEN_FIRST_INDEX + HALLOWEEN_LEVEL_COUNT
+    const val CHRISTMAS_LEVEL_COUNT = 4
+    private val CHRISTMAS_THEME_INDICES = intArrayOf(
+        GINGERBREAD_THEME_INDEX, GINGERBREAD_THEME_INDEX,
+        GINGERBREAD_THEME_INDEX, FROST_GROTTO_THEME_INDEX
+    )
+
+    fun isChristmasLevel(levelIndex: Int): Boolean =
+        levelIndex in CHRISTMAS_FIRST_INDEX until (CHRISTMAS_FIRST_INDEX + CHRISTMAS_LEVEL_COUNT)
+
+    fun christmasStyle(levelIndex: Int): Int =
+        if (isChristmasLevel(levelIndex)) levelIndex - CHRISTMAS_FIRST_INDEX else -1
+
     /** First zero-based level index in the 30-stage bonus set. */
     const val BONUS_LEVEL_FIRST_INDEX = 554
     const val BONUS_LEVEL_COUNT = 30
@@ -1595,7 +1609,11 @@ object GameCatalog {
         "Wonderland Tea Party Run",
         "Queen of Hearts Rose Garden",
         "Clockwork Candy Maze",
-        "Jabberwocky Dragon Chase"
+        "Jabberwocky Dragon Chase",
+        "Candy Cane Village",
+        "North Pole Express",
+        "Santa's Toy Workshop",
+        "Frost Castle Run"
     )
 
     private val LEVEL_TINTS = listOf(
@@ -1614,6 +1632,7 @@ object GameCatalog {
             index = i,
             name = if (rainbow) "Rainbow $name" else name,
             themeIndex = when {
+                i >= CHRISTMAS_FIRST_INDEX -> CHRISTMAS_THEME_INDICES[i - CHRISTMAS_FIRST_INDEX]
                 i >= HALLOWEEN_FIRST_INDEX -> HALLOWEEN_THEME_INDICES[i - HALLOWEEN_FIRST_INDEX]
                 i >= BONUS_LEVEL_FIRST_INDEX -> BONUS_LEVEL_THEME_INDICES[(i - BONUS_LEVEL_FIRST_INDEX) % BONUS_LEVEL_THEME_INDICES.size]
                 i >= NEW_SETS3_FIRST_INDEX -> NEW_SETS3_THEME_FIRST +

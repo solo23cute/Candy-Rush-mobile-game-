@@ -2530,6 +2530,34 @@ class CandyRushEngine(
             }
         }
 
+        // Christmas picture stages: each route has its own landmark silhouettes and snow dressing.
+        when (GameCatalog.christmasStyle(lv.index)) {
+            0 -> for (s in intArrayOf(-1, 1)) {
+                seg.scenery.add(SceneryObj(SceneryKind.GINGER_COTTAGE, s * rand(18f, 22f), 0f, rand(-7f, 7f), rand(1.05f, 1.4f), rotY = -s * 0.3f, variant = Random.nextInt(3), side = s))
+                seg.scenery.add(SceneryObj(SceneryKind.SNOW_PINE, s * rand(14f, 18f), 0f, rand(-8f, 8f), rand(0.9f, 1.35f), variant = Random.nextInt(3), side = s))
+                if (Random.nextFloat() < 0.8f) seg.scenery.add(SceneryObj(SceneryKind.CANDY_FENCE, s * rand(11f, 14f), 0f, rand(-8f, 8f), rand(0.9f, 1.2f), variant = Random.nextInt(3), side = s))
+                if (Random.nextFloat() < 0.7f) seg.scenery.add(SceneryObj(SceneryKind.FAIRY_LIGHTS, s * rand(20f, 23f), 5f, rand(-7f, 7f), rand(0.9f, 1.2f), variant = Random.nextInt(4), side = s))
+            }
+            1 -> for (s in intArrayOf(-1, 1)) {
+                seg.scenery.add(SceneryObj(SceneryKind.MONORAIL, s * rand(20f, 23f), 2.5f, rand(-8f, 8f), rand(1.0f, 1.35f), rotY = -s * 0.18f, variant = Random.nextInt(3), side = s))
+                seg.scenery.add(SceneryObj(SceneryKind.SNOW_PINE, s * rand(14f, 17f), 0f, rand(-8f, 8f), rand(0.9f, 1.25f), variant = Random.nextInt(3), side = s))
+                if (Random.nextFloat() < 0.7f) seg.scenery.add(SceneryObj(SceneryKind.GIANT_LOLLIPOP, s * rand(11f, 14f), 0f, rand(-8f, 8f), rand(0.9f, 1.2f), variant = Random.nextInt(3), side = s))
+                if (Random.nextFloat() < 0.5f) seg.scenery.add(SceneryObj(SceneryKind.GINGER_COTTAGE, s * rand(22f, 24f), 0f, rand(-7f, 7f), rand(0.9f, 1.15f), variant = Random.nextInt(3), side = s))
+            }
+            2 -> for (s in intArrayOf(-1, 1)) {
+                seg.scenery.add(SceneryObj(SceneryKind.FACTORY_GEAR, s * rand(16f, 19f), 2f + rand(0f, 3f), rand(-7f, 7f), rand(1.0f, 1.3f), variant = Random.nextInt(3), side = s))
+                seg.scenery.add(SceneryObj(SceneryKind.CONVEYOR_BELT, s * rand(12f, 15f), 0f, rand(-7f, 7f), rand(0.9f, 1.2f), variant = Random.nextInt(2), side = s))
+                if (Random.nextFloat() < 0.7f) seg.scenery.add(SceneryObj(SceneryKind.MIXING_BOWL, s * rand(20f, 23f), 0f, rand(-7f, 7f), rand(0.9f, 1.25f), variant = Random.nextInt(3), side = s))
+                if (Random.nextFloat() < 0.6f) seg.scenery.add(SceneryObj(SceneryKind.ICING_TANK, s * rand(21f, 24f), 0f, rand(-7f, 7f), rand(0.9f, 1.2f), variant = Random.nextInt(2), side = s))
+            }
+            3 -> for (s in intArrayOf(-1, 1)) {
+                seg.scenery.add(SceneryObj(SceneryKind.FROST_ICE_SPIRE, s * rand(18f, 22f), 0f, rand(-7f, 7f), rand(1.0f, 1.4f), variant = Random.nextInt(4), side = s))
+                seg.scenery.add(SceneryObj(SceneryKind.FROST_CRYSTAL_CLUSTER, s * rand(12f, 16f), 0f, rand(-7f, 7f), rand(0.95f, 1.35f), variant = Random.nextInt(4), side = s))
+                if (Random.nextFloat() < 0.7f) seg.scenery.add(SceneryObj(SceneryKind.FROST_SNOW_PINE, s * rand(21f, 24f), 0f, rand(-7f, 7f), rand(0.9f, 1.25f), variant = Random.nextInt(3), side = s))
+                if (Random.nextFloat() < 0.5f) seg.scenery.add(SceneryObj(SceneryKind.FROST_LANTERN_POST, s * rand(10f, 13f), 0f, rand(-7f, 7f), rand(0.9f, 1.2f), variant = Random.nextInt(3), side = s))
+            }
+        }
+
         // Mixed-biome set dressing: each segment can borrow props from a neighboring world.
         // These use existing renderer-supported scenery pieces, so no placeholder art is needed.
         if (Random.nextFloat() < 0.48f) {
@@ -2976,7 +3004,12 @@ class CandyRushEngine(
         )
 
         val halloweenStyle = GameCatalog.halloweenStyle(save.currentLevel().index)
+        val christmasStyle = GameCatalog.christmasStyle(save.currentLevel().index)
         val pool = when {
+            christmasStyle == 0 -> arrayOf(ObstacleKind.PEPPERMINT, ObstacleKind.LOLLIPOP, ObstacleKind.FENCE, ObstacleKind.MARSHMALLOW, ObstacleKind.BAR)
+            christmasStyle == 1 -> arrayOf(ObstacleKind.BAR, ObstacleKind.FENCE, ObstacleKind.PEPPERMINT, ObstacleKind.CARAMEL_CUBE, ObstacleKind.NEON_GATE)
+            christmasStyle == 2 -> arrayOf(ObstacleKind.CARAMEL_CUBE, ObstacleKind.JAWBREAKER, ObstacleKind.BAR, ObstacleKind.DONUT, ObstacleKind.HARD_CANDY)
+            christmasStyle == 3 -> arrayOf(ObstacleKind.CLOUD, ObstacleKind.PEPPERMINT, ObstacleKind.JAWBREAKER, ObstacleKind.FENCE, ObstacleKind.MARSHMALLOW)
             halloweenStyle == 0 -> arrayOf(ObstacleKind.SOUR_WORM, ObstacleKind.HARD_CANDY, ObstacleKind.GUMMY_BEAR, ObstacleKind.FENCE, ObstacleKind.BAR, ObstacleKind.LOLLIPOP)
             halloweenStyle == 1 -> arrayOf(ObstacleKind.MARSHMALLOW, ObstacleKind.SOUR_WORM, ObstacleKind.GUMMY_BEAR, ObstacleKind.CARAMEL_CUBE, ObstacleKind.BAR, ObstacleKind.FENCE)
             halloweenStyle == 2 -> arrayOf(ObstacleKind.PEPPERMINT, ObstacleKind.LOLLIPOP, ObstacleKind.DONUT, ObstacleKind.BAR, ObstacleKind.FENCE, ObstacleKind.HARD_CANDY)
@@ -2995,10 +3028,13 @@ class CandyRushEngine(
         }
         // Bonus stages use four distinct obstacle-density tiers without changing the
         // baseline count expression consumed by the spawn-safety simulation.
-        val difficultyTier = if (halloweenStyle >= 0) halloweenStyle else
-            Math.floorMod(save.currentLevel().index - GameCatalog.BONUS_LEVEL_FIRST_INDEX, 4)
+        val difficultyTier = when {
+            christmasStyle >= 0 -> christmasStyle
+            halloweenStyle >= 0 -> halloweenStyle
+            else -> Math.floorMod(save.currentLevel().index - GameCatalog.BONUS_LEVEL_FIRST_INDEX, 4)
+        }
         val obstacleCount = when {
-            bonusStyle < 0 && halloweenStyle < 0 -> count
+            bonusStyle < 0 && halloweenStyle < 0 && christmasStyle < 0 -> count
             difficultyTier == 0 -> 1
             difficultyTier == 1 -> count.coerceAtMost(2)
             difficultyTier == 2 -> (count + 1).coerceAtMost(3)

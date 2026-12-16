@@ -270,8 +270,27 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
     }
 
     override fun onRunEnded(score: Int, runGems: Int, isNewBest: Boolean) {
+        val today = GameCatalog.dailyChallengeDay()
+        val current = engine.save
+        val daily = GameCatalog.dailyChallengeLevel(today)
+        val earnedDailyPrize = current.currentLevel().id == daily.id &&
+            score >= daily.goal &&
+            current.dailyChallengeClaimEpochDay < today
+        val updated = if (earnedDailyPrize) {
+            current.copy(
+                gems = current.gems + 100,
+                crowns = current.crowns + 5,
+                dailyChallengeClaimEpochDay = today
+            )
+        } else current
+        if (earnedDailyPrize) {
+            _uiState.update { it.copy(save = updated) }
+            showToast("Daily challenge cleared! +100 gems and +5 crowns!")
+            audio.sfxDailyReward()
+            onVibrate(65L)
+        }
         viewModelScope.launch {
-            repo.save(engine.save)
+            repo.save(updated)
         }
     }
 

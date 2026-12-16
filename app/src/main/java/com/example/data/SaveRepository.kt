@@ -49,7 +49,9 @@ data class SaveData(
     val musicEnabled: Boolean = true,
     val dailyStreak: Int = 0,
     val lastClaimEpochDay: Long = -1L,
-    val bestStreak: Int = 0
+    val bestStreak: Int = 0,
+    /** UTC day on which the rotating daily course reward was last earned. */
+    val dailyChallengeClaimEpochDay: Long = -1L
 ) {
     fun currentLevel(): GameLevel = GameCatalog.LEVELS.find { it.id == level } ?: GameCatalog.LEVELS.first()
     fun isLevelOpen(lv: GameLevel): Boolean = best >= lv.goal
@@ -318,7 +320,8 @@ class SaveRepository(private val context: Context) {
             musicEnabled = obj.optBoolean("musicEnabled", true),
             dailyStreak = obj.optInt("dailyStreak", 0),
             lastClaimEpochDay = obj.optLong("lastClaimEpochDay", -1L),
-            bestStreak = obj.optInt("bestStreak", 0)
+            bestStreak = obj.optInt("bestStreak", 0),
+            dailyChallengeClaimEpochDay = obj.optLong("dailyChallengeClaimEpochDay", -1L)
         )
     }.getOrDefault(SaveData())
 
@@ -345,6 +348,7 @@ class SaveRepository(private val context: Context) {
         obj.put("dailyStreak", data.dailyStreak)
         obj.put("lastClaimEpochDay", data.lastClaimEpochDay)
         obj.put("bestStreak", data.bestStreak)
+        obj.put("dailyChallengeClaimEpochDay", data.dailyChallengeClaimEpochDay)
         val lb = JSONObject()
         data.levelBest.forEach { (k, v) -> lb.put(k, v) }
         obj.put("levelBest", lb)
