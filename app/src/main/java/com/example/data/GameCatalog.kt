@@ -1696,23 +1696,30 @@ object GameCatalog {
         SkinDef("sunset", "Sunset", 280, 0xFF7A4A),
         SkinDef("mush", "Mushroom", 220, 0xD83A3A),
         SkinDef("neon", "Neon", 340, 0x1A1A2E, 0x00E5FF),
-        SkinDef("crystal", "Crystal", 360, 0x8A5AD8)
+        SkinDef("crystal", "Crystal", 360, 0x8A5AD8),
+        SkinDef("ghost", "Ghost Glow", 420, 0xB8F2E6, 0x6C9BBD),
+        SkinDef("slime_ghoul", "Slime Ghoul", 460, 0x63D66B, 0x2F8D52),
+        SkinDef("phantom", "Phantom Carnival", 480, 0x9A68D8, 0xFF6FA8),
+        SkinDef("crystal_wraith", "Crystal Wraith", 520, 0x5AD8E8, 0x8C6FE8)
     )
 
     val SKIN_HUES = mapOf(
         "puff" to 0.76f, "plush" to 0.75f, "galaxy" to 0.69f, "lava" to 0.02f, "gold" to 0.13f,
         "mist" to 0.50f, "cotton" to 0.91f, "ocean" to 0.52f, "slime" to 0.34f, "steam" to 0.08f,
-        "sunset" to 0.07f, "mush" to 0.00f, "neon" to 0.50f, "crystal" to 0.52f
+        "sunset" to 0.07f, "mush" to 0.00f, "neon" to 0.50f, "crystal" to 0.52f,
+        "ghost" to 0.46f, "slime_ghoul" to 0.34f, "phantom" to 0.82f, "crystal_wraith" to 0.52f
     )
     val SKIN_SAT = mapOf(
         "puff" to 1.00f, "plush" to 1.10f, "galaxy" to 1.40f, "lava" to 1.45f, "gold" to 1.45f,
         "mist" to 1.15f, "cotton" to 1.35f, "ocean" to 1.25f, "slime" to 1.25f, "steam" to 0.85f,
-        "sunset" to 1.40f, "mush" to 1.45f, "neon" to 0.45f, "crystal" to 1.35f
+        "sunset" to 1.40f, "mush" to 1.45f, "neon" to 0.45f, "crystal" to 1.35f,
+        "ghost" to 0.52f, "slime_ghoul" to 1.35f, "phantom" to 1.20f, "crystal_wraith" to 1.40f
     )
     val SKIN_LIGHT = mapOf(
         "puff" to 1.00f, "plush" to 0.98f, "galaxy" to 0.72f, "lava" to 0.92f, "gold" to 1.05f,
         "mist" to 1.06f, "cotton" to 1.02f, "ocean" to 1.04f, "slime" to 0.96f, "steam" to 1.00f,
-        "sunset" to 1.00f, "mush" to 1.02f, "neon" to 0.34f, "crystal" to 1.12f
+        "sunset" to 1.00f, "mush" to 1.02f, "neon" to 0.34f, "crystal" to 1.12f,
+        "ghost" to 1.18f, "slime_ghoul" to 0.92f, "phantom" to 0.82f, "crystal_wraith" to 1.15f
     )
 
     const val MAKER_SKIN_PRICE = 500
@@ -1790,7 +1797,11 @@ object GameCatalog {
         TrailDef("heart", "Hearts", 280, TrailKind.HEART, listOf(0xFF5C8A, 0xFF8FB3, 0xFFC1D6), 0.80f, 0.75f, 0.028f),
         TrailDef("firework", "Fireworks", 360, TrailKind.FIREWORK, listOf(0xFFD93D, 0xFF5C8A, 0x5FD7FF, 0xB07CFF, 0x5CE07A), 1.00f, 0.60f, 0.020f),
         TrailDef("drizzle", "Chocolate Drizzle", 240, TrailKind.DRIZZLE, listOf(0x5A3318, 0x3A1F0F, 0x7A4A26), 0.90f, 0.90f, 0.025f),
-        TrailDef("rainbow", "Rainbow", 420, TrailKind.DOT, listOf(0xFF4D6D, 0xFFA53D, 0xFFE94D, 0x5CE07A, 0x4DC3FF, 0xB07CFF), 0.50f, 0.80f, 0.016f)
+        TrailDef("rainbow", "Rainbow", 420, TrailKind.DOT, listOf(0xFF4D6D, 0xFFA53D, 0xFFE94D, 0x5CE07A, 0x4DC3FF, 0xB07CFF), 0.50f, 0.80f, 0.016f),
+        TrailDef("ghost_mist", "Ghost Mist", 380, TrailKind.BUBBLE, listOf(0xB8F2E6, 0xD8F8FF, 0x9CCBEA), 0.75f, 0.95f, 0.032f),
+        TrailDef("slime_drip", "Slime Drip", 400, TrailKind.DRIZZLE, listOf(0x63D66B, 0xA7FF70, 0x2F8D52), 0.9f, 0.85f, 0.03f),
+        TrailDef("phantom_sparks", "Phantom Sparks", 460, TrailKind.FIREWORK, listOf(0x9A68D8, 0xFF6FA8, 0xFFD166, 0xD8C4FF), 0.9f, 0.7f, 0.022f),
+        TrailDef("crystal_shards", "Crystal Shards", 500, TrailKind.STAR, listOf(0x5AD8E8, 0x8C6FE8, 0xE8F8FF), 0.9f, 0.8f, 0.024f)
     )
 
     val WORLD_SKY = listOf(
