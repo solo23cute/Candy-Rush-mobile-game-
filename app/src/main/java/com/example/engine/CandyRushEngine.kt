@@ -337,6 +337,7 @@ class CandyRushEngine(
     private val worldSkyRgb = floatArrayOf(1f, 1f, 1f)
 
     var activeThemeIndex = 0
+    private var lastBonusEnvironmentBand = -1
 
     /**
      * Day and night cycle clock in [0, 1): 0 is sunrise, 0.25 is noon, 0.5 is sunset and
@@ -664,6 +665,26 @@ class CandyRushEngine(
         val tierBonus = (currentTier * 1.15f).coerceAtMost(8f)
         val comboBonus = (multiplier - 1) * 0.65f
         runT += dt
+        // Bonus levels shift through a mixed-biome palette as the runner advances.
+        if (GameCatalog.isBonusLevel(save.currentLevel().index)) {
+            val environmentBand = (-ballZ / 260f).toInt().coerceAtLeast(0)
+            if (environmentBand != lastBonusEnvironmentBand) {
+                val palette = intArrayOf(
+                    save.currentLevel().themeIndex,
+                    GameCatalog.LAVA_THEME_INDEX,
+                    GameCatalog.GUMMY_JUNGLE_THEME_INDEX,
+                    GameCatalog.CRYSTAL_CAVE_THEME_INDEX
+                )
+                val dayOffset = Math.floorMod(GameCatalog.dailyChallengeSeed(), palette.size)
+                val selectedTheme = palette[Math.floorMod(environmentBand + dayOffset, palette.size)]
+                val keepGravity = gravMult
+                val keepJump = jumpMult
+                applyTheme(selectedTheme, silent = true)
+                gravMult = keepGravity
+                jumpMult = keepJump
+                lastBonusEnvironmentBand = environmentBand
+            }
+        }
         val goalSpeed = min(
             PhysicsConfig.MAX_SPEED + levelBonus * 0.5f,
             PhysicsConfig.BASE_SPEED + levelBonus + tierBonus + comboBonus + runT * PhysicsConfig.SPEED_INCREASE_RATE
