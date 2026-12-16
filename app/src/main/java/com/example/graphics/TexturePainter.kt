@@ -880,6 +880,34 @@ object TexturePainter {
         return bmp
     }
 
+    /** Pink-and-cream tiled sidewalk from the Candy Critter Kingdom source file. */
+    fun sidewalkBitmap(): Bitmap {
+        val size = 256
+        val tile = 64
+        val bmp = createBitmap(size, size)
+        val c = Canvas(bmp)
+        val p = Paint(Paint.ANTI_ALIAS_FLAG)
+        val cream = 0xFFFFF3D8.toInt()
+        val pink = 0xFFFFB8D8.toInt()
+        val grout = 0xFFFF8DBE.toInt()
+        for (y in 0 until size step tile) {
+            for (x in 0 until size step tile) {
+                p.style = Paint.Style.FILL
+                p.color = if (((x / tile) + (y / tile)) % 2 == 0) cream else pink
+                c.drawRect(x.toFloat(), y.toFloat(), (x + tile).toFloat(), (y + tile).toFloat(), p)
+            }
+        }
+        // Pink grout lines make the checker tiles read clearly from the chase camera.
+        p.style = Paint.Style.STROKE
+        p.strokeWidth = 6f
+        p.color = grout
+        for (y in 0..size step tile) {
+            c.drawLine(0f, y.toFloat(), size.toFloat(), y.toFloat(), p)
+            c.drawLine(y.toFloat(), 0f, y.toFloat(), size.toFloat(), p)
+        }
+        return bmp
+    }
+
     fun waterBitmap(): Bitmap {
         val w = 256
         val h = 256

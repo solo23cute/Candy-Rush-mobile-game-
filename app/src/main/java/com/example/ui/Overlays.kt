@@ -83,6 +83,8 @@ import com.example.engine.HudSnapshot
 import com.example.engine.PlinkoPhase
 import com.example.ui.theme.CandyPalette
 import com.example.ui.theme.FredokaFontFamily
+import java.text.NumberFormat
+import java.util.Locale
 import kotlin.math.sin
 
 @Composable
@@ -237,6 +239,47 @@ fun StartOverlay(
                     text = "Level $levelNum · ${curLevel.name} · Bro: $activeHero",
                     style = MaterialTheme.typography.labelLarge.copy(fontSize = 15.sp),
                     color = Color.White,
+                    textAlign = TextAlign.Center
+                )
+            }
+
+            // Progress toward the next level that the best score opens.
+            val nf = remember { NumberFormat.getIntegerInstance(Locale.US) }
+            val nextLevel = GameCatalog.LEVELS.firstOrNull { it.goal > save.best }
+            if (nextLevel != null) {
+                val ratio = (save.best.toFloat() / nextLevel.goal.coerceAtLeast(1)).coerceIn(0f, 1f)
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(5.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text(
+                        text = "Next: ${nextLevel.name} at ${nf.format(nextLevel.goal)}",
+                        style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp),
+                        color = Color.White,
+                        textAlign = TextAlign.Center
+                    )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(8.dp)
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(Color(0x40FFFFFF))
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth(ratio)
+                                .height(8.dp)
+                                .clip(RoundedCornerShape(999.dp))
+                                .background(Brush.horizontalGradient(listOf(Color(0xFFFF7AC8), Color(0xFFFFE066), Color(0xFF6EF0FF))))
+                        )
+                    }
+                }
+            } else {
+                Text(
+                    text = "All ${GameCatalog.LEVELS.size} levels are open!",
+                    style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp),
+                    color = CandyPalette.GoldTop,
                     textAlign = TextAlign.Center
                 )
             }
@@ -647,18 +690,65 @@ fun GameOverOverlay(
     obstaclesCleared: Int,
     candiesCrushed: Int,
     powerUpsCollected: Int = 0,
+    unlockedLevelName: String = "",
+    nextLevelName: String? = null,
+    nextLevelGoal: Int = 0,
     onAgain: () -> Unit,
     onOpenShop: () -> Unit,
     onOpenLevels: () -> Unit,
     onQuitGame: () -> Unit
 ) {
+    val nf = remember { NumberFormat.getIntegerInstance(Locale.US) }
     CandyCardDialog(title = title, ribbon = CandyFrame.GoldRibbon) {
+        if (unlockedLevelName.isNotEmpty()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(Color(0x33FFD24D))
+                    .border(2.dp, CandyPalette.GoldTop, RoundedCornerShape(12.dp))
+                    .padding(horizontal = 10.dp, vertical = 6.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = "🌙 New level open: $unlockedLevelName",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = CandyPalette.GoldTop,
+                    textAlign = TextAlign.Center
+                )
+            }
+        }
         CardStatRow(stringResource(R.string.label_score), score.toString())
         CardStatRow(stringResource(R.string.label_best), best.toString())
         CardStatRow(stringResource(R.string.label_gems), gems.toString())
         CardStatRow(stringResource(R.string.label_best_streak), "$maxStreak · Best $bestStreak")
         CardStatRow(stringResource(R.string.label_cleared_crushed), "$obstaclesCleared / $candiesCrushed")
         CardStatRow(stringResource(R.string.label_powerups), powerUpsCollected.toString())
+        if (unlockedLevelName.isEmpty() && nextLevelName != null && nextLevelGoal > 0) {
+            val ratio = (best.toFloat() / nextLevelGoal).coerceIn(0f, 1f)
+            Text(
+                text = "Next: $nextLevelName at ${nf.format(nextLevelGoal)}",
+                style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp),
+                color = Color.White,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth()
+            )
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(8.dp)
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(Color(0x40FFFFFF))
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(ratio)
+                        .height(8.dp)
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(Brush.horizontalGradient(listOf(Color(0xFFFF7AC8), Color(0xFFFFE066), Color(0xFF6EF0FF))))
+                )
+            }
+        }
         Spacer(Modifier.height(4.dp))
         CandyActionButton(
             text = stringResource(R.string.action_roll_again),
@@ -922,16 +1012,25 @@ fun LevelsOverlay(
                     Spacer(Modifier.size(48.dp))
                 }
                 Spacer(Modifier.height(12.dp))
-                // Level art banner from the bundled Candy Rush level design
+                // Banner art for the selected level, newest sets first.
                 Image(
-                    // Levels 121-150 use the new candy level design
                     painter = painterResource(
                         when {
-                            curLevel.id == "lv248" -> R.drawable.level_design_candy_runway
-                            curLevel.id == "lv249" -> R.drawable.level_design_burger_boulevard
-                            curLevel.id == "lv250" -> R.drawable.level_design_golden_coop
-                            curLevel.id == "lv251" -> R.drawable.level_design_gummy_parade
-                            curLevel.id == "lv252" -> R.drawable.level_design_crystal_nest
+                            // The four newest picture levels get their own banner art, keyed by theme.
+                            curLevel.themeIndex == GameCatalog.CRYSTAL_CAVE_THEME_INDEX -> R.drawable.level_design_crystal_cavern
+                            curLevel.themeIndex == GameCatalog.MARSHMALLOW_THEME_INDEX -> R.drawable.level_design_marshmallow_meltdown
+                            curLevel.themeIndex == GameCatalog.BOBA_THEME_INDEX -> R.drawable.level_design_boba_lantern_lane
+                            curLevel.themeIndex == GameCatalog.ICE_CREAM_THEME_INDEX -> R.drawable.level_design_ice_cream_cloudland
+                            // The three daytime city levels get their own banner art, keyed by theme.
+                            curLevel.themeIndex == GameCatalog.CRITTER_KINGDOM_THEME_INDEX -> R.drawable.level_design_candy_critter_kingdom
+                            curLevel.themeIndex == GameCatalog.SUGAR_METROPOLIS_THEME_INDEX -> R.drawable.level_design_sugar_metropolis
+                            curLevel.themeIndex == GameCatalog.SUGAR_BOULEVARD_THEME_INDEX -> R.drawable.level_design_sugar_boulevard
+                            // The newest night levels get their own banner art, keyed by theme.
+                            curLevel.themeIndex == GameCatalog.CRYSTAL_NEST_THEME_INDEX -> R.drawable.level_design_crystal_nest
+                            curLevel.themeIndex == GameCatalog.GUMMY_PARADE_THEME_INDEX -> R.drawable.level_design_gummy_parade
+                            curLevel.themeIndex == GameCatalog.GOLDEN_COOP_THEME_INDEX -> R.drawable.level_design_golden_coop
+                            curLevel.themeIndex == GameCatalog.BURGER_THEME_INDEX -> R.drawable.level_design_burger_boulevard
+                            curLevel.themeIndex == GameCatalog.RUNWAY_THEME_INDEX -> R.drawable.level_design_candy_runway
                             // Six night picture levels get their own banner art.
                             curLevel.index >= GameCatalog.SNACK_FIRST_INDEX -> R.drawable.level_design_snack
                             curLevel.index >= GameCatalog.CUPCAKE_HOUSE_FIRST_INDEX -> R.drawable.level_design_cupcake_house
@@ -1062,7 +1161,7 @@ private fun LevelRow(
         }
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = level.name,
+                text = if (GameCatalog.isNightTheme(level.themeIndex) || level.themeIndex == GameCatalog.BOBA_THEME_INDEX || level.themeIndex == GameCatalog.CRYSTAL_CAVE_THEME_INDEX) "🌙 ${level.name}" else level.name,
                 style = MaterialTheme.typography.titleMedium,
                 color = textColor.copy(alpha = if (isOpen) 1f else 0.55f)
             )

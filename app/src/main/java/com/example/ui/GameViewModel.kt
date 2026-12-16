@@ -2273,6 +2273,41 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
             texAsset = "textures/penguin_base.png", hasEyes = true,
             // A skin paints the whole penguin, cream face and belly included. Only its eyes stay.
             onlyEyes = true
+        ),
+        // New textured characters from the GitHub uploads, built by tools/character_build.py.
+        // Each has its own baked wrap-around texture, so it keeps the face of its upload and
+        // gets every built-in feature: gem unlock, shop card, skins, Character Lab and viewer.
+        BuiltInCharacter(
+            "char_blue_puffle2", "Blue Puffle 2", "models/blue_puffle2.glb", 0x5AA9FF,
+            texAsset = "textures/blue_puffle2_base.png", hasEyes = true
+        ),
+        BuiltInCharacter(
+            "char_crystal_creature2", "Crystal Creature 2", "models/crystal_creature2.glb", 0x7FD8FF,
+            texAsset = "textures/crystal_creature2_base.png", hasEyes = true
+        ),
+        BuiltInCharacter(
+            "char_cute_penguin", "Cute Penguin", "models/cute_penguin.glb", 0x6C4A96,
+            texAsset = "textures/cute_penguin_base.png", hasEyes = true
+        ),
+        BuiltInCharacter(
+            "char_donut4", "Donut Sphere 2", "models/donut_sphere2.glb", 0xFF7AB8,
+            texAsset = "textures/donut_sphere2_base.png"
+        ),
+        BuiltInCharacter(
+            "char_fluffy17", "Fluffy Creature 2", "models/fluffy_creature2.glb", 0xFFD36B,
+            texAsset = "textures/fluffy_creature2_base.png", hasEyes = true
+        ),
+        BuiltInCharacter(
+            "char_fluffy18", "Fluffy Creature 3", "models/fluffy_creature3.glb", 0xFF8FC8,
+            texAsset = "textures/fluffy_creature3_base.png", hasEyes = true
+        ),
+        BuiltInCharacter(
+            "char_galaxy_ram2", "Galaxy Ram 2", "models/galaxy_ram2.glb", 0x7A4BFF,
+            texAsset = "textures/galaxy_ram2_base.png", hasEyes = true
+        ),
+        BuiltInCharacter(
+            "char_penguin2", "Penguin 2", "models/penguin2.glb", 0x3E6BA8,
+            texAsset = "textures/penguin2_base.png", hasEyes = true
         )
     )
 

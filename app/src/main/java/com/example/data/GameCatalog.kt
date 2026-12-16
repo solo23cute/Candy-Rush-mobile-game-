@@ -497,12 +497,214 @@ object GameCatalog {
             sponge = 0xFF5A2E4E.toInt(), spongeLight = 0xFF7C4468.toInt(), spongeDark = 0xFF3A1C32.toInt(),
             skyTint = 0xFFA06FCB.toInt(), rail = 0xFFFFD24D.toInt(), hurdle = 0xFFFF8A3D.toInt(),
             grav = 0.90f, jump = 1.06f
+        ),
+        // The five newest night levels each have their own look, taken from their banner art:
+        // the candy runway, the burger boulevard, the golden coop farm, the gummy bear parade
+        // and the crystal nest circuit.
+        BiomeTheme(
+            name = "Candy Runway",
+            fogColor = 0xFF1D1248.toInt(),
+            waterColor = 0xFF56D8FF.toInt(),
+            grassBase = 0xFFE9C6FF.toInt(),
+            stripeColor = 0x33FFFFFF,
+            sprinkles = listOf(0xFFFFFFFF.toInt(), 0xFFFF6FD8.toInt(), 0xFFFFE45C.toInt(), 0xFF5CE1E6.toInt(), 0xFFB07CFF.toInt(), 0xFF8CFFB0.toInt()),
+            sponge = 0xFF3E2468.toInt(), spongeLight = 0xFF5E3A94.toInt(), spongeDark = 0xFF261548.toInt(),
+            skyTint = 0xFF7C68D2.toInt(), rail = 0xFF5CE1E6.toInt(), hurdle = 0xFFFF5C8A.toInt(),
+            grav = 0.88f, jump = 1.07f
+        ),
+        BiomeTheme(
+            name = "Burger Boulevard",
+            fogColor = 0xFF25104A.toInt(),
+            waterColor = 0xFF63D4FF.toInt(),
+            grassBase = 0xFFF2C6F0.toInt(),
+            stripeColor = 0x33FFFFFF,
+            sprinkles = listOf(0xFFFFFFFF.toInt(), 0xFFFFD24D.toInt(), 0xFFFF6B6B.toInt(), 0xFFFF9A3C.toInt(), 0xFF8CFF8A.toInt(), 0xFFFF7AC2.toInt()),
+            sponge = 0xFF4E265C.toInt(), spongeLight = 0xFF703A80.toInt(), spongeDark = 0xFF30143C.toInt(),
+            skyTint = 0xFF9A66D8.toInt(), rail = 0xFFFFD24D.toInt(), hurdle = 0xFFFF8A3D.toInt(),
+            grav = 0.90f, jump = 1.06f
+        ),
+        BiomeTheme(
+            name = "Golden Coop Run",
+            fogColor = 0xFF2A124C.toInt(),
+            waterColor = 0xFF6BD8FF.toInt(),
+            grassBase = 0xFFF7D2E4.toInt(),
+            stripeColor = 0x33FFE08A,
+            sprinkles = listOf(0xFFFFFFFF.toInt(), 0xFFFFE08A.toInt(), 0xFFFF9ACB.toInt(), 0xFF5CE1E6.toInt(), 0xFFC9A6FF.toInt()),
+            sponge = 0xFF5A2E62.toInt(), spongeLight = 0xFF7E4488.toInt(), spongeDark = 0xFF391C40.toInt(),
+            skyTint = 0xFFA274DC.toInt(), rail = 0xFFFFE08A.toInt(), hurdle = 0xFFFF9AC0.toInt(),
+            grav = 0.88f, jump = 1.08f
+        ),
+        BiomeTheme(
+            name = "Gummy Bear Parade",
+            fogColor = 0xFF221046.toInt(),
+            waterColor = 0xFF7CDCFF.toInt(),
+            grassBase = 0xFFF4C8EE.toInt(),
+            stripeColor = 0x33FFFFFF,
+            sprinkles = listOf(0xFFFF5C6B.toInt(), 0xFFFFD84D.toInt(), 0xFF6BE07A.toInt(), 0xFF5CE1E6.toInt(), 0xFFB05BFF.toInt(), 0xFFFF7AC2.toInt()),
+            sponge = 0xFF4A2A70.toInt(), spongeLight = 0xFF6E4498.toInt(), spongeDark = 0xFF2C1848.toInt(),
+            skyTint = 0xFF8A62D8.toInt(), rail = 0xFF5CE1E6.toInt(), hurdle = 0xFFFF5C8A.toInt(),
+            grav = 0.90f, jump = 1.08f
+        ),
+        BiomeTheme(
+            name = "Crystal Nest Circuit",
+            fogColor = 0xFF211246.toInt(),
+            waterColor = 0xFF5CE0FF.toInt(),
+            grassBase = 0xFFF2D4F0.toInt(),
+            stripeColor = 0x3364F0FF,
+            sprinkles = listOf(0xFF5CE1E6.toInt(), 0xFFFFFFFF.toInt(), 0xFFFFE45C.toInt(), 0xFFFF6FD8.toInt(), 0xFF8CFFB0.toInt(), 0xFFB07CFF.toInt()),
+            sponge = 0xFF442C70.toInt(), spongeLight = 0xFF644494.toInt(), spongeDark = 0xFF281850.toInt(),
+            skyTint = 0xFF8C6FD8.toInt(), rail = 0xFFFF7A8A.toInt(), hurdle = 0xFF5CE1E6.toInt(),
+            grav = 0.87f, jump = 1.07f
+        ),
+        // Two daytime candy cities, taken from the Candy City Dash scenes: the pastel boulevard
+        // with lollipop trees and wafer buildings, and the golden-hour metropolis of skyscrapers.
+        BiomeTheme(
+            name = "Sugar Boulevard",
+            fogColor = 0xFFFFD6EA.toInt(),
+            waterColor = 0xFFFFE0EF.toInt(),
+            grassBase = 0xFFFFE5F1.toInt(),
+            stripeColor = 0x33FFFFFF,
+            sprinkles = listOf(0xFFFFFFFF.toInt(), 0xFFFF4D94.toInt(), 0xFFFFD166.toInt(), 0xFF06D6A0.toInt(), 0xFF4CC9F0.toInt()),
+            sponge = 0xFF9C5A32.toInt(), spongeLight = 0xFFBD7A50.toInt(), spongeDark = 0xFF7A3E20.toInt(),
+            skyTint = 0xFFFFD6EA.toInt(), rail = 0xFFFF70A6.toInt(), hurdle = 0xFFFF4D94.toInt(),
+            grav = 0.94f, jump = 1.06f
+        ),
+        BiomeTheme(
+            name = "Sugar Metropolis",
+            fogColor = 0xFFF7B2D9.toInt(),
+            waterColor = 0xFFF4C2D7.toInt(),
+            grassBase = 0xFFFFE5F1.toInt(),
+            stripeColor = 0x33FFFFFF,
+            sprinkles = listOf(0xFFFF2A6D.toInt(), 0xFFFFD166.toInt(), 0xFF06D6A0.toInt(), 0xFF4CC9F0.toInt(), 0xFFFFF0F3.toInt()),
+            sponge = 0xFF9C5632.toInt(), spongeLight = 0xFFBD7A50.toInt(), spongeDark = 0xFF6B3418.toInt(),
+            skyTint = 0xFFF7B2D9.toInt(), rail = 0xFFFF5D9E.toInt(), hurdle = 0xFFFFD166.toInt(),
+            grav = 0.92f, jump = 1.05f
+        ),
+        // Candy Critter Kingdom, taken from the Candy City Dash critter city: a sunny blue-sky
+        // city with mint meadows, tiled sidewalks, critter towers, monorail and critter obstacles.
+        BiomeTheme(
+            name = "Candy Critter Kingdom",
+            fogColor = 0xFFF7C6E0.toInt(),
+            waterColor = 0xFFBDE0FE.toInt(),
+            grassBase = 0xFFB9F5CE.toInt(),
+            stripeColor = 0x33FFFFFF,
+            sprinkles = listOf(0xFFFFFFFF.toInt(), 0xFFFF2A6D.toInt(), 0xFFFFD166.toInt(), 0xFF06D6A0.toInt(), 0xFF4CC9F0.toInt(), 0xFFFF70A6.toInt()),
+            sponge = 0xFF9C5632.toInt(), spongeLight = 0xFFBD7A50.toInt(), spongeDark = 0xFF6B3418.toInt(),
+            skyTint = 0xFFBDE0FE.toInt(), rail = 0xFFFF70A6.toInt(), hurdle = 0xFFFFD166.toInt(),
+            grav = 0.94f, jump = 1.07f
+        ),
+        // Ice Cream Cloudland, taken from the ice cream cone sky picture: a waffle track in the
+        // clouds with giant ice cream cones, balloons, rainbows and candy gates.
+        BiomeTheme(
+            name = "Ice Cream Cloudland",
+            fogColor = 0xFFFFE3F0.toInt(),
+            waterColor = 0xFFFBEAF4.toInt(),
+            grassBase = 0xFFFFE5F1.toInt(),
+            stripeColor = 0x33FFFFFF,
+            sprinkles = listOf(0xFFFFFFFF.toInt(), 0xFFFF8FB8.toInt(), 0xFFFFD166.toInt(), 0xFF9BE8FF.toInt(), 0xFFC7A6FF.toInt()),
+            sponge = 0xFFD9A066.toInt(), spongeLight = 0xFFE8B87A.toInt(), spongeDark = 0xFFB07A44.toInt(),
+            skyTint = 0xFFFFDCE8.toInt(), rail = 0xFFFF9EC4.toInt(), hurdle = 0xFFFF70A6.toInt(),
+            grav = 0.94f, jump = 1.07f
+        ),
+        // Boba Lantern Lane, taken from the night boba market picture: a warm lantern street with
+        // wooden stalls, giant boba cups, crates, tapioca pearls and lantern gates.
+        BiomeTheme(
+            name = "Boba Lantern Lane",
+            fogColor = 0xFF2A1B4A.toInt(),
+            waterColor = 0xFF4A3328.toInt(),
+            grassBase = 0xFF3A2A55.toInt(),
+            stripeColor = 0x22FFFFFF,
+            sprinkles = listOf(0xFFFFD166.toInt(), 0xFFFF8A3D.toInt(), 0xFFFF5C5C.toInt(), 0xFF9BE8FF.toInt(), 0xFFFFB3D9.toInt()),
+            sponge = 0xFF4A3328.toInt(), spongeLight = 0xFF6B4A38.toInt(), spongeDark = 0xFF33221A.toInt(),
+            skyTint = 0xFF2A1B4A.toInt(), rail = 0xFF6B4A38.toInt(), hurdle = 0xFFFF8A3D.toInt(),
+            grav = 0.94f, jump = 1.06f
+        ),
+        // Marshmallow Meltdown, taken from the pink lava picture: a graham cracker track over pink
+        // lava with marshmallow geysers, candy cane gates and a chocolate volcano.
+        BiomeTheme(
+            name = "Marshmallow Meltdown",
+            fogColor = 0xFFFFB8C8.toInt(),
+            waterColor = 0xFFFF6FA8.toInt(),
+            grassBase = 0xFF5A3A2A.toInt(),
+            stripeColor = 0x22FFFFFF,
+            sprinkles = listOf(0xFFFFFFFF.toInt(), 0xFFFF8FB8.toInt(), 0xFFFFD166.toInt(), 0xFF8FE8FF.toInt(), 0xFFC7A6FF.toInt()),
+            sponge = 0xFF8A5A32.toInt(), spongeLight = 0xFFB07A44.toInt(), spongeDark = 0xFF5A3A22.toInt(),
+            skyTint = 0xFFFFC8B8.toInt(), rail = 0xFF5A3A2A.toInt(), hurdle = 0xFFFF6FA8.toInt(),
+            grav = 0.94f, jump = 1.07f
+        ),
+        // Crystal Cavern, taken from the crystal cave picture: a glowing gem tile track in a dark
+        // purple cave with crystal clusters, geodes and hanging crystal stalactites.
+        BiomeTheme(
+            name = "Crystal Cavern",
+            fogColor = 0xFF2A1B4A.toInt(),
+            waterColor = 0xFF2A1B4A.toInt(),
+            grassBase = 0xFF3A2A5A.toInt(),
+            stripeColor = 0x22FFFFFF,
+            sprinkles = listOf(0xFF8FE8FF.toInt(), 0xFFFF8FD8.toInt(), 0xFFC7A6FF.toInt(), 0xFFFFFFFF.toInt(), 0xFF6FA8FF.toInt()),
+            sponge = 0xFF3A2A5A.toInt(), spongeLight = 0xFF5A4A8A.toInt(), spongeDark = 0xFF241A3A.toInt(),
+            skyTint = 0xFF2A1B4A.toInt(), rail = 0xFF4A3A7A.toInt(), hurdle = 0xFF8FE8FF.toInt(),
+            grav = 0.94f, jump = 1.07f
         )
     )
 
-    /** Theme index of the Midnight Snack level (the last entry in THEMES). */
+    /** Theme index of the Ice Cream Cloudland level. */
+    const val ICE_CREAM_THEME_INDEX = 34
+    /** Level index (0-based) of the Ice Cream Cloudland level. */
+    const val ICE_CREAM_FIRST_INDEX = 255
+    /** Theme index of the Boba Lantern Lane level. */
+    const val BOBA_THEME_INDEX = 35
+    /** Level index (0-based) of the Boba Lantern Lane level. */
+    const val BOBA_FIRST_INDEX = 256
+    /** Theme index of the Marshmallow Meltdown level. */
+    const val MARSHMALLOW_THEME_INDEX = 36
+    /** Level index (0-based) of the Marshmallow Meltdown level. */
+    const val MARSHMALLOW_FIRST_INDEX = 257
+    /** Theme index of the Crystal Cavern level. */
+    const val CRYSTAL_CAVE_THEME_INDEX = 37
+    /** Level index (0-based) of the Crystal Cavern level. */
+    const val CRYSTAL_CAVE_FIRST_INDEX = 258
+
+    /** True for the four newest picture levels: Ice Cream, Boba, Marshmallow and Crystal Cave. */
+    fun isPictureTheme(index: Int): Boolean = index in ICE_CREAM_THEME_INDEX..CRYSTAL_CAVE_THEME_INDEX
+
+    /** Theme index of the Candy Critter Kingdom city level. */
+    const val CRITTER_KINGDOM_THEME_INDEX = 33
+    /** Level index (0-based) of the Candy Critter Kingdom city level. */
+    const val CRITTER_KINGDOM_FIRST_INDEX = 254
+
+    /** Theme index of the Sugar Metropolis city level. */
+    const val SUGAR_METROPOLIS_THEME_INDEX = 32
+    /** Level index (0-based) of the Sugar Metropolis city level. */
+    const val SUGAR_METROPOLIS_FIRST_INDEX = 253
+    /** Theme index of the Sugar Boulevard city level. */
+    const val SUGAR_BOULEVARD_THEME_INDEX = 31
+    /** Level index (0-based) of the Sugar Boulevard city level. */
+    const val SUGAR_BOULEVARD_FIRST_INDEX = 252
+
+    /** Theme index of the Crystal Nest Circuit level. */
+    const val CRYSTAL_NEST_THEME_INDEX = 30
+    /** Level index (0-based) of the Crystal Nest Circuit level. */
+    const val CRYSTAL_NEST_FIRST_INDEX = 251
+    /** Theme index of the Gummy Bear Parade level. */
+    const val GUMMY_PARADE_THEME_INDEX = 29
+    /** Level index (0-based) of the Gummy Bear Parade level. */
+    const val GUMMY_PARADE_FIRST_INDEX = 250
+    /** Theme index of the Golden Coop Run level. */
+    const val GOLDEN_COOP_THEME_INDEX = 28
+    /** Level index (0-based) of the Golden Coop Run level. */
+    const val GOLDEN_COOP_FIRST_INDEX = 249
+    /** Theme index of the Burger Boulevard Dash level. */
+    const val BURGER_THEME_INDEX = 27
+    /** Level index (0-based) of the Burger Boulevard Dash level. */
+    const val BURGER_FIRST_INDEX = 248
+    /** Theme index of the Candy Runway Dash level. */
+    const val RUNWAY_THEME_INDEX = 26
+    /** Level index (0-based) of the Candy Runway Dash level. */
+    const val RUNWAY_FIRST_INDEX = 247
+
+    /** Theme index of the Midnight Fast Food Rush level. */
     const val SNACK_THEME_INDEX = 25
-    /** Level index (0-based) of the Midnight Snack level. */
+    /** Level index (0-based) of the Midnight Fast Food Rush level. */
     const val SNACK_FIRST_INDEX = 246
     /** Theme index of the Cupcake Chick Cottage level. */
     const val CUPCAKE_HOUSE_THEME_INDEX = 24
@@ -524,6 +726,17 @@ object GameCatalog {
     const val CHICK_THEME_INDEX = 20
     /** Level index (0-based) of the Chick Nest Hollow level. */
     const val CHICK_FIRST_INDEX = 241
+
+    /** True for the night themes: Midnight Candy Cane and all picture night levels. */
+    fun isNightTheme(index: Int): Boolean = index in MIDNIGHT_THEME_INDEX..CRYSTAL_NEST_THEME_INDEX
+
+    /** True for the three daytime candy city themes: Sugar Boulevard, Sugar Metropolis and Candy Critter Kingdom. */
+    fun isCityTheme(index: Int): Boolean =
+        index == SUGAR_BOULEVARD_THEME_INDEX || index == SUGAR_METROPOLIS_THEME_INDEX ||
+            index == CRITTER_KINGDOM_THEME_INDEX
+
+    /** True for the Candy Critter Kingdom theme, the critter city from Candy City Dash. */
+    fun isCritterCity(index: Int): Boolean = index == CRITTER_KINGDOM_THEME_INDEX
 
     /** Theme index of the Midnight Candy Cane biome. */
     const val MIDNIGHT_THEME_INDEX = 19
@@ -632,7 +845,9 @@ object GameCatalog {
         "Starlit Cane Sprint","Frosted Fluff Night","Glow Gummy Grove","Thundercloud Parade","Midnight Candy Crown",
         "Hatching Chick Hollow","Gummy Bear Egg Hunt","Rainy Rainbow Nests","Gummy Garden Grove","Cupcake Chick Cottage",
         "Midnight Fast Food Rush","Candy Runway Dash",
-        "Burger Boulevard Dash","Golden Coop Run","Gummy Bear Parade","Crystal Nest Circuit"
+        "Burger Boulevard Dash","Golden Coop Run","Gummy Bear Parade","Crystal Nest Circuit",
+        "Sugar Boulevard","Sugar Metropolis","Candy Critter Kingdom",
+        "Ice Cream Cloudland","Boba Lantern Lane","Marshmallow Meltdown","Crystal Cavern"
     )
 
     private val LEVEL_TINTS = listOf(
@@ -643,13 +858,26 @@ object GameCatalog {
     private val LEVEL_THEMES = listOf(0, 1, 2, 3, 4, 6, 7, 8)
 
     val LEVELS: List<GameLevel> = LEVEL_NAMES.mapIndexed { i, name ->
-        // The six new night levels (241-246) keep their own look, so they are not rainbow levels.
+        // The eleven night picture levels (241-251) and the three city levels keep their own look,
+        // so they are not rainbow levels.
         val rainbow = (i + 1) % RAINBOW_EVERY == 0 && i < CHICK_FIRST_INDEX
         GameLevel(
             id = "lv${i + 1}",
             index = i,
             name = if (rainbow) "Rainbow $name" else name,
             themeIndex = when {
+                i >= CRYSTAL_CAVE_FIRST_INDEX -> CRYSTAL_CAVE_THEME_INDEX
+                i >= MARSHMALLOW_FIRST_INDEX -> MARSHMALLOW_THEME_INDEX
+                i >= BOBA_FIRST_INDEX -> BOBA_THEME_INDEX
+                i >= ICE_CREAM_FIRST_INDEX -> ICE_CREAM_THEME_INDEX
+                i >= CRITTER_KINGDOM_FIRST_INDEX -> CRITTER_KINGDOM_THEME_INDEX
+                i >= SUGAR_METROPOLIS_FIRST_INDEX -> SUGAR_METROPOLIS_THEME_INDEX
+                i >= SUGAR_BOULEVARD_FIRST_INDEX -> SUGAR_BOULEVARD_THEME_INDEX
+                i >= CRYSTAL_NEST_FIRST_INDEX -> CRYSTAL_NEST_THEME_INDEX
+                i >= GUMMY_PARADE_FIRST_INDEX -> GUMMY_PARADE_THEME_INDEX
+                i >= GOLDEN_COOP_FIRST_INDEX -> GOLDEN_COOP_THEME_INDEX
+                i >= BURGER_FIRST_INDEX -> BURGER_THEME_INDEX
+                i >= RUNWAY_FIRST_INDEX -> RUNWAY_THEME_INDEX
                 i >= SNACK_FIRST_INDEX -> SNACK_THEME_INDEX
                 i >= CUPCAKE_HOUSE_FIRST_INDEX -> CUPCAKE_HOUSE_THEME_INDEX
                 i >= GARDEN_FIRST_INDEX -> GARDEN_THEME_INDEX
