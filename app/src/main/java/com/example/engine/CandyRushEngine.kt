@@ -2506,6 +2506,30 @@ class CandyRushEngine(
             }
         }
 
+        // Wonderland sequel stages add distinct route-side set dressing using renderer-supported meshes.
+        when (GameCatalog.halloweenStyle(lv.index)) {
+            4 -> for (s in intArrayOf(-1, 1)) {
+                seg.scenery.add(SceneryObj(SceneryKind.CUPCAKE_HOUSE, s * rand(18f, 22f), 0f, rand(-7f, 7f), rand(1.0f, 1.35f), rotY = -s * 0.3f, variant = Random.nextInt(4), side = s))
+                if (Random.nextFloat() < 0.8f) seg.scenery.add(SceneryObj(SceneryKind.FAIRY_LIGHTS, s * rand(12f, 16f), 5f, rand(-7f, 7f), rand(0.9f, 1.2f), variant = Random.nextInt(4), side = s))
+                if (Random.nextFloat() < 0.55f) seg.scenery.add(SceneryObj(SceneryKind.CUPCAKE, s * rand(10f, 13f), 0f, rand(-7f, 7f), rand(0.9f, 1.2f), variant = Random.nextInt(4), side = s))
+            }
+            5 -> for (s in intArrayOf(-1, 1)) {
+                seg.scenery.add(SceneryObj(SceneryKind.CANDY_TREE, s * rand(17f, 21f), 0f, rand(-7f, 7f), rand(1.0f, 1.4f), variant = Random.nextInt(4), side = s))
+                if (Random.nextFloat() < 0.8f) seg.scenery.add(SceneryObj(SceneryKind.CANDY_FENCE, s * rand(12f, 15f), 0f, rand(-7f, 7f), rand(0.9f, 1.2f), variant = Random.nextInt(4), side = s))
+                if (Random.nextFloat() < 0.6f) seg.scenery.add(SceneryObj(SceneryKind.JUNGLE_MUSHROOM, s * rand(20f, 23f), 0f, rand(-7f, 7f), rand(0.9f, 1.3f), variant = Random.nextInt(3), side = s))
+            }
+            6 -> for (s in intArrayOf(-1, 1)) {
+                seg.scenery.add(SceneryObj(SceneryKind.FACTORY_GEAR, s * rand(16f, 20f), 2f + rand(0f, 3f), rand(-7f, 7f), rand(1.0f, 1.35f), variant = Random.nextInt(3), side = s))
+                seg.scenery.add(SceneryObj(SceneryKind.CONVEYOR_BELT, s * rand(12f, 15f), 0f, rand(-7f, 7f), rand(0.9f, 1.2f), variant = Random.nextInt(2), side = s))
+                if (Random.nextFloat() < 0.65f) seg.scenery.add(SceneryObj(SceneryKind.CARNIVAL_LIGHTS, s * rand(20f, 23f), 4f, rand(-7f, 7f), rand(0.9f, 1.2f), variant = Random.nextInt(3), side = s))
+            }
+            7 -> for (s in intArrayOf(-1, 1)) {
+                seg.scenery.add(SceneryObj(SceneryKind.CRYSTAL_CAVE_WALL, s * rand(19f, 23f), 0f, rand(-7f, 7f), rand(1.0f, 1.4f), variant = Random.nextInt(4), side = s))
+                seg.scenery.add(SceneryObj(SceneryKind.CRYSTAL_CLUSTER, s * rand(12f, 16f), 0f, rand(-7f, 7f), rand(1.0f, 1.4f), variant = Random.nextInt(4), side = s))
+                if (Random.nextFloat() < 0.5f) seg.scenery.add(SceneryObj(SceneryKind.GUMMY_BEAR_STATUE, s * rand(22f, 25f), 0f, rand(-7f, 7f), rand(1.0f, 1.3f), variant = Random.nextInt(3), side = s))
+            }
+        }
+
         // Mixed-biome set dressing: each segment can borrow props from a neighboring world.
         // These use existing renderer-supported scenery pieces, so no placeholder art is needed.
         if (Random.nextFloat() < 0.48f) {
