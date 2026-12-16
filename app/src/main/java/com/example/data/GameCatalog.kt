@@ -1,5 +1,7 @@
 package com.example.data
 
+import java.time.LocalDate
+
 import kotlin.math.abs
 
 enum class GameMode {
@@ -1608,6 +1610,15 @@ object GameCatalog {
             isRainbow = rainbow
         )
     }
+
+    /** Stable daily challenge: the selected bonus stage changes at midnight UTC. */
+    fun dailyChallengeDay(utcEpochDay: Long = System.currentTimeMillis() / 86_400_000L): Long = utcEpochDay
+    fun dailyChallengeLevel(utcEpochDay: Long = dailyChallengeDay()): GameLevel {
+        val bonusOffset = Math.floorMod(utcEpochDay, BONUS_LEVEL_COUNT.toLong()).toInt()
+        return LEVELS[BONUS_LEVEL_FIRST_INDEX + bonusOffset]
+    }
+    fun dailyChallengeSeed(utcEpochDay: Long = dailyChallengeDay()): Int =
+        (utcEpochDay xor (utcEpochDay ushr 32)).toInt()
 
     val LEVEL_TREES = listOf(
         TreeKind.MACARON, TreeKind.CANE, TreeKind.GUM, TreeKind.CUPCAKE, TreeKind.LOLLIPOP
