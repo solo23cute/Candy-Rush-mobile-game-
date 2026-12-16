@@ -672,7 +672,7 @@ class CandyRushEngine(
             if (environmentBand != lastBonusEnvironmentBand) {
                 val palette = intArrayOf(
                     save.currentLevel().themeIndex,
-                    61,
+                    GameCatalog.LAVA_CAVERNS_THEME_INDEX,
                     GameCatalog.GUMMY_JUNGLE_THEME_INDEX,
                     GameCatalog.CRYSTAL_CAVE_THEME_INDEX
                 )
