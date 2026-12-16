@@ -36,6 +36,7 @@ ASSETS = ROOT / "app/src/main/assets"
 MIN_EYE_SHARE = {
     "char_bunny": "0.1",
     "char_fluffy16": "0.1",
+    "char_fluffy18": "0.1",
     "char_puffle4": "0.1",
     "char_puffle6": "0.1",
 }
@@ -44,6 +45,8 @@ MIN_EYE_SHARE = {
 # space for eyes, so the mask covers more than half of the empty atlas, while 100% of the
 # visible body still takes the skin color.
 MAX_MASK_SHARE = {
+    "char_cute_penguin": "25.0",
+    "char_fluffy17": "20.0",
     "char_puffle7": "45.0",
 }
 
