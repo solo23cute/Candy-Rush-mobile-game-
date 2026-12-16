@@ -2640,21 +2640,10 @@ class CandyRushEngine(
         val diff = (score / 2600f).coerceIn(0f, 1f)
         // One clear segment in three plus the usual counts and wider spacing leaves about two thirds of
         // the old obstacle count (simulated: -34% over 3000 segments at low, mid and max difficulty).
-        var count = 1 +
+        val count = 1 +
             (if (Random.nextFloat() < 0.35f + diff * 0.45f) 1 else 0) +
             (if (Random.nextFloat() < diff * 0.35f) 1 else 0)
         val bonusStyle = GameCatalog.bonusLevelStyle(save.currentLevel().index)
-        // Bonus stages have distinct pacing profiles while retaining the normal safe-lane checks.
-        if (bonusStyle == 0 || bonusStyle == 3) count = (count + 1).coerceAtMost(3)
-        if (bonusStyle == 4) count = 1
-        // Four escalating obstacle profiles cycle across bonus levels.
-        val difficultyTier = Math.floorMod(save.currentLevel().index - GameCatalog.BONUS_LEVEL_FIRST_INDEX, 4)
-        when (difficultyTier) {
-            0 -> count = 1
-            1 -> count = count.coerceAtMost(2)
-            2 -> count = (count + 1).coerceAtMost(3)
-            3 -> count = (count + 1).coerceAtMost(3)
-        }
 
         val blockers = mutableListOf<Pair<Float, Float>>()
 
@@ -2912,8 +2901,18 @@ class CandyRushEngine(
             5 -> arrayOf(ObstacleKind.NEON_GATE, ObstacleKind.JAWBREAKER, ObstacleKind.PEPPERMINT, ObstacleKind.CLOUD)
             else -> basePool
         }
+        // Bonus stages use four distinct obstacle-density tiers without changing the
+        // baseline count expression consumed by the spawn-safety simulation.
+        val difficultyTier = Math.floorMod(save.currentLevel().index - GameCatalog.BONUS_LEVEL_FIRST_INDEX, 4)
+        val obstacleCount = when {
+            bonusStyle < 0 -> count
+            difficultyTier == 0 -> 1
+            difficultyTier == 1 -> count.coerceAtMost(2)
+            difficultyTier == 2 -> (count + 1).coerceAtMost(3)
+            else -> (count + 1).coerceAtMost(3)
+        }
 
-        for (i in 0 until count) {
+        for (i in 0 until obstacleCount) {
             val x = freeSpot(blockers, avoidX) ?: break
             val kind = pool[Random.nextInt(pool.size)]
             val (hitR, top) = when (kind) {
