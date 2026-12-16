@@ -85,6 +85,24 @@ import com.example.ui.theme.CandyPalette
 import com.example.ui.theme.FredokaFontFamily
 import kotlin.math.sin
 
+/** Level banner art for the 13 newest biomes, in order. */
+private val newSetBanners = listOf(
+    R.drawable.level_design_chocolate_factory,
+    R.drawable.level_design_gingerbread_galaxy,
+    R.drawable.level_design_dragon_palace,
+    R.drawable.level_design_gummy_rainbow,
+    R.drawable.level_design_crystal_kingdom,
+    R.drawable.level_design_neon_star_road,
+    R.drawable.level_design_ice_cream_sundae,
+    R.drawable.level_design_carnival_pier,
+    R.drawable.level_design_lava_caverns,
+    R.drawable.level_design_coral_reef,
+    R.drawable.level_design_jungle_temple,
+    R.drawable.level_design_sky_islands,
+    R.drawable.level_design_amethyst_caverns
+)
+
+
 @Composable
 fun AnimatedCandyBrand(
     modifier: Modifier = Modifier,
@@ -927,6 +945,10 @@ fun LevelsOverlay(
                     // Levels 121-150 use the new candy level design
                     painter = painterResource(
                         when {
+                            curLevel.index >= GameCatalog.NEW_SETS_FIRST_INDEX -> newSetBanners[
+                                ((curLevel.index - GameCatalog.NEW_SETS_FIRST_INDEX) / 10)
+                                    .coerceAtMost(GameCatalog.NEW_SETS_COUNT - 1)
+                            ]
                             curLevel.index >= 226 -> R.drawable.level_design_cotton_b
                             curLevel.index >= GameCatalog.COTTON_FIRST_INDEX -> R.drawable.level_design_cotton_a
                             curLevel.index >= GameCatalog.SWEETS_FIRST_INDEX -> R.drawable.level_design_sweets
