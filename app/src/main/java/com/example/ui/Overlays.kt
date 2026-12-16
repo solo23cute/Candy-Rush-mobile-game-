@@ -1270,7 +1270,7 @@ private val newSetBanners = listOf(
     R.drawable.level_design_dragonfire_lava_bridge,
     R.drawable.level_design_golden_sky_temple,
     R.drawable.level_design_moonlit_star_stairway,
-    R.drawable.level_design_rainbow_crystal_falls,
+    R.drawable.level_design_rainbow_crystal_falls_biome,
     R.drawable.level_design_glowing_mushroom_grove,
     R.drawable.level_design_rainbow_arch_clouds,
     R.drawable.level_design_pink_crystal_castle,
