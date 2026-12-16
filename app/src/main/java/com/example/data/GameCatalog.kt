@@ -671,6 +671,177 @@ object GameCatalog {
             skyTint = 0xFF2A1258.toInt(), rail = 0xFF32F5FF.toInt(), hurdle = 0xFFFF4DDA.toInt(),
             grav = 0.92f, jump = 1.06f
         ),
+        // Gummy Jungle, taken from the candy jungle picture: green jelly lanes around a red jelly
+        // center lane, gummy bears, jellybean trees, chocolate waterfalls and jello hills.
+        BiomeTheme(
+            name = "Gummy Jungle",
+            fogColor = 0xFFB8E8D8.toInt(),
+            waterColor = 0xFF8A5A2A.toInt(),
+            grassBase = 0xFF58C85A.toInt(),
+            stripeColor = 0x22FFFFFF,
+            sprinkles = listOf(0xFFFF4D6D.toInt(), 0xFFFFD166.toInt(), 0xFF4CC9F0.toInt(), 0xFF06D6A0.toInt(), 0xFFFF8A3D.toInt(), 0xFFB07CFF.toInt()),
+            sponge = 0xFF2E7D3A.toInt(), spongeLight = 0xFF4BA357.toInt(), spongeDark = 0xFF1E5A28.toInt(),
+            skyTint = 0xFF9BE0F0.toInt(), rail = 0xFFFF4D6D.toInt(), hurdle = 0xFF3A2A1E.toInt(),
+            grav = 0.94f, jump = 1.06f
+        ),
+        // Churro Canyon, taken from the churro desert picture: golden churro stick track, churro
+        // cacti and stars, cinnamon cookie obstacles and a chocolate river under a warm sky.
+        BiomeTheme(
+            name = "Churro Canyon",
+            fogColor = 0xFFF8D9A8.toInt(),
+            waterColor = 0xFF6B3E22.toInt(),
+            grassBase = 0xFFE8B56A.toInt(),
+            stripeColor = 0x22FFFFFF,
+            sprinkles = listOf(0xFFD99A4E.toInt(), 0xFFF2C88A.toInt(), 0xFFFFF3D6.toInt(), 0xFF6B3E22.toInt(), 0xFFFFD166.toInt()),
+            sponge = 0xFFC98A3E.toInt(), spongeLight = 0xFFE2A858.toInt(), spongeDark = 0xFF9A6428.toInt(),
+            skyTint = 0xFFFFE2B8.toInt(), rail = 0xFFE62B47.toInt(), hurdle = 0xFF6B3E22.toInt(),
+            grav = 0.94f, jump = 1.06f
+        ),
+        // Pancake Hills, taken from the autumn pancake picture: pancake and syrup lanes, pancake
+        // stacks with butter, autumn trees, waffle fences and a warm orange autumn sky.
+        BiomeTheme(
+            name = "Pancake Hills",
+            fogColor = 0xFFFFE0A8.toInt(),
+            waterColor = 0xFFB5651D.toInt(),
+            grassBase = 0xFFE8A83E.toInt(),
+            stripeColor = 0x22FFFFFF,
+            sprinkles = listOf(0xFFE8B84D.toInt(), 0xFFB5651D.toInt(), 0xFFFFF0B8.toInt(), 0xFFE06A2B.toInt(), 0xFF4D5CC8.toInt()),
+            sponge = 0xFFC98A3E.toInt(), spongeLight = 0xFFE2A858.toInt(), spongeDark = 0xFF94581E.toInt(),
+            skyTint = 0xFFFFDCA0.toInt(), rail = 0xFFFF6A3D.toInt(), hurdle = 0xFF8A5526.toInt(),
+            grav = 0.94f, jump = 1.06f
+        ),
+        // Cotton Candy Carnival, taken from the pastel carnival picture: pink blue plank track,
+        // cotton candy clouds, ferris wheel, roller coaster, carnival tents and candy swirl posts.
+        BiomeTheme(
+            name = "Cotton Candy Carnival",
+            fogColor = 0xFFFFD9EC.toInt(),
+            waterColor = 0xFFFFE8F4.toInt(),
+            grassBase = 0xFFFFD6EC.toInt(),
+            stripeColor = 0x22FFFFFF,
+            sprinkles = listOf(0xFFFF7AB8.toInt(), 0xFF6FD2FF.toInt(), 0xFFFFD166.toInt(), 0xFFFFFFFF.toInt(), 0xFFC7A6FF.toInt()),
+            sponge = 0xFFF2A6C8.toInt(), spongeLight = 0xFFFFC4DC.toInt(), spongeDark = 0xFFD27AA0.toInt(),
+            skyTint = 0xFFBDE0FE.toInt(), rail = 0xFFFF5C9E.toInt(), hurdle = 0xFFFF8FB8.toInt(),
+            grav = 0.94f, jump = 1.07f
+        ),
+        // Candy Cove Boardwalk, taken from the seaside picture: pastel plank boardwalk over a
+        // turquoise sea with coral islands, rock arches, palms, jellyfish and a lighthouse.
+        BiomeTheme(
+            name = "Candy Cove Boardwalk",
+            fogColor = 0xFFC4EFFF.toInt(),
+            waterColor = 0xFF35C8E0.toInt(),
+            grassBase = 0xFFF2D8A8.toInt(),
+            stripeColor = 0x22FFFFFF,
+            sprinkles = listOf(0xFF7FD8E8.toInt(), 0xFFF6A6C2.toInt(), 0xFFF7E6B0.toInt(), 0xFFFFF8F0.toInt(), 0xFFFF8FB0.toInt()),
+            sponge = 0xFFF2C89A.toInt(), spongeLight = 0xFFFFE2BC.toInt(), spongeDark = 0xFFD9A878.toInt(),
+            skyTint = 0xFF9BE4FA.toInt(), rail = 0xFFFF8FB8.toInt(), hurdle = 0xFF8A5A32.toInt(),
+            grav = 0.94f, jump = 1.07f
+        ),
+        // Donut Factory, taken from the donut factory picture: a warm indoor chocolate factory
+        // with chocolate lanes, sprinkle borders, mixing bowls, ovens, conveyor belts and gears.
+        BiomeTheme(
+            name = "Donut Factory",
+            fogColor = 0xFFF2D2B8.toInt(),
+            waterColor = 0xFF6B3E22.toInt(),
+            grassBase = 0xFFC8A688.toInt(),
+            stripeColor = 0x22FFFFFF,
+            sprinkles = listOf(0xFFF48FB0.toInt(), 0xFF7A4A2E.toInt(), 0xFFFFF0C8.toInt(), 0xFF8FD9F2.toInt(), 0xFFFFD166.toInt()),
+            sponge = 0xFFB8977A.toInt(), spongeLight = 0xFFD9B89A.toInt(), spongeDark = 0xFF8A6A50.toInt(),
+            skyTint = 0xFFF6D8C0.toInt(), rail = 0xFFF48FB0.toInt(), hurdle = 0xFFF48FB0.toInt(),
+            grav = 0.94f, jump = 1.07f
+        ),
+        // Patisserie City, taken from the pastel pastry street picture: cream and wafer lanes
+        // between pastel townhouses, macaron towers, cream spires and teal street lamps.
+        BiomeTheme(
+            name = "Patisserie City",
+            fogColor = 0xFFFFE0F0.toInt(),
+            waterColor = 0xFFFFE8F4.toInt(),
+            grassBase = 0xFFF6E0D0.toInt(),
+            stripeColor = 0x22FFFFFF,
+            sprinkles = listOf(0xFFFFA6CE.toInt(), 0xFF9FD8F2.toInt(), 0xFFC7A6FF.toInt(), 0xFFFFE08A.toInt(), 0xFFFFFFFF.toInt()),
+            sponge = 0xFFE8B8D8.toInt(), spongeLight = 0xFFFFD6EC.toInt(), spongeDark = 0xFFC890B8.toInt(),
+            skyTint = 0xFFB8E2FA.toInt(), rail = 0xFFFF8FB8.toInt(), hurdle = 0xFFFF8FB8.toInt(),
+            grav = 0.94f, jump = 1.07f
+        ),
+        // Frost Crystal Grotto, taken from the frozen crystal cave picture: a night ice grotto
+        // under green and purple aurora, with a snowflake ice tile track, crystal fences, snow
+        // pines, glowing lanterns, frozen waterfalls and blue-purple crystal clusters.
+        BiomeTheme(
+            name = "Frost Crystal Grotto",
+            fogColor = 0xFF1A3560.toInt(),
+            waterColor = 0xFF3A8FD8.toInt(),
+            grassBase = 0xFFDCEBFF.toInt(),
+            stripeColor = 0x22FFFFFF,
+            sprinkles = listOf(0xFFFFFFFF.toInt(), 0xFF7AD8FF.toInt(), 0xFFB07CFF.toInt(), 0xFF8FE8FF.toInt(), 0xFFFFD166.toInt()),
+            sponge = 0xFF4A7FC8.toInt(), spongeLight = 0xFF7FB8F0.toInt(), spongeDark = 0xFF2A4A8A.toInt(),
+            skyTint = 0xFF12285A.toInt(), rail = 0xFFBFE0FF.toInt(), hurdle = 0xFF7AD8FF.toInt(),
+            grav = 0.94f, jump = 1.06f
+        ),
+        // Cloud Kingdom, taken from the pastel sky kingdom picture: a bright blue sky with floating
+        // grass islands, waterfalls, rainbows, balloons and a pastel cloud tile track with gold posts.
+        BiomeTheme(
+            name = "Cloud Kingdom",
+            fogColor = 0xFFC8E8FF.toInt(),
+            waterColor = 0xFF8FD8FF.toInt(),
+            grassBase = 0xFFBFE8FF.toInt(),
+            stripeColor = 0x22FFFFFF,
+            sprinkles = listOf(0xFFFF9EC4.toInt(), 0xFF9FDCFF.toInt(), 0xFFFFE08A.toInt(), 0xFFFFFFFF.toInt(), 0xFFC7A6FF.toInt()),
+            sponge = 0xFF8FB8E8.toInt(), spongeLight = 0xFFB8D8F8.toInt(), spongeDark = 0xFF6A96C8.toInt(),
+            skyTint = 0xFF7CC8FF.toInt(), rail = 0xFFE8C070.toInt(), hurdle = 0xFFFF8FC4.toInt(),
+            grav = 0.94f, jump = 1.07f
+        ),
+        // Glowing Mushroom Grove, taken from the glowing mushroom forest picture: a twilight forest
+        // with giant purple-blue mushrooms, lanterns, log bridges, waterfalls and a mossy stone track.
+        BiomeTheme(
+            name = "Glowing Mushroom Grove",
+            fogColor = 0xFF1A4858.toInt(),
+            waterColor = 0xFF35A8C8.toInt(),
+            grassBase = 0xFF2E6A4A.toInt(),
+            stripeColor = 0x22FFFFFF,
+            sprinkles = listOf(0xFFB07CFF.toInt(), 0xFF5AD8FF.toInt(), 0xFFFF7AD0.toInt(), 0xFFFFD166.toInt(), 0xFF8CFF9E.toInt()),
+            sponge = 0xFF3E6A50.toInt(), spongeLight = 0xFF5E8E70.toInt(), spongeDark = 0xFF2A4A38.toInt(),
+            skyTint = 0xFF123848.toInt(), rail = 0xFFA07850.toInt(), hurdle = 0xFF8A5A32.toInt(),
+            grav = 0.94f, jump = 1.07f
+        ),
+        // Rainbow Crystal Falls, taken from the rainbow crystal island picture: crystal islands with
+        // rainbow waterfalls, blue-pink-purple crystal spires and a gem mosaic tile track.
+        BiomeTheme(
+            name = "Rainbow Crystal Falls",
+            fogColor = 0xFFD8ECFF.toInt(),
+            waterColor = 0xFF6FD8FF.toInt(),
+            grassBase = 0xFFB8F0D0.toInt(),
+            stripeColor = 0x22FFFFFF,
+            sprinkles = listOf(0xFFFF7AD8.toInt(), 0xFF7AD8FF.toInt(), 0xFFFFE066.toInt(), 0xFFB07CFF.toInt(), 0xFFFFFFFF.toInt()),
+            sponge = 0xFF9F7AD8.toInt(), spongeLight = 0xFFC8A6F0.toInt(), spongeDark = 0xFF7A5AB8.toInt(),
+            skyTint = 0xFFA6DCFF.toInt(), rail = 0xFFFF9ED8.toInt(), hurdle = 0xFFC78BFF.toInt(),
+            grav = 0.94f, jump = 1.07f
+        ),
+        // Starlight Dreamland, taken from the pastel night cloud kingdom picture: a starry purple sky
+        // with a huge crescent moon, cloud castles, star lamps, moon gates and lavender cloud tiles.
+        BiomeTheme(
+            name = "Starlight Dreamland",
+            fogColor = 0xFF2A2468.toInt(),
+            waterColor = 0xFF7A6ED8.toInt(),
+            grassBase = 0xFFC8B8F0.toInt(),
+            stripeColor = 0x22FFFFFF,
+            sprinkles = listOf(0xFFFFE08A.toInt(), 0xFFFFA6D8.toInt(), 0xFFA6C8FF.toInt(), 0xFFFFFFFF.toInt(), 0xFFC7A6FF.toInt()),
+            sponge = 0xFF8A7AC8.toInt(), spongeLight = 0xFFB0A0E8.toInt(), spongeDark = 0xFF6A5AA8.toInt(),
+            skyTint = 0xFF1A1454.toInt(), rail = 0xFFFFE08A.toInt(), hurdle = 0xFFC8A6FF.toInt(),
+            grav = 0.94f, jump = 1.07f
+        ),
+        // Celestial Guardian Temple, taken from the golden temple picture: floating temple ruins in a
+        // sunset sky, winged stone cat guardians with glowing blue spirals, hanging lanterns and gold
+        // rune tiles.
+        BiomeTheme(
+            name = "Celestial Guardian Temple",
+            fogColor = 0xFFFFE0B8.toInt(),
+            waterColor = 0xFFFFC48A.toInt(),
+            grassBase = 0xFFD8B88A.toInt(),
+            stripeColor = 0x22FFFFFF,
+            sprinkles = listOf(0xFFFFE08A.toInt(), 0xFF58D8FF.toInt(), 0xFFFFB86A.toInt(), 0xFFFFFFFF.toInt(), 0xFFB07CFF.toInt()),
+            sponge = 0xFFC8A878.toInt(), spongeLight = 0xFFE8D0A0.toInt(), spongeDark = 0xFF9A7A50.toInt(),
+            skyTint = 0xFFFFD2A0.toInt(), rail = 0xFFE8C078.toInt(), hurdle = 0xFF58D8FF.toInt(),
+            grav = 0.94f, jump = 1.07f
+        )
     )
 
     /** Theme index of the Ice Cream Cloudland level. */
@@ -697,13 +868,67 @@ object GameCatalog {
     const val NEON_ARCADE_THEME_INDEX = 39
     /** Level index (0-based) of the Neon Candy Arcade level. */
     const val NEON_ARCADE_FIRST_INDEX = 260
-    /** True for the picture levels: Ice Cream, Boba, Marshmallow, Crystal Cave, Gingerbread Aurora and Neon Candy Arcade. */
-    fun isPictureTheme(index: Int): Boolean = index in ICE_CREAM_THEME_INDEX..NEON_ARCADE_THEME_INDEX
+    /** Theme index of the Gummy Jungle level. */
+    const val GUMMY_JUNGLE_THEME_INDEX = 40
+    /** Level index (0-based) of the Gummy Jungle level. */
+    const val GUMMY_JUNGLE_FIRST_INDEX = 261
+    /** Theme index of the Churro Canyon level. */
+    const val CHURRO_CANYON_THEME_INDEX = 41
+    /** Level index (0-based) of the Churro Canyon level. */
+    const val CHURRO_CANYON_FIRST_INDEX = 262
+    /** Theme index of the Pancake Hills level. */
+    const val PANCAKE_HILLS_THEME_INDEX = 42
+    /** Level index (0-based) of the Pancake Hills level. */
+    const val PANCAKE_HILLS_FIRST_INDEX = 263
+    /** Theme index of the Cotton Candy Carnival level. */
+    const val COTTON_CARNIVAL_THEME_INDEX = 43
+    /** Level index (0-based) of the Cotton Candy Carnival level. */
+    const val COTTON_CARNIVAL_FIRST_INDEX = 264
+    /** Theme index of the Candy Cove Boardwalk level. */
+    const val COVE_BOARDWALK_THEME_INDEX = 44
+    /** Level index (0-based) of the Candy Cove Boardwalk level. */
+    const val COVE_BOARDWALK_FIRST_INDEX = 265
+    /** Theme index of the Donut Factory level. */
+    const val DONUT_FACTORY_THEME_INDEX = 45
+    /** Level index (0-based) of the Donut Factory level. */
+    const val DONUT_FACTORY_FIRST_INDEX = 266
+    /** Theme index of the Patisserie City level. */
+    const val PATISSERIE_CITY_THEME_INDEX = 46
+    /** Level index (0-based) of the Patisserie City level. */
+    const val PATISSERIE_CITY_FIRST_INDEX = 267
+    /** Theme index of the Frost Crystal Grotto level. */
+    const val FROST_GROTTO_THEME_INDEX = 47
+    /** Level index (0-based) of the Frost Crystal Grotto level. */
+    const val FROST_GROTTO_FIRST_INDEX = 268
+    /** Theme index of the Cloud Kingdom level. */
+    const val CLOUD_KINGDOM_THEME_INDEX = 48
+    /** Level index (0-based) of the Cloud Kingdom level. */
+    const val CLOUD_KINGDOM_FIRST_INDEX = 269
+    /** Theme index of the Glowing Mushroom Grove level. */
+    const val MUSHROOM_GROVE_THEME_INDEX = 49
+    /** Level index (0-based) of the Glowing Mushroom Grove level. */
+    const val MUSHROOM_GROVE_FIRST_INDEX = 270
+    /** Theme index of the Rainbow Crystal Falls level. */
+    const val RAINBOW_FALLS_THEME_INDEX = 50
+    /** Level index (0-based) of the Rainbow Crystal Falls level. */
+    const val RAINBOW_FALLS_FIRST_INDEX = 271
+    /** Theme index of the Starlight Dreamland level. */
+    const val STARLIGHT_DREAMLAND_THEME_INDEX = 51
+    /** Level index (0-based) of the Starlight Dreamland level. */
+    const val STARLIGHT_DREAMLAND_FIRST_INDEX = 272
+    /** Theme index of the Celestial Guardian Temple level. */
+    const val CELESTIAL_TEMPLE_THEME_INDEX = 52
+    /** Level index (0-based) of the Celestial Guardian Temple level. */
+    const val CELESTIAL_TEMPLE_FIRST_INDEX = 273
+
+    /** True for the picture levels: Ice Cream, Boba, Marshmallow, Crystal Cave, Gingerbread Aurora, Neon Candy Arcade, Gummy Jungle, Churro Canyon, Pancake Hills, Cotton Candy Carnival, Candy Cove Boardwalk, Donut Factory, Patisserie City, Frost Crystal Grotto, Cloud Kingdom, Glowing Mushroom Grove, Rainbow Crystal Falls, Starlight Dreamland and Celestial Guardian Temple. */
+    fun isPictureTheme(index: Int): Boolean = index in ICE_CREAM_THEME_INDEX..CELESTIAL_TEMPLE_THEME_INDEX
 
     /** True for the fixed-night picture levels. */
     fun isFixedNightTheme(index: Int): Boolean =
         isNightTheme(index) || index == BOBA_THEME_INDEX || index == CRYSTAL_CAVE_THEME_INDEX ||
-            index == GINGERBREAD_THEME_INDEX || index == NEON_ARCADE_THEME_INDEX
+            index == GINGERBREAD_THEME_INDEX || index == NEON_ARCADE_THEME_INDEX ||
+            index == FROST_GROTTO_THEME_INDEX || index == STARLIGHT_DREAMLAND_THEME_INDEX
 
     /** Theme index of the Candy Critter Kingdom city level. */
     const val CRITTER_KINGDOM_THEME_INDEX = 33
@@ -886,7 +1111,11 @@ object GameCatalog {
         "Burger Boulevard Dash","Golden Coop Run","Gummy Bear Parade","Crystal Nest Circuit",
         "Sugar Boulevard","Sugar Metropolis","Candy Critter Kingdom",
         "Ice Cream Cloudland","Boba Lantern Lane","Marshmallow Meltdown","Crystal Cavern",
-        "Gingerbread Aurora","Neon Candy Arcade"
+        "Gingerbread Aurora","Neon Candy Arcade",
+        "Gummy Jungle","Churro Canyon","Pancake Hills","Cotton Candy Carnival",
+        "Candy Cove Boardwalk","Donut Factory","Patisserie City",
+        "Frost Crystal Grotto","Cloud Kingdom","Glowing Mushroom Grove",
+        "Rainbow Crystal Falls","Starlight Dreamland","Celestial Guardian Temple"
     )
 
     private val LEVEL_TINTS = listOf(
@@ -905,6 +1134,19 @@ object GameCatalog {
             index = i,
             name = if (rainbow) "Rainbow $name" else name,
             themeIndex = when {
+                i >= CELESTIAL_TEMPLE_FIRST_INDEX -> CELESTIAL_TEMPLE_THEME_INDEX
+                i >= STARLIGHT_DREAMLAND_FIRST_INDEX -> STARLIGHT_DREAMLAND_THEME_INDEX
+                i >= RAINBOW_FALLS_FIRST_INDEX -> RAINBOW_FALLS_THEME_INDEX
+                i >= MUSHROOM_GROVE_FIRST_INDEX -> MUSHROOM_GROVE_THEME_INDEX
+                i >= CLOUD_KINGDOM_FIRST_INDEX -> CLOUD_KINGDOM_THEME_INDEX
+                i >= FROST_GROTTO_FIRST_INDEX -> FROST_GROTTO_THEME_INDEX
+                i >= PATISSERIE_CITY_FIRST_INDEX -> PATISSERIE_CITY_THEME_INDEX
+                i >= DONUT_FACTORY_FIRST_INDEX -> DONUT_FACTORY_THEME_INDEX
+                i >= COVE_BOARDWALK_FIRST_INDEX -> COVE_BOARDWALK_THEME_INDEX
+                i >= COTTON_CARNIVAL_FIRST_INDEX -> COTTON_CARNIVAL_THEME_INDEX
+                i >= PANCAKE_HILLS_FIRST_INDEX -> PANCAKE_HILLS_THEME_INDEX
+                i >= CHURRO_CANYON_FIRST_INDEX -> CHURRO_CANYON_THEME_INDEX
+                i >= GUMMY_JUNGLE_FIRST_INDEX -> GUMMY_JUNGLE_THEME_INDEX
                 i >= NEON_ARCADE_FIRST_INDEX -> NEON_ARCADE_THEME_INDEX
                 i >= GINGERBREAD_FIRST_INDEX -> GINGERBREAD_THEME_INDEX
                 i >= CRYSTAL_CAVE_FIRST_INDEX -> CRYSTAL_CAVE_THEME_INDEX

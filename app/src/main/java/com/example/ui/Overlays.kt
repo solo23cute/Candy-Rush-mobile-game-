@@ -1017,6 +1017,19 @@ fun LevelsOverlay(
                     painter = painterResource(
                         when {
                             // The newest picture levels get their own banner art, keyed by theme.
+                            curLevel.themeIndex == GameCatalog.CELESTIAL_TEMPLE_THEME_INDEX -> R.drawable.level_design_celestial_temple
+                            curLevel.themeIndex == GameCatalog.STARLIGHT_DREAMLAND_THEME_INDEX -> R.drawable.level_design_starlight_dreamland
+                            curLevel.themeIndex == GameCatalog.RAINBOW_FALLS_THEME_INDEX -> R.drawable.level_design_rainbow_crystal_falls
+                            curLevel.themeIndex == GameCatalog.MUSHROOM_GROVE_THEME_INDEX -> R.drawable.level_design_mushroom_grove
+                            curLevel.themeIndex == GameCatalog.CLOUD_KINGDOM_THEME_INDEX -> R.drawable.level_design_cloud_kingdom
+                            curLevel.themeIndex == GameCatalog.FROST_GROTTO_THEME_INDEX -> R.drawable.level_design_frost_crystal_grotto
+                            curLevel.themeIndex == GameCatalog.PATISSERIE_CITY_THEME_INDEX -> R.drawable.level_design_patisserie_city
+                            curLevel.themeIndex == GameCatalog.DONUT_FACTORY_THEME_INDEX -> R.drawable.level_design_donut_factory
+                            curLevel.themeIndex == GameCatalog.COVE_BOARDWALK_THEME_INDEX -> R.drawable.level_design_candy_cove_boardwalk
+                            curLevel.themeIndex == GameCatalog.COTTON_CARNIVAL_THEME_INDEX -> R.drawable.level_design_cotton_candy_carnival
+                            curLevel.themeIndex == GameCatalog.PANCAKE_HILLS_THEME_INDEX -> R.drawable.level_design_pancake_hills
+                            curLevel.themeIndex == GameCatalog.CHURRO_CANYON_THEME_INDEX -> R.drawable.level_design_churro_canyon
+                            curLevel.themeIndex == GameCatalog.GUMMY_JUNGLE_THEME_INDEX -> R.drawable.level_design_gummy_jungle
                             curLevel.themeIndex == GameCatalog.NEON_ARCADE_THEME_INDEX -> R.drawable.level_design_neon_candy_arcade
                             curLevel.themeIndex == GameCatalog.GINGERBREAD_THEME_INDEX -> R.drawable.level_design_gingerbread_aurora
                             curLevel.themeIndex == GameCatalog.CRYSTAL_CAVE_THEME_INDEX -> R.drawable.level_design_crystal_cavern

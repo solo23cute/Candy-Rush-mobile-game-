@@ -1,6 +1,6 @@
 {
   "name": "Candy Rush",
-  "description": "3D endless candy runner with 261 levels across 40 worlds, Rainbow Candy Parade levels, 14 candy power-ups, Puff Bros skins, UV Skin Maker, and Plinko",
+  "description": "3D endless candy runner with 274 levels across 53 worlds, Rainbow Candy Parade levels, 14 candy power-ups, Puff Bros skins, UV Skin Maker, and Plinko",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }
