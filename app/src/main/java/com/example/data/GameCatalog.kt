@@ -1410,7 +1410,7 @@ object GameCatalog {
     /** Biome index used by Rainbow Candy levels. */
     const val RAINBOW_THEME_INDEX = 9
 
-    /** Four Halloween route levels appended after the original 584 stages. */
+    /** Eight Halloween and Wonderland route levels appended after the original 584 stages. */
     const val HALLOWEEN_FIRST_INDEX = 584
     const val HALLOWEEN_LEVEL_COUNT = 8
     const val GRAVEYARD_THEME_INDEX = 81
@@ -1419,7 +1419,9 @@ object GameCatalog {
     const val CRYSTAL_CRYPT_THEME_INDEX = 84
     private val HALLOWEEN_THEME_INDICES = intArrayOf(
         GRAVEYARD_THEME_INDEX, GHOUL_VILLAGE_THEME_INDEX,
-        PHANTOM_CARNIVAL_THEME_INDEX, CRYSTAL_CRYPT_THEME_INDEX
+        PHANTOM_CARNIVAL_THEME_INDEX, CRYSTAL_CRYPT_THEME_INDEX,
+        PHANTOM_CARNIVAL_THEME_INDEX, GRAVEYARD_THEME_INDEX,
+        GHOUL_VILLAGE_THEME_INDEX, CRYSTAL_CRYPT_THEME_INDEX
     )
 
     fun isHalloweenLevel(levelIndex: Int): Boolean =
