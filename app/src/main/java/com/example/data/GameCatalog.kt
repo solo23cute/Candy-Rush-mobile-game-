@@ -1,7 +1,5 @@
 package com.example.data
 
-import java.time.LocalDate
-
 import kotlin.math.abs
 
 enum class GameMode {
@@ -1168,6 +1166,8 @@ object GameCatalog {
     const val MARSHMALLOW_FIRST_INDEX = 257
     /** Theme index of the Crystal Cavern level. */
     const val CRYSTAL_CAVE_THEME_INDEX = 37
+    /** Theme index of the Lava Caverns biome used by mixed-theme runs. */
+    const val LAVA_CAVERNS_THEME_INDEX = 61
     /** Level index (0-based) of the Crystal Cavern level. */
     const val CRYSTAL_CAVE_FIRST_INDEX = 258
     /** Theme index of the Gingerbread Aurora level. */
