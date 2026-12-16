@@ -1031,6 +1031,11 @@ fun LevelsOverlay(
                                 ((curLevel.index - GameCatalog.NEW_SETS_FIRST_INDEX) / 10)
                                     .coerceAtMost(GameCatalog.NEW_SETS_COUNT - 1)
                             ]
+                            // Christmas stages use snowy village, train, workshop and ice-castle artwork.
+                            GameCatalog.christmasStyle(curLevel.index) == 0 -> R.drawable.level_design_gingerbread_aurora
+                            GameCatalog.christmasStyle(curLevel.index) == 1 -> R.drawable.level_design_frozen_aurora_bridge
+                            GameCatalog.christmasStyle(curLevel.index) == 2 -> R.drawable.level_design_chocolate_factory
+                            GameCatalog.christmasStyle(curLevel.index) == 3 -> R.drawable.level_design_frost_crystal_grotto
                             // The newest picture levels get their own banner art, keyed by theme.
                             curLevel.themeIndex == GameCatalog.CELESTIAL_TEMPLE_THEME_INDEX -> R.drawable.level_design_celestial_temple
                             curLevel.themeIndex == GameCatalog.STARLIGHT_DREAMLAND_THEME_INDEX -> R.drawable.level_design_starlight_dreamland
