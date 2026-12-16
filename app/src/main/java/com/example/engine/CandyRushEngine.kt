@@ -2485,6 +2485,32 @@ class CandyRushEngine(
             }
         }
 
+        // Bonus-stage collectible formations: each style has a recognizable reward pattern.
+        val bonusPickupStyle = GameCatalog.bonusLevelStyle(lv.index)
+        when (bonusPickupStyle) {
+            0 -> { // Galaxy: a sparkling zig-zag star trail.
+                for (i in 0 until 5) seg.pickups.add(PickupObj(PickupKind.SPARK, if (i % 2 == 0) -3.6f else 3.6f, 1.35f + (i % 2) * 0.25f, 5f - i * 2.2f))
+            }
+            1 -> { // Chocolate river: a generous center-lane coin trail.
+                for (i in 0 until 6) seg.pickups.add(PickupObj(PickupKind.COIN, 0f, 1.15f, 5f - i * 1.8f))
+            }
+            2 -> { // Toy-box style: colorful jellybeans across three lanes.
+                for (i in 0 until 6) seg.pickups.add(PickupObj(PickupKind.JELLYBEAN, laneOptions[i % 3], 1.25f, 4f - i * 1.8f, variant = i % 6))
+            }
+            3 -> { // Volcano and dragon: a high jump arc of sparks.
+                for (i in 0 until 5) {
+                    val u = i / 4f
+                    seg.pickups.add(PickupObj(PickupKind.SPARK, (u - 0.5f) * 7f, 1.2f + kotlin.math.sin(u * PI.toFloat()) * 2.2f, 4f - i * 2f))
+                }
+            }
+            4 -> { // Cloud and waterpark: alternating side-to-side jellybeans.
+                for (i in 0 until 6) seg.pickups.add(PickupObj(PickupKind.JELLYBEAN, if (i % 2 == 0) -5.3f else 5.3f, 1.4f, 4f - i * 1.9f, variant = (i + 2) % 6))
+            }
+            5 -> { // Arcade and space: a compact center reward line.
+                for (i in 0 until 4) seg.pickups.add(PickupObj(PickupKind.COIN, 0f, 1.3f, 3f - i * 2.1f))
+            }
+        }
+
         // Center lollipop coin / collectible
         if (Random.nextFloat() < 0.5f) {
             seg.pickups.add(PickupObj(PickupKind.SPARK, 0f, 1.35f, rand(-6f, 6f)))
