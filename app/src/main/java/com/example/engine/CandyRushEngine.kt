@@ -2482,7 +2482,7 @@ class CandyRushEngine(
                 for (s in intArrayOf(-1, 1)) {
                     seg.scenery.add(SceneryObj(SceneryKind.GINGER_HOUSE, s * rand(17f, 21f), 0f, rand(-8f, 8f), rand(1.0f, 1.4f), rotY = -s * 0.3f, variant = Random.nextInt(4), side = s))
                     if (Random.nextFloat() < 0.85f) seg.scenery.add(SceneryObj(SceneryKind.LOLLIPOP_TREE, s * rand(12f, 16f), 0f, rand(-8f, 8f), rand(0.9f, 1.3f), variant = Random.nextInt(4), side = s))
-                    if (Random.nextFloat() < 0.65f) seg.scenery.add(SceneryObj(SceneryKind.BUSH, s * rand(10f, 13f), 0f, rand(-8f, 8f), rand(0.9f, 1.2f), variant = Random.nextInt(3), side = s))
+                    if (Random.nextFloat() < 0.65f) seg.scenery.add(SceneryObj(SceneryKind.JELLO_HILL, s * rand(10f, 13f), 0f, rand(-8f, 8f), rand(0.9f, 1.2f), variant = Random.nextInt(3), side = s))
                     if (Random.nextFloat() < 0.5f) seg.scenery.add(SceneryObj(SceneryKind.CANDY_FENCE, s * rand(20f, 23f), 0f, rand(-8f, 8f), rand(0.9f, 1.2f), variant = Random.nextInt(3), side = s))
                 }
             }
