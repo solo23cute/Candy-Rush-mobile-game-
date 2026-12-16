@@ -1534,7 +1534,8 @@ object GameCatalog {
         "Sweet Space Station",
         "Mirror Dimension",
         "Rainbow Waterpark"
-    
+    )
+
     private val LEVEL_TINTS = listOf(
         0xFFFFD4E9.toInt(), 0xFFFFC2D4.toInt(), 0xFFF6C88A.toInt(), 0xFFD8B4FE.toInt(),
         0xFFFFD166.toInt(), 0xFF9BE8FF.toInt(), 0xFFFFB3D9.toInt(), 0xFFB6F0A0.toInt()
