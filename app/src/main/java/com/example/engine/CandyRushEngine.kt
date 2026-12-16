@@ -566,6 +566,7 @@ class CandyRushEngine(
         comboCalloutText = null
         comboCalloutTimer = 0f
         tier = lv.themeIndex
+        lastBonusEnvironmentBand = -1
         rainbowRun = lv.isRainbow
         warpPending = false
         crashT = 0f
@@ -671,7 +672,7 @@ class CandyRushEngine(
             if (environmentBand != lastBonusEnvironmentBand) {
                 val palette = intArrayOf(
                     save.currentLevel().themeIndex,
-                    GameCatalog.LAVA_THEME_INDEX,
+                    61,
                     GameCatalog.GUMMY_JUNGLE_THEME_INDEX,
                     GameCatalog.CRYSTAL_CAVE_THEME_INDEX
                 )
@@ -2936,6 +2937,7 @@ class CandyRushEngine(
                 ObstacleKind.CHOCO_TURTLE -> 1.25f to 1.62f
                 ObstacleKind.NEON_GATE -> 1.62f to 2.75f
                 ObstacleKind.JAWBREAKER -> 1.28f to 2.56f
+                ObstacleKind.CANDY_BOSS -> 2.35f to 5.4f
             }
             val oz = rand(-PhysicsConfig.SPAWN_Z_RANGE, PhysicsConfig.SPAWN_Z_RANGE)
             val rotY = when (kind) {
