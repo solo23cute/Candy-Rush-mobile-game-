@@ -1413,6 +1413,29 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
             "char_puffle4", "Puffle", "models/puffle.glb", 0x4FB3E8,
             hasEyes = true,
             eyeRect = listOf(0.74f, 0.74f, 1.0f, 1.0f)
+        ),
+        // Ported from the Puffle Rush repo. Meshes are decimated to 60k faces and saved as plain GLB
+        // with 16-bit indices, because the loader reads no other index type. Their textures are
+        // shipped as PNG; eye areas are not mapped, so these skins replace the whole texture.
+        BuiltInCharacter(
+            "char_pr_blue", "Blue Puffle 2", "models/blue_puffle_pr.glb", 0x5AA9FF,
+            texAsset = "textures/blue_puffle_pr.png"
+        ),
+        BuiltInCharacter(
+            "char_pr_fluffy", "Fluffy Creature 2", "models/fluffy_creature_pr.glb", 0xFFD36B,
+            texAsset = "textures/fluffy_creature_pr.png"
+        ),
+        BuiltInCharacter(
+            "char_pr_crystal", "Crystal Creature", "models/crystal_creature.glb", 0x7AA8FF,
+            texAsset = "textures/crystal_creature.png"
+        ),
+        BuiltInCharacter(
+            "char_pr_galaxy", "Galaxy Ram", "models/galaxy_ram.glb", 0x9B6BFF,
+            texAsset = "textures/galaxy_ram.png"
+        ),
+        BuiltInCharacter(
+            "char_pr_penguin", "Penguin", "models/penguin.glb", 0x3C5A8A,
+            texAsset = "textures/penguin.png"
         )
     )
 
