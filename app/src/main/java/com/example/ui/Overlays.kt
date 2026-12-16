@@ -958,6 +958,7 @@ fun LevelsOverlay(
         listState.scrollToItem(idx)
     }
     val curLevel = save.currentLevel()
+    val dailyLevel = GameCatalog.dailyChallengeLevel()
 
     Box(
         modifier = Modifier
@@ -1094,6 +1095,30 @@ fun LevelsOverlay(
                     modifier = Modifier.weight(1f, fill = false),
                     verticalArrangement = Arrangement.spacedBy(9.dp)
                 ) {
+                    item(key = "daily_challenge_header") {
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(
+                                text = "TODAY'S DAILY CHALLENGE",
+                                style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp, fontWeight = FontWeight.Black),
+                                color = Color(0xFFFFE28A)
+                            )
+                            Text(
+                                text = "A rotating bonus course · ${dailyLevel.name}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = Color.White.copy(alpha = 0.9f)
+                            )
+                        }
+                    }
+                    item(key = "daily_challenge_level") {
+                        LevelRow(
+                            level = dailyLevel,
+                            isOpen = true,
+                            isSelected = save.level == dailyLevel.id,
+                            best = save.levelBest[dailyLevel.id] ?: 0,
+                            plushThumb = plushThumb,
+                            onClick = { onSelectLevel(dailyLevel.id) }
+                        )
+                    }
                     items(GameCatalog.LEVELS, key = { it.id }) { lv ->
                         LevelRow(
                             level = lv,
