@@ -644,7 +644,33 @@ object GameCatalog {
             sponge = 0xFF3A2A5A.toInt(), spongeLight = 0xFF5A4A8A.toInt(), spongeDark = 0xFF241A3A.toInt(),
             skyTint = 0xFF2A1B4A.toInt(), rail = 0xFF4A3A7A.toInt(), hurdle = 0xFF8FE8FF.toInt(),
             grav = 0.94f, jump = 1.07f
-        )
+        ),
+        // Gingerbread Aurora, taken from the snowy village picture: a night gingerbread village
+        // under green aurora ribbons, with a white snow track between candy cane rope rails.
+        BiomeTheme(
+            name = "Gingerbread Aurora",
+            fogColor = 0xFF17305C.toInt(),
+            waterColor = 0xFF9FC4E8.toInt(),
+            grassBase = 0xFFEAF3FF.toInt(),
+            stripeColor = 0x22FFFFFF,
+            sprinkles = listOf(0xFFFFFFFF.toInt(), 0xFFE62B47.toInt(), 0xFFFFD166.toInt(), 0xFF8CFFB0.toInt(), 0xFFFF8FB8.toInt()),
+            sponge = 0xFF5A3A28.toInt(), spongeLight = 0xFF7A5238.toInt(), spongeDark = 0xFF3E2618.toInt(),
+            skyTint = 0xFF23457A.toInt(), rail = 0xFFE62B47.toInt(), hurdle = 0xFFFF5A5A.toInt(),
+            grav = 0.94f, jump = 1.06f
+        ),
+        // Neon Candy Arcade, taken from the synthwave arcade picture: a dark purple night world
+        // with a glossy neon grid floor, glowing cabinets, wireframe mountains and neon lollipops.
+        BiomeTheme(
+            name = "Neon Candy Arcade",
+            fogColor = 0xFF140A32.toInt(),
+            waterColor = 0xFF1A0B3A.toInt(),
+            grassBase = 0xFF1A1038.toInt(),
+            stripeColor = 0x334DF3FF,
+            sprinkles = listOf(0xFF4DF3FF.toInt(), 0xFFFF4DDA.toInt(), 0xFFFFE45C.toInt(), 0xFF9D6BFF.toInt(), 0xFFFFFFFF.toInt()),
+            sponge = 0xFF1E0A3E.toInt(), spongeLight = 0xFF3A1A6E.toInt(), spongeDark = 0xFF100520.toInt(),
+            skyTint = 0xFF2A1258.toInt(), rail = 0xFF32F5FF.toInt(), hurdle = 0xFFFF4DDA.toInt(),
+            grav = 0.92f, jump = 1.06f
+        ),
     )
 
     /** Theme index of the Ice Cream Cloudland level. */
@@ -663,9 +689,21 @@ object GameCatalog {
     const val CRYSTAL_CAVE_THEME_INDEX = 37
     /** Level index (0-based) of the Crystal Cavern level. */
     const val CRYSTAL_CAVE_FIRST_INDEX = 258
+    /** Theme index of the Gingerbread Aurora level. */
+    const val GINGERBREAD_THEME_INDEX = 38
+    /** Level index (0-based) of the Gingerbread Aurora level. */
+    const val GINGERBREAD_FIRST_INDEX = 259
+    /** Theme index of the Neon Candy Arcade level. */
+    const val NEON_ARCADE_THEME_INDEX = 39
+    /** Level index (0-based) of the Neon Candy Arcade level. */
+    const val NEON_ARCADE_FIRST_INDEX = 260
+    /** True for the picture levels: Ice Cream, Boba, Marshmallow, Crystal Cave, Gingerbread Aurora and Neon Candy Arcade. */
+    fun isPictureTheme(index: Int): Boolean = index in ICE_CREAM_THEME_INDEX..NEON_ARCADE_THEME_INDEX
 
-    /** True for the four newest picture levels: Ice Cream, Boba, Marshmallow and Crystal Cave. */
-    fun isPictureTheme(index: Int): Boolean = index in ICE_CREAM_THEME_INDEX..CRYSTAL_CAVE_THEME_INDEX
+    /** True for the fixed-night picture levels. */
+    fun isFixedNightTheme(index: Int): Boolean =
+        isNightTheme(index) || index == BOBA_THEME_INDEX || index == CRYSTAL_CAVE_THEME_INDEX ||
+            index == GINGERBREAD_THEME_INDEX || index == NEON_ARCADE_THEME_INDEX
 
     /** Theme index of the Candy Critter Kingdom city level. */
     const val CRITTER_KINGDOM_THEME_INDEX = 33
@@ -847,7 +885,8 @@ object GameCatalog {
         "Midnight Fast Food Rush","Candy Runway Dash",
         "Burger Boulevard Dash","Golden Coop Run","Gummy Bear Parade","Crystal Nest Circuit",
         "Sugar Boulevard","Sugar Metropolis","Candy Critter Kingdom",
-        "Ice Cream Cloudland","Boba Lantern Lane","Marshmallow Meltdown","Crystal Cavern"
+        "Ice Cream Cloudland","Boba Lantern Lane","Marshmallow Meltdown","Crystal Cavern",
+        "Gingerbread Aurora","Neon Candy Arcade"
     )
 
     private val LEVEL_TINTS = listOf(
@@ -866,6 +905,8 @@ object GameCatalog {
             index = i,
             name = if (rainbow) "Rainbow $name" else name,
             themeIndex = when {
+                i >= NEON_ARCADE_FIRST_INDEX -> NEON_ARCADE_THEME_INDEX
+                i >= GINGERBREAD_FIRST_INDEX -> GINGERBREAD_THEME_INDEX
                 i >= CRYSTAL_CAVE_FIRST_INDEX -> CRYSTAL_CAVE_THEME_INDEX
                 i >= MARSHMALLOW_FIRST_INDEX -> MARSHMALLOW_THEME_INDEX
                 i >= BOBA_FIRST_INDEX -> BOBA_THEME_INDEX

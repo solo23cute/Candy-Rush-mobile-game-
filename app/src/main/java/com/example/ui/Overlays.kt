@@ -1016,7 +1016,9 @@ fun LevelsOverlay(
                 Image(
                     painter = painterResource(
                         when {
-                            // The four newest picture levels get their own banner art, keyed by theme.
+                            // The newest picture levels get their own banner art, keyed by theme.
+                            curLevel.themeIndex == GameCatalog.NEON_ARCADE_THEME_INDEX -> R.drawable.level_design_neon_candy_arcade
+                            curLevel.themeIndex == GameCatalog.GINGERBREAD_THEME_INDEX -> R.drawable.level_design_gingerbread_aurora
                             curLevel.themeIndex == GameCatalog.CRYSTAL_CAVE_THEME_INDEX -> R.drawable.level_design_crystal_cavern
                             curLevel.themeIndex == GameCatalog.MARSHMALLOW_THEME_INDEX -> R.drawable.level_design_marshmallow_meltdown
                             curLevel.themeIndex == GameCatalog.BOBA_THEME_INDEX -> R.drawable.level_design_boba_lantern_lane
@@ -1161,7 +1163,7 @@ private fun LevelRow(
         }
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = if (GameCatalog.isNightTheme(level.themeIndex) || level.themeIndex == GameCatalog.BOBA_THEME_INDEX || level.themeIndex == GameCatalog.CRYSTAL_CAVE_THEME_INDEX) "🌙 ${level.name}" else level.name,
+                text = if (GameCatalog.isFixedNightTheme(level.themeIndex)) "🌙 ${level.name}" else level.name,
                 style = MaterialTheme.typography.titleMedium,
                 color = textColor.copy(alpha = if (isOpen) 1f else 0.55f)
             )

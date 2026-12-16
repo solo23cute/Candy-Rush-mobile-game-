@@ -77,7 +77,9 @@ enum class SceneryKind {
     SKYSCRAPER, STREET_LAMP, TRAFFIC_LIGHT, CITY_PROP,
     CRITTER_TREE, CRITTER, MONORAIL,
     ICE_CREAM_SUNDAE, BALLOON, CHERRY_DECOR, BOBA_STALL, BOBA_CUP, LANTERN_STRING,
-    MARSHMALLOW_GEYSER, GRAHAM_ROCK, VOLCANO, CRYSTAL_CAVE_WALL, CRYSTAL_CEILING
+    MARSHMALLOW_GEYSER, GRAHAM_ROCK, VOLCANO, CRYSTAL_CAVE_WALL, CRYSTAL_CEILING,
+    GINGER_COTTAGE, SNOW_PINE, GIANT_LOLLIPOP, CANDY_FENCE, SNOW_MOUND,
+    ARCADE_CABINET, NEON_CANE, WIRE_MOUNTAIN, ARCADE_PAD, NEON_LOLLIPOP
 }
 
 data class ObstacleObj(
@@ -2065,6 +2067,59 @@ class CandyRushEngine(
             seg.scenery.add(SceneryObj(SceneryKind.CRYSTAL_CEILING, 0f, 0f, 0f))
         }
 
+        // Gingerbread Aurora (level 260): a snowy village at night with icing-roofed gingerbread
+        // cottages, frosted pines, giant lollipops, candy cane fences and gumdrop snow mounds.
+        if (lv.themeIndex == GameCatalog.GINGERBREAD_THEME_INDEX) {
+            for (s in intArrayOf(-1, 1)) {
+                seg.scenery.add(
+                    SceneryObj(
+                        SceneryKind.GINGER_COTTAGE, s * rand(19.2f, 21.8f), 0f, rand(-7.5f, 7.5f),
+                        rand(1.0f, 1.28f), rotY = -s * 0.32f, variant = Random.nextInt(3), side = s
+                    )
+                )
+                if (Random.nextFloat() < 0.8f) {
+                    seg.scenery.add(SceneryObj(SceneryKind.SNOW_PINE, s * rand(15.8f, 18.4f), 0f, rand(-8f, 8f), rand(0.9f, 1.3f), variant = Random.nextInt(3)))
+                }
+                if (Random.nextFloat() < 0.65f) {
+                    seg.scenery.add(SceneryObj(SceneryKind.GIANT_LOLLIPOP, s * rand(15.4f, 17.8f), 0f, rand(-8f, 8f), rand(1.0f, 1.4f), variant = Random.nextInt(3)))
+                }
+                if (Random.nextFloat() < 0.7f) {
+                    seg.scenery.add(SceneryObj(SceneryKind.CANDY_FENCE, s * rand(12.6f, 13.6f), 0f, rand(-8f, 8f), rand(0.95f, 1.2f)))
+                }
+                if (Random.nextFloat() < 0.7f) {
+                    seg.scenery.add(SceneryObj(SceneryKind.SNOW_MOUND, s * rand(13.8f, 15.6f), 0f, rand(-8f, 8f), rand(0.95f, 1.35f), variant = Random.nextInt(4)))
+                }
+                if (Random.nextFloat() < 0.35f) {
+                    seg.scenery.add(SceneryObj(SceneryKind.SNOW_MOUND, s * rand(22f, 24.5f), 0f, rand(-7f, 7f), rand(1.4f, 1.9f), variant = Random.nextInt(4)))
+                }
+            }
+        }
+
+        // Neon Candy Arcade (level 261): a synthwave arcade with glowing cabinets, neon candy
+        // canes, wireframe mountains, arcade floor buttons and glowing lollipops.
+        if (lv.themeIndex == GameCatalog.NEON_ARCADE_THEME_INDEX) {
+            for (s in intArrayOf(-1, 1)) {
+                seg.scenery.add(
+                    SceneryObj(
+                        SceneryKind.ARCADE_CABINET, s * rand(15.6f, 17.8f), 0f, rand(-8f, 8f),
+                        rand(1.0f, 1.3f), rotY = -s * 0.5f, variant = Random.nextInt(4), side = s
+                    )
+                )
+                if (Random.nextFloat() < 0.8f) {
+                    seg.scenery.add(SceneryObj(SceneryKind.NEON_CANE, s * rand(14.2f, 15.4f), 0f, rand(-8f, 8f), rand(0.95f, 1.25f)))
+                }
+                if (Random.nextFloat() < 0.85f) {
+                    seg.scenery.add(SceneryObj(SceneryKind.WIRE_MOUNTAIN, s * rand(21f, 24.5f), 0f, rand(-8f, 8f), rand(1.0f, 1.45f), variant = Random.nextInt(3)))
+                }
+                if (Random.nextFloat() < 0.7f) {
+                    seg.scenery.add(SceneryObj(SceneryKind.ARCADE_PAD, s * rand(11.9f, 13.4f), 0f, rand(-8f, 8f), rand(0.95f, 1.25f), variant = Random.nextInt(3)))
+                }
+                if (Random.nextFloat() < 0.65f) {
+                    seg.scenery.add(SceneryObj(SceneryKind.NEON_LOLLIPOP, s * rand(13.4f, 15.2f), 0f, rand(-8f, 8f), rand(0.9f, 1.2f), variant = Random.nextInt(3)))
+                }
+            }
+        }
+
         // Periodic iconic Candy Cane Archways spanning the 3-lane track with rainbow jellybean & coin arc above
         val segIndex = ((-seg.z) / PhysicsConfig.SEG_LEN).roundToInt()
         val d0 = -seg.z
@@ -2250,6 +2305,25 @@ class CandyRushEngine(
                 ObstacleKind.CARAMEL_CUBE,
                 ObstacleKind.PEPPERMINT,
                 ObstacleKind.MACARON
+            )
+            // Gingerbread Aurora: candy cane slide gates, snowballs, gingerbread men, lollipops and fences.
+            GameCatalog.GINGERBREAD_THEME_INDEX -> arrayOf(
+                ObstacleKind.BAR,
+                ObstacleKind.MACARON,
+                ObstacleKind.GUMMY_BEAR,
+                ObstacleKind.BAR,
+                ObstacleKind.MACARON,
+                ObstacleKind.LOLLIPOP,
+                ObstacleKind.FENCE
+            )
+            // Neon Candy Arcade: neon slide gates, glowing rings and domes, orb balls and lollipops.
+            GameCatalog.NEON_ARCADE_THEME_INDEX -> arrayOf(
+                ObstacleKind.BAR,
+                ObstacleKind.BAR,
+                ObstacleKind.PEPPERMINT,
+                ObstacleKind.MACARON,
+                ObstacleKind.JAWBREAKER,
+                ObstacleKind.LOLLIPOP
             )
             else -> null
         }
@@ -2564,9 +2638,7 @@ class CandyRushEngine(
                 plinkoSlotsHit = plinkoSlotsHit.toList(),
                 plinkoResult = plinkoResult,
                 dayCycle = dayCycle,
-                fixedNight = GameCatalog.isNightTheme(activeThemeIndex) ||
-                    activeThemeIndex == GameCatalog.BOBA_THEME_INDEX ||
-                    activeThemeIndex == GameCatalog.CRYSTAL_CAVE_THEME_INDEX
+                fixedNight = GameCatalog.isFixedNightTheme(activeThemeIndex)
             )
         )
     }
