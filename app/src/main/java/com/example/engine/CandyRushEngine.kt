@@ -2559,9 +2559,14 @@ class CandyRushEngine(
         val diff = (score / 2600f).coerceIn(0f, 1f)
         // One clear segment in three plus the usual counts and wider spacing leaves about two thirds of
         // the old obstacle count (simulated: -34% over 3000 segments at low, mid and max difficulty).
-        val count = 1 +
+        var count = 1 +
             (if (Random.nextFloat() < 0.35f + diff * 0.45f) 1 else 0) +
             (if (Random.nextFloat() < diff * 0.35f) 1 else 0)
+        val bonusStyle = GameCatalog.bonusLevelStyle(save.currentLevel().index)
+        // Bonus stages have distinct pacing profiles while retaining the normal safe-lane checks.
+        if (bonusStyle == 0 || bonusStyle == 3) count = (count + 1).coerceAtMost(3)
+        if (bonusStyle == 4) count = 1
+
         val blockers = mutableListOf<Pair<Float, Float>>()
 
         // The three candy city levels have their own obstacle sets, so each city plays differently.
@@ -2781,7 +2786,7 @@ class CandyRushEngine(
             else -> null
         }
         // Rainbow Candy levels follow the new level design: rainbow gummy bears and donut arches
-        val pool = if (cityPool != null) cityPool else if (save.currentLevel().isRainbow) arrayOf(
+        val basePool = if (cityPool != null) cityPool else if (save.currentLevel().isRainbow) arrayOf(
             ObstacleKind.GUMMY_BEAR,
             ObstacleKind.DONUT,
             ObstacleKind.GUMMY_BEAR,
@@ -2808,6 +2813,16 @@ class CandyRushEngine(
             ObstacleKind.SOUR_WORM,
             ObstacleKind.HARD_CANDY
         )
+
+        val pool = when (bonusStyle) {
+            0 -> arrayOf(ObstacleKind.GUMMY_BEAR, ObstacleKind.DONUT, ObstacleKind.LOLLIPOP, ObstacleKind.MACARON)
+            1 -> arrayOf(ObstacleKind.CHOCOLATE, ObstacleKind.CARAMEL_CUBE, ObstacleKind.MARSHMALLOW, ObstacleKind.DONUT)
+            2 -> arrayOf(ObstacleKind.MACARON, ObstacleKind.DONUT, ObstacleKind.LOLLIPOP, ObstacleKind.GUMMY_BEAR)
+            3 -> arrayOf(ObstacleKind.PEPPERMINT, ObstacleKind.JAWBREAKER, ObstacleKind.CARAMEL_CUBE, ObstacleKind.DONUT)
+            4 -> arrayOf(ObstacleKind.FENCE, ObstacleKind.BAR, ObstacleKind.LOLLIPOP, ObstacleKind.MACARON)
+            5 -> arrayOf(ObstacleKind.NEON_GATE, ObstacleKind.JAWBREAKER, ObstacleKind.PEPPERMINT, ObstacleKind.CLOUD)
+            else -> basePool
+        }
 
         for (i in 0 until count) {
             val x = freeSpot(blockers, avoidX) ?: break
