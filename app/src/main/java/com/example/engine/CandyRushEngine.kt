@@ -1291,15 +1291,6 @@ class CandyRushEngine(
     private fun spawnCandyRainWave(count: Int, spreadAhead: Float) {
         val targetZStart = ballZ - 14f
         val lanes = floatArrayOf(-5.0f, -2.5f, 0f, 2.5f, 5.0f)
-        // Boss-run encounter: a large gummy monster blocks a lane every few bonus stages.
-        val bossRun = GameCatalog.isBonusLevel(save.currentLevel().index) &&
-            Math.floorMod(segIndex, 28) == 0 && segIndex > 0
-        if (bossRun) {
-            val bossX = if (Random.nextBoolean()) -5.3f else 5.3f
-            seg.obstacles.add(ObstacleObj(ObstacleKind.CANDY_BOSS, bossX, rand(-2f, 2f), 2.35f, 5.4f, variant = Random.nextInt(3)))
-            blockers.add(bossX to 2.35f)
-        }
-
         for (i in 0 until count) {
             val wz = targetZStart - (i.toFloat() / count.coerceAtLeast(1)) * spreadAhead
             val seg = segments.minByOrNull { abs(it.z - wz) } ?: continue
@@ -2635,8 +2626,11 @@ class CandyRushEngine(
     }
 
     private fun addObstacles(seg: TrackSegment, avoidX: Float?, segIndex: Int) {
-        // Every third segment stays clear, so the track stays easy to read.
-        if (segIndex % 3 == 2) return
+        // Boss encounter segments must still reach the obstacle setup below.
+        val bossRun = GameCatalog.isBonusLevel(save.currentLevel().index) &&
+            segIndex > 0 && Math.floorMod(segIndex, 28) == 0
+        // Every third segment stays clear, except when it is a scheduled bonus boss encounter.
+        if (segIndex % 3 == 2 && !bossRun) return
         val diff = (score / 2600f).coerceIn(0f, 1f)
         // One clear segment in three plus the usual counts and wider spacing leaves about two thirds of
         // the old obstacle count (simulated: -34% over 3000 segments at low, mid and max difficulty).
@@ -2647,6 +2641,23 @@ class CandyRushEngine(
         // Keep this after the baseline count/blocker markers so tools/spawn_sim.py
         // can parse the original count expression independently of bonus-stage rules.
         val bonusStyle = GameCatalog.bonusLevelStyle(save.currentLevel().index)
+
+        // A large gummy boss occupies one outer lane; reserve its space so regular obstacles
+        // cannot overlap it or make the encounter impossible to read.
+        if (bossRun) {
+            val bossX = if (Random.nextBoolean()) -5.3f else 5.3f
+            seg.obstacles.add(
+                ObstacleObj(
+                    ObstacleKind.CANDY_BOSS,
+                    bossX,
+                    rand(-2f, 2f),
+                    2.35f,
+                    5.4f,
+                    variant = Random.nextInt(3)
+                )
+            )
+            blockers.add(bossX to 2.35f)
+        }
 
         // The three candy city levels have their own obstacle sets, so each city plays differently.
         // Sugar Boulevard: mostly low traffic barriers and jellybean taxis to jump, plus a few vans.
