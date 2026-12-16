@@ -2466,6 +2466,46 @@ class CandyRushEngine(
             }
         }
 
+        // Halloween environments use dedicated renderer-supported 3D props on the route edges.
+        // The graveyard has crooked gingerbread mausoleums, fences and moonlit candy trees.
+        when (lv.themeIndex) {
+            GameCatalog.GRAVEYARD_THEME_INDEX -> {
+                for (s in intArrayOf(-1, 1)) {
+                    seg.scenery.add(SceneryObj(SceneryKind.GINGER_HOUSE, s * rand(18f, 22f), 0f, rand(-8f, 8f), rand(1.0f, 1.35f), rotY = -s * 0.25f, variant = Random.nextInt(3), side = s))
+                    if (Random.nextFloat() < 0.8f) seg.scenery.add(SceneryObj(SceneryKind.CANDY_FENCE, s * rand(11f, 14f), 0f, rand(-8f, 8f), rand(0.9f, 1.2f), variant = Random.nextInt(3), side = s))
+                    if (Random.nextFloat() < 0.7f) seg.scenery.add(SceneryObj(SceneryKind.CANDY_TREE, s * rand(15f, 18f), 0f, rand(-8f, 8f), rand(0.9f, 1.25f), variant = Random.nextInt(3), side = s))
+                    if (Random.nextFloat() < 0.55f) seg.scenery.add(SceneryObj(SceneryKind.GUMMY_BEAR_STATUE, s * rand(20f, 23f), 0f, rand(-8f, 8f), rand(0.9f, 1.2f), variant = Random.nextInt(3), side = s))
+                }
+            }
+            // Ghoul village: glowing slime hills, crooked candy houses and lollipop-tree silhouettes.
+            GameCatalog.GHOUL_VILLAGE_THEME_INDEX -> {
+                for (s in intArrayOf(-1, 1)) {
+                    seg.scenery.add(SceneryObj(SceneryKind.GINGER_HOUSE, s * rand(17f, 21f), 0f, rand(-8f, 8f), rand(1.0f, 1.4f), rotY = -s * 0.3f, variant = Random.nextInt(4), side = s))
+                    if (Random.nextFloat() < 0.85f) seg.scenery.add(SceneryObj(SceneryKind.LOLLIPOP_TREE, s * rand(12f, 16f), 0f, rand(-8f, 8f), rand(0.9f, 1.3f), variant = Random.nextInt(4), side = s))
+                    if (Random.nextFloat() < 0.65f) seg.scenery.add(SceneryObj(SceneryKind.BUSH, s * rand(10f, 13f), 0f, rand(-8f, 8f), rand(0.9f, 1.2f), variant = Random.nextInt(3), side = s))
+                    if (Random.nextFloat() < 0.5f) seg.scenery.add(SceneryObj(SceneryKind.CANDY_FENCE, s * rand(20f, 23f), 0f, rand(-8f, 8f), rand(0.9f, 1.2f), variant = Random.nextInt(3), side = s))
+                }
+            }
+            // Phantom carnival: striped big tops, string lights and moving fairground decorations.
+            GameCatalog.PHANTOM_CARNIVAL_THEME_INDEX -> {
+                for (s in intArrayOf(-1, 1)) {
+                    seg.scenery.add(SceneryObj(SceneryKind.CARNIVAL_TENT, s * rand(19f, 23f), 0f, rand(-8f, 8f), rand(1.0f, 1.4f), rotY = -s * 0.25f, variant = Random.nextInt(4), side = s))
+                    if (Random.nextFloat() < 0.9f) seg.scenery.add(SceneryObj(SceneryKind.CARNIVAL_LIGHTS, s * rand(11f, 15f), 4f + rand(0f, 2f), rand(-8f, 8f), rand(0.9f, 1.25f), variant = Random.nextInt(3), side = s))
+                    if (Random.nextFloat() < 0.65f) seg.scenery.add(SceneryObj(SceneryKind.FAIRY_LIGHTS, s * rand(15f, 18f), 6f, rand(-8f, 8f), rand(0.9f, 1.2f), variant = Random.nextInt(3), side = s))
+                    if (Random.nextFloat() < 0.45f) seg.scenery.add(SceneryObj(SceneryKind.GUMMY_BEAR_STATUE, s * rand(22f, 25f), 0f, rand(-8f, 8f), rand(0.9f, 1.2f), variant = Random.nextInt(3), side = s))
+                }
+            }
+            // Crystal crypt mine: glowing cave walls, crystal clusters, mine machinery and railside lamps.
+            GameCatalog.CRYSTAL_CRYPT_THEME_INDEX -> {
+                for (s in intArrayOf(-1, 1)) {
+                    seg.scenery.add(SceneryObj(SceneryKind.CRYSTAL_CAVE_WALL, s * rand(19f, 23f), 0f, rand(-8f, 8f), rand(1.0f, 1.35f), variant = Random.nextInt(4), side = s))
+                    if (Random.nextFloat() < 0.9f) seg.scenery.add(SceneryObj(SceneryKind.CRYSTAL_CLUSTER, s * rand(12f, 16f), 0f, rand(-8f, 8f), rand(1.0f, 1.4f), variant = Random.nextInt(4), side = s))
+                    if (Random.nextFloat() < 0.55f) seg.scenery.add(SceneryObj(SceneryKind.FACTORY_GEAR, s * rand(17f, 20f), 2f + rand(0f, 3f), rand(-8f, 8f), rand(0.9f, 1.25f), variant = Random.nextInt(3), side = s))
+                    if (Random.nextFloat() < 0.5f) seg.scenery.add(SceneryObj(SceneryKind.CONVEYOR_BELT, s * rand(14f, 17f), 0f, rand(-8f, 8f), rand(0.9f, 1.2f), variant = Random.nextInt(2), side = s))
+                }
+            }
+        }
+
         // Mixed-biome set dressing: each segment can borrow props from a neighboring world.
         // These use existing renderer-supported scenery pieces, so no placeholder art is needed.
         if (Random.nextFloat() < 0.48f) {
@@ -2627,7 +2667,8 @@ class CandyRushEngine(
 
     private fun addObstacles(seg: TrackSegment, avoidX: Float?, segIndex: Int) {
         // Boss encounter segments must still reach the obstacle setup below.
-        val bossRun = GameCatalog.isBonusLevel(save.currentLevel().index) &&
+        val bossRun = (GameCatalog.isBonusLevel(save.currentLevel().index) ||
+            GameCatalog.isHalloweenLevel(save.currentLevel().index)) &&
             segIndex > 0 && Math.floorMod(segIndex, 28) == 0
         // Every third segment stays clear, except when it is a scheduled bonus boss encounter.
         if (segIndex % 3 == 2 && !bossRun) return
@@ -2904,20 +2945,26 @@ class CandyRushEngine(
             ObstacleKind.HARD_CANDY
         )
 
-        val pool = when (bonusStyle) {
-            0 -> arrayOf(ObstacleKind.GUMMY_BEAR, ObstacleKind.DONUT, ObstacleKind.LOLLIPOP, ObstacleKind.MACARON)
+        val halloweenStyle = GameCatalog.halloweenStyle(save.currentLevel().index)
+        val pool = when {
+            halloweenStyle == 0 -> arrayOf(ObstacleKind.SOUR_WORM, ObstacleKind.HARD_CANDY, ObstacleKind.GUMMY_BEAR, ObstacleKind.FENCE, ObstacleKind.BAR, ObstacleKind.LOLLIPOP)
+            halloweenStyle == 1 -> arrayOf(ObstacleKind.MARSHMALLOW, ObstacleKind.SOUR_WORM, ObstacleKind.GUMMY_BEAR, ObstacleKind.CARAMEL_CUBE, ObstacleKind.BAR, ObstacleKind.FENCE)
+            halloweenStyle == 2 -> arrayOf(ObstacleKind.PEPPERMINT, ObstacleKind.LOLLIPOP, ObstacleKind.DONUT, ObstacleKind.BAR, ObstacleKind.FENCE, ObstacleKind.HARD_CANDY)
+            halloweenStyle == 3 -> arrayOf(ObstacleKind.JAWBREAKER, ObstacleKind.CARAMEL_CUBE, ObstacleKind.HARD_CANDY, ObstacleKind.BAR, ObstacleKind.FENCE, ObstacleKind.PEPPERMINT)
+            bonusStyle == 0 -> arrayOf(ObstacleKind.GUMMY_BEAR, ObstacleKind.DONUT, ObstacleKind.LOLLIPOP, ObstacleKind.MACARON)
             1 -> arrayOf(ObstacleKind.CHOCOLATE, ObstacleKind.CARAMEL_CUBE, ObstacleKind.MARSHMALLOW, ObstacleKind.DONUT)
             2 -> arrayOf(ObstacleKind.MACARON, ObstacleKind.DONUT, ObstacleKind.LOLLIPOP, ObstacleKind.GUMMY_BEAR)
             3 -> arrayOf(ObstacleKind.PEPPERMINT, ObstacleKind.JAWBREAKER, ObstacleKind.CARAMEL_CUBE, ObstacleKind.DONUT)
             4 -> arrayOf(ObstacleKind.FENCE, ObstacleKind.BAR, ObstacleKind.LOLLIPOP, ObstacleKind.MACARON)
-            5 -> arrayOf(ObstacleKind.NEON_GATE, ObstacleKind.JAWBREAKER, ObstacleKind.PEPPERMINT, ObstacleKind.CLOUD)
+            bonusStyle == 5 -> arrayOf(ObstacleKind.NEON_GATE, ObstacleKind.JAWBREAKER, ObstacleKind.PEPPERMINT, ObstacleKind.CLOUD)
             else -> basePool
         }
         // Bonus stages use four distinct obstacle-density tiers without changing the
         // baseline count expression consumed by the spawn-safety simulation.
-        val difficultyTier = Math.floorMod(save.currentLevel().index - GameCatalog.BONUS_LEVEL_FIRST_INDEX, 4)
+        val difficultyTier = if (halloweenStyle >= 0) halloweenStyle else
+            Math.floorMod(save.currentLevel().index - GameCatalog.BONUS_LEVEL_FIRST_INDEX, 4)
         val obstacleCount = when {
-            bonusStyle < 0 -> count
+            bonusStyle < 0 && halloweenStyle < 0 -> count
             difficultyTier == 0 -> 1
             difficultyTier == 1 -> count.coerceAtMost(2)
             difficultyTier == 2 -> (count + 1).coerceAtMost(3)
