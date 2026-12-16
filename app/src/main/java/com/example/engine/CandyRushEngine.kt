@@ -2643,9 +2643,10 @@ class CandyRushEngine(
         val count = 1 +
             (if (Random.nextFloat() < 0.35f + diff * 0.45f) 1 else 0) +
             (if (Random.nextFloat() < diff * 0.35f) 1 else 0)
-        val bonusStyle = GameCatalog.bonusLevelStyle(save.currentLevel().index)
-
         val blockers = mutableListOf<Pair<Float, Float>>()
+        // Keep this after the baseline count/blocker markers so tools/spawn_sim.py
+        // can parse the original count expression independently of bonus-stage rules.
+        val bonusStyle = GameCatalog.bonusLevelStyle(save.currentLevel().index)
 
         // The three candy city levels have their own obstacle sets, so each city plays differently.
         // Sugar Boulevard: mostly low traffic barriers and jellybean taxis to jump, plus a few vans.
