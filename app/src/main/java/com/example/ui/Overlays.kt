@@ -85,7 +85,7 @@ import com.example.ui.theme.CandyPalette
 import com.example.ui.theme.FredokaFontFamily
 import kotlin.math.sin
 
-/** Level banner art for the 13 newest biomes, in order. */
+/** Level banner art for the newest biomes, in order: 13 first, then 10 more. */
 private val newSetBanners = listOf(
     R.drawable.level_design_chocolate_factory,
     R.drawable.level_design_gingerbread_galaxy,
@@ -99,7 +99,22 @@ private val newSetBanners = listOf(
     R.drawable.level_design_coral_reef,
     R.drawable.level_design_jungle_temple,
     R.drawable.level_design_sky_islands,
-    R.drawable.level_design_amethyst_caverns
+    R.drawable.level_design_amethyst_caverns,
+    R.drawable.level_design_frozen_aurora_bridge,
+    R.drawable.level_design_jungle_waterfall_temple,
+    R.drawable.level_design_sunken_pearl_palace,
+    R.drawable.level_design_sakura_shrine_bridge,
+    R.drawable.level_design_dragonfire_lava_bridge,
+    R.drawable.level_design_golden_sky_temple,
+    R.drawable.level_design_moonlit_star_stairway,
+    R.drawable.level_design_rainbow_crystal_falls,
+    R.drawable.level_design_glowing_mushroom_grove,
+    R.drawable.level_design_rainbow_arch_clouds,
+    R.drawable.level_design_pink_crystal_castle,
+    R.drawable.level_design_candy_rainbow_road,
+    R.drawable.level_design_golden_dragon_gate,
+    R.drawable.level_design_violet_crystal_cavern,
+    R.drawable.level_design_ringed_galaxy_planets
 )
 
 
@@ -945,6 +960,15 @@ fun LevelsOverlay(
                     // Levels 121-150 use the new candy level design
                     painter = painterResource(
                         when {
+                            curLevel.index >= GameCatalog.NEW_SETS3_FIRST_INDEX -> newSetBanners[
+                                GameCatalog.NEW_SETS_COUNT + GameCatalog.NEW_SETS2_COUNT +
+                                    ((curLevel.index - GameCatalog.NEW_SETS3_FIRST_INDEX) / 10)
+                                        .coerceAtMost(GameCatalog.NEW_SETS3_COUNT - 1)
+                            ]
+                            curLevel.index >= GameCatalog.NEW_SETS2_FIRST_INDEX -> newSetBanners[
+                                GameCatalog.NEW_SETS_COUNT + ((curLevel.index - GameCatalog.NEW_SETS2_FIRST_INDEX) / 10)
+                                    .coerceAtMost(GameCatalog.NEW_SETS2_COUNT - 1)
+                            ]
                             curLevel.index >= GameCatalog.NEW_SETS_FIRST_INDEX -> newSetBanners[
                                 ((curLevel.index - GameCatalog.NEW_SETS_FIRST_INDEX) / 10)
                                     .coerceAtMost(GameCatalog.NEW_SETS_COUNT - 1)

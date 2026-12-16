@@ -544,6 +544,171 @@ object GameCatalog {
             sponge = 0xFF9A7AD8.toInt(), spongeLight = 0xFFD0B5FF.toInt(), spongeDark = 0xFF5A3AA0.toInt(),
             skyTint = 0xFF4A2A8A.toInt(), rail = 0xFF7AF0FF.toInt(), hurdle = 0xFFFF7AD8.toInt(),
             grav = 0.85f, jump = 1.1f
+        ),
+        BiomeTheme(
+            name = "Frozen Aurora Bridge",
+            fogColor = 0xFFBFE9FF.toInt(),
+            waterColor = 0xFF4AD8FF.toInt(),
+            grassBase = 0xFFCDEFFF.toInt(),
+            stripeColor = 0x33FFFFFF,
+            sprinkles = listOf(0xFFFFFFFF.toInt(), 0xFF9FE8FF.toInt(), 0xFFC9B6FF.toInt()),
+            sponge = 0xFFA8E6FF.toInt(), spongeLight = 0xFFE6F8FF.toInt(), spongeDark = 0xFF3A7AC8.toInt(),
+            skyTint = 0xFF2A4A9A.toInt(), rail = 0xFF9FE8FF.toInt(), hurdle = 0xFF3AA8FF.toInt(),
+            grav = 0.9f, jump = 1.0f
+        ),
+        BiomeTheme(
+            name = "Jungle Waterfall Temple",
+            fogColor = 0xFFB8F0C0.toInt(),
+            waterColor = 0xFF3AD8E8.toInt(),
+            grassBase = 0xFF3E9A3A.toInt(),
+            stripeColor = 0x22FFFFFF,
+            sprinkles = listOf(0xFFFF5AA0.toInt(), 0xFFFFD84A.toInt(), 0xFFFF7A3A.toInt()),
+            sponge = 0xFF8A7A4A.toInt(), spongeLight = 0xFFB8A46A.toInt(), spongeDark = 0xFF4A3A22.toInt(),
+            skyTint = 0xFF2A7A4A.toInt(), rail = 0xFF8A5A2A.toInt(), hurdle = 0xFF7A4A22.toInt(),
+            grav = 1.0f, jump = 1.0f
+        ),
+        BiomeTheme(
+            name = "Sunken Pearl Palace",
+            fogColor = 0xFF3AB8E8.toInt(),
+            waterColor = 0xFF2A9AD8.toInt(),
+            grassBase = 0xFFB8E8FF.toInt(),
+            stripeColor = 0x33FFFFFF,
+            sprinkles = listOf(0xFFFF7AD8.toInt(), 0xFFFFB87A.toInt(), 0xFFB08AFF.toInt()),
+            sponge = 0xFF7AD8E8.toInt(), spongeLight = 0xFFD0F8FF.toInt(), spongeDark = 0xFF2A6A9A.toInt(),
+            skyTint = 0xFF1A5A8A.toInt(), rail = 0xFFFFB0E0.toInt(), hurdle = 0xFFFF7AC0.toInt(),
+            grav = 0.8f, jump = 1.15f
+        ),
+        BiomeTheme(
+            name = "Sakura Shrine Bridge",
+            fogColor = 0xFFFFD0E8.toInt(),
+            waterColor = 0xFF7AE0F0.toInt(),
+            grassBase = 0xFFFFB0D8.toInt(),
+            stripeColor = 0x33FFFFFF,
+            sprinkles = listOf(0xFFFF8AC8.toInt(), 0xFFFFE0F0.toInt(), 0xFFE05A6A.toInt()),
+            sponge = 0xFFFFA8D0.toInt(), spongeLight = 0xFFFFE0F0.toInt(), spongeDark = 0xFFC0507A.toInt(),
+            skyTint = 0xFFB85A8A.toInt(), rail = 0xFFD8323A.toInt(), hurdle = 0xFFD8323A.toInt(),
+            grav = 0.95f, jump = 1.05f
+        ),
+        BiomeTheme(
+            name = "Dragonfire Lava Bridge",
+            fogColor = 0xFF5A1A0A.toInt(),
+            waterColor = 0xFFFF6A10.toInt(),
+            grassBase = 0xFF3A1A12.toInt(),
+            stripeColor = 0x33FF8A2A,
+            sprinkles = listOf(0xFFFF7A1A.toInt(), 0xFFFFC040.toInt(), 0xFFFF3A2A.toInt()),
+            sponge = 0xFF4A2A22.toInt(), spongeLight = 0xFF7A4A3A.toInt(), spongeDark = 0xFF1A0A08.toInt(),
+            skyTint = 0xFF6A1A08.toInt(), rail = 0xFFFF6A10.toInt(), hurdle = 0xFFE0281A.toInt(),
+            grav = 1.0f, jump = 1.0f
+        ),
+        BiomeTheme(
+            name = "Golden Sky Temple",
+            fogColor = 0xFFFFE8C8.toInt(),
+            waterColor = 0xFF8AE8FF.toInt(),
+            grassBase = 0xFFE8D090.toInt(),
+            stripeColor = 0x33FFFFFF,
+            sprinkles = listOf(0xFFFFD84A.toInt(), 0xFF7AE8FF.toInt(), 0xFFFFFFFF.toInt()),
+            sponge = 0xFFE8D8A0.toInt(), spongeLight = 0xFFFFF4D0.toInt(), spongeDark = 0xFFB8903A.toInt(),
+            skyTint = 0xFFC8A8F0.toInt(), rail = 0xFFFFD84A.toInt(), hurdle = 0xFF3AB8E8.toInt(),
+            grav = 0.9f, jump = 1.1f
+        ),
+        BiomeTheme(
+            name = "Moonlit Star Stairway",
+            fogColor = 0xFFD8C8FF.toInt(),
+            waterColor = 0xFF9AB8FF.toInt(),
+            grassBase = 0xFFC8B0F0.toInt(),
+            stripeColor = 0x33FFFFFF,
+            sprinkles = listOf(0xFFFFF0A0.toInt(), 0xFFB8E8FF.toInt(), 0xFFE8B8FF.toInt()),
+            sponge = 0xFFB8A0E8.toInt(), spongeLight = 0xFFE8DCFF.toInt(), spongeDark = 0xFF6A50A8.toInt(),
+            skyTint = 0xFF3A2A7A.toInt(), rail = 0xFFFFE08A.toInt(), hurdle = 0xFFB08AFF.toInt(),
+            grav = 0.85f, jump = 1.15f
+        ),
+        BiomeTheme(
+            name = "Rainbow Crystal Falls",
+            fogColor = 0xFFE0F4FF.toInt(),
+            waterColor = 0xFF8AE0FF.toInt(),
+            grassBase = 0xFFFFD0F0.toInt(),
+            stripeColor = 0x33FFFFFF,
+            sprinkles = listOf(0xFFFF6AC8.toInt(), 0xFF6AF0FF.toInt(), 0xFFFFE06A.toInt(), 0xFF9AFF8A.toInt()),
+            sponge = 0xFFD8A8FF.toInt(), spongeLight = 0xFFFFE8FF.toInt(), spongeDark = 0xFF7A4AD0.toInt(),
+            skyTint = 0xFF7AC8FF.toInt(), rail = 0xFF8AF0FF.toInt(), hurdle = 0xFFFF6AC8.toInt(),
+            grav = 0.85f, jump = 1.1f
+        ),
+        BiomeTheme(
+            name = "Glowing Mushroom Grove",
+            fogColor = 0xFF6A3AA8.toInt(),
+            waterColor = 0xFF3AE0FF.toInt(),
+            grassBase = 0xFF4A3A7A.toInt(),
+            stripeColor = 0x33B090FF,
+            sprinkles = listOf(0xFFFF6AE0.toInt(), 0xFF6AFFE8.toInt(), 0xFFB08AFF.toInt()),
+            sponge = 0xFF6A5A8A.toInt(), spongeLight = 0xFFA890D0.toInt(), spongeDark = 0xFF2A1A4A.toInt(),
+            skyTint = 0xFF2A1A5A.toInt(), rail = 0xFF8AFFD0.toInt(), hurdle = 0xFFFF6AE0.toInt(),
+            grav = 0.9f, jump = 1.05f
+        ),
+        BiomeTheme(
+            name = "Rainbow Arch Clouds",
+            fogColor = 0xFFCCEEFF.toInt(),
+            waterColor = 0xFF7AD8FF.toInt(),
+            grassBase = 0xFFFFFFFF.toInt(),
+            stripeColor = 0x33FFFFFF,
+            sprinkles = listOf(0xFFFFB0D8.toInt(), 0xFFB0E8FF.toInt(), 0xFFFFE890.toInt(), 0xFFC8B0FF.toInt()),
+            sponge = 0xFFFFFFFF.toInt(), spongeLight = 0xFFFFFFFF.toInt(), spongeDark = 0xFFC8D8F0.toInt(),
+            skyTint = 0xFF8ACBFF.toInt(), rail = 0xFFFFD84A.toInt(), hurdle = 0xFFFF8AC8.toInt(),
+            grav = 0.9f, jump = 1.1f
+        ),
+        BiomeTheme(
+            name = "Pink Crystal Castle",
+            fogColor = 0xFFF0D8FF.toInt(),
+            waterColor = 0xFF80E8FF.toInt(),
+            grassBase = 0xFFFFC8F0.toInt(),
+            stripeColor = 0x33FFFFFF,
+            sprinkles = listOf(0xFFFF8AD8.toInt(), 0xFF8AF0FF.toInt(), 0xFFC8A8FF.toInt()),
+            sponge = 0xFFE0B8FF.toInt(), spongeLight = 0xFFFFF0FF.toInt(), spongeDark = 0xFF9060C8.toInt(),
+            skyTint = 0xFF9AD8FF.toInt(), rail = 0xFFFFD8F0.toInt(), hurdle = 0xFFB070FF.toInt(),
+            grav = 0.85f, jump = 1.1f
+        ),
+        BiomeTheme(
+            name = "Candy Rainbow Road",
+            fogColor = 0xFFFFD0F0.toInt(),
+            waterColor = 0xFF6B3A23.toInt(),
+            grassBase = 0xFFFFB0E0.toInt(),
+            stripeColor = 0x33FFFFFF,
+            sprinkles = listOf(0xFFFF4A9A.toInt(), 0xFFFFE04A.toInt(), 0xFF4AE0FF.toInt(), 0xFF8AFF4A.toInt()),
+            sponge = 0xFFA8602A.toInt(), spongeLight = 0xFFE8A060.toInt(), spongeDark = 0xFF5A2A10.toInt(),
+            skyTint = 0xFFFF9AD8.toInt(), rail = 0xFFFF4A9A.toInt(), hurdle = 0xFFFFFFFF.toInt(),
+            grav = 0.9f, jump = 1.1f
+        ),
+        BiomeTheme(
+            name = "Golden Dragon Gate",
+            fogColor = 0xFFFFE8A0.toInt(),
+            waterColor = 0xFFE8A030.toInt(),
+            grassBase = 0xFFF0C040.toInt(),
+            stripeColor = 0x33FFFFFF,
+            sprinkles = listOf(0xFFD82A2A.toInt(), 0xFFFFD84A.toInt(), 0xFFFFF0B0.toInt()),
+            sponge = 0xFFC89030.toInt(), spongeLight = 0xFFFFD870.toInt(), spongeDark = 0xFF8A5010.toInt(),
+            skyTint = 0xFFFFB060.toInt(), rail = 0xFFD82A2A.toInt(), hurdle = 0xFFD82A2A.toInt(),
+            grav = 0.95f, jump = 1.0f
+        ),
+        BiomeTheme(
+            name = "Violet Crystal Cavern",
+            fogColor = 0xFF3A2A7A.toInt(),
+            waterColor = 0xFF60E0FF.toInt(),
+            grassBase = 0xFF8A70D8.toInt(),
+            stripeColor = 0x33FFFFFF,
+            sprinkles = listOf(0xFFFF70E8.toInt(), 0xFF70E8FF.toInt(), 0xFFC0A0FF.toInt()),
+            sponge = 0xFF9A80D8.toInt(), spongeLight = 0xFFD0B8FF.toInt(), spongeDark = 0xFF4A3A8A.toInt(),
+            skyTint = 0xFF2A1A5A.toInt(), rail = 0xFF70E8FF.toInt(), hurdle = 0xFFE060FF.toInt(),
+            grav = 0.85f, jump = 1.1f
+        ),
+        BiomeTheme(
+            name = "Ringed Galaxy Planets",
+            fogColor = 0xFF2A1A5A.toInt(),
+            waterColor = 0xFF70C8FF.toInt(),
+            grassBase = 0xFF6A50C0.toInt(),
+            stripeColor = 0x33FFD870,
+            sprinkles = listOf(0xFFFFD870.toInt(), 0xFF70E8FF.toInt(), 0xFFE080FF.toInt()),
+            sponge = 0xFF5A48A0.toInt(), spongeLight = 0xFFA8C8FF.toInt(), spongeDark = 0xFF1A1040.toInt(),
+            skyTint = 0xFF120A30.toInt(), rail = 0xFFFFD870.toInt(), hurdle = 0xFF70E8FF.toInt(),
+            grav = 0.8f, jump = 1.2f
         )
     )
 
@@ -597,6 +762,14 @@ object GameCatalog {
     const val NEW_SETS_COUNT = 13
     /** Theme index of the first new biome (Chocolate Factory); the others follow in order. */
     const val NEW_SETS_THEME_FIRST = 19
+    /** The 10 biomes added with the second batch: 100 levels from index 361; themes 32-41. */
+    const val NEW_SETS2_FIRST_INDEX = 361
+    const val NEW_SETS2_COUNT = 10
+    const val NEW_SETS2_THEME_FIRST = 32
+    /** 5 more biomes, 50 levels from index 461; themes 42-46. */
+    const val NEW_SETS3_FIRST_INDEX = 461
+    const val NEW_SETS3_COUNT = 5
+    const val NEW_SETS3_THEME_FIRST = 42
 
     /** Every Nth level (1-based) is a Rainbow Candy level. */
     const val RAINBOW_EVERY = 6
@@ -780,7 +953,37 @@ object GameCatalog {
         "Lantern Crystal Circuit",
         "Purple Gem Path",
         "Deep Cavern Leap",
-        "Amethyst Crown"
+        "Amethyst Crown",
+        "Aurora Ice Bridge",         "Frost Lantern Lane",         "Snowflake Sprint",         "Icicle Cavern Run",         "Glacier Gate Leap",
+        "Northern Lights Dash",         "Snowdrift Circuit",         "Crystal Frost Ridge",         "Blizzard Bridge Run",         "Frozen Summit Crown",
+        "Jungle Gate Run",         "Waterfall Path",         "Temple Vine Leap",         "Emerald Idol Dash",         "Mossy Stone Sprint",
+        "Rope Bridge Hop",         "Torch Temple Circuit",         "Lagoon Lantern Lane",         "Serpent Stair Run",         "Jungle Temple Crown",
+        "Pearl Reef Run",         "Starfish Shoal",         "Sunken Arch Dash",         "Jellyfish Lane",         "Clamshell Leap",
+        "Coral Gate Sprint",         "Bubble Bridge Hop",         "Mermaid Stair Circuit",         "Abyss Palace Dash",         "Pearl Palace Crown",
+        "Torii Gate Dash",         "Cherry Blossom Lane",         "Lantern Shrine Run",         "Koi Pond Hop",         "Petal Bridge Sprint",
+        "Fox Guardian Leap",         "Pagoda Path",         "Pink Blossom Circuit",         "Shrine Stairway",         "Sakura Crown",
+        "Dragon Gate Run",         "Lava Falls Leap",         "Ember Bridge Dash",         "Volcano Stair Sprint",         "Molten Stone Hop",
+        "Fire Chain Lane",         "Obsidian Circuit",         "Dragon Maw Dash",         "Blazing Crystal Run",         "Dragonfire Crown",
+        "Golden Cloud Gate",         "Sky Gryphon Lane",         "Temple Stair Sprint",         "Sun Mosaic Dash",         "Azure Lantern Run",
+        "Floating Isle Leap",         "Halo Arch Circuit",         "Starlight Temple Hop",         "Celestial Path",         "Golden Sky Crown",
+        "Crescent Stair Run",         "Star Lantern Lane",         "Moonbeam Bridge",         "Cloud Stair Dash",         "Glowing Star Leap",
+        "Twilight Arch Sprint",         "Moon Gate Hop",         "Silver Star Circuit",         "Night Sky Stairway",         "Moonlit Crown",
+        "Prism Falls Dash",         "Rainbow Waterfall Lane",         "Crystal Bridge Run",         "Gem Mountain Leap",         "Spectrum Path Sprint",
+        "Quartz Arch Hop",         "Diamond Isle Circuit",         "Rainbow Cascade Dash",         "Crystal Crown Run",         "Prism Peak Crown",
+        "Mushroom Hollow Run",         "Glow Cap Lane",         "Fairy Ring Leap",         "Spore Trail Dash",         "Lantern Log Sprint",
+        "Moss Bridge Hop",         "Firefly Forest Circuit",         "Violet Toadstool Dash",         "Luminous Grove Run",         "Mushroom Crown",
+        "Rainbow Arch Lane",         "Cloud Puff Bridge",         "Sky Windmill Run",         "Candy Cloud Dash",         "Pastel Arch Leap",
+        "Floating Garden Sprint",         "Gold Rail Circuit",         "Sky Crystal Hop",         "Rainbow Bridge Dash",         "Cloud Crown",
+        "Crystal Castle Gate",         "Pearl Bridge Dash",         "Rainbow Crystal Run",         "Pink Spire Sprint",         "Gem Path Leap",
+        "Castle Arch Hop",         "Crystal Lantern Lane",         "Heart Gem Circuit",         "Sky Castle Dash",         "Crystal Palace Crown",
+        "Rainbow Road Run",         "Gummy Bear Lane",         "Chocolate River Leap",         "Lollipop Sprint",         "Sprinkle Bridge Hop",
+        "Peppermint Pass",         "Caramel Cascade Dash",         "Gummy Hill Circuit",         "Candy Cane Crossing",         "Rainbow Candy Crown",
+        "Golden Dragon Gate",         "Treasure Chest Run",         "Dragon Pearl Leap",         "Gilded Stair Sprint",         "Lucky Lantern Lane",
+        "Ruby Road Dash",         "Jade Bridge Hop",         "Dragon Temple Circuit",         "Gold Coin Cascade",         "Dragon Emperor Crown",
+        "Violet Cave Run",         "Crystal Bridge Leap",         "Lantern Cavern Dash",         "Glowing Gem Sprint",         "Amethyst Arch Hop",
+        "Cavern Falls Lane",         "Prism Path Circuit",         "Purple Crystal Dash",         "Underground Bridge Run",         "Violet Cavern Crown",
+        "Ringed Planet Run",         "Nebula Road Dash",         "Comet Ring Leap",         "Star Gear Sprint",         "Orbit Bridge Hop",
+        "Asteroid Lane",         "Galaxy Spiral Circuit",         "Moon Crystal Dash",         "Starlight Wheel Run",         "Cosmic Ring Crown"
     )
 
     private val LEVEL_TINTS = listOf(
@@ -798,6 +1001,10 @@ object GameCatalog {
             name = if (rainbow) "Rainbow $name" else name,
             themeIndex = when {
                 rainbow -> RAINBOW_THEME_INDEX
+                i >= NEW_SETS3_FIRST_INDEX -> NEW_SETS3_THEME_FIRST +
+                    ((i - NEW_SETS3_FIRST_INDEX) / 10).coerceAtMost(NEW_SETS3_COUNT - 1)
+                i >= NEW_SETS2_FIRST_INDEX -> NEW_SETS2_THEME_FIRST +
+                    ((i - NEW_SETS2_FIRST_INDEX) / 10).coerceAtMost(NEW_SETS2_COUNT - 1)
                 i >= NEW_SETS_FIRST_INDEX -> NEW_SETS_THEME_FIRST +
                     ((i - NEW_SETS_FIRST_INDEX) / 10).coerceAtMost(NEW_SETS_COUNT - 1)
                 i >= COTTON_FIRST_INDEX -> COTTON_THEME_INDEX
