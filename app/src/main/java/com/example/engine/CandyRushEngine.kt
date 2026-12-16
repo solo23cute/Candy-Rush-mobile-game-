@@ -2584,6 +2584,12 @@ class CandyRushEngine(
             5 -> { // Arcade and space: a compact center reward line.
                 for (i in 0 until 4) seg.pickups.add(PickupObj(PickupKind.COIN, 0f, 1.3f, 3f - i * 2.1f))
             }
+            6 -> { // Tea party: alternating side-lane sparkle trails.
+                for (i in 0 until 6) seg.pickups.add(PickupObj(PickupKind.SPARK, if (i % 2 == 0) -5.3f else 5.3f, 1.5f, 4f - i * 1.8f))
+            }
+            7 -> { // Dragon chase: a rising center-lane coin arc.
+                for (i in 0 until 6) { val u = i / 5f; seg.pickups.add(PickupObj(PickupKind.COIN, 0f, 1.1f + sin(u * PI.toFloat()) * 2.4f, 5f - i * 1.8f)) }
+            }
         }
 
         // Secret side-route: a deliberately offset gem trail rewards players who explore the edge lane.
@@ -2951,6 +2957,10 @@ class CandyRushEngine(
             halloweenStyle == 1 -> arrayOf(ObstacleKind.MARSHMALLOW, ObstacleKind.SOUR_WORM, ObstacleKind.GUMMY_BEAR, ObstacleKind.CARAMEL_CUBE, ObstacleKind.BAR, ObstacleKind.FENCE)
             halloweenStyle == 2 -> arrayOf(ObstacleKind.PEPPERMINT, ObstacleKind.LOLLIPOP, ObstacleKind.DONUT, ObstacleKind.BAR, ObstacleKind.FENCE, ObstacleKind.HARD_CANDY)
             halloweenStyle == 3 -> arrayOf(ObstacleKind.JAWBREAKER, ObstacleKind.CARAMEL_CUBE, ObstacleKind.HARD_CANDY, ObstacleKind.BAR, ObstacleKind.FENCE, ObstacleKind.PEPPERMINT)
+            halloweenStyle == 4 -> arrayOf(ObstacleKind.MARSHMALLOW, ObstacleKind.DONUT, ObstacleKind.CLOUD, ObstacleKind.LOLLIPOP, ObstacleKind.BAR)
+            halloweenStyle == 5 -> arrayOf(ObstacleKind.SOUR_WORM, ObstacleKind.FENCE, ObstacleKind.HARD_CANDY, ObstacleKind.GUMMY_BEAR, ObstacleKind.PEPPERMINT)
+            halloweenStyle == 6 -> arrayOf(ObstacleKind.CARAMEL_CUBE, ObstacleKind.JAWBREAKER, ObstacleKind.BAR, ObstacleKind.NEON_GATE, ObstacleKind.DONUT)
+            halloweenStyle == 7 -> arrayOf(ObstacleKind.HARD_CANDY, ObstacleKind.GUMMY_BEAR, ObstacleKind.FENCE, ObstacleKind.JAWBREAKER, ObstacleKind.PEPPERMINT)
             bonusStyle == 0 -> arrayOf(ObstacleKind.GUMMY_BEAR, ObstacleKind.DONUT, ObstacleKind.LOLLIPOP, ObstacleKind.MACARON)
             bonusStyle == 1 -> arrayOf(ObstacleKind.CHOCOLATE, ObstacleKind.CARAMEL_CUBE, ObstacleKind.MARSHMALLOW, ObstacleKind.DONUT)
             bonusStyle == 2 -> arrayOf(ObstacleKind.MACARON, ObstacleKind.DONUT, ObstacleKind.LOLLIPOP, ObstacleKind.GUMMY_BEAR)
