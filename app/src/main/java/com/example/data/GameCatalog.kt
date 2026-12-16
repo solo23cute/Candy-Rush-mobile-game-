@@ -1412,7 +1412,7 @@ object GameCatalog {
 
     /** Four Halloween route levels appended after the original 584 stages. */
     const val HALLOWEEN_FIRST_INDEX = 584
-    const val HALLOWEEN_LEVEL_COUNT = 4
+    const val HALLOWEEN_LEVEL_COUNT = 8
     const val GRAVEYARD_THEME_INDEX = 81
     const val GHOUL_VILLAGE_THEME_INDEX = 82
     const val PHANTOM_CARNIVAL_THEME_INDEX = 83
@@ -1589,7 +1589,11 @@ object GameCatalog {
         "Moonlit Graveyard Run",
         "Gummy Ghoul Village",
         "Phantom Carnival Dash",
-        "Crystal Crypt Mine"
+        "Crystal Crypt Mine",
+        "Wonderland Tea Party Run",
+        "Queen of Hearts Rose Garden",
+        "Clockwork Candy Maze",
+        "Jabberwocky Dragon Chase"
     )
 
     private val LEVEL_TINTS = listOf(
