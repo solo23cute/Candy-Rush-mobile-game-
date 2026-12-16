@@ -27,7 +27,7 @@ enum class ObstacleKind {
     CARAMEL_CUBE, MARSHMALLOW, SOUR_WORM, HARD_CANDY,
     // Candy city obstacles from Candy City Dash: barriers, delivery vans, jellybean taxis,
     // chocolate turtles, overhead neon sign gates and rolling jawbreakers.
-    TRAFFIC_BARRIER, DELIVERY_VAN, JELLYBEAN_TAXI, CHOCO_TURTLE, NEON_GATE, JAWBREAKER
+    TRAFFIC_BARRIER, DELIVERY_VAN, JELLYBEAN_TAXI, CHOCO_TURTLE, NEON_GATE, JAWBREAKER, CANDY_BOSS
 }
 
 /** Candies that reward a random power-up when crushed during candy crush. */
@@ -1269,6 +1269,15 @@ class CandyRushEngine(
     private fun spawnCandyRainWave(count: Int, spreadAhead: Float) {
         val targetZStart = ballZ - 14f
         val lanes = floatArrayOf(-5.0f, -2.5f, 0f, 2.5f, 5.0f)
+        // Boss-run encounter: a large gummy monster blocks a lane every few bonus stages.
+        val bossRun = GameCatalog.isBonusLevel(save.currentLevel().index) &&
+            Math.floorMod(segIndex, 28) == 0 && segIndex > 0
+        if (bossRun) {
+            val bossX = if (Random.nextBoolean()) -5.3f else 5.3f
+            seg.obstacles.add(ObstacleObj(ObstacleKind.CANDY_BOSS, bossX, rand(-2f, 2f), 2.35f, 5.4f, variant = Random.nextInt(3)))
+            blockers.add(bossX to 2.35f)
+        }
+
         for (i in 0 until count) {
             val wz = targetZStart - (i.toFloat() / count.coerceAtLeast(1)) * spreadAhead
             val seg = segments.minByOrNull { abs(it.z - wz) } ?: continue
@@ -2444,6 +2453,19 @@ class CandyRushEngine(
             }
         }
 
+        // Mixed-biome set dressing: each segment can borrow props from a neighboring world.
+        // These use existing renderer-supported scenery pieces, so no placeholder art is needed.
+        if (Random.nextFloat() < 0.48f) {
+            when (Random.nextInt(6)) {
+                0 -> seg.scenery.add(SceneryObj(SceneryKind.VOLCANO, sideSign() * rand(17f, 22f), 0f, rand(-7f, 7f), rand(0.75f, 1.15f), variant = Random.nextInt(3)))
+                1 -> seg.scenery.add(SceneryObj(SceneryKind.JUNGLE_MUSHROOM, sideSign() * rand(13f, 18f), 0f, rand(-7f, 7f), rand(0.8f, 1.2f), variant = Random.nextInt(3)))
+                2 -> seg.scenery.add(SceneryObj(SceneryKind.CRYSTAL_CLUSTER, sideSign() * rand(13f, 19f), 0f, rand(-7f, 7f), rand(0.8f, 1.3f), variant = Random.nextInt(4)))
+                3 -> seg.scenery.add(SceneryObj(SceneryKind.CORAL_ROCK, sideSign() * rand(14f, 20f), 0f, rand(-7f, 7f), rand(0.8f, 1.2f), variant = Random.nextInt(3)))
+                4 -> seg.scenery.add(SceneryObj(SceneryKind.MUSHROOM_GIANT, sideSign() * rand(14f, 19f), 0f, rand(-7f, 7f), rand(0.75f, 1.15f), variant = Random.nextInt(4)))
+                else -> seg.scenery.add(SceneryObj(SceneryKind.CLOUD_ISLAND, sideSign() * rand(17f, 22f), 0f, rand(-7f, 7f), rand(0.75f, 1.1f), variant = Random.nextInt(3)))
+            }
+        }
+
         // Periodic iconic Candy Cane Archways spanning the 3-lane track with rainbow jellybean & coin arc above
         val segIndex = ((-seg.z) / PhysicsConfig.SEG_LEN).roundToInt()
         val d0 = -seg.z
@@ -2509,6 +2531,17 @@ class CandyRushEngine(
             5 -> { // Arcade and space: a compact center reward line.
                 for (i in 0 until 4) seg.pickups.add(PickupObj(PickupKind.COIN, 0f, 1.3f, 3f - i * 2.1f))
             }
+        }
+
+        // Secret side-route: a deliberately offset gem trail rewards players who explore the edge lane.
+        val secretRouteSegment = Math.floorMod(segIndex, 11) == 7
+        if (secretRouteSegment) {
+            val routeSide = if (Random.nextBoolean()) -1f else 1f
+            for (i in 0 until 5) {
+                seg.pickups.add(PickupObj(PickupKind.SPARK, routeSide * 6.2f, 1.25f, 5.2f - i * 2.15f))
+            }
+            // A short arch marker makes the optional side route easier to spot.
+            seg.scenery.add(SceneryObj(SceneryKind.ARCHWAY, routeSide * 7.6f, 0f, 0f, 0.72f, variant = 1))
         }
 
         // Center lollipop coin / collectible
@@ -2592,6 +2625,14 @@ class CandyRushEngine(
         // Bonus stages have distinct pacing profiles while retaining the normal safe-lane checks.
         if (bonusStyle == 0 || bonusStyle == 3) count = (count + 1).coerceAtMost(3)
         if (bonusStyle == 4) count = 1
+        // Four escalating obstacle profiles cycle across bonus levels.
+        val difficultyTier = Math.floorMod(save.currentLevel().index - GameCatalog.BONUS_LEVEL_FIRST_INDEX, 4)
+        when (difficultyTier) {
+            0 -> count = 1
+            1 -> count = count.coerceAtMost(2)
+            2 -> count = (count + 1).coerceAtMost(3)
+            3 -> count = (count + 1).coerceAtMost(3)
+        }
 
         val blockers = mutableListOf<Pair<Float, Float>>()
 
