@@ -3246,6 +3246,16 @@ class CandyRushGLRenderer(
                     drawMesh(mSphere, tex = rollTex, tx = wx, ty = 1.28f, tz = wz, ry = spin, sx = 1.28f, sy = 1.28f, sz = 1.28f)
                 }
             }
+            ObstacleKind.CANDY_BOSS -> {
+                // Oversized gummy guardian used by the boss-run chase encounters.
+                val bossColor = intArrayOf(0xFFFF4D9E.toInt(), 0xFF8D5CFF.toInt(), 0xFFFFA52E.toInt())[Math.floorMod(o.variant, 3)]
+                drawMesh(mSphere, tx = wx, ty = 2.25f, tz = wz, sx = 2.25f, sy = 2.25f, sz = 1.65f, colorHex = bossColor)
+                drawGummyBear(wx, 0.15f, wz, 2.15f, o.rotY * 57.3f)
+                drawMesh(mSphere, tx = wx - 0.58f, ty = 2.95f, tz = wz + 1.36f, sx = 0.34f, sy = 0.25f, sz = 0.14f, colorHex = 0xFFFFFFFF.toInt(), unlit = true)
+                drawMesh(mSphere, tx = wx + 0.58f, ty = 2.95f, tz = wz + 1.36f, sx = 0.34f, sy = 0.25f, sz = 0.14f, colorHex = 0xFFFFFFFF.toInt(), unlit = true)
+                drawGlow(mSphere, wx, 2.0f, wz, 3.4f, 3.4f, 2.6f, bossColor, 0.18f * nightGlow())
+            }
+
         }
     }
 
