@@ -24,7 +24,10 @@ import kotlin.random.Random
 
 enum class ObstacleKind {
     FENCE, MACARON, LOLLIPOP, CHOCOLATE, CITRUS, CLOUD, BAR, DONUT, PEPPERMINT, GUMMY_BEAR,
-    CARAMEL_CUBE, MARSHMALLOW, SOUR_WORM, HARD_CANDY
+    CARAMEL_CUBE, MARSHMALLOW, SOUR_WORM, HARD_CANDY,
+    // Candy city obstacles from Candy City Dash: barriers, delivery vans, jellybean taxis,
+    // chocolate turtles, overhead neon sign gates and rolling jawbreakers.
+    TRAFFIC_BARRIER, DELIVERY_VAN, JELLYBEAN_TAXI, CHOCO_TURTLE, NEON_GATE, JAWBREAKER
 }
 
 /** Candies that reward a random power-up when crushed during candy crush. */
@@ -68,7 +71,28 @@ enum class SceneryKind {
     CANDY_TREE, ICE_CREAM, CRYSTAL_CLUSTER, CUPCAKE, GUMMY_BEAR,
     CAKE_ISLET, CANDY_CANE, CANE_COLUMN, BUSH, POSTER, GATE,
     MACARON_DECOR, LOLLIPOP_DECOR, GUMDROP_DECOR, MARSHMALLOW_DECOR,
-    ARCHWAY, BANK_CLIFF, WATERFALL, MARSHMALLOW_CLUSTER, WAFFLE_MOUNTAIN, WINDMILL
+    ARCHWAY, BANK_CLIFF, WATERFALL, MARSHMALLOW_CLUSTER, WAFFLE_MOUNTAIN, WINDMILL,
+    CHICK, HEN_NEST, GOLDEN_EGG, CANDY_EGG, FAST_FOOD, VEGGIE, CUPCAKE_HOUSE,
+    FAIRY_LIGHTS, SPRINKLE_TREE, LOLLIPOP_TREE, CANDY_BUILDING, COTTON_CLOUD,
+    SKYSCRAPER, STREET_LAMP, TRAFFIC_LIGHT, CITY_PROP,
+    CRITTER_TREE, CRITTER, MONORAIL,
+    ICE_CREAM_SUNDAE, BALLOON, CHERRY_DECOR, BOBA_STALL, BOBA_CUP, LANTERN_STRING,
+    MARSHMALLOW_GEYSER, GRAHAM_ROCK, VOLCANO, CRYSTAL_CAVE_WALL, CRYSTAL_CEILING,
+    GINGER_COTTAGE, SNOW_PINE, GIANT_LOLLIPOP, CANDY_FENCE, SNOW_MOUND,
+    ARCADE_CABINET, NEON_CANE, WIRE_MOUNTAIN, ARCADE_PAD, NEON_LOLLIPOP,
+    GUMMY_TREE, GUMMY_BEAR_STATUE, JELLO_HILL, JUNGLE_MUSHROOM, JELLY_BEAN_ROW, JUNGLE_FALLS,
+    CHURRO_CACTUS, CHURRO_COLUMN, CHURRO_STAR, WAFFLE_FENCE, CHURRO_PILE,
+    PANCAKE_STACK, AUTUMN_TREE, BUTTER_CUBE, BLUEBERRY_BUSH,
+    CANDY_SWIRL_POST, COTTON_TREE, CARNIVAL_TENT, CARNIVAL_LIGHTS, SWIRL_PUFF,
+    CORAL_ARCH, CORAL_ROCK, JELLYFISH, PEARL_CLUSTER, BEACH_UMBRELLA, PALM_TREE, SEA_ISLAND, SWIM_RING,
+    FACTORY_GEAR, MIXING_BOWL, CONVEYOR_BELT, ICING_TANK, DONUT_OVEN, FACTORY_LAMP, FACTORY_PIPE, DONUT_PILE,
+    PASTRY_BUILDING, MACARON_TOWER, CREAM_TOWER, PASTRY_LAMP, MACARON_PILE, WAFFLE_KIOSK, PASTRY_SKYSCRAPER,
+    FROST_ICE_SPIRE, FROST_LANTERN_POST, FROST_CRYSTAL_CLUSTER, FROST_SNOW_PINE, FROST_ICE_ARCH,
+    CLOUD_ISLAND, CLOUD_RAINBOW_ARCH, CLOUD_STAR_PILLAR, CLOUD_BALLOON, CLOUD_PALACE,
+    MUSHROOM_GIANT, MUSHROOM_LANTERN, MUSHROOM_LOG, MUSHROOM_WATERFALL, MUSHROOM_TREE,
+    FALLS_CRYSTAL_SPIRE, FALLS_RAINBOW_FALL, FALLS_CRYSTAL_CLUSTER, FALLS_BRIDGE, FALLS_ISLAND,
+    STAR_CLOUD_CASTLE, STAR_MOON_ARCH, STAR_PILLAR, STAR_SLEEP_CLOUD, STAR_HANGING_STAR,
+    TEMPLE_GUARDIAN, TEMPLE_ARCH, TEMPLE_RUNE_BLOCK, TEMPLE_LANTERN, TEMPLE_ISLAND, TEMPLE_PORTAL
 }
 
 data class ObstacleObj(
@@ -166,12 +190,18 @@ data class HudSnapshot(
     val comboCalloutId: Long = 0L,
     val progressRatio: Float = 0f,
     val overTitle: String = "Crash!",
+    /** Name of the level this run opened, or empty when no new level opened. */
+    val unlockedLevelName: String = "",
     val toastText: String? = null,
     val toastId: Long = 0L,
     val plinkoActive: Boolean = false,
     val plinkoPhase: PlinkoPhase = PlinkoPhase.BOARD,
     val plinkoSlotsHit: List<Boolean> = listOf(false, false, false, false),
-    val plinkoResult: String = ""
+    val plinkoResult: String = "",
+    /** Day and night clock in [0, 1): 0 is sunrise, 0.25 noon, 0.5 sunset and 0.75 midnight. */
+    val dayCycle: Float = 0.16f,
+    /** True on levels that always keep their own night look (night themes, Boba, Crystal Cavern). */
+    val fixedNight: Boolean = false
 )
 
 interface EngineEventListener {
@@ -307,6 +337,13 @@ class CandyRushEngine(
     private val worldSkyRgb = floatArrayOf(1f, 1f, 1f)
 
     var activeThemeIndex = 0
+
+    /**
+     * Day and night cycle clock in [0, 1): 0 is sunrise, 0.25 is noon, 0.5 is sunset and
+     * 0.75 is midnight. It moves forward during a run, so the sky changes from day to
+     * sunset, to night, to sunrise, like the endless road in Rollo Rush.
+     */
+    var dayCycle = 0.16f
         private set
 
     // World segments & trails
@@ -336,6 +373,7 @@ class CandyRushEngine(
     val plinkoSlots = mutableListOf<PlinkoSlot>()
 
     private var overTitle = "Crash!"
+    private var unlockedLevelName = ""
     private var hudEmitTimer = 0f
     private var toastSeq = 0L
 
@@ -352,6 +390,7 @@ class CandyRushEngine(
     fun syncSave(newSave: SaveData, resetTheme: Boolean = false) {
         post {
             save = newSave
+            dayCycle = 0.16f
             val sky = GameCatalog.WORLD_SKY.find { it.id == save.sky } ?: GameCatalog.WORLD_SKY[0]
             hexToRgb(sky.tint, worldSkyRgb)
             if (resetTheme || mode == GameMode.MENU) {
@@ -531,6 +570,7 @@ class CandyRushEngine(
         crashT = 0f
         runT = 0f
         lockTheme = true
+        unlockedLevelName = ""
 
         applyTheme(lv.themeIndex, silent = true)
 
@@ -542,6 +582,7 @@ class CandyRushEngine(
         heroRotX = 0f; heroRotY = 0f; heroRotZ = 0f
         rolloSpin = 0f; rolloCurl = 0f; emoteT = 0f
         heroRenderY = PhysicsConfig.BALL_R
+        dayCycle = 0.16f
 
         resetWorld()
         emitHud(force = true)
@@ -561,6 +602,9 @@ class CandyRushEngine(
         }
         val dt = min(dtRaw, 0.05f)
         t += dt
+        if (mode == GameMode.PLAYING || mode == GameMode.INTRO || mode == GameMode.MENU) {
+            dayCycle = (dayCycle + dt * DAY_CYCLE_SPEED) % 1f
+        }
 
         val blend = 1f - exp(-1.6f * dt)
         lerpRgb(fogRgb, fogTargetRgb, blend)
@@ -1017,7 +1061,11 @@ class CandyRushEngine(
             while (obsIter.hasNext()) {
                 val o = obsIter.next()
                 val oz = seg.z + o.z
-                val verticalOverlap = ballY - PhysicsConfig.BALL_R <= o.top && !(o.kind == ObstacleKind.BAR && duckTimer > 0f)
+                val isSlideGate = o.kind == ObstacleKind.BAR || o.kind == ObstacleKind.NEON_GATE
+                // The delivery van is too tall to jump and the neon gate hangs from its posts,
+                // so a jump never clears them: steer around the van and slide under the gate.
+                val cannotJump = o.kind == ObstacleKind.DELIVERY_VAN || o.kind == ObstacleKind.NEON_GATE
+                val verticalOverlap = !(isSlideGate && duckTimer > 0f) && (cannotJump || ballY - PhysicsConfig.BALL_R <= o.top)
                 if (verticalOverlap && hits(o.x, oz, o.hitRadius + PhysicsConfig.BALL_R * 0.9f)) {
                     if (crushActive) {
                         obsIter.remove()
@@ -1067,7 +1115,7 @@ class CandyRushEngine(
                 if (!o.cleared && oz >= ballZ - 0.6f && oz <= ballZ + o.hitRadius + 2.4f) {
                     val overObstacleX = abs(o.x - ballX) <= o.hitRadius + PhysicsConfig.BALL_R * 2.4f
                     val jumpedOver = ballAir && ballY > o.top * 0.6f && overObstacleX
-                    val slidUnderBar = o.kind == ObstacleKind.BAR && duckTimer > 0f && abs(o.x - ballX) <= o.hitRadius + PhysicsConfig.BALL_R * 1.5f
+                    val slidUnderBar = (o.kind == ObstacleKind.BAR || o.kind == ObstacleKind.NEON_GATE) && duckTimer > 0f && abs(o.x - ballX) <= o.hitRadius + PhysicsConfig.BALL_R * 1.5f
                     if (jumpedOver || slidUnderBar) {
                         o.cleared = true
                         obstaclesCleared += 1
@@ -1209,7 +1257,7 @@ class CandyRushEngine(
         save = save.copy(level = next.id)
         rainbowRun = next.isRainbow
         tier = next.themeIndex
-        applyTheme(next.themeIndex, silent = false)
+        applyTheme(next.themeIndex, silent = false, toast = "Level ${next.index + 1}: ${next.name}")
         ballX = 0f; ballY = PhysicsConfig.BALL_R; ballZ = 0f
         ballVy = 0f; ballAir = false; ballSlam = false
         targetX = 0f
@@ -1333,19 +1381,27 @@ class CandyRushEngine(
     private fun endRun() {
         mode = GameMode.OVER
         val finalScore = score.toInt()
-        val isBest = finalScore > save.best
+        val oldBest = save.best
+        val isBest = finalScore > oldBest
         val newCrowns = save.crowns + (finalScore / 10)
-        val newBest = if (isBest) finalScore else save.best
+        val newBest = if (isBest) finalScore else oldBest
         val newBestStreak = max(save.bestStreak, maxComboStreak)
         val lvBestMap = save.levelBest.toMutableMap()
         if (finalScore > (lvBestMap[save.level] ?: 0)) {
             lvBestMap[save.level] = finalScore
         }
+        // The new best opens every level up to its goal. Move the player to the best level
+        // that this run opened, so "Roll again" and the title menu continue with the new level.
+        val opened = GameCatalog.LEVELS.lastOrNull {
+            it.goal > oldBest && it.goal <= newBest && it.index > save.currentLevel().index
+        }
+        unlockedLevelName = opened?.name ?: ""
         save = save.copy(
             best = newBest,
             crowns = newCrowns,
             levelBest = lvBestMap,
-            bestStreak = newBestStreak
+            bestStreak = newBestStreak,
+            level = opened?.id ?: save.level
         )
         overTitle = if (isBest) "New best!" else "Crash!"
         if (isBest) {
@@ -1358,6 +1414,9 @@ class CandyRushEngine(
     }
 
     companion object {
+        /** One full day and night takes 60 seconds of play. */
+        const val DAY_CYCLE_SPEED = 1f / 60f
+
         fun multiplierForStreak(streak: Int): Int = when {
             streak >= 25 -> 6
             streak >= 18 -> 5
@@ -1530,7 +1589,7 @@ class CandyRushEngine(
         return best
     }
 
-    private fun applyTheme(index: Int, silent: Boolean) {
+    private fun applyTheme(index: Int, silent: Boolean, toast: String? = null) {
         val safeIdx = ((index % GameCatalog.THEMES.size) + GameCatalog.THEMES.size) % GameCatalog.THEMES.size
         activeThemeIndex = safeIdx
         val th = GameCatalog.THEMES[safeIdx]
@@ -1551,7 +1610,7 @@ class CandyRushEngine(
             skyTintTargetRgb.copyInto(skyTintRgb)
         } else {
             audio.sfxStageClear()
-            listener.onToast("Stage ${safeIdx + 1}: ${th.name}")
+            listener.onToast(toast ?: "Stage ${safeIdx + 1}: ${th.name}")
         }
     }
 
@@ -1584,73 +1643,829 @@ class CandyRushEngine(
         val treeKind = GameCatalog.LEVEL_TREES[lv.themeIndex % GameCatalog.LEVEL_TREES.size]
         val halfW = PhysicsConfig.HALF_W
 
+        // Sugar Boulevard, Sugar Metropolis and Candy Critter Kingdom are daytime candy cities.
+        // Their own props replace the river village scenery, so the skyline and the street stay clean.
+        val cityTheme = GameCatalog.isCityTheme(lv.themeIndex)
+        val newTheme = GameCatalog.isPictureTheme(lv.themeIndex)
+
         // Raised pink-frosted riverbanks + chocolate waterfalls + marshmallows in the river
         for (s in intArrayOf(-1, 1)) {
-            seg.scenery.add(SceneryObj(SceneryKind.BANK_CLIFF, s * 22f, 0f, 0f, side = s))
-            if (Random.nextFloat() < 0.32f) {
-                seg.scenery.add(SceneryObj(SceneryKind.WATERFALL, s * 17.8f, 0f, rand(-6f, 6f), side = s))
+            // Candy Critter Kingdom has no riverbanks: it uses the mint meadow and tiled sidewalks.
+            // The four newest picture levels also build their own ground and scenery.
+            if (lv.themeIndex != GameCatalog.CRITTER_KINGDOM_THEME_INDEX && !newTheme) {
+                seg.scenery.add(SceneryObj(SceneryKind.BANK_CLIFF, s * 22f, 0f, 0f, side = s))
             }
-            if (Random.nextFloat() < 0.72f) {
-                seg.scenery.add(SceneryObj(SceneryKind.MARSHMALLOW_CLUSTER, s * rand(11.5f, 15.8f), -0.95f, rand(-8f, 8f), rand(0.85f, 1.35f), variant = Random.nextInt(3)))
+            if (!cityTheme && !newTheme) {
+                if (Random.nextFloat() < 0.32f) {
+                    seg.scenery.add(SceneryObj(SceneryKind.WATERFALL, s * 17.8f, 0f, rand(-6f, 6f), side = s))
+                }
+                if (Random.nextFloat() < 0.72f) {
+                    seg.scenery.add(SceneryObj(SceneryKind.MARSHMALLOW_CLUSTER, s * rand(11.5f, 15.8f), -0.95f, rand(-8f, 8f), rand(0.85f, 1.35f), variant = Random.nextInt(3)))
+                }
+                if (Random.nextFloat() < 0.55f) {
+                    seg.scenery.add(SceneryObj(SceneryKind.CRYSTAL_CLUSTER, s * rand(17.5f, 21f), 2.4f, rand(-7f, 7f), rand(1.0f, 1.45f), variant = if (s < 0) 0 else 1))
+                }
+                if (Random.nextFloat() < 0.75f) {
+                    seg.scenery.add(SceneryObj(SceneryKind.LOLLIPOP_DECOR, s * rand(18.5f, 24f), 2.4f, rand(-8f, 8f), rand(0.95f, 1.35f), variant = Random.nextInt(3)))
+                }
+                if (Random.nextFloat() < 0.5f) {
+                    seg.scenery.add(SceneryObj(SceneryKind.GUMDROP_DECOR, s * rand(18f, 23f), 2.4f, rand(-8f, 8f), rand(0.75f, 1.1f), variant = Random.nextInt(5)))
+                }
+            }
+        }
+
+        if (!cityTheme && !newTheme) {
+            // Far candy & waffle cone mountains
+            if (Random.nextFloat() < 0.85f) {
+                seg.scenery.add(SceneryObj(SceneryKind.WAFFLE_MOUNTAIN, sideSign() * rand(28f, 44f), 0f, rand(-8f, 8f), rand(1.0f, 1.55f), variant = Random.nextInt(3)))
+            }
+            if (Random.nextFloat() < 0.6f) {
+                seg.scenery.add(SceneryObj(SceneryKind.CANDY_HILL, sideSign() * rand(36f, 52f), 0f, rand(-8f, 8f), rand(9f, 15f), variant = Random.nextInt(3)))
+            }
+
+            // Riverbank villages: Gingerbread Houses, Cupcake Cottage, Windmills, Cotton Candy Trees
+            if (Random.nextFloat() < 0.65f) {
+                seg.scenery.add(SceneryObj(SceneryKind.GINGER_HOUSE, 22.5f + rand(0f, 5f), 2.4f, rand(-7f, 7f), rand(1.05f, 1.4f), rotY = rand(-0.35f, -0.1f)))
+            }
+            if (Random.nextFloat() < 0.45f) {
+                seg.scenery.add(SceneryObj(SceneryKind.CUPCAKE, -21.5f - rand(0f, 4f), 2.4f, rand(-7f, 7f), rand(1.25f, 1.65f)))
+            }
+            if (Random.nextFloat() < 0.35f) {
+                seg.scenery.add(SceneryObj(SceneryKind.WINDMILL, sideSign() * rand(23f, 29f), 2.4f, rand(-6f, 6f), rand(1.0f, 1.25f)))
+            }
+            if (Random.nextFloat() < 0.9f) {
+                val s = sideSign()
+                seg.scenery.add(SceneryObj(SceneryKind.CANDY_TREE, s * rand(19f, 27f), 2.4f, rand(-8.5f, 8.5f), rand(1.05f, 1.5f), treeKind = treeKind))
             }
             if (Random.nextFloat() < 0.55f) {
-                seg.scenery.add(SceneryObj(SceneryKind.CRYSTAL_CLUSTER, s * rand(17.5f, 21f), 2.4f, rand(-7f, 7f), rand(1.0f, 1.45f), variant = if (s < 0) 0 else 1))
-            }
-            if (Random.nextFloat() < 0.75f) {
-                seg.scenery.add(SceneryObj(SceneryKind.LOLLIPOP_DECOR, s * rand(18.5f, 24f), 2.4f, rand(-8f, 8f), rand(0.95f, 1.35f), variant = Random.nextInt(3)))
-            }
-            if (Random.nextFloat() < 0.5f) {
-                seg.scenery.add(SceneryObj(SceneryKind.GUMDROP_DECOR, s * rand(18f, 23f), 2.4f, rand(-8f, 8f), rand(0.75f, 1.1f), variant = Random.nextInt(5)))
+                val s = sideSign()
+                seg.scenery.add(SceneryObj(SceneryKind.GUMMY_BEAR, s * rand(18.5f, 22f), 2.4f, rand(-8f, 8f), rand(1.0f, 1.35f), rotY = -s * 0.3f))
             }
         }
 
-        // Far candy & waffle cone mountains
-        if (Random.nextFloat() < 0.85f) {
-            seg.scenery.add(SceneryObj(SceneryKind.WAFFLE_MOUNTAIN, sideSign() * rand(28f, 44f), 0f, rand(-8f, 8f), rand(1.0f, 1.55f), variant = Random.nextInt(3)))
-        }
-        if (Random.nextFloat() < 0.6f) {
-            seg.scenery.add(SceneryObj(SceneryKind.CANDY_HILL, sideSign() * rand(36f, 52f), 0f, rand(-8f, 8f), rand(9f, 15f), variant = Random.nextInt(3)))
+        // Midnight Candy Cane level: gummy bears, glowing crystals, fluffy white trees and ice
+        // cream cone hills stand on the pink ground on both sides of the road, as in the picture.
+        // The pink ground is the top of the frosted bank: the frosting box sits at y 2.32 with a
+        // height of 0.65, so its top is y 2.645 and it runs from x 16.5 out to x 34. The props
+        // stand a hair above that top, so they are not sunk into the bank.
+        if (lv.themeIndex == GameCatalog.MIDNIGHT_THEME_INDEX) {
+            val bankTop = 2.64f
+            for (s in intArrayOf(-1, 1)) {
+                // A gummy bear beside the road, on every part of the track.
+                seg.scenery.add(
+                    SceneryObj(
+                        SceneryKind.GUMMY_BEAR, s * rand(17.2f, 19.6f), bankTop, rand(-8f, 8f),
+                        rand(1.2f, 1.6f), rotY = -s * 0.35f, variant = Random.nextInt(5)
+                    )
+                )
+                // Big glowing crystals.
+                seg.scenery.add(
+                    SceneryObj(
+                        SceneryKind.CRYSTAL_CLUSTER, s * rand(20.2f, 23f), bankTop, rand(-8f, 8f),
+                        rand(1.3f, 1.8f), variant = if (s < 0) 0 else 1
+                    )
+                )
+                // Fluffy white trees.
+                if (Random.nextFloat() < 0.85f) {
+                    seg.scenery.add(
+                        SceneryObj(
+                            SceneryKind.CANDY_TREE, s * rand(23.2f, 26.5f), bankTop, rand(-8f, 8f),
+                            rand(1.0f, 1.4f), variant = 1
+                        )
+                    )
+                }
+            }
+            // Ice cream cone hills behind the bank, tall enough to stand over it.
+            if (Random.nextFloat() < 0.9f) {
+                seg.scenery.add(
+                    SceneryObj(
+                        SceneryKind.WAFFLE_MOUNTAIN, sideSign() * rand(30f, 42f), 0f, rand(-8f, 8f),
+                        rand(1.5f, 2.1f), variant = 0
+                    )
+                )
+            }
         }
 
-        // Riverbank villages: Gingerbread Houses, Cupcake Cottage, Windmills, Cotton Candy Trees
-        if (Random.nextFloat() < 0.65f) {
-            seg.scenery.add(SceneryObj(SceneryKind.GINGER_HOUSE, 22.5f + rand(0f, 5f), 2.4f, rand(-7f, 7f), rand(1.05f, 1.4f), rotY = rand(-0.35f, -0.1f)))
+        // Night picture levels (241-251): each one adds its own props on the pink bank.
+        if (lv.themeIndex in GameCatalog.CHICK_THEME_INDEX..GameCatalog.CRYSTAL_NEST_THEME_INDEX) {
+            val bankTop = 2.64f
+            val t = lv.themeIndex
+            for (s in intArrayOf(-1, 1)) {
+                when (t) {
+                    GameCatalog.CHICK_THEME_INDEX -> {
+                        // Chicks and white hens in nests, and big golden eggs.
+                        seg.scenery.add(SceneryObj(SceneryKind.HEN_NEST, s * rand(17.3f, 19.2f), bankTop, rand(-8f, 8f), rand(1.15f, 1.5f), rotY = -s * 0.25f, variant = 0))
+                        seg.scenery.add(SceneryObj(SceneryKind.CHICK, s * rand(17.5f, 20.5f), bankTop, rand(-8f, 8f), rand(1.0f, 1.35f), rotY = -s * 0.3f, variant = 0))
+                        if (Random.nextFloat() < 0.8f) {
+                            seg.scenery.add(SceneryObj(SceneryKind.GOLDEN_EGG, s * rand(16.8f, 18.2f), bankTop, rand(-8f, 8f), rand(1.1f, 1.5f)))
+                        }
+                        if (Random.nextFloat() < 0.35f) {
+                            seg.scenery.add(SceneryObj(SceneryKind.CHICK, s * rand(11.2f, 14.4f), -0.95f, rand(-8f, 8f), rand(0.95f, 1.2f), rotY = -s * 0.4f))
+                        }
+                    }
+                    GameCatalog.GUMMY_EGG_THEME_INDEX -> {
+                        // Bright gummy bears, golden eggs and pastel candy eggs.
+                        seg.scenery.add(SceneryObj(SceneryKind.GUMMY_BEAR, s * rand(17.2f, 19.4f), bankTop, rand(-8f, 8f), rand(1.25f, 1.65f), rotY = -s * 0.35f, variant = Random.nextInt(5)))
+                        seg.scenery.add(SceneryObj(SceneryKind.CANDY_EGG, s * rand(18.2f, 20.6f), bankTop, rand(-8f, 8f), rand(1.05f, 1.5f), variant = Random.nextInt(4)))
+                        if (Random.nextFloat() < 0.85f) {
+                            seg.scenery.add(SceneryObj(SceneryKind.GOLDEN_EGG, s * rand(19.4f, 22f), bankTop, rand(-8f, 8f), rand(1.15f, 1.55f)))
+                        }
+                    }
+                    GameCatalog.RAINY_THEME_INDEX -> {
+                        // Chicks with umbrellas, hens in nests and golden eggs in the rain.
+                        seg.scenery.add(SceneryObj(SceneryKind.HEN_NEST, s * rand(17.4f, 19.6f), bankTop, rand(-8f, 8f), rand(1.15f, 1.5f), rotY = -s * 0.25f, variant = 0))
+                        seg.scenery.add(SceneryObj(SceneryKind.CHICK, s * rand(18f, 21f), bankTop, rand(-8f, 8f), rand(1.1f, 1.4f), rotY = -s * 0.3f, variant = 1))
+                        seg.scenery.add(SceneryObj(SceneryKind.GOLDEN_EGG, s * rand(16.8f, 18.4f), bankTop, rand(-8f, 8f), rand(1.05f, 1.45f)))
+                        if (Random.nextFloat() < 0.45f) {
+                            seg.scenery.add(SceneryObj(SceneryKind.CANDY_EGG, s * rand(20f, 22.5f), bankTop, rand(-8f, 8f), rand(1.0f, 1.4f), variant = Random.nextInt(4)))
+                        }
+                    }
+                    GameCatalog.GARDEN_THEME_INDEX -> {
+                        // Gummy bears, corn and carrots, and chicks by a nest.
+                        seg.scenery.add(SceneryObj(SceneryKind.GUMMY_BEAR, s * rand(17.2f, 19.4f), bankTop, rand(-8f, 8f), rand(1.2f, 1.6f), rotY = -s * 0.35f, variant = Random.nextInt(5)))
+                        seg.scenery.add(SceneryObj(SceneryKind.VEGGIE, s * rand(18.2f, 20.8f), bankTop, rand(-8f, 8f), rand(1.15f, 1.55f), variant = if (s < 0) 0 else 1))
+                        if (Random.nextFloat() < 0.8f) {
+                            seg.scenery.add(SceneryObj(SceneryKind.CHICK, s * rand(17.4f, 19.8f), bankTop, rand(-8f, 8f), rand(1.0f, 1.3f), rotY = -s * 0.3f))
+                        }
+                        if (Random.nextFloat() < 0.55f) {
+                            seg.scenery.add(SceneryObj(SceneryKind.HEN_NEST, s * rand(20.4f, 22.6f), bankTop, rand(-8f, 8f), rand(1.05f, 1.35f), rotY = -s * 0.25f, variant = 1))
+                        }
+                    }
+                    GameCatalog.CUPCAKE_HOUSE_THEME_INDEX -> {
+                        // A cupcake cottage on one bank, with a chick nest and eggs in front.
+                        val houseSide = if (Random.nextBoolean()) 1 else -1
+                        seg.scenery.add(SceneryObj(SceneryKind.CUPCAKE_HOUSE, houseSide * rand(20.8f, 23.2f), bankTop, rand(-7f, 7f), rand(1.15f, 1.45f), rotY = -houseSide * 0.35f))
+                        seg.scenery.add(SceneryObj(SceneryKind.HEN_NEST, s * rand(17.4f, 19.4f), bankTop, rand(-8f, 8f), rand(1.15f, 1.5f), rotY = -s * 0.25f, variant = 0))
+                        seg.scenery.add(SceneryObj(SceneryKind.CHICK, s * rand(17.2f, 20.2f), bankTop, rand(-8f, 8f), rand(1.05f, 1.35f), rotY = -s * 0.3f))
+                        if (Random.nextFloat() < 0.8f) {
+                            seg.scenery.add(SceneryObj(SceneryKind.GOLDEN_EGG, s * rand(16.8f, 18.2f), bankTop, rand(-8f, 8f), rand(1.1f, 1.45f)))
+                        }
+                        if (Random.nextFloat() < 0.6f) {
+                            seg.scenery.add(SceneryObj(SceneryKind.MARSHMALLOW_CLUSTER, s * rand(11.5f, 15.5f), -0.95f, rand(-8f, 8f), rand(0.9f, 1.3f), variant = Random.nextInt(3)))
+                        }
+                    }
+                    GameCatalog.RUNWAY_THEME_INDEX -> {
+                        // Candy Runway: gummy bears, glowing crystals, sprinkle trees and fairy lights.
+                        seg.scenery.add(SceneryObj(SceneryKind.GUMMY_BEAR, s * rand(17.2f, 19.4f), bankTop, rand(-8f, 8f), rand(1.2f, 1.6f), rotY = -s * 0.35f, variant = Random.nextInt(5)))
+                        seg.scenery.add(SceneryObj(SceneryKind.SPRINKLE_TREE, s * rand(20.2f, 23f), bankTop, rand(-8f, 8f), rand(1.1f, 1.5f), variant = Random.nextInt(3)))
+                        seg.scenery.add(SceneryObj(SceneryKind.CRYSTAL_CLUSTER, s * rand(18.2f, 20.2f), bankTop, rand(-8f, 8f), rand(1.15f, 1.55f), variant = Random.nextInt(4)))
+                        if (Random.nextFloat() < 0.8f) {
+                            seg.scenery.add(SceneryObj(SceneryKind.FAIRY_LIGHTS, s * rand(19.6f, 21.6f), bankTop, rand(-7f, 7f), rand(1.0f, 1.25f), variant = Random.nextInt(4)))
+                        }
+                        if (Random.nextFloat() < 0.35f) {
+                            seg.scenery.add(SceneryObj(SceneryKind.LOLLIPOP_DECOR, s * rand(21.6f, 24f), bankTop, rand(-8f, 8f), rand(1.0f, 1.35f), variant = Random.nextInt(3)))
+                        }
+                    }
+                    GameCatalog.BURGER_THEME_INDEX -> {
+                        // Burger Boulevard: burgers, fries, hot dogs, soda cups and pretzels.
+                        seg.scenery.add(SceneryObj(SceneryKind.FAST_FOOD, s * rand(17.4f, 19.6f), bankTop, rand(-8f, 8f), rand(1.25f, 1.65f), rotY = -s * 0.30f, variant = if (s < 0) 0 else 1))
+                        seg.scenery.add(SceneryObj(SceneryKind.FAST_FOOD, s * rand(19.8f, 22.4f), bankTop, rand(-8f, 8f), rand(1.15f, 1.55f), rotY = -s * 0.30f, variant = if (s < 0) 2 else 4))
+                        if (Random.nextFloat() < 0.75f) {
+                            seg.scenery.add(SceneryObj(SceneryKind.FAST_FOOD, s * rand(21.6f, 24f), bankTop, rand(-8f, 8f), rand(1.15f, 1.5f), rotY = -s * 0.30f, variant = 3))
+                        }
+                        if (Random.nextFloat() < 0.7f) {
+                            seg.scenery.add(SceneryObj(SceneryKind.GUMMY_BEAR, s * rand(17.2f, 18.6f), bankTop, rand(-8f, 8f), rand(1.15f, 1.5f), rotY = -s * 0.35f, variant = Random.nextInt(5)))
+                        }
+                    }
+                    GameCatalog.GOLDEN_COOP_THEME_INDEX -> {
+                        // Golden Coop: the coop cottage, hens and chicks in nests, golden eggs and fairy lights.
+                        val houseSide = if (Random.nextBoolean()) 1 else -1
+                        seg.scenery.add(SceneryObj(SceneryKind.CUPCAKE_HOUSE, houseSide * rand(20.4f, 22.8f), bankTop, rand(-7f, 7f), rand(1.1f, 1.4f), rotY = -houseSide * 0.35f))
+                        seg.scenery.add(SceneryObj(SceneryKind.HEN_NEST, s * rand(17.2f, 19.2f), bankTop, rand(-8f, 8f), rand(1.15f, 1.5f), rotY = -s * 0.25f, variant = 0))
+                        seg.scenery.add(SceneryObj(SceneryKind.CHICK, s * rand(17.2f, 20.2f), bankTop, rand(-8f, 8f), rand(1.05f, 1.35f), rotY = -s * 0.3f))
+                        if (Random.nextFloat() < 0.8f) {
+                            seg.scenery.add(SceneryObj(SceneryKind.GOLDEN_EGG, s * rand(16.8f, 18.2f), bankTop, rand(-8f, 8f), rand(1.1f, 1.45f)))
+                        }
+                        if (Random.nextFloat() < 0.7f) {
+                            seg.scenery.add(SceneryObj(SceneryKind.FAIRY_LIGHTS, s * rand(19.6f, 21.8f), bankTop, rand(-7f, 7f), rand(1.0f, 1.25f), variant = Random.nextInt(4)))
+                        }
+                        if (Random.nextFloat() < 0.6f) {
+                            seg.scenery.add(SceneryObj(SceneryKind.CANDY_TREE, s * rand(23f, 26f), bankTop, rand(-8f, 8f), rand(1.0f, 1.3f), variant = 1))
+                        }
+                    }
+                    GameCatalog.GUMMY_PARADE_THEME_INDEX -> {
+                        // Gummy Bear Parade: a crowd of bright gummy bears, candy eggs, crystals and sprinkle trees.
+                        seg.scenery.add(SceneryObj(SceneryKind.GUMMY_BEAR, s * rand(17.2f, 19.2f), bankTop, rand(-8f, 8f), rand(1.25f, 1.65f), rotY = -s * 0.35f, variant = Random.nextInt(5)))
+                        seg.scenery.add(SceneryObj(SceneryKind.GUMMY_BEAR, s * rand(19.6f, 21.8f), bankTop, rand(-8f, 8f), rand(1.1f, 1.45f), rotY = -s * 0.35f, variant = Random.nextInt(5)))
+                        seg.scenery.add(SceneryObj(SceneryKind.CANDY_EGG, s * rand(18.2f, 20.4f), bankTop, rand(-8f, 8f), rand(1.05f, 1.5f), variant = Random.nextInt(4)))
+                        seg.scenery.add(SceneryObj(SceneryKind.CRYSTAL_CLUSTER, s * rand(20.4f, 22.4f), bankTop, rand(-8f, 8f), rand(1.1f, 1.5f), variant = Random.nextInt(4)))
+                        if (Random.nextFloat() < 0.8f) {
+                            seg.scenery.add(SceneryObj(SceneryKind.SPRINKLE_TREE, s * rand(22f, 25f), bankTop, rand(-8f, 8f), rand(1.1f, 1.5f), variant = Random.nextInt(3)))
+                        }
+                    }
+                    GameCatalog.CRYSTAL_NEST_THEME_INDEX -> {
+                        // Crystal Nest Circuit: nests with hens and chicks, gummy bears, crystals and sprinkle trees.
+                        seg.scenery.add(SceneryObj(SceneryKind.HEN_NEST, s * rand(17.4f, 19.4f), bankTop, rand(-8f, 8f), rand(1.15f, 1.5f), rotY = -s * 0.25f, variant = 0))
+                        seg.scenery.add(SceneryObj(SceneryKind.CHICK, s * rand(17.2f, 20f), bankTop, rand(-8f, 8f), rand(1.05f, 1.35f), rotY = -s * 0.3f))
+                        seg.scenery.add(SceneryObj(SceneryKind.GUMMY_BEAR, s * rand(18.2f, 20.2f), bankTop, rand(-8f, 8f), rand(1.05f, 1.4f), rotY = -s * 0.35f, variant = Random.nextInt(5)))
+                        seg.scenery.add(SceneryObj(SceneryKind.CRYSTAL_CLUSTER, s * rand(20.2f, 22.2f), bankTop, rand(-8f, 8f), rand(1.1f, 1.5f), variant = Random.nextInt(4)))
+                        if (Random.nextFloat() < 0.8f) {
+                            seg.scenery.add(SceneryObj(SceneryKind.GOLDEN_EGG, s * rand(16.8f, 18.2f), bankTop, rand(-8f, 8f), rand(1.05f, 1.4f)))
+                        }
+                        if (Random.nextFloat() < 0.7f) {
+                            seg.scenery.add(SceneryObj(SceneryKind.SPRINKLE_TREE, s * rand(22f, 25f), bankTop, rand(-8f, 8f), rand(1.1f, 1.45f), variant = Random.nextInt(3)))
+                        }
+                    }
+                    GameCatalog.SNACK_THEME_INDEX -> {
+                        // Midnight Fast Food Rush: burgers, fries, hot dogs, soda cups and pretzels.
+                        seg.scenery.add(SceneryObj(SceneryKind.FAST_FOOD, s * rand(17.4f, 19.6f), bankTop, rand(-8f, 8f), rand(1.25f, 1.65f), rotY = -s * 0.30f, variant = if (s < 0) 0 else 1))
+                        seg.scenery.add(SceneryObj(SceneryKind.FAST_FOOD, s * rand(19.8f, 22.4f), bankTop, rand(-8f, 8f), rand(1.15f, 1.55f), rotY = -s * 0.30f, variant = if (s < 0) 2 else 4))
+                        if (Random.nextFloat() < 0.7f) {
+                            seg.scenery.add(SceneryObj(SceneryKind.FAST_FOOD, s * rand(21.6f, 24f), bankTop, rand(-8f, 8f), rand(1.15f, 1.5f), rotY = -s * 0.30f, variant = 3))
+                        }
+                        if (Random.nextFloat() < 0.6f) {
+                            seg.scenery.add(SceneryObj(SceneryKind.GUMMY_BEAR, s * rand(17.2f, 18.6f), bankTop, rand(-8f, 8f), rand(1.15f, 1.5f), rotY = -s * 0.35f, variant = Random.nextInt(5)))
+                        }
+                    }
+                    else -> {}
+                }
+            }
+            // Ice cream cone hills behind the bank, tall enough to stand over it.
+            if (Random.nextFloat() < 0.9f) {
+                seg.scenery.add(SceneryObj(SceneryKind.WAFFLE_MOUNTAIN, sideSign() * rand(30f, 42f), 0f, rand(-8f, 8f), rand(1.5f, 2.1f), variant = 0))
+            }
         }
-        if (Random.nextFloat() < 0.45f) {
-            seg.scenery.add(SceneryObj(SceneryKind.CUPCAKE, -21.5f - rand(0f, 4f), 2.4f, rand(-7f, 7f), rand(1.25f, 1.65f)))
+
+        // Sugar Boulevard (level 253): a pastel candy city with swirl lollipop trees, wafer
+        // buildings with cream cone roofs and cherries, and cotton candy clouds in the sky.
+        if (lv.themeIndex == GameCatalog.SUGAR_BOULEVARD_THEME_INDEX) {
+            val bankTop = 2.64f
+            for (s in intArrayOf(-1, 1)) {
+                seg.scenery.add(
+                    SceneryObj(
+                        SceneryKind.LOLLIPOP_TREE, s * rand(17.1f, 18.2f), bankTop, rand(-8f, 8f),
+                        rand(1.25f, 1.65f), variant = Random.nextInt(3)
+                    )
+                )
+                seg.scenery.add(
+                    SceneryObj(
+                        SceneryKind.CANDY_BUILDING, s * rand(22.4f, 25.4f), bankTop, rand(-6.5f, 6.5f),
+                        rand(1.0f, 1.35f), variant = Random.nextInt(5)
+                    )
+                )
+                if (Random.nextFloat() < 0.35f) {
+                    seg.scenery.add(
+                        SceneryObj(
+                            SceneryKind.LOLLIPOP_TREE, s * rand(19.2f, 20.6f), bankTop, rand(-8f, 8f),
+                            rand(0.95f, 1.2f), variant = Random.nextInt(3)
+                        )
+                    )
+                }
+            }
+            // Cotton candy clouds drift above the buildings.
+            if (Random.nextFloat() < 0.85f) {
+                seg.scenery.add(
+                    SceneryObj(
+                        SceneryKind.COTTON_CLOUD, sideSign() * rand(20f, 34f), rand(14f, 20f), rand(-8f, 8f),
+                        rand(1.0f, 1.6f), variant = Random.nextInt(2)
+                    )
+                )
+            }
         }
-        if (Random.nextFloat() < 0.35f) {
-            seg.scenery.add(SceneryObj(SceneryKind.WINDMILL, sideSign() * rand(23f, 29f), 2.4f, rand(-6f, 6f), rand(1.0f, 1.25f)))
+
+        // Sugar Metropolis (level 254): a golden-hour candy city with towering skyscrapers,
+        // glowing billboards, candy cane street lamps, lollipop traffic lights and street props.
+        if (lv.themeIndex == GameCatalog.SUGAR_METROPOLIS_THEME_INDEX) {
+            val bankTop = 2.64f
+            for (s in intArrayOf(-1, 1)) {
+                // Street lamp and a lollipop traffic light beside the road.
+                seg.scenery.add(
+                    SceneryObj(
+                        SceneryKind.STREET_LAMP, s * rand(16.9f, 17.5f), bankTop, rand(-8f, 8f),
+                        rand(0.95f, 1.15f), side = s
+                    )
+                )
+                if (Random.nextFloat() < 0.45f) {
+                    seg.scenery.add(
+                        SceneryObj(
+                            SceneryKind.TRAFFIC_LIGHT, s * rand(17.0f, 17.4f), bankTop, rand(-7f, 7f),
+                            rand(1.30f, 1.50f), side = s
+                        )
+                    )
+                }
+                if (Random.nextFloat() < 0.65f) {
+                    seg.scenery.add(
+                        SceneryObj(
+                            SceneryKind.CITY_PROP, s * rand(19.1f, 20.3f), bankTop, rand(-8f, 8f),
+                            rand(0.95f, 1.25f), variant = if (Random.nextFloat() < 0.5f) 0 else 1, side = s
+                        )
+                    )
+                }
+                // Front row of skyscrapers, then the tall back row of the skyline.
+                seg.scenery.add(
+                    SceneryObj(
+                        SceneryKind.SKYSCRAPER, s * rand(23f, 25.8f), bankTop, rand(-6.5f, 6.5f),
+                        rand(1.0f, 1.3f), variant = Random.nextInt(4)
+                    )
+                )
+                if (Random.nextFloat() < 0.65f) {
+                    seg.scenery.add(
+                        SceneryObj(
+                            SceneryKind.SKYSCRAPER, s * rand(28.4f, 31f), bankTop, rand(-7.5f, 7.5f),
+                            rand(1.25f, 1.6f), variant = Random.nextInt(4)
+                        )
+                    )
+                }
+            }
         }
-        if (Random.nextFloat() < 0.9f) {
-            val s = sideSign()
-            seg.scenery.add(SceneryObj(SceneryKind.CANDY_TREE, s * rand(19f, 27f), 2.4f, rand(-8.5f, 8.5f), rand(1.05f, 1.5f), treeKind = treeKind))
+
+        // Candy Critter Kingdom (level 255): the sunny critter city from Candy City Dash, with
+        // tiled sidewalks, cotton-candy trees, hopping sidewalk critters, critter towers, candy cane
+        // street lamps, a monorail bridge and a candy blimp in the sky.
+        if (lv.themeIndex == GameCatalog.CRITTER_KINGDOM_THEME_INDEX) {
+            // The tiled sidewalk top is at y 0.28; the mint meadow beside it is at y -0.55.
+            val sidewalkTop = 0.28f
+            val meadowTop = -0.55f
+            for (s in intArrayOf(-1, 1)) {
+                // Hopping gummy critter (frog or bunny) on the tiled sidewalk beside the road.
+                seg.scenery.add(
+                    SceneryObj(
+                        SceneryKind.CRITTER, s * rand(13.8f, 14.4f), sidewalkTop, rand(-7f, 7f),
+                        rand(0.95f, 1.2f), rotY = -s * 1.35f, variant = if (s < 0) 0 else 1, side = s
+                    )
+                )
+                // Candy-cane street lamp and (sometimes) a lollipop traffic light.
+                seg.scenery.add(
+                    SceneryObj(
+                        SceneryKind.STREET_LAMP, s * rand(14.7f, 15.2f), sidewalkTop, rand(-8f, 8f),
+                        rand(0.95f, 1.1f), side = s
+                    )
+                )
+                if (Random.nextFloat() < 0.4f) {
+                    seg.scenery.add(
+                        SceneryObj(
+                            SceneryKind.TRAFFIC_LIGHT, s * rand(14.4f, 14.8f), sidewalkTop, rand(-6.5f, 6.5f),
+                            rand(0.92f, 1.05f), side = s
+                        )
+                    )
+                }
+                // Cotton-candy woodland tree with a wafer trunk on the mint meadow.
+                if (Random.nextFloat() < 0.72f) {
+                    seg.scenery.add(
+                        SceneryObj(
+                            SceneryKind.CRITTER_TREE, s * rand(16.6f, 18.4f), meadowTop, rand(-8f, 8f),
+                            rand(0.95f, 1.3f), variant = Random.nextInt(4)
+                        )
+                    )
+                }
+                // Front row of critter towers, then the tall back row of the skyline.
+                seg.scenery.add(
+                    SceneryObj(
+                        SceneryKind.SKYSCRAPER, s * rand(23.2f, 25.4f), meadowTop, rand(-6.5f, 6.5f),
+                        rand(0.95f, 1.2f), variant = Random.nextInt(4)
+                    )
+                )
+                if (Random.nextFloat() < 0.6f) {
+                    seg.scenery.add(
+                        SceneryObj(
+                            SceneryKind.SKYSCRAPER, s * rand(27.8f, 30.4f), meadowTop, rand(-7.5f, 7.5f),
+                            rand(1.2f, 1.5f), variant = Random.nextInt(4)
+                        )
+                    )
+                }
+            }
+            // Elevated candy monorail bridge crosses the avenue every fourth block.
+            val critterSeg = ((-seg.z) / PhysicsConfig.SEG_LEN).roundToInt()
+            if (critterSeg % 4 == 1) {
+                seg.scenery.add(SceneryObj(SceneryKind.MONORAIL, 0f, 0f, 0f))
+            }
         }
-        if (Random.nextFloat() < 0.55f) {
-            val s = sideSign()
-            seg.scenery.add(SceneryObj(SceneryKind.GUMMY_BEAR, s * rand(18.5f, 22f), 2.4f, rand(-8f, 8f), rand(1.0f, 1.35f), rotY = -s * 0.3f))
+
+        // Ice Cream Cloudland (level 256): giant ice cream cones, cherries and balloons in the clouds.
+        if (lv.themeIndex == GameCatalog.ICE_CREAM_THEME_INDEX) {
+            for (s in intArrayOf(-1, 1)) {
+                seg.scenery.add(SceneryObj(SceneryKind.ICE_CREAM_SUNDAE, s * rand(19.5f, 22.5f), 0f, rand(-7f, 7f), rand(1.15f, 1.55f), rotY = -s * 0.25f, variant = Random.nextInt(3)))
+                if (Random.nextFloat() < 0.7f) {
+                    seg.scenery.add(SceneryObj(SceneryKind.CHERRY_DECOR, s * rand(14.2f, 15.6f), 0f, rand(-8f, 8f), rand(1.0f, 1.4f), variant = Random.nextInt(3)))
+                }
+                if (Random.nextFloat() < 0.55f) {
+                    seg.scenery.add(SceneryObj(SceneryKind.BALLOON, s * rand(16f, 26f), rand(11f, 18f), rand(-8f, 8f), rand(1.0f, 1.5f), variant = Random.nextInt(3)))
+                }
+            }
+        }
+
+        // Boba Lantern Lane (level 257): wooden stalls, giant boba cups and strings of lanterns.
+        if (lv.themeIndex == GameCatalog.BOBA_THEME_INDEX) {
+            for (s in intArrayOf(-1, 1)) {
+                seg.scenery.add(SceneryObj(SceneryKind.BOBA_STALL, s * rand(18.2f, 20.2f), 0f, rand(-7f, 7f), rand(1.0f, 1.25f), rotY = -s * 0.35f, variant = Random.nextInt(3)))
+                if (Random.nextFloat() < 0.75f) {
+                    seg.scenery.add(SceneryObj(SceneryKind.BOBA_CUP, s * rand(23.5f, 26.5f), 0f, rand(-6f, 6f), rand(1.1f, 1.5f), variant = Random.nextInt(3)))
+                }
+            }
+            val segIdxB = ((-seg.z) / PhysicsConfig.SEG_LEN).roundToInt()
+            if (segIdxB % 2 == 0) {
+                seg.scenery.add(SceneryObj(SceneryKind.LANTERN_STRING, 0f, 0f, 0f))
+            }
+        }
+
+        // Marshmallow Meltdown (level 258): pink lava geysers, marshmallows and graham rocks.
+        if (lv.themeIndex == GameCatalog.MARSHMALLOW_THEME_INDEX) {
+            for (s in intArrayOf(-1, 1)) {
+                seg.scenery.add(SceneryObj(SceneryKind.MARSHMALLOW_GEYSER, s * rand(18.5f, 21.5f), 0f, rand(-7f, 7f), rand(1.05f, 1.5f), variant = Random.nextInt(2)))
+                if (Random.nextFloat() < 0.8f) {
+                    seg.scenery.add(SceneryObj(SceneryKind.GRAHAM_ROCK, s * rand(14.2f, 16.2f), 0f, rand(-8f, 8f), rand(0.9f, 1.25f), variant = Random.nextInt(3)))
+                }
+                if (Random.nextFloat() < 0.6f) {
+                    seg.scenery.add(SceneryObj(SceneryKind.MARSHMALLOW_CLUSTER, s * rand(22.5f, 25f), 0f, rand(-7f, 7f), rand(1.1f, 1.5f), variant = Random.nextInt(3)))
+                }
+            }
+        }
+
+        // Crystal Cavern (level 259): crystal cave walls, glowing clusters and hanging stalactites.
+        if (lv.themeIndex == GameCatalog.CRYSTAL_CAVE_THEME_INDEX) {
+            for (s in intArrayOf(-1, 1)) {
+                seg.scenery.add(SceneryObj(SceneryKind.CRYSTAL_CAVE_WALL, s * rand(21.5f, 24f), 0f, rand(-6f, 6f), rand(1.1f, 1.5f), variant = Random.nextInt(4)))
+                seg.scenery.add(SceneryObj(SceneryKind.CRYSTAL_CLUSTER, s * rand(14.6f, 16.8f), 0f, rand(-8f, 8f), rand(1.1f, 1.55f), variant = Random.nextInt(4)))
+            }
+            seg.scenery.add(SceneryObj(SceneryKind.CRYSTAL_CEILING, 0f, 0f, 0f))
+        }
+
+        // Gingerbread Aurora (level 260): a snowy village at night with icing-roofed gingerbread
+        // cottages, frosted pines, giant lollipops, candy cane fences and gumdrop snow mounds.
+        if (lv.themeIndex == GameCatalog.GINGERBREAD_THEME_INDEX) {
+            for (s in intArrayOf(-1, 1)) {
+                seg.scenery.add(
+                    SceneryObj(
+                        SceneryKind.GINGER_COTTAGE, s * rand(19.2f, 21.8f), 0f, rand(-7.5f, 7.5f),
+                        rand(1.0f, 1.28f), rotY = -s * 0.32f, variant = Random.nextInt(3), side = s
+                    )
+                )
+                if (Random.nextFloat() < 0.8f) {
+                    seg.scenery.add(SceneryObj(SceneryKind.SNOW_PINE, s * rand(15.8f, 18.4f), 0f, rand(-8f, 8f), rand(0.9f, 1.3f), variant = Random.nextInt(3)))
+                }
+                if (Random.nextFloat() < 0.65f) {
+                    seg.scenery.add(SceneryObj(SceneryKind.GIANT_LOLLIPOP, s * rand(15.4f, 17.8f), 0f, rand(-8f, 8f), rand(1.0f, 1.4f), variant = Random.nextInt(3)))
+                }
+                if (Random.nextFloat() < 0.7f) {
+                    seg.scenery.add(SceneryObj(SceneryKind.CANDY_FENCE, s * rand(12.6f, 13.6f), 0f, rand(-8f, 8f), rand(0.95f, 1.2f)))
+                }
+                if (Random.nextFloat() < 0.7f) {
+                    seg.scenery.add(SceneryObj(SceneryKind.SNOW_MOUND, s * rand(13.8f, 15.6f), 0f, rand(-8f, 8f), rand(0.95f, 1.35f), variant = Random.nextInt(4)))
+                }
+                if (Random.nextFloat() < 0.35f) {
+                    seg.scenery.add(SceneryObj(SceneryKind.SNOW_MOUND, s * rand(22f, 24.5f), 0f, rand(-7f, 7f), rand(1.4f, 1.9f), variant = Random.nextInt(4)))
+                }
+            }
+        }
+
+        // Neon Candy Arcade (level 261): a synthwave arcade with glowing cabinets, neon candy
+        // canes, wireframe mountains, arcade floor buttons and glowing lollipops.
+        if (lv.themeIndex == GameCatalog.NEON_ARCADE_THEME_INDEX) {
+            for (s in intArrayOf(-1, 1)) {
+                seg.scenery.add(
+                    SceneryObj(
+                        SceneryKind.ARCADE_CABINET, s * rand(15.6f, 17.8f), 0f, rand(-8f, 8f),
+                        rand(1.0f, 1.3f), rotY = -s * 0.5f, variant = Random.nextInt(4), side = s
+                    )
+                )
+                if (Random.nextFloat() < 0.8f) {
+                    seg.scenery.add(SceneryObj(SceneryKind.NEON_CANE, s * rand(14.2f, 15.4f), 0f, rand(-8f, 8f), rand(0.95f, 1.25f)))
+                }
+                if (Random.nextFloat() < 0.85f) {
+                    seg.scenery.add(SceneryObj(SceneryKind.WIRE_MOUNTAIN, s * rand(21f, 24.5f), 0f, rand(-8f, 8f), rand(1.0f, 1.45f), variant = Random.nextInt(3)))
+                }
+                if (Random.nextFloat() < 0.7f) {
+                    seg.scenery.add(SceneryObj(SceneryKind.ARCADE_PAD, s * rand(11.9f, 13.4f), 0f, rand(-8f, 8f), rand(0.95f, 1.25f), variant = Random.nextInt(3)))
+                }
+                if (Random.nextFloat() < 0.65f) {
+                    seg.scenery.add(SceneryObj(SceneryKind.NEON_LOLLIPOP, s * rand(13.4f, 15.2f), 0f, rand(-8f, 8f), rand(0.9f, 1.2f), variant = Random.nextInt(3)))
+                }
+            }
+        }
+
+        // Gummy Jungle (level 262): gummy bear statues, jellybean jungle trees, jello hills,
+        // spotted mushrooms, jellybean border piles and a chocolate waterfall cliff.
+        if (lv.themeIndex == GameCatalog.GUMMY_JUNGLE_THEME_INDEX) {
+            for (s in intArrayOf(-1, 1)) {
+                if (Random.nextFloat() < 0.85f) {
+                    seg.scenery.add(SceneryObj(SceneryKind.GUMMY_TREE, s * rand(16.8f, 19.6f), 0f, rand(-8f, 8f), rand(0.95f, 1.35f), rotY = -s * 0.2f, variant = Random.nextInt(3), side = s))
+                }
+                if (Random.nextFloat() < 0.7f) {
+                    seg.scenery.add(SceneryObj(SceneryKind.GUMMY_BEAR_STATUE, s * rand(12.6f, 14.0f), 0f, rand(-8f, 8f), rand(1.05f, 1.35f), rotY = -s * 0.45f, variant = Random.nextInt(4), side = s))
+                }
+                if (Random.nextFloat() < 0.65f) {
+                    seg.scenery.add(SceneryObj(SceneryKind.JELLO_HILL, s * rand(15.0f, 16.4f), 0f, rand(-8f, 8f), rand(0.9f, 1.2f), variant = Random.nextInt(3)))
+                }
+                if (Random.nextFloat() < 0.6f) {
+                    seg.scenery.add(SceneryObj(SceneryKind.JUNGLE_MUSHROOM, s * rand(12.2f, 13.4f), 0f, rand(-8f, 8f), rand(0.85f, 1.2f), variant = Random.nextInt(3)))
+                }
+                if (Random.nextFloat() < 0.45f) {
+                    seg.scenery.add(SceneryObj(SceneryKind.JELLY_BEAN_ROW, s * 12.0f, 0f, rand(-6f, 6f), rand(0.9f, 1.15f), variant = Random.nextInt(3), side = s))
+                }
+                if (Random.nextFloat() < 0.3f) {
+                    seg.scenery.add(SceneryObj(SceneryKind.JELLO_HILL, s * rand(21f, 23.5f), 0f, rand(-6f, 6f), rand(1.7f, 2.3f), variant = Random.nextInt(3)))
+                }
+            }
+            if (Random.nextFloat() < 0.3f) {
+                seg.scenery.add(SceneryObj(SceneryKind.JUNGLE_FALLS, 23f, 0f, rand(-4f, 4f), rand(1.1f, 1.45f), variant = Random.nextInt(2)))
+            }
+        }
+
+        // Churro Canyon (level 263): churro cacti and columns, churro star sculptures, waffle
+        // sandwich fences, churro stick piles and sugar-dusted canyon rocks.
+        if (lv.themeIndex == GameCatalog.CHURRO_CANYON_THEME_INDEX) {
+            for (s in intArrayOf(-1, 1)) {
+                if (Random.nextFloat() < 0.8f) {
+                    seg.scenery.add(SceneryObj(SceneryKind.CHURRO_COLUMN, s * rand(18.2f, 22.5f), 0f, rand(-8f, 8f), rand(1.0f, 1.7f), variant = Random.nextInt(3), side = s))
+                }
+                if (Random.nextFloat() < 0.7f) {
+                    seg.scenery.add(SceneryObj(SceneryKind.CHURRO_CACTUS, s * rand(14.2f, 16.0f), 0f, rand(-8f, 8f), rand(0.95f, 1.3f), rotY = -s * 0.3f, variant = Random.nextInt(2), side = s))
+                }
+                if (Random.nextFloat() < 0.5f) {
+                    seg.scenery.add(SceneryObj(SceneryKind.CHURRO_STAR, s * rand(15.8f, 18.6f), 0f, rand(-8f, 8f), rand(1.1f, 1.6f), rotY = -s * 0.2f, variant = Random.nextInt(2), side = s))
+                }
+                if (Random.nextFloat() < 0.75f) {
+                    seg.scenery.add(SceneryObj(SceneryKind.WAFFLE_FENCE, s * rand(11.9f, 12.8f), 0f, rand(-8f, 8f), rand(0.95f, 1.2f), variant = Random.nextInt(2), side = s))
+                }
+                if (Random.nextFloat() < 0.7f) {
+                    seg.scenery.add(SceneryObj(SceneryKind.CHURRO_PILE, s * rand(12.9f, 14.0f), 0f, rand(-8f, 8f), rand(0.9f, 1.2f), variant = Random.nextInt(2)))
+                }
+                if (Random.nextFloat() < 0.6f) {
+                    seg.scenery.add(SceneryObj(SceneryKind.GRAHAM_ROCK, s * rand(23f, 26f), 0f, rand(-6f, 6f), rand(1.3f, 1.9f), variant = Random.nextInt(3)))
+                }
+            }
+        }
+
+        // Pancake Hills (level 264): pancake stacks with syrup and butter, autumn trees, butter and
+        // milk cubes, blueberry bushes and waffle fences.
+        if (lv.themeIndex == GameCatalog.PANCAKE_HILLS_THEME_INDEX) {
+            for (s in intArrayOf(-1, 1)) {
+                seg.scenery.add(SceneryObj(SceneryKind.PANCAKE_STACK, s * rand(15.8f, 18.6f), 0f, rand(-8f, 8f), rand(1.0f, 1.5f), rotY = -s * 0.25f, variant = Random.nextInt(3), side = s))
+                if (Random.nextFloat() < 0.75f) {
+                    seg.scenery.add(SceneryObj(SceneryKind.AUTUMN_TREE, s * rand(17.2f, 20.4f), 0f, rand(-8f, 8f), rand(0.95f, 1.35f), variant = Random.nextInt(3), side = s))
+                }
+                if (Random.nextFloat() < 0.7f) {
+                    seg.scenery.add(SceneryObj(SceneryKind.WAFFLE_FENCE, s * rand(11.9f, 12.8f), 0f, rand(-8f, 8f), rand(0.9f, 1.15f), variant = Random.nextInt(2), side = s))
+                }
+                if (Random.nextFloat() < 0.65f) {
+                    seg.scenery.add(SceneryObj(SceneryKind.BUTTER_CUBE, s * rand(12.9f, 14.3f), 0f, rand(-8f, 8f), rand(0.9f, 1.25f), variant = Random.nextInt(2)))
+                }
+                if (Random.nextFloat() < 0.55f) {
+                    seg.scenery.add(SceneryObj(SceneryKind.BLUEBERRY_BUSH, s * rand(13.2f, 14.6f), 0f, rand(-8f, 8f), rand(0.9f, 1.2f), variant = Random.nextInt(2)))
+                }
+                if (Random.nextFloat() < 0.5f) {
+                    seg.scenery.add(SceneryObj(SceneryKind.PANCAKE_STACK, s * rand(22f, 25f), 0f, rand(-6f, 6f), rand(1.7f, 2.2f), variant = Random.nextInt(3), side = s))
+                }
+            }
+        }
+
+        // Cotton Candy Carnival (level 265): candy swirl posts, cotton candy trees, striped tents,
+        // strings of fairy lights and swirled frosting puffs above pink and blue cloud banks.
+        if (lv.themeIndex == GameCatalog.COTTON_CARNIVAL_THEME_INDEX) {
+            for (s in intArrayOf(-1, 1)) {
+                if (Random.nextFloat() < 0.8f) {
+                    seg.scenery.add(SceneryObj(SceneryKind.CANDY_SWIRL_POST, s * rand(11.6f, 12.3f), 0f, rand(-8f, 8f), rand(0.95f, 1.2f), variant = Random.nextInt(2), side = s))
+                }
+                if (Random.nextFloat() < 0.7f) {
+                    seg.scenery.add(SceneryObj(SceneryKind.COTTON_TREE, s * rand(13.8f, 16.0f), 0f, rand(-8f, 8f), rand(0.95f, 1.35f), variant = Random.nextInt(3), side = s))
+                }
+                if (Random.nextFloat() < 0.5f) {
+                    seg.scenery.add(SceneryObj(SceneryKind.CARNIVAL_TENT, s * rand(18f, 21f), 0f, rand(-8f, 8f), rand(1.0f, 1.4f), rotY = -s * 0.3f, variant = Random.nextInt(2), side = s))
+                }
+                if (Random.nextFloat() < 0.65f) {
+                    seg.scenery.add(SceneryObj(SceneryKind.CARNIVAL_LIGHTS, s * rand(12.8f, 13.6f), 0f, rand(-8f, 8f), 1f, variant = 0, side = s))
+                }
+                if (Random.nextFloat() < 0.7f) {
+                    seg.scenery.add(SceneryObj(SceneryKind.COTTON_CLOUD, s * rand(14.6f, 19.5f), 0f, rand(-8f, 8f), rand(1.1f, 1.9f), variant = Random.nextInt(4)))
+                }
+                if (Random.nextFloat() < 0.55f) {
+                    seg.scenery.add(SceneryObj(SceneryKind.SWIRL_PUFF, s * rand(12.9f, 13.9f), 0f, rand(-8f, 8f), rand(0.9f, 1.2f), variant = Random.nextInt(3)))
+                }
+            }
+        }
+
+        // Candy Cove Boardwalk (level 266): sandy islands with coral rocks, palm trees, pearls,
+        // rock arches, jellyfish, beach umbrellas and striped swim rings on a turquoise sea.
+        if (lv.themeIndex == GameCatalog.COVE_BOARDWALK_THEME_INDEX) {
+            for (s in intArrayOf(-1, 1)) {
+                if (Random.nextFloat() < 0.8f) {
+                    seg.scenery.add(SceneryObj(SceneryKind.SEA_ISLAND, s * rand(14.6f, 16.4f), 0f, rand(-8f, 8f), rand(1.0f, 1.4f), rotY = -s * 0.15f, variant = Random.nextInt(3), side = s))
+                }
+                if (Random.nextFloat() < 0.65f) {
+                    seg.scenery.add(SceneryObj(SceneryKind.CORAL_ROCK, s * rand(16.2f, 18.4f), 0f, rand(-8f, 8f), rand(1.0f, 1.45f), rotY = -s * 0.25f, variant = Random.nextInt(4), side = s))
+                }
+                if (Random.nextFloat() < 0.55f) {
+                    seg.scenery.add(SceneryObj(SceneryKind.PALM_TREE, s * rand(16.8f, 19.2f), 0f, rand(-8f, 8f), rand(1.0f, 1.5f), rotY = -s * 0.2f, variant = Random.nextInt(2), side = s))
+                }
+                if (Random.nextFloat() < 0.45f) {
+                    seg.scenery.add(SceneryObj(SceneryKind.BEACH_UMBRELLA, s * rand(13.8f, 15.0f), 0f, rand(-8f, 8f), rand(0.95f, 1.2f), rotY = -s * 0.35f, variant = Random.nextInt(3), side = s))
+                }
+                if (Random.nextFloat() < 0.5f) {
+                    seg.scenery.add(SceneryObj(SceneryKind.SWIM_RING, s * rand(10.2f, 12.2f), 0.1f, rand(-8f, 8f), rand(0.95f, 1.2f), variant = Random.nextInt(2), side = s))
+                }
+                if (Random.nextFloat() < 0.55f) {
+                    seg.scenery.add(SceneryObj(SceneryKind.PEARL_CLUSTER, s * rand(13.2f, 14.4f), 0f, rand(-8f, 8f), rand(0.95f, 1.25f), variant = Random.nextInt(2), side = s))
+                }
+            }
+            if (Random.nextFloat() < 0.28f) {
+                seg.scenery.add(SceneryObj(SceneryKind.CORAL_ARCH, (if (Random.nextBoolean()) -1 else 1) * rand(19f, 22f), 0f, rand(-6f, 6f), rand(1.15f, 1.45f), rotY = 0.3f, side = 1))
+            }
+        }
+
+        // Donut Factory (level 267): conveyor belts of donuts, mixing bowls with pink icing, donut
+        // gears, icing tanks, glowing ovens, ceiling lamps, pipes and donut piles.
+        if (lv.themeIndex == GameCatalog.DONUT_FACTORY_THEME_INDEX) {
+            for (s in intArrayOf(-1, 1)) {
+                seg.scenery.add(SceneryObj(SceneryKind.CONVEYOR_BELT, s * rand(13.6f, 15.2f), 0f, rand(-8f, 8f), rand(1.0f, 1.25f), rotY = 0f, variant = Random.nextInt(2), side = s))
+                if (Random.nextFloat() < 0.65f) {
+                    seg.scenery.add(SceneryObj(SceneryKind.MIXING_BOWL, s * rand(15.8f, 17.4f), 0f, rand(-8f, 8f), rand(1.0f, 1.35f), variant = Random.nextInt(2), side = s))
+                }
+                if (Random.nextFloat() < 0.6f) {
+                    seg.scenery.add(SceneryObj(SceneryKind.FACTORY_GEAR, s * rand(18.2f, 20.6f), 0f, rand(-8f, 8f), rand(1.05f, 1.5f), rotY = -s * 0.3f, variant = Random.nextInt(3), side = s))
+                }
+                if (Random.nextFloat() < 0.55f) {
+                    seg.scenery.add(SceneryObj(SceneryKind.ICING_TANK, s * rand(16.4f, 18.2f), 0f, rand(-8f, 8f), rand(1.0f, 1.35f), variant = Random.nextInt(2), side = s))
+                }
+                if (Random.nextFloat() < 0.45f) {
+                    seg.scenery.add(SceneryObj(SceneryKind.DONUT_OVEN, s * rand(17.6f, 19.4f), 0f, rand(-8f, 8f), rand(1.1f, 1.45f), rotY = -s * 0.35f, variant = Random.nextInt(2), side = s))
+                }
+                if (Random.nextFloat() < 0.5f) {
+                    seg.scenery.add(SceneryObj(SceneryKind.DONUT_PILE, s * rand(12.7f, 13.6f), 0f, rand(-8f, 8f), rand(0.9f, 1.15f), variant = Random.nextInt(3), side = s))
+                }
+                if (Random.nextFloat() < 0.65f) {
+                    seg.scenery.add(SceneryObj(SceneryKind.FACTORY_PIPE, s * rand(20.4f, 22.4f), 0f, rand(-6f, 6f), rand(1.0f, 1.45f), variant = Random.nextInt(2), side = s))
+                }
+            }
+            seg.scenery.add(SceneryObj(SceneryKind.FACTORY_LAMP, 0f, 0f, 0f))
+        }
+
+        // Patisserie City (level 268): pastel townhouses, macaron towers, cream towers, teal street
+        // lamps, macaron piles, waffle kiosks and distant pastry skyscrapers.
+        if (lv.themeIndex == GameCatalog.PATISSERIE_CITY_THEME_INDEX) {
+            for (s in intArrayOf(-1, 1)) {
+                seg.scenery.add(SceneryObj(SceneryKind.PASTRY_BUILDING, s * rand(18.6f, 20.4f), 0f, rand(-8f, 8f), rand(1.0f, 1.35f), rotY = -s * 0.28f, variant = Random.nextInt(4), side = s))
+                if (Random.nextFloat() < 0.75f) {
+                    seg.scenery.add(SceneryObj(SceneryKind.MACARON_TOWER, s * rand(16.4f, 18.0f), 0f, rand(-8f, 8f), rand(1.0f, 1.45f), rotY = -s * 0.2f, variant = Random.nextInt(4), side = s))
+                }
+                if (Random.nextFloat() < 0.6f) {
+                    seg.scenery.add(SceneryObj(SceneryKind.CREAM_TOWER, s * rand(17.8f, 19.6f), 0f, rand(-8f, 8f), rand(1.0f, 1.4f), variant = Random.nextInt(2), side = s))
+                }
+                if (Random.nextFloat() < 0.55f) {
+                    seg.scenery.add(SceneryObj(SceneryKind.WAFFLE_KIOSK, s * rand(15.2f, 16.6f), 0f, rand(-8f, 8f), rand(0.95f, 1.25f), rotY = -s * 0.3f, variant = Random.nextInt(2), side = s))
+                }
+                if (Random.nextFloat() < 0.8f) {
+                    seg.scenery.add(SceneryObj(SceneryKind.PASTRY_LAMP, s * rand(9.9f, 10.4f), 0f, rand(-8f, 8f), rand(0.95f, 1.1f), variant = 0, side = s))
+                }
+                if (Random.nextFloat() < 0.7f) {
+                    seg.scenery.add(SceneryObj(SceneryKind.MACARON_PILE, s * rand(9.2f, 9.9f), 0f, rand(-8f, 8f), rand(0.95f, 1.15f), variant = Random.nextInt(4), side = s))
+                }
+                if (Random.nextFloat() < 0.4f) {
+                    seg.scenery.add(SceneryObj(SceneryKind.PASTRY_SKYSCRAPER, s * rand(25f, 29f), 0f, rand(-8f, 8f), rand(1.2f, 1.7f), rotY = -s * 0.2f, variant = Random.nextInt(4), side = s))
+                }
+            }
+        }
+
+
+        // Frost Crystal Grotto (level 269): ice spires, lantern posts, snow pines, crystal clusters
+        // and snowy ice arches along a frozen blue snowflake track.
+        if (lv.themeIndex == GameCatalog.FROST_GROTTO_THEME_INDEX) {
+            for (s in intArrayOf(-1, 1)) {
+                seg.scenery.add(SceneryObj(SceneryKind.FROST_ICE_SPIRE, s * rand(18.5f, 21.5f), 0f, rand(-8f, 8f), rand(1.0f, 1.45f), variant = Random.nextInt(4), side = s))
+                if (Random.nextFloat() < 0.8f) {
+                    seg.scenery.add(SceneryObj(SceneryKind.FROST_SNOW_PINE, s * rand(15.8f, 18.2f), 0f, rand(-8f, 8f), rand(0.95f, 1.35f), variant = Random.nextInt(3)))
+                }
+                if (Random.nextFloat() < 0.75f) {
+                    seg.scenery.add(SceneryObj(SceneryKind.FROST_CRYSTAL_CLUSTER, s * rand(13.2f, 15.0f), 0f, rand(-8f, 8f), rand(1.0f, 1.45f), variant = Random.nextInt(4)))
+                }
+                if (Random.nextFloat() < 0.75f) {
+                    seg.scenery.add(SceneryObj(SceneryKind.FROST_LANTERN_POST, s * rand(10.6f, 11.4f), 0f, rand(-8f, 8f), rand(0.95f, 1.1f), side = s))
+                }
+                if (Random.nextFloat() < 0.3f) {
+                    seg.scenery.add(SceneryObj(SceneryKind.FROST_ICE_ARCH, s * rand(22f, 25f), 0f, rand(-5f, 5f), rand(1.2f, 1.6f), rotY = -s * 0.25f))
+                }
+            }
+        }
+
+        // Cloud Kingdom (level 270): floating grass islands with waterfalls, rainbow arches, gold
+        // star pillars, pastel balloons and a distant white-blue palace.
+        if (lv.themeIndex == GameCatalog.CLOUD_KINGDOM_THEME_INDEX) {
+            for (s in intArrayOf(-1, 1)) {
+                seg.scenery.add(SceneryObj(SceneryKind.CLOUD_ISLAND, s * rand(20f, 23.5f), 0f, rand(-8f, 8f), rand(1.05f, 1.5f), rotY = -s * 0.2f, variant = Random.nextInt(3), side = s))
+                if (Random.nextFloat() < 0.8f) {
+                    seg.scenery.add(SceneryObj(SceneryKind.CLOUD_STAR_PILLAR, s * rand(10.8f, 11.6f), 0f, rand(-8f, 8f), rand(0.95f, 1.15f), variant = Random.nextInt(2), side = s))
+                }
+                if (Random.nextFloat() < 0.7f) {
+                    seg.scenery.add(SceneryObj(SceneryKind.CLOUD_RAINBOW_ARCH, s * rand(15.5f, 17.5f), 0f, rand(-7f, 7f), rand(1.0f, 1.3f), rotY = -s * 0.3f, variant = Random.nextInt(2)))
+                }
+                if (Random.nextFloat() < 0.5f) {
+                    seg.scenery.add(SceneryObj(SceneryKind.CLOUD_BALLOON, s * rand(16f, 22f), 8f + rand(0f, 5f), rand(-6f, 6f), rand(0.9f, 1.3f), variant = Random.nextInt(4)))
+                }
+                if (Random.nextFloat() < 0.3f) {
+                    seg.scenery.add(SceneryObj(SceneryKind.CLOUD_PALACE, s * rand(24f, 28f), 0f, rand(-6f, 6f), rand(1.1f, 1.5f), variant = Random.nextInt(2)))
+                }
+            }
+        }
+
+        // Glowing Mushroom Grove (level 271): giant glowing mushrooms, lanterns, mossy logs,
+        // waterfall cliffs and tall glowing forest trees.
+        if (lv.themeIndex == GameCatalog.MUSHROOM_GROVE_THEME_INDEX) {
+            for (s in intArrayOf(-1, 1)) {
+                seg.scenery.add(SceneryObj(SceneryKind.MUSHROOM_GIANT, s * rand(14.5f, 17.5f), 0f, rand(-8f, 8f), rand(1.0f, 1.5f), variant = Random.nextInt(4)))
+                if (Random.nextFloat() < 0.8f) {
+                    seg.scenery.add(SceneryObj(SceneryKind.MUSHROOM_TREE, s * rand(18f, 21f), 0f, rand(-8f, 8f), rand(1.0f, 1.45f), rotY = -s * 0.2f, variant = Random.nextInt(3)))
+                }
+                if (Random.nextFloat() < 0.8f) {
+                    seg.scenery.add(SceneryObj(SceneryKind.MUSHROOM_LANTERN, s * rand(10.8f, 11.6f), 0f, rand(-8f, 8f), rand(0.95f, 1.15f), side = s))
+                }
+                if (Random.nextFloat() < 0.65f) {
+                    seg.scenery.add(SceneryObj(SceneryKind.MUSHROOM_LOG, s * rand(12.6f, 14.2f), 0f, rand(-8f, 8f), rand(0.95f, 1.2f), rotY = -s * 0.25f, variant = Random.nextInt(2)))
+                }
+                if (Random.nextFloat() < 0.35f) {
+                    seg.scenery.add(SceneryObj(SceneryKind.MUSHROOM_WATERFALL, s * rand(21f, 24f), 0f, rand(-5f, 5f), rand(1.1f, 1.5f), side = s))
+                }
+            }
+        }
+
+        // Rainbow Crystal Falls (level 272): crystal spires, floating islands with rainbow
+        // waterfalls, crystal clusters and arched bridges.
+        if (lv.themeIndex == GameCatalog.RAINBOW_FALLS_THEME_INDEX) {
+            for (s in intArrayOf(-1, 1)) {
+                seg.scenery.add(SceneryObj(SceneryKind.FALLS_CRYSTAL_SPIRE, s * rand(17.5f, 21f), 0f, rand(-8f, 8f), rand(1.05f, 1.5f), variant = Random.nextInt(4)))
+                if (Random.nextFloat() < 0.8f) {
+                    seg.scenery.add(SceneryObj(SceneryKind.FALLS_CRYSTAL_CLUSTER, s * rand(13.0f, 15.2f), 0f, rand(-8f, 8f), rand(1.0f, 1.4f), variant = Random.nextInt(4)))
+                }
+                if (Random.nextFloat() < 0.7f) {
+                    seg.scenery.add(SceneryObj(SceneryKind.FALLS_ISLAND, s * rand(20f, 23.5f), 0f, rand(-7f, 7f), rand(1.05f, 1.45f), variant = Random.nextInt(3), side = s))
+                }
+                if (Random.nextFloat() < 0.55f) {
+                    seg.scenery.add(SceneryObj(SceneryKind.FALLS_RAINBOW_FALL, s * rand(22f, 25f), 0f, rand(-5f, 5f), rand(1.15f, 1.55f), side = s))
+                }
+                if (Random.nextFloat() < 0.3f) {
+                    seg.scenery.add(SceneryObj(SceneryKind.FALLS_BRIDGE, s * rand(18f, 21f), 7f, rand(-6f, 6f), rand(1.0f, 1.3f), rotY = -s * 0.35f))
+                }
+            }
+        }
+
+        // Starlight Dreamland (level 273): cloud castles, moon gates, gold star pillars, sleeping
+        // clouds and hanging golden stars in a pastel night sky.
+        if (lv.themeIndex == GameCatalog.STARLIGHT_DREAMLAND_THEME_INDEX) {
+            for (s in intArrayOf(-1, 1)) {
+                seg.scenery.add(SceneryObj(SceneryKind.STAR_CLOUD_CASTLE, s * rand(20f, 23.5f), 0f, rand(-8f, 8f), rand(1.05f, 1.5f), variant = Random.nextInt(3), side = s))
+                if (Random.nextFloat() < 0.85f) {
+                    seg.scenery.add(SceneryObj(SceneryKind.STAR_PILLAR, s * rand(10.6f, 11.4f), 0f, rand(-8f, 8f), rand(0.95f, 1.15f), side = s))
+                }
+                if (Random.nextFloat() < 0.7f) {
+                    seg.scenery.add(SceneryObj(SceneryKind.STAR_MOON_ARCH, s * rand(15.5f, 17.5f), 0f, rand(-7f, 7f), rand(1.0f, 1.3f), rotY = -s * 0.3f, variant = Random.nextInt(2)))
+                }
+                if (Random.nextFloat() < 0.6f) {
+                    seg.scenery.add(SceneryObj(SceneryKind.STAR_SLEEP_CLOUD, s * rand(15f, 18f), 0f, rand(-7f, 7f), rand(1.0f, 1.35f), variant = Random.nextInt(2)))
+                }
+                if (Random.nextFloat() < 0.6f) {
+                    seg.scenery.add(SceneryObj(SceneryKind.STAR_HANGING_STAR, s * rand(12.5f, 14.8f), 6f + rand(0f, 3f), rand(-8f, 8f), rand(0.85f, 1.15f), variant = Random.nextInt(3)))
+                }
+            }
+        }
+
+        // Celestial Guardian Temple (level 274): stone winged cat guardians, golden arches, glowing
+        // rune blocks, hanging lanterns and floating temple ruins with waterfalls.
+        if (lv.themeIndex == GameCatalog.CELESTIAL_TEMPLE_THEME_INDEX) {
+            for (s in intArrayOf(-1, 1)) {
+                seg.scenery.add(
+                    SceneryObj(
+                        SceneryKind.TEMPLE_GUARDIAN, s * rand(18.5f, 21f), 0f, rand(-7f, 7f),
+                        rand(1.05f, 1.4f), rotY = -s * 0.4f, variant = Random.nextInt(2), side = s
+                    )
+                )
+                if (Random.nextFloat() < 0.7f) {
+                    seg.scenery.add(SceneryObj(SceneryKind.TEMPLE_ARCH, s * rand(15.2f, 17.2f), 0f, rand(-7f, 7f), rand(1.0f, 1.3f), rotY = -s * 0.3f, variant = Random.nextInt(2)))
+                }
+                if (Random.nextFloat() < 0.75f) {
+                    seg.scenery.add(SceneryObj(SceneryKind.TEMPLE_RUNE_BLOCK, s * rand(11.2f, 12.4f), 0f, rand(-8f, 8f), rand(0.95f, 1.15f), variant = Random.nextInt(3), side = s))
+                }
+                if (Random.nextFloat() < 0.65f) {
+                    seg.scenery.add(SceneryObj(SceneryKind.TEMPLE_LANTERN, s * rand(13.2f, 14.6f), 3.2f + rand(0f, 2f), rand(-8f, 8f), rand(0.9f, 1.2f), variant = Random.nextInt(2), side = s))
+                }
+                if (Random.nextFloat() < 0.45f) {
+                    seg.scenery.add(SceneryObj(SceneryKind.TEMPLE_ISLAND, s * rand(22f, 25.5f), 0f, rand(-6f, 6f), rand(1.1f, 1.5f), variant = Random.nextInt(3), side = s))
+                }
+                if (Random.nextFloat() < 0.25f) {
+                    seg.scenery.add(SceneryObj(SceneryKind.TEMPLE_PORTAL, s * rand(23f, 26f), 3f, rand(-4f, 4f), rand(1.1f, 1.4f), rotY = -s * 0.25f))
+                }
+            }
         }
 
         // Periodic iconic Candy Cane Archways spanning the 3-lane track with rainbow jellybean & coin arc above
         val segIndex = ((-seg.z) / PhysicsConfig.SEG_LEN).roundToInt()
         val d0 = -seg.z
         val k = ceil(d0 / PhysicsConfig.TIER_DIST).toInt()
-        var hasGate = false
-        if (k >= 1) {
-            val bigK = k * PhysicsConfig.TIER_DIST
-            if (bigK > d0 && bigK <= d0 + PhysicsConfig.SEG_LEN) {
-                seg.scenery.add(SceneryObj(SceneryKind.GATE, 0f, 0f, d0 - bigK, variant = lv.themeIndex))
-                hasGate = true
+        if (!newTheme) {
+            var hasGate = false
+            if (k >= 1) {
+                val bigK = k * PhysicsConfig.TIER_DIST
+                if (bigK > d0 && bigK <= d0 + PhysicsConfig.SEG_LEN) {
+                    seg.scenery.add(SceneryObj(SceneryKind.GATE, 0f, 0f, d0 - bigK, variant = lv.themeIndex))
+                    hasGate = true
+                }
             }
-        }
-        if (!hasGate && (segIndex % 2 == 1 || abs(seg.z + 28f) < 12f)) {
-            seg.scenery.add(SceneryObj(SceneryKind.ARCHWAY, 0f, 0f, 0f))
-            // Decorative / high-jump rainbow jellybeans & center gold coin hovering over arch
-            val arcX = floatArrayOf(-4.2f, -2.1f, 0f, 2.1f, 4.2f)
-            val arcY = floatArrayOf(8.5f, 9.2f, 9.5f, 9.2f, 8.5f)
-            for (idx in arcX.indices) {
-                val pKind = if (idx == 2) PickupKind.COIN else PickupKind.JELLYBEAN
-                seg.pickups.add(PickupObj(pKind, arcX[idx], arcY[idx], 0f, variant = idx))
+            if (!hasGate && (segIndex % 2 == 1 || abs(seg.z + 28f) < 12f)) {
+                seg.scenery.add(SceneryObj(SceneryKind.ARCHWAY, 0f, 0f, 0f))
+                // Decorative / high-jump rainbow jellybeans & center gold coin hovering over arch
+                val arcX = floatArrayOf(-4.2f, -2.1f, 0f, 2.1f, 4.2f)
+                val arcY = floatArrayOf(8.5f, 9.2f, 9.5f, 9.2f, 8.5f)
+                for (idx in arcX.indices) {
+                    val pKind = if (idx == 2) PickupKind.COIN else PickupKind.JELLYBEAN
+                    seg.pickups.add(PickupObj(pKind, arcX[idx], arcY[idx], 0f, variant = idx))
+                }
             }
         }
 
@@ -1749,8 +2564,224 @@ class CandyRushEngine(
             (if (Random.nextFloat() < diff * 0.35f) 1 else 0)
         val blockers = mutableListOf<Pair<Float, Float>>()
 
+        // The three candy city levels have their own obstacle sets, so each city plays differently.
+        // Sugar Boulevard: mostly low traffic barriers and jellybean taxis to jump, plus a few vans.
+        // Sugar Metropolis: tall delivery vans and neon sign gates to steer or slide around, plus taxis.
+        // Candy Critter Kingdom: chocolate turtles, jawbreakers, neon gates, gummy bears and vans.
+        val cityPool = when (save.currentLevel().themeIndex) {
+            GameCatalog.SUGAR_BOULEVARD_THEME_INDEX -> arrayOf(
+                ObstacleKind.TRAFFIC_BARRIER,
+                ObstacleKind.TRAFFIC_BARRIER,
+                ObstacleKind.JELLYBEAN_TAXI,
+                ObstacleKind.JELLYBEAN_TAXI,
+                ObstacleKind.TRAFFIC_BARRIER,
+                ObstacleKind.DELIVERY_VAN
+            )
+            GameCatalog.SUGAR_METROPOLIS_THEME_INDEX -> arrayOf(
+                ObstacleKind.DELIVERY_VAN,
+                ObstacleKind.DELIVERY_VAN,
+                ObstacleKind.JELLYBEAN_TAXI,
+                ObstacleKind.JELLYBEAN_TAXI,
+                ObstacleKind.TRAFFIC_BARRIER,
+                ObstacleKind.NEON_GATE
+            )
+            GameCatalog.CRITTER_KINGDOM_THEME_INDEX -> arrayOf(
+                ObstacleKind.CHOCO_TURTLE,
+                ObstacleKind.CHOCO_TURTLE,
+                ObstacleKind.JAWBREAKER,
+                ObstacleKind.JELLYBEAN_TAXI,
+                ObstacleKind.NEON_GATE,
+                ObstacleKind.GUMMY_BEAR,
+                ObstacleKind.DELIVERY_VAN
+            )
+            // Ice Cream Cloudland: ice cream scoops, wafer blocks, rainbow candy gates and cherry lollipops.
+            GameCatalog.ICE_CREAM_THEME_INDEX -> arrayOf(
+                ObstacleKind.MACARON,
+                ObstacleKind.MACARON,
+                ObstacleKind.CHOCOLATE,
+                ObstacleKind.BAR,
+                ObstacleKind.LOLLIPOP,
+                ObstacleKind.CHOCOLATE
+            )
+            // Boba Lantern Lane: wooden crates, lantern gates, tapioca pearls and giant boba cups.
+            GameCatalog.BOBA_THEME_INDEX -> arrayOf(
+                ObstacleKind.CHOCOLATE,
+                ObstacleKind.CHOCOLATE,
+                ObstacleKind.NEON_GATE,
+                ObstacleKind.JAWBREAKER,
+                ObstacleKind.DELIVERY_VAN,
+                ObstacleKind.JAWBREAKER
+            )
+            // Marshmallow Meltdown: marshmallow cubes, graham cracker blocks, candy cane gates and cookie blocks.
+            GameCatalog.MARSHMALLOW_THEME_INDEX -> arrayOf(
+                ObstacleKind.MARSHMALLOW,
+                ObstacleKind.MARSHMALLOW,
+                ObstacleKind.CARAMEL_CUBE,
+                ObstacleKind.BAR,
+                ObstacleKind.CHOCOLATE,
+                ObstacleKind.MARSHMALLOW
+            )
+            // Crystal Cavern: crystal spires, crystal fences, crystal gates, gem blocks and crystal discs.
+            GameCatalog.CRYSTAL_CAVE_THEME_INDEX -> arrayOf(
+                ObstacleKind.LOLLIPOP,
+                ObstacleKind.FENCE,
+                ObstacleKind.BAR,
+                ObstacleKind.CARAMEL_CUBE,
+                ObstacleKind.PEPPERMINT,
+                ObstacleKind.MACARON
+            )
+            // Gingerbread Aurora: candy cane slide gates, snowballs, gingerbread men, lollipops and fences.
+            GameCatalog.GINGERBREAD_THEME_INDEX -> arrayOf(
+                ObstacleKind.BAR,
+                ObstacleKind.MACARON,
+                ObstacleKind.GUMMY_BEAR,
+                ObstacleKind.BAR,
+                ObstacleKind.MACARON,
+                ObstacleKind.LOLLIPOP,
+                ObstacleKind.FENCE
+            )
+            // Neon Candy Arcade: neon slide gates, glowing rings and domes, orb balls and lollipops.
+            GameCatalog.NEON_ARCADE_THEME_INDEX -> arrayOf(
+                ObstacleKind.BAR,
+                ObstacleKind.BAR,
+                ObstacleKind.PEPPERMINT,
+                ObstacleKind.MACARON,
+                ObstacleKind.JAWBREAKER,
+                ObstacleKind.LOLLIPOP
+            )
+            // Gummy Jungle: striped slide gates, black hurdles, gummy bears, jellybean clusters and lollipops.
+            GameCatalog.GUMMY_JUNGLE_THEME_INDEX -> arrayOf(
+                ObstacleKind.BAR,
+                ObstacleKind.FENCE,
+                ObstacleKind.GUMMY_BEAR,
+                ObstacleKind.MACARON,
+                ObstacleKind.BAR,
+                ObstacleKind.FENCE,
+                ObstacleKind.LOLLIPOP
+            )
+            // Churro Canyon: red-white gate, waffle fence, cinnamon star cookie, chocolate puddle, churro bundle.
+            GameCatalog.CHURRO_CANYON_THEME_INDEX -> arrayOf(
+                ObstacleKind.BAR,
+                ObstacleKind.FENCE,
+                ObstacleKind.MACARON,
+                ObstacleKind.CHOCOLATE,
+                ObstacleKind.BAR,
+                ObstacleKind.FENCE,
+                ObstacleKind.CARAMEL_CUBE
+            )
+            // Pancake Hills: spatula gates, waffle fences, blueberries, syrup puddles and butter pats.
+            GameCatalog.PANCAKE_HILLS_THEME_INDEX -> arrayOf(
+                ObstacleKind.BAR,
+                ObstacleKind.FENCE,
+                ObstacleKind.MACARON,
+                ObstacleKind.CHOCOLATE,
+                ObstacleKind.BAR,
+                ObstacleKind.FENCE,
+                ObstacleKind.CARAMEL_CUBE
+            )
+            // Cotton Candy Carnival: pastel gates, candy cane fences, cotton candy puffs, lollipops and gummies.
+            GameCatalog.COTTON_CARNIVAL_THEME_INDEX -> arrayOf(
+                ObstacleKind.BAR,
+                ObstacleKind.FENCE,
+                ObstacleKind.MACARON,
+                ObstacleKind.PEPPERMINT,
+                ObstacleKind.GUMMY_BEAR,
+                ObstacleKind.BAR,
+                ObstacleKind.FENCE
+            )
+            // Candy Cove Boardwalk: candy arch gates, wooden rope fences, starfish, pearls and gates.
+            GameCatalog.COVE_BOARDWALK_THEME_INDEX -> arrayOf(
+                ObstacleKind.BAR,
+                ObstacleKind.FENCE,
+                ObstacleKind.MACARON,
+                ObstacleKind.CARAMEL_CUBE,
+                ObstacleKind.BAR,
+                ObstacleKind.FENCE
+            )
+            // Donut Factory: striped metal gates, striped hurdles, ring donuts, pink icing puddles and donut arches.
+            GameCatalog.DONUT_FACTORY_THEME_INDEX -> arrayOf(
+                ObstacleKind.BAR,
+                ObstacleKind.FENCE,
+                ObstacleKind.MACARON,
+                ObstacleKind.CHOCOLATE,
+                ObstacleKind.DONUT,
+                ObstacleKind.BAR,
+                ObstacleKind.FENCE
+            )
+            // Patisserie City: striped gates and hurdles, macaron arches, macaron stacks, wafer blocks and cream pastries.
+            GameCatalog.PATISSERIE_CITY_THEME_INDEX -> arrayOf(
+                ObstacleKind.BAR,
+                ObstacleKind.FENCE,
+                ObstacleKind.DONUT,
+                ObstacleKind.MACARON,
+                ObstacleKind.BAR,
+                ObstacleKind.FENCE,
+                ObstacleKind.CARAMEL_CUBE
+            )
+            // Frost Crystal Grotto: crystal fences, ice blocks, glowing gems, snowflake gates and snow orbs.
+            GameCatalog.FROST_GROTTO_THEME_INDEX -> arrayOf(
+                ObstacleKind.BAR,
+                ObstacleKind.FENCE,
+                ObstacleKind.MACARON,
+                ObstacleKind.CARAMEL_CUBE,
+                ObstacleKind.BAR,
+                ObstacleKind.FENCE,
+                ObstacleKind.JAWBREAKER
+            )
+            // Cloud Kingdom: rainbow cloud arches, cloud banks, star gems, cloud hurdles and gummy stars.
+            GameCatalog.CLOUD_KINGDOM_THEME_INDEX -> arrayOf(
+                ObstacleKind.BAR,
+                ObstacleKind.FENCE,
+                ObstacleKind.MACARON,
+                ObstacleKind.DONUT,
+                ObstacleKind.GUMMY_BEAR,
+                ObstacleKind.BAR,
+                ObstacleKind.FENCE
+            )
+            // Glowing Mushroom Grove: log hurdles, mossy log blocks, glowing mushrooms, crystal clusters and gates.
+            GameCatalog.MUSHROOM_GROVE_THEME_INDEX -> arrayOf(
+                ObstacleKind.BAR,
+                ObstacleKind.FENCE,
+                ObstacleKind.MACARON,
+                ObstacleKind.CARAMEL_CUBE,
+                ObstacleKind.BAR,
+                ObstacleKind.FENCE,
+                ObstacleKind.GUMMY_BEAR
+            )
+            // Rainbow Crystal Falls: crystal arch gates, crystal fences, crystal clusters, gems and crystal blocks.
+            GameCatalog.RAINBOW_FALLS_THEME_INDEX -> arrayOf(
+                ObstacleKind.BAR,
+                ObstacleKind.FENCE,
+                ObstacleKind.MACARON,
+                ObstacleKind.JAWBREAKER,
+                ObstacleKind.CARAMEL_CUBE,
+                ObstacleKind.BAR,
+                ObstacleKind.FENCE
+            )
+            // Starlight Dreamland: moon gates, star gates, cloud hurdles, cloud arches, pink gems and cloud puffs.
+            GameCatalog.STARLIGHT_DREAMLAND_THEME_INDEX -> arrayOf(
+                ObstacleKind.BAR,
+                ObstacleKind.FENCE,
+                ObstacleKind.MACARON,
+                ObstacleKind.DONUT,
+                ObstacleKind.GUMMY_BEAR,
+                ObstacleKind.BAR,
+                ObstacleKind.FENCE
+            )
+            // Celestial Guardian Temple: gold rune gates, gold fences, rune blocks, floating gems and guardian stones.
+            GameCatalog.CELESTIAL_TEMPLE_THEME_INDEX -> arrayOf(
+                ObstacleKind.BAR,
+                ObstacleKind.FENCE,
+                ObstacleKind.MACARON,
+                ObstacleKind.CARAMEL_CUBE,
+                ObstacleKind.BAR,
+                ObstacleKind.FENCE,
+                ObstacleKind.JAWBREAKER
+            )
+            else -> null
+        }
         // Rainbow Candy levels follow the new level design: rainbow gummy bears and donut arches
-        val pool = if (save.currentLevel().isRainbow) arrayOf(
+        val pool = if (cityPool != null) cityPool else if (save.currentLevel().isRainbow) arrayOf(
             ObstacleKind.GUMMY_BEAR,
             ObstacleKind.DONUT,
             ObstacleKind.GUMMY_BEAR,
@@ -1796,6 +2827,12 @@ class CandyRushEngine(
                 ObstacleKind.DONUT -> 1.38f to 2.25f
                 ObstacleKind.PEPPERMINT -> 1.25f to 2.75f
                 ObstacleKind.GUMMY_BEAR -> 1.10f to 3.1f
+                ObstacleKind.TRAFFIC_BARRIER -> 1.48f to 1.78f
+                ObstacleKind.DELIVERY_VAN -> 1.50f to 3.10f
+                ObstacleKind.JELLYBEAN_TAXI -> 1.48f to 1.85f
+                ObstacleKind.CHOCO_TURTLE -> 1.25f to 1.62f
+                ObstacleKind.NEON_GATE -> 1.62f to 2.75f
+                ObstacleKind.JAWBREAKER -> 1.28f to 2.56f
             }
             val oz = rand(-PhysicsConfig.SPAWN_Z_RANGE, PhysicsConfig.SPAWN_Z_RANGE)
             val rotY = when (kind) {
@@ -2047,11 +3084,14 @@ class CandyRushEngine(
                 comboCalloutId = comboCalloutSeq,
                 progressRatio = (score / span).coerceIn(0f, 1f),
                 overTitle = overTitle,
+                unlockedLevelName = unlockedLevelName,
                 toastId = toastSeq,
                 plinkoActive = plinkoActive,
                 plinkoPhase = plinkoPhase,
                 plinkoSlotsHit = plinkoSlotsHit.toList(),
-                plinkoResult = plinkoResult
+                plinkoResult = plinkoResult,
+                dayCycle = dayCycle,
+                fixedNight = GameCatalog.isFixedNightTheme(activeThemeIndex)
             )
         )
     }

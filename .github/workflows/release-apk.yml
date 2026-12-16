@@ -41,13 +41,34 @@ jobs:
             python3 tools/eye_check.py --stamp
           } | tee eye_report.txt
 
-      - name: Upload the spawner and eye reports
+      - name: Check that every built-in 3D model keeps its eyes under a skin
+        # tools/models_eye_check.py reads the built-in model list from GameViewModel and runs
+        # tools/eye_check.py and tools/maker_skin_check.py on each model texture (or the atlas
+        # inside its .glb), with the only-eyes or no-eyes rule of that model.
+        run: |
+          set -euo pipefail
+          python3 tools/models_eye_check.py | tee models_eye_report.txt
+
+      - name: Check that My UV Skin keeps the model eyes and paints in the model UV
+        # tools/maker_skin_check.py copies TexturePainter.patternOnModelBitmap in Python with the
+        # eye rule from the game code, then fails when the made skin loses the eyes, does not paint
+        # the body, or does not put the pattern on the model UV position of each texel.
+        run: |
+          set -euo pipefail
+          {
+            python3 tools/maker_skin_check.py
+            python3 tools/maker_skin_check.py --size 96 --repeat 1
+          } | tee maker_skin_report.txt
+
+      - name: Upload the spawner, eye and made-skin reports
         uses: actions/upload-artifact@v4
         with:
           name: spawn-report
           path: |
             spawn_report.txt
             eye_report.txt
+            models_eye_report.txt
+            maker_skin_report.txt
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4

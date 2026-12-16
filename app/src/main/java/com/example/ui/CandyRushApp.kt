@@ -68,6 +68,9 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -88,13 +91,17 @@ import androidx.compose.runtime.LaunchedEffect
 import com.example.R
 import com.example.data.GameMode
 import com.example.engine.ActivePowerUpHud
+import com.example.engine.HudSnapshot
 import com.example.engine.PowerUpKind
 import com.example.ui.theme.CandyPalette
 import com.example.ui.theme.FredokaFontFamily
 import com.example.ui.theme.TitanOneFontFamily
 import java.text.NumberFormat
 import java.util.Locale
+import kotlin.math.PI
 import kotlin.math.ceil
+import kotlin.math.cos
+import kotlin.math.sin
 
 @SuppressLint("ClickableViewAccessibility")
 @Composable
@@ -219,6 +226,7 @@ fun CandyRushApp(
         // Game Over Overlay
         if (hud.mode == GameMode.OVER && !uiState.shopOpen && !uiState.levelsOpen && !uiState.dailyOpen && !uiState.quitMenuOpen) {
             val bestStreak = maxOf(uiState.save.bestStreak, hud.maxComboStreak)
+            val nextLocked = com.example.data.GameCatalog.LEVELS.firstOrNull { it.goal > uiState.save.best }
             GameOverOverlay(
                 title = hud.overTitle,
                 score = hud.score,
@@ -229,6 +237,9 @@ fun CandyRushApp(
                 obstaclesCleared = hud.obstaclesCleared,
                 candiesCrushed = hud.candiesCrushed,
                 powerUpsCollected = hud.powerUpsCollected,
+                unlockedLevelName = hud.unlockedLevelName,
+                nextLevelName = nextLocked?.name,
+                nextLevelGoal = nextLocked?.goal ?: 0,
                 onAgain = { viewModel.startGame() },
                 onOpenShop = { viewModel.openShop(ShopTab.SKINS) },
                 onOpenLevels = { viewModel.openLevels() },
@@ -298,6 +309,14 @@ fun CandyRushApp(
                 onPlayAsPuff = { viewModel.playAsPuff() },
                 onChooseCharSkin = { viewModel.chooseCharSkin(it) },
                 onCloseCharSkins = { viewModel.closeCharSkins() },
+                onSelectViewerModel = { viewModel.viewerSelectModel(it) },
+                onOpenModelViewer = { viewModel.openModelViewer(it) },
+                onCloseViewer = { viewModel.viewerClose() },
+                onViewerChooseSkin = { viewModel.viewerChooseSkin(it) },
+                onViewerChoosePuffSkin = { viewModel.viewerChoosePuffSkin(it) },
+                onTargetModel = { viewModel.labTargetModel(it) },
+                onApplySkinToTarget = { viewModel.labApplySkinToTarget() },
+                onToggleUvMap = { viewModel.toggleLabUvMap() },
                 onDeleteCustomChar = { viewModel.deleteCustomCharacter(it) },
                 onEditCustomChar = { viewModel.editCustomCharacter(it) },
                 onCreateFromImage = {
@@ -313,8 +332,16 @@ fun CandyRushApp(
                 onToggleLabAsPrize = { viewModel.toggleLabAsPrize() },
                 onToggleKeepOriginalTexture = { viewModel.setLabKeepOriginalTexture(it) },
                 onToggleLabKeepModelEyes = { viewModel.toggleLabKeepModelEyes() },
+                onSetLabUvMode = { viewModel.setLabUvMode(it) },
+                onToggleLabFlipV = { viewModel.toggleLabFlipV() },
                 onSelectMakerPalette = { viewModel.selectMakerPalette(it) },
                 onPickMakerColor = { viewModel.setMakerColor(it) },
+                onSetRecolorMode = { viewModel.setRecolorMode(it) },
+                onSetTintStrength = { viewModel.setTintStrength(it) },
+                onRandomSkinTone = { viewModel.randomSkinTone() },
+                onToggleTwoTone = { viewModel.setTwoTone(it) },
+                onPickTopColor = { viewModel.setTwoToneTop(it) },
+                onPickBottomColor = { viewModel.setTwoToneBottom(it) },
                 onPick3DModel = onPick3DModel,
                 onPickImageTo3D = onPickImageTo3D,
                 onPickAlbedoImage = onPickAlbedoImage,
@@ -345,6 +372,107 @@ private val calloutSpots: List<Alignment> = listOf(
     BiasAlignment(0.3f, -0.22f),
     BiasAlignment(-0.1f, 0.12f)
 )
+
+/** 1 during the day, 0 during the night, matching the sky day and night cycle. */
+private fun uiDayAmount(t: Float): Float {
+    fun smooth(x: Float): Float {
+        val c = x.coerceIn(0f, 1f)
+        return c * c * (3f - 2f * c)
+    }
+    return when {
+        t < 0.08f -> smooth((t + 0.08f) / 0.16f)
+        t <= 0.42f -> 1f
+        t < 0.58f -> 1f - smooth((t - 0.42f) / 0.16f)
+        t <= 0.92f -> 0f
+        else -> smooth((t - 0.92f) / 0.16f)
+    }
+}
+
+/** Small HUD badge that shows the current time of day: sun by day, moon at night, with a clock ring. */
+@Composable
+private fun TimeOfDayBadge(hud: HudSnapshot, modifier: Modifier = Modifier) {
+    val phase = if (hud.fixedNight) 0.75f else ((hud.dayCycle % 1f) + 1f) % 1f
+    val day = if (hud.fixedNight) 0f else uiDayAmount(phase)
+    val isNight = day < 0.35f
+    val isTwilight = day >= 0.35f && day < 0.85f
+    val label = when {
+        hud.fixedNight || isNight -> "Night"
+        isTwilight && phase in 0.38f..0.62f -> "Sunset"
+        isTwilight -> "Sunrise"
+        else -> "Day"
+    }
+    val badgeBrush = when {
+        hud.fixedNight || isNight -> Brush.verticalGradient(listOf(Color(0xFF1B1F52), Color(0xFF322A7A)))
+        isTwilight -> Brush.verticalGradient(listOf(Color(0xFFFF9E6B), Color(0xFFB4569A)))
+        else -> Brush.verticalGradient(listOf(Color(0xFF7BD8FF), Color(0xFF3E8FE0)))
+    }
+    Box(
+        modifier = modifier
+            .clip(CircleShape)
+            .background(badgeBrush)
+            .border(2.5.dp, Color.White, CircleShape)
+            .semantics { contentDescription = "Time of day: $label" }
+            .testTag("time_of_day_badge"),
+        contentAlignment = Alignment.Center
+    ) {
+        Canvas(modifier = Modifier.fillMaxSize().padding(3.dp)) {
+            val stroke = 2.2.dp.toPx()
+            val inset = stroke / 2f
+            val arcSize = Size(size.width - stroke, size.height - stroke)
+            val ringR = (size.minDimension - stroke) / 2f
+            val center = Offset(size.width / 2f, size.height / 2f)
+            val ringCol = when {
+                hud.fixedNight || isNight -> Color(0xFFBFD4FF)
+                isTwilight -> Color(0xFFFFF0D0)
+                else -> Color(0xFFFFE98A)
+            }
+            drawArc(
+                color = Color.White.copy(alpha = 0.30f),
+                startAngle = 0f, sweepAngle = 360f, useCenter = false,
+                topLeft = Offset(inset, inset), size = arcSize,
+                style = Stroke(width = stroke)
+            )
+            drawArc(
+                color = ringCol,
+                startAngle = -90f, sweepAngle = (phase * 360f).coerceAtLeast(8f), useCenter = false,
+                topLeft = Offset(inset, inset), size = arcSize,
+                style = Stroke(width = stroke * 1.35f, cap = StrokeCap.Round)
+            )
+            // Marker dot on the day clock ring.
+            val ang = (-90.0 + phase * 360.0) * PI / 180.0
+            val mx = center.x + cos(ang).toFloat() * ringR
+            val my = center.y + sin(ang).toFloat() * ringR
+            drawCircle(color = Color.White, radius = stroke * 0.85f, center = Offset(mx, my))
+            if (hud.fixedNight || isNight) {
+                // Pale moon with craters and a small star.
+                val moonCol = Color(0xFFFFF3C4)
+                val mr = ringR * 0.42f
+                drawCircle(color = moonCol.copy(alpha = 0.25f), radius = mr * 1.5f, center = center)
+                drawCircle(color = moonCol, radius = mr, center = center)
+                drawCircle(color = Color(0xFFD8C79E), radius = mr * 0.24f, center = Offset(center.x - mr * 0.35f, center.y - mr * 0.22f))
+                drawCircle(color = Color(0xFFD8C79E), radius = mr * 0.17f, center = Offset(center.x + mr * 0.32f, center.y + mr * 0.30f))
+                drawCircle(color = Color(0xFFD8C79E), radius = mr * 0.13f, center = Offset(center.x - mr * 0.02f, center.y + mr * 0.46f))
+                drawCircle(color = Color.White, radius = 1.5.dp.toPx(), center = Offset(center.x + ringR * 0.52f, center.y - ringR * 0.50f))
+            } else {
+                val sunCol = if (isTwilight) Color(0xFFFFB347) else Color(0xFFFFE45C)
+                val core = ringR * 0.34f
+                val rayIn = core * 1.45f
+                val rayOut = core * 2.15f
+                for (i in 0 until 8) {
+                    val a = i * (PI / 4.0) + 0.3927
+                    val sx = center.x + cos(a).toFloat() * rayIn
+                    val sy = center.y + sin(a).toFloat() * rayIn
+                    val ex = center.x + cos(a).toFloat() * rayOut
+                    val ey = center.y + sin(a).toFloat() * rayOut
+                    drawLine(color = sunCol, start = Offset(sx, sy), end = Offset(ex, ey), strokeWidth = 1.9.dp.toPx(), cap = StrokeCap.Round)
+                }
+                drawCircle(color = Color(0x55FFD166), radius = core * 1.5f, center = center)
+                drawCircle(color = sunCol, radius = core, center = center)
+                drawCircle(color = Color.White.copy(alpha = 0.55f), radius = core * 0.42f, center = Offset(center.x - core * 0.26f, center.y - core * 0.26f))
+            }
+        }
+    }
+}
 
 @Composable
 private fun GameHud(
@@ -605,24 +733,33 @@ private fun GameHud(
                 horizontalAlignment = Alignment.End,
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(999.dp))
-                        .background(
-                            Brush.horizontalGradient(listOf(Color(0xFFA8E6FF), Color(0xFF3FA9F5)))
-                        )
-                        .border(3.dp, Color.White, RoundedCornerShape(999.dp))
-                        .padding(horizontal = 20.dp, vertical = 6.dp)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    CandyBouncingText(
-                        text = "${nf.format(hud.distanceMeters)} m",
-                        fontSize = 18.sp,
-                        fillColors = listOf(Color.White, Color(0xFFE6F7FF)),
-                        outlineColor = Color(0xFF1A2A54),
-                        bounceDp = 3f,
-                        tiltDeg = 5f,
-                        strokeWidthDp = 3.dp
+                    TimeOfDayBadge(
+                        hud = hud,
+                        modifier = Modifier.size(36.dp)
                     )
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(
+                                Brush.horizontalGradient(listOf(Color(0xFFA8E6FF), Color(0xFF3FA9F5)))
+                            )
+                            .border(3.dp, Color.White, RoundedCornerShape(999.dp))
+                            .padding(horizontal = 20.dp, vertical = 6.dp)
+                    ) {
+                        CandyBouncingText(
+                            text = "${nf.format(hud.distanceMeters)} m",
+                            fontSize = 18.sp,
+                            fillColors = listOf(Color.White, Color(0xFFE6F7FF)),
+                            outlineColor = Color(0xFF1A2A54),
+                            bounceDp = 3f,
+                            tiltDeg = 5f,
+                            strokeWidthDp = 3.dp
+                        )
+                    }
                 }
 
                 Row(

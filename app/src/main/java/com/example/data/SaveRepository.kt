@@ -34,6 +34,10 @@ data class SaveData(
     val trail: String = "none",
     val maker: String = "",
     val hasCustomSkin: Boolean = false,
+    /** The pattern that the made skin uses, so a model can be painted with it directly. */
+    val madeSkinPattern: String = "",
+    /** How many times the made pattern repeats over a model texture. */
+    val madeSkinRepeat: Int = 3,
     val world: List<String> = emptyList(),
     val sky: String = "pastel",
     val coin: String = "star",
@@ -123,6 +127,24 @@ class SaveRepository(private val context: Context) {
         runCatching { BitmapFactory.decodeFile(target.absolutePath) }.getOrNull()
     }
 
+    private fun customCharSkinFile(id: String): File = File(charsDir, "${id}_custom.png")
+
+    /** The Lab skin of one model, kept in that model's own UV space. */
+    suspend fun saveCharacterCustomSkin(id: String, bitmap: Bitmap): Boolean = withContext(Dispatchers.IO) {
+        runCatching {
+            FileOutputStream(customCharSkinFile(id)).use { out ->
+                bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
+            }
+            true
+        }.getOrDefault(false)
+    }
+
+    suspend fun loadCharacterCustomSkin(id: String): Bitmap? = withContext(Dispatchers.IO) {
+        val target = customCharSkinFile(id)
+        if (!target.exists()) return@withContext null
+        runCatching { BitmapFactory.decodeFile(target.absolutePath) }.getOrNull()
+    }
+
     suspend fun saveCharacterMesh(id: String, mesh: MeshData): String? = withContext(Dispatchers.IO) {
         val fileName = "${id}_mesh.cmesh"
         val target = File(charsDir, fileName)
@@ -162,6 +184,7 @@ class SaveRepository(private val context: Context) {
     suspend fun deleteCharacterAssets(character: CustomCharacterDef) = withContext(Dispatchers.IO) {
         character.meshFile?.let { runCatching { File(charsDir, it).delete() } }
         character.texFile?.let { runCatching { File(charsDir, it).delete() } }
+        runCatching { customCharSkinFile(character.id).delete() }
     }
 
     /** True for a skin that belongs to one custom model, such as "char_donut3::galaxy". */
@@ -218,6 +241,10 @@ class SaveRepository(private val context: Context) {
             trail = trail,
             maker = maker,
             hasCustomSkin = hasCustom,
+            madeSkinPattern = input.madeSkinPattern.takeIf { id ->
+                hasCustom && GameCatalog.LAB_PATTERNS.any { it.id == id }
+            } ?: "",
+            madeSkinRepeat = input.madeSkinRepeat.coerceIn(1, 6),
             world = world,
             sky = sky,
             coin = coin,
@@ -262,7 +289,8 @@ class SaveRepository(private val context: Context) {
                         unlockTarget = co.optInt("unlockTarget", 0),
                         unlocked = co.optBoolean("unlocked", true),
                         asPrize = co.optBoolean("asPrize", false),
-                        skin = co.optString("skin", "")
+                        skin = co.optString("skin", ""),
+                        eyeData = floatList(co.optJSONArray("eyes"))
                     )
                 )
             }
@@ -277,6 +305,8 @@ class SaveRepository(private val context: Context) {
             trail = obj.optString("trail", "none"),
             maker = obj.optString("maker", ""),
             hasCustomSkin = obj.optBoolean("hasCustomSkin", false),
+            madeSkinPattern = obj.optString("madeSkinPattern", ""),
+            madeSkinRepeat = obj.optInt("madeSkinRepeat", 3),
             world = world,
             sky = obj.optString("sky", "pastel"),
             coin = obj.optString("coin", "star"),
@@ -303,6 +333,8 @@ class SaveRepository(private val context: Context) {
         obj.put("trail", data.trail)
         obj.put("maker", data.maker)
         obj.put("hasCustomSkin", data.hasCustomSkin)
+        obj.put("madeSkinPattern", data.madeSkinPattern)
+        obj.put("madeSkinRepeat", data.madeSkinRepeat)
         obj.put("world", JSONArray(data.world))
         obj.put("sky", data.sky)
         obj.put("coin", data.coin)
@@ -330,10 +362,24 @@ class SaveRepository(private val context: Context) {
             co.put("unlocked", c.unlocked)
             co.put("asPrize", c.asPrize)
             co.put("skin", c.skin)
+            if (c.eyeData.isNotEmpty()) {
+                val eyes = JSONArray()
+                c.eyeData.forEach { eyes.put(it.toDouble()) }
+                co.put("eyes", eyes)
+            }
             charsArr.put(co)
         }
         obj.put("customCharacters", charsArr)
         return obj.toString()
+    }
+
+    private fun floatList(arr: JSONArray?): List<Float> {
+        if (arr == null) return emptyList()
+        val out = ArrayList<Float>(arr.length())
+        for (i in 0 until arr.length()) {
+            out.add(arr.optDouble(i, 0.0).toFloat())
+        }
+        return out
     }
 
     private fun JSONArray?.toStringList(): List<String> {

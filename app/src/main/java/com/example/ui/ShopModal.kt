@@ -66,8 +66,10 @@ import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.data.CustomModelKind
 import com.example.data.GameCatalog
+import com.example.data.RecolorMode
 import com.example.data.UnlockRuleType
 import com.example.engine.MakerPreviewGLRenderer
+import com.example.graphics.GltfMeshLoader
 import com.example.ui.theme.CandyPalette
 import com.example.ui.theme.JetBrainsMonoFontFamily
 
@@ -77,6 +79,14 @@ private fun opaqueColor(rgb: Int): Color = Color((0xFF000000L or (rgb.toLong() a
 fun ShopOverlay(
     uiState: CandyUiState,
     makerRenderer: MakerPreviewGLRenderer,
+    onSelectViewerModel: (String) -> Unit,
+    onOpenModelViewer: (String) -> Unit,
+    onCloseViewer: () -> Unit,
+    onViewerChooseSkin: (String) -> Unit,
+    onViewerChoosePuffSkin: (String) -> Unit,
+    onTargetModel: (String?) -> Unit,
+    onApplySkinToTarget: () -> Unit,
+    onToggleUvMap: () -> Unit,
     onClose: () -> Unit,
     onSelectTab: (ShopTab) -> Unit,
     onChooseSkinOrTrail: (isSkin: Boolean, id: String) -> Unit,
@@ -95,8 +105,16 @@ fun ShopOverlay(
     onToggleLabAsPrize: () -> Unit,
     onToggleKeepOriginalTexture: (Boolean) -> Unit,
     onToggleLabKeepModelEyes: () -> Unit,
+    onSetLabUvMode: (GltfMeshLoader.UvMode) -> Unit,
+    onToggleLabFlipV: () -> Unit,
     onSelectMakerPalette: (String) -> Unit,
     onPickMakerColor: (Int) -> Unit,
+    onSetRecolorMode: (RecolorMode) -> Unit,
+    onSetTintStrength: (Float) -> Unit,
+    onRandomSkinTone: () -> Unit,
+    onToggleTwoTone: (Boolean) -> Unit,
+    onPickTopColor: (Int) -> Unit,
+    onPickBottomColor: (Int) -> Unit,
     onPick3DModel: () -> Unit,
     onPickImageTo3D: () -> Unit,
     onPickAlbedoImage: () -> Unit,
@@ -245,11 +263,34 @@ fun ShopOverlay(
 
                     // Content grid
                     when (uiState.shopTab) {
-                        ShopTab.SKINS -> SkinsGrid(
-                            uiState, onChooseSkinOrTrail, onPlayAsPuff, onChooseCharSkin, onCloseCharSkins,
-                            onDeleteCustomChar, onEditCustomChar, onCreateFromImage
-                        ) {
-                            onSelectTab(ShopTab.MAKER)
+                        ShopTab.SKINS -> if (uiState.viewerOpen) {
+                            // The 3D viewer opens in this tab, so a model card never sends you to the lab.
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .verticalScroll(rememberScrollState()),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                ModelViewerPanel(
+                                    uiState = uiState,
+                                    makerRenderer = makerRenderer,
+                                    onSelectModel = onSelectViewerModel,
+                                    onCloseViewer = onCloseViewer,
+                                    onChooseSkin = onViewerChooseSkin,
+                                    onChoosePuffSkin = onViewerChoosePuffSkin,
+                                    onTargetModel = onTargetModel,
+                                    onToggleUvMap = onToggleUvMap,
+                                    closeLabel = "DONE",
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                            }
+                        } else {
+                            SkinsGrid(
+                                uiState, onChooseSkinOrTrail, onPlayAsPuff, onChooseCharSkin, onCloseCharSkins,
+                                onDeleteCustomChar, onEditCustomChar, onCreateFromImage, onOpenModelViewer
+                            ) {
+                                onSelectTab(ShopTab.MAKER)
+                            }
                         }
                         ShopTab.TRAILS -> TrailsGrid(uiState, onChooseSkinOrTrail)
                         ShopTab.WORLD -> WorldGrid(uiState, onChooseWorld)
@@ -271,12 +312,20 @@ fun ShopOverlay(
                         onToggleLabAsPrize = onToggleLabAsPrize,
                         onToggleKeepOriginalTexture = onToggleKeepOriginalTexture,
                         onToggleLabKeepModelEyes = onToggleLabKeepModelEyes,
+                        onSetLabUvMode = onSetLabUvMode,
+                        onToggleLabFlipV = onToggleLabFlipV,
                         onPick3DModel = onPick3DModel,
                         onPickImageTo3D = onPickImageTo3D,
                         onPickAlbedo = onPickAlbedoImage,
                         onPickRough = onPickRoughnessImage,
                         onPickColor = onPickMakerColor,
                         onSelectPalette = onSelectMakerPalette,
+                        onSelectRecolorMode = onSetRecolorMode,
+                        onSetTintStrength = onSetTintStrength,
+                        onRandomSkin = onRandomSkinTone,
+                        onToggleTwoTone = onToggleTwoTone,
+                        onPickTopColor = onPickTopColor,
+                        onPickBottomColor = onPickBottomColor,
                         onSelectPattern = onSelectPattern,
                         onSetPatternCategory = onSetPatternCategory,
                         onCyclePatternTile = onCyclePatternTile,
@@ -287,7 +336,14 @@ fun ShopOverlay(
                         onSaveAll32Sheet = onSaveAll32Sheet,
                         onSaveAll12UvSkins = onSaveAll12UvSkins,
                         onApply = onCreateCharacter,
-                        onSavePng = onSaveMakerPng
+                        onSavePng = onSaveMakerPng,
+                        onSelectViewerModel = onSelectViewerModel,
+                        onCloseViewer = onCloseViewer,
+                        onViewerChooseSkin = onViewerChooseSkin,
+                        onViewerChoosePuffSkin = onViewerChoosePuffSkin,
+                        onTargetModel = onTargetModel,
+                        onApplySkinToTarget = onApplySkinToTarget,
+                        onToggleUvMap = onToggleUvMap
                     )
                 }
 
@@ -341,6 +397,7 @@ private fun SkinsGrid(
     onDeleteCustomChar: (String) -> Unit,
     onEditCustomChar: (String) -> Unit,
     onCreateFromImage: () -> Unit,
+    onOpenViewer: (String) -> Unit,
     onOpenLab: () -> Unit
 ) {
     val baseSkins = GameCatalog.allSkins(uiState.save.hasCustomSkin)
@@ -503,6 +560,20 @@ private fun SkinsGrid(
                             modifier = Modifier.size(16.dp)
                         )
                     }
+                    // Opens the 3D viewer here, so the model and its skins show without the lab tab.
+                    Text(
+                        text = "3D",
+                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
+                        color = Color.White,
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .padding(2.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(Color(0x990A1228))
+                            .clickable { onOpenViewer(ch.id) }
+                            .padding(horizontal = 6.dp, vertical = 2.dp)
+                            .testTag("viewer_card_${ch.id}")
+                    )
                 }
             }
             // The skins that belong to one custom model. A tap on the model opens this list.

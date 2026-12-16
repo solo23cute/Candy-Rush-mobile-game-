@@ -1,5 +1,6 @@
 package com.example.ui
 
+import android.graphics.Bitmap
 import android.opengl.GLSurfaceView
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
@@ -19,6 +20,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -59,8 +61,10 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.R
 import com.example.data.CustomModelKind
 import com.example.data.GameCatalog
+import com.example.data.RecolorMode
 import com.example.data.UnlockRuleType
 import com.example.engine.MakerPreviewGLRenderer
+import com.example.graphics.GltfMeshLoader
 import com.example.ui.theme.CandyPalette
 
 private val FUR_COLOR_SWATCHES = listOf(
@@ -87,12 +91,20 @@ fun SkinMakerSheet(
     onToggleLabAsPrize: () -> Unit,
     onToggleKeepOriginalTexture: (Boolean) -> Unit,
     onToggleLabKeepModelEyes: () -> Unit,
+    onSetLabUvMode: (GltfMeshLoader.UvMode) -> Unit,
+    onToggleLabFlipV: () -> Unit,
     onPick3DModel: () -> Unit,
     onPickImageTo3D: () -> Unit,
     onPickAlbedo: () -> Unit,
     onPickRough: () -> Unit,
     onPickColor: (Int) -> Unit,
     onSelectPalette: (String) -> Unit,
+    onSelectRecolorMode: (RecolorMode) -> Unit,
+    onSetTintStrength: (Float) -> Unit,
+    onRandomSkin: () -> Unit,
+    onToggleTwoTone: (Boolean) -> Unit,
+    onPickTopColor: (Int) -> Unit,
+    onPickBottomColor: (Int) -> Unit,
     onSelectPattern: (String) -> Unit,
     onSetPatternCategory: (String) -> Unit,
     onCyclePatternTile: () -> Unit,
@@ -103,7 +115,14 @@ fun SkinMakerSheet(
     onSaveAll32Sheet: () -> Unit,
     onSaveAll12UvSkins: () -> Unit,
     onApply: () -> Unit,
-    onSavePng: () -> Unit
+    onSavePng: () -> Unit,
+    onSelectViewerModel: (String) -> Unit,
+    onCloseViewer: () -> Unit,
+    onViewerChooseSkin: (String) -> Unit,
+    onViewerChoosePuffSkin: (String) -> Unit,
+    onTargetModel: (String?) -> Unit,
+    onApplySkinToTarget: () -> Unit,
+    onToggleUvMap: () -> Unit
 ) {
     Column(
         modifier = Modifier
@@ -148,6 +167,10 @@ fun SkinMakerSheet(
             }
         }
 
+        // Live 3D Character Lab preview (drag to rotate). Pinned at the top of the Lab, outside
+        // the scroll, so the model stays in view while the skin tools scroll.
+        ViewerGlBox(makerRenderer = makerRenderer)
+
         // Scrollable lab workspace
         Column(
             modifier = Modifier
@@ -155,64 +178,20 @@ fun SkinMakerSheet(
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            // Live 3D Character Lab preview (drag to rotate)
-            val context = LocalContext.current
-            val lifecycleOwner = LocalLifecycleOwner.current
-            val previewGlView = remember(context) {
-                GLSurfaceView(context).apply {
-                    setEGLContextClientVersion(3)
-                    setRenderer(makerRenderer)
-                    renderMode = GLSurfaceView.RENDERMODE_CONTINUOUSLY
-                }
-            }
-            DisposableEffect(lifecycleOwner, previewGlView) {
-                val observer = LifecycleEventObserver { _, event ->
-                    when (event) {
-                        Lifecycle.Event.ON_RESUME -> previewGlView.onResume()
-                        Lifecycle.Event.ON_PAUSE -> previewGlView.onPause()
-                        else -> {}
-                    }
-                }
-                lifecycleOwner.lifecycle.addObserver(observer)
-                onDispose {
-                    lifecycleOwner.lifecycle.removeObserver(observer)
-                    previewGlView.onPause()
-                }
-            }
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(142.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .border(2.dp, Color(0x33FFFFFF), RoundedCornerShape(12.dp))
-                    .pointerInput(Unit) {
-                        detectDragGestures(
-                            onDragStart = { makerRenderer.setDragging(true) },
-                            onDragEnd = { makerRenderer.setDragging(false) },
-                            onDragCancel = { makerRenderer.setDragging(false) },
-                            onDrag = { change, dragAmount ->
-                                change.consume()
-                                makerRenderer.onDrag(dragAmount.x, dragAmount.y)
-                            }
-                        )
-                    }
-            ) {
-                AndroidView(
-                    factory = { previewGlView },
-                    modifier = Modifier.fillMaxSize()
-                )
-                Text(
-                    text = "Drag 3D to rotate",
-                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp),
-                    color = Color.White.copy(alpha = 0.85f),
-                    modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .padding(6.dp)
-                        .clip(RoundedCornerShape(6.dp))
-                        .background(Color(0x7A000000))
-                        .padding(horizontal = 8.dp, vertical = 3.dp)
-                )
-            }
+            // The whole UV set of the model, over its own texture. A skin never moves it.
+            UvMapPanel(uiState = uiState, onToggleUvMap = onToggleUvMap)
+
+            // The 3D viewer: every model, one row. A tap picks that model for the Lab tools.
+            ModelViewerStrip(
+                uiState = uiState,
+                onSelectModel = onSelectViewerModel,
+                onCloseViewer = onCloseViewer,
+                onChooseSkin = onViewerChooseSkin,
+                onChoosePuffSkin = onViewerChoosePuffSkin,
+                onTargetModel = onTargetModel,
+                onToggleUvMap = onToggleUvMap,
+                autoTarget = true
+            )
 
             // 4 Creation Source Pills
             Row(
@@ -296,6 +275,62 @@ fun SkinMakerSheet(
                             onClick = { onToggleKeepOriginalTexture(false) }
                         )
                     }
+                    // The UV wrap: how the image goes on the model. Any image fits any model.
+                    Text(
+                        text = "UV wrap",
+                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp),
+                        color = CandyPalette.MutedBlue
+                    )
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        item(key = "uv:auto") {
+                            LabChoiceChip(
+                                label = "Auto",
+                                active = uiState.labUvMode == GltfMeshLoader.UvMode.AUTO,
+                                modifier = Modifier.testTag("lab_uv_auto"),
+                                onClick = { onSetLabUvMode(GltfMeshLoader.UvMode.AUTO) }
+                            )
+                        }
+                        item(key = "uv:box") {
+                            LabChoiceChip(
+                                label = "Box",
+                                active = uiState.labUvMode == GltfMeshLoader.UvMode.BOX,
+                                modifier = Modifier.testTag("lab_uv_box"),
+                                onClick = { onSetLabUvMode(GltfMeshLoader.UvMode.BOX) }
+                            )
+                        }
+                        item(key = "uv:sphere") {
+                            LabChoiceChip(
+                                label = "Ball",
+                                active = uiState.labUvMode == GltfMeshLoader.UvMode.SPHERE,
+                                modifier = Modifier.testTag("lab_uv_ball"),
+                                onClick = { onSetLabUvMode(GltfMeshLoader.UvMode.SPHERE) }
+                            )
+                        }
+                        item(key = "uv:cylinder") {
+                            LabChoiceChip(
+                                label = "Tube",
+                                active = uiState.labUvMode == GltfMeshLoader.UvMode.CYLINDER,
+                                modifier = Modifier.testTag("lab_uv_tube"),
+                                onClick = { onSetLabUvMode(GltfMeshLoader.UvMode.CYLINDER) }
+                            )
+                        }
+                        item(key = "uv:planar") {
+                            LabChoiceChip(
+                                label = "Front",
+                                active = uiState.labUvMode == GltfMeshLoader.UvMode.PLANAR,
+                                modifier = Modifier.testTag("lab_uv_front"),
+                                onClick = { onSetLabUvMode(GltfMeshLoader.UvMode.PLANAR) }
+                            )
+                        }
+                        item(key = "uv:flip") {
+                            LabChoiceChip(
+                                label = "Flip up/down",
+                                active = uiState.labFlipV,
+                                modifier = Modifier.testTag("lab_uv_flip"),
+                                onClick = onToggleLabFlipV
+                            )
+                        }
+                    }
                 }
 
                 LabSourceMode.FROM_IMAGE -> {
@@ -339,6 +374,33 @@ fun SkinMakerSheet(
                             onClick = { onSetLabImageStyle(CustomModelKind.IMAGE_3D_BLOCK) }
                         )
                     }
+                    // The picture becomes a skin on the model picked in the viewer. The game puts
+                    // it in that model's own texture, so the eyes of that model stay.
+                    Surface(
+                        onClick = onApplySkinToTarget,
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp)
+                            .testTag("lab_image_skin_to_model"),
+                        shape = RoundedCornerShape(10.dp),
+                        border = BorderStroke(1.5.dp, CandyPalette.GoldHighlight),
+                        color = Color(0x24F59E0B)
+                    ) {
+                        Box(
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = "Use this image as a skin on the picked model",
+                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 13.sp),
+                                color = Color(0xFFFDE68A),
+                                textAlign = TextAlign.Center
+                            )
+                        }
+                    }
+                    Text(
+                        text = "Pick a model, tap SKIN THIS MODEL, then tap here. The eyes of that model stay.",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = CandyPalette.MutedBlue
+                    )
                 }
 
                 LabSourceMode.PUFF_UV -> {
@@ -403,6 +465,76 @@ fun SkinMakerSheet(
                     )
                 }
 
+                // How the colour goes on, as in the skin studio: fur, colorize or duotone.
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text(
+                        text = "Mode",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = CandyPalette.IceBlue
+                    )
+                    RecolorMode.values().forEach { mode ->
+                        LabChoiceChip(
+                            label = mode.label,
+                            active = uiState.labRecolorMode == mode,
+                            modifier = Modifier.weight(1f).testTag("lab_mode_${mode.name.lowercase()}"),
+                            onClick = { onSelectRecolorMode(mode) }
+                        )
+                    }
+                }
+
+                // How strong the colour is: 75% light up to 150% strong.
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text(
+                        text = "Strength",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = CandyPalette.IceBlue
+                    )
+                    listOf(
+                        0.75f to "Light",
+                        1.00f to "Normal",
+                        1.25f to "Strong",
+                        1.50f to "Max"
+                    ).forEach { (value, label) ->
+                        LabChoiceChip(
+                            label = label,
+                            active = uiState.labTintStrength == value,
+                            modifier = Modifier.weight(1f),
+                            onClick = { onSetTintStrength(value) }
+                        )
+                    }
+                }
+
+                // Two colours at once: the top of the body and the bottom in different colours.
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text(
+                        text = "Two colours",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = CandyPalette.IceBlue
+                    )
+                    LabChoiceChip(
+                        label = if (uiState.labTwoTone) "On" else "Off",
+                        active = uiState.labTwoTone,
+                        modifier = Modifier.weight(1f).testTag("lab_two_tone"),
+                        onClick = { onToggleTwoTone(!uiState.labTwoTone) }
+                    )
+                }
+                if (uiState.labTwoTone) {
+                    SwatchRow(label = "Top", selected = uiState.labTopColor, onPick = onPickTopColor)
+                    SwatchRow(label = "Bottom", selected = uiState.labBottomColor, onPick = onPickBottomColor)
+                }
+
                 // Fur / Tint color swatches
                 Row(
                     modifier = Modifier
@@ -423,6 +555,32 @@ fun SkinMakerSheet(
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                         modifier = Modifier.weight(1f)
                     ) {
+                        // One tap gives a new random tone from the loaded picture.
+                        item(key = "random_tone") {
+                            Box(
+                                modifier = Modifier
+                                    .size(32.dp)
+                                    .clip(CircleShape)
+                                    .background(
+                                        Brush.sweepGradient(
+                                            listOf(
+                                                Color(0xFFFF5C8A), Color(0xFFFFD93D),
+                                                Color(0xFF5CE07A), Color(0xFF4DC3FF),
+                                                Color(0xFFB07CF0), Color(0xFFFF5C8A)
+                                            )
+                                        )
+                                    )
+                                    .border(1.dp, Color.White.copy(alpha = 0.6f), CircleShape)
+                                    .clickable { onRandomSkin() }
+                                    .testTag("lab_random_tone"),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = "🎲",
+                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 13.sp)
+                                )
+                            }
+                        }
                         items(FUR_COLOR_SWATCHES) { hex ->
                             val selected = !uiState.labKeepOriginalTexture && uiState.makerSelection == "custom" && uiState.makerColorHex == hex
                             Box(
@@ -442,7 +600,9 @@ fun SkinMakerSheet(
                 }
 
                 // UV Preset Swatches Carousel
-                val cards = GameCatalog.MAKER_SKINS.map { it.id to it.name } + ("custom" to "Custom Color")
+                val cards = GameCatalog.MAKER_SKINS.map { it.id to it.name } +
+                    ("custom" to "Custom Color") +
+                    (if (uiState.save.hasCustomSkin) listOf("uvskin" to "My UV Skin") else emptyList())
                 LazyRow(
                     horizontalArrangement = Arrangement.spacedBy(7.dp),
                     modifier = Modifier.fillMaxWidth()
@@ -605,6 +765,35 @@ fun SkinMakerSheet(
             }
         }
 
+        // Puts the skin made here on the model picked in the viewer, eyes kept.
+        val skinTargetId = uiState.labSkinTargetId
+        if (skinTargetId != null) {
+            val skinTargetName = if (skinTargetId == "puff") {
+                "Puff Bro"
+            } else {
+                uiState.save.customCharacters.find { it.id == skinTargetId }?.name ?: "this model"
+            }
+            Surface(
+                onClick = onApplySkinToTarget,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 46.dp).testTag("lab_put_skin_on_model"),
+                shape = RoundedCornerShape(10.dp),
+                border = BorderStroke(2.dp, CandyPalette.GoldHighlight),
+                color = Color(0x24F59E0B)
+            ) {
+                Box(
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 10.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "Put this skin on $skinTargetName",
+                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 14.sp),
+                        color = Color(0xFFFDE68A),
+                        textAlign = TextAlign.Center
+                    )
+                }
+            }
+        }
+
         // Apply / Add Character & Save PNG
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -631,6 +820,7 @@ fun SkinMakerSheet(
                     }
                     val ctaText = when {
                         uiState.labEditingCharId != null -> "Save Changes"
+                        skinTargetId != null -> "Put this skin on ${if (skinTargetId == "puff") "Puff Bro" else uiState.save.customCharacters.find { it.id == skinTargetId }?.name ?: "this model"}"
                         uiState.labAsPrize -> "Add Prize Skin$price"
                         uiState.labUnlockType == UnlockRuleType.UNLOCKED -> "Add & Play Now"
                         else -> "Add Unlockable$price"
@@ -665,6 +855,362 @@ fun SkinMakerSheet(
     }
 }
 
+/** The live 3D preview box. Drag to rotate. The maker renderer holds the model it shows. */
+@Composable
+fun ViewerGlBox(makerRenderer: MakerPreviewGLRenderer, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val previewGlView = remember(context) {
+        GLSurfaceView(context).apply {
+            setEGLContextClientVersion(3)
+            setRenderer(makerRenderer)
+            renderMode = GLSurfaceView.RENDERMODE_CONTINUOUSLY
+        }
+    }
+    DisposableEffect(lifecycleOwner, previewGlView) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_RESUME -> previewGlView.onResume()
+                Lifecycle.Event.ON_PAUSE -> previewGlView.onPause()
+                else -> {}
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+            previewGlView.onPause()
+        }
+    }
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(142.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .border(2.dp, Color(0x33FFFFFF), RoundedCornerShape(12.dp))
+            .pointerInput(Unit) {
+                detectDragGestures(
+                    onDragStart = { makerRenderer.setDragging(true) },
+                    onDragEnd = { makerRenderer.setDragging(false) },
+                    onDragCancel = { makerRenderer.setDragging(false) },
+                    onDrag = { change, dragAmount ->
+                        change.consume()
+                        makerRenderer.onDrag(dragAmount.x, dragAmount.y)
+                    }
+                )
+            }
+    ) {
+        AndroidView(
+            factory = { previewGlView },
+            modifier = Modifier.fillMaxSize()
+        )
+        Text(
+            text = "Drag 3D to rotate",
+            style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp),
+            color = Color.White.copy(alpha = 0.85f),
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(6.dp)
+                .clip(RoundedCornerShape(6.dp))
+                .background(Color(0x7A000000))
+                .padding(horizontal = 8.dp, vertical = 3.dp)
+        )
+    }
+}
+
+/**
+ * The 3D viewer: the live model, the model chips and the skins of the model it shows. The character
+ * lab and the shop both use it, so a model card opens the same viewer.
+ */
+@Composable
+fun ModelViewerPanel(
+    uiState: CandyUiState,
+    makerRenderer: MakerPreviewGLRenderer,
+    onSelectModel: (String) -> Unit,
+    onCloseViewer: () -> Unit,
+    onChooseSkin: (String) -> Unit,
+    onChoosePuffSkin: (String) -> Unit,
+    onTargetModel: (String?) -> Unit = {},
+    onToggleUvMap: () -> Unit = {},
+    closeLabel: String = "BACK TO LAB",
+    modifier: Modifier = Modifier
+) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        ViewerGlBox(makerRenderer = makerRenderer)
+        UvMapPanel(uiState = uiState, onToggleUvMap = onToggleUvMap)
+        ModelViewerStrip(
+            uiState = uiState,
+            onSelectModel = onSelectModel,
+            onCloseViewer = onCloseViewer,
+            onChooseSkin = onChooseSkin,
+            onChoosePuffSkin = onChoosePuffSkin,
+            onTargetModel = onTargetModel,
+            onToggleUvMap = onToggleUvMap,
+            closeLabel = closeLabel
+        )
+    }
+}
+
+/** The whole UV set of the model over its own texture, with a hide chip. */
+@Composable
+private fun UvMapPanel(uiState: CandyUiState, onToggleUvMap: () -> Unit) {
+    val uvMap = uiState.labUvMap
+    if (uiState.labUvMapOpen && uvMap != null) {
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Image(
+                bitmap = uvMap.asImageBitmap(),
+                contentDescription = "UV map",
+                contentScale = ContentScale.Fit,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(230.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(Color(0xFF1A1426))
+                    .border(1.5.dp, CandyPalette.TealBright, RoundedCornerShape(10.dp))
+                    .testTag("lab_uv_map_image")
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = "UV map of ${uiState.labUvMapLabel ?: "this model"} - every skin keeps it",
+                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
+                    color = CandyPalette.MutedBlue,
+                    modifier = Modifier.weight(1f)
+                )
+                Text(
+                    text = "HIDE",
+                    style = MaterialTheme.typography.labelLarge.copy(fontSize = 12.sp),
+                    color = CandyPalette.GoldHighlight,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(8.dp))
+                        .clickable(onClick = onToggleUvMap)
+                        .padding(horizontal = 8.dp, vertical = 2.dp)
+                        .testTag("lab_uv_map_hide")
+                )
+            }
+        }
+    }
+}
+
+/**
+ * The 3D viewer row. One chip for the Puff Bro model and one for each model the player has, so
+ * every model can be seen and compared in the same viewer. The model it shows also gets its own
+ * skin row, so a skin goes on the model right here, not only in the shop.
+ */
+@Composable
+private fun ModelViewerStrip(
+    uiState: CandyUiState,
+    onSelectModel: (String) -> Unit,
+    onCloseViewer: () -> Unit,
+    onChooseSkin: (String) -> Unit,
+    onChoosePuffSkin: (String) -> Unit,
+    onTargetModel: (String?) -> Unit = {},
+    onToggleUvMap: () -> Unit = {},
+    autoTarget: Boolean = false,
+    closeLabel: String = "BACK TO LAB"
+) {
+    val viewerId = uiState.viewerCharId
+    val models = uiState.save.customCharacters
+    val viewerChar = models.find { it.id == viewerId }
+    // In the Lab, also light the model that is open for editing.
+    val activeModelId = viewerId ?: uiState.labEditingCharId
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text(
+                text = "3D VIEWER",
+                style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp),
+                color = CandyPalette.MutedBlue
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                if (activeModelId != null && activeModelId != "puff") {
+                    // Shows the whole UV set of the model over its own texture.
+                    Text(
+                        text = "UV MAP",
+                        style = MaterialTheme.typography.labelLarge.copy(fontSize = 12.sp),
+                        color = if (uiState.labUvMapOpen) CandyPalette.MintText else CandyPalette.IceBlue,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(if (uiState.labUvMapOpen) Color(0x332FE0D2) else Color(0x1AFFFFFF))
+                            .clickable(onClick = onToggleUvMap)
+                            .padding(horizontal = 8.dp, vertical = 2.dp)
+                            .testTag("viewer_uv_map")
+                    )
+                }
+                if (viewerId != null && !autoTarget) {
+                    // Puts the Lab skin tools on the model in the viewer, so any model takes a skin.
+                    val skinning = uiState.labSkinTargetId == viewerId
+                    Text(
+                        text = if (skinning) "SKINNING THIS" else "SKIN THIS MODEL",
+                        style = MaterialTheme.typography.labelLarge.copy(fontSize = 12.sp),
+                        color = if (skinning) CandyPalette.MintText else CandyPalette.GoldHighlight,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(if (skinning) Color(0x332FE0D2) else Color(0x1AFFFFFF))
+                            .clickable { onTargetModel(if (skinning) null else viewerId) }
+                            .padding(horizontal = 8.dp, vertical = 2.dp)
+                            .testTag("viewer_skin_this")
+                    )
+                }
+                if (viewerId != null) {
+                    Text(
+                        text = closeLabel,
+                        style = MaterialTheme.typography.labelLarge.copy(fontSize = 12.sp),
+                        color = CandyPalette.GoldHighlight,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(8.dp))
+                            .clickable(onClick = onCloseViewer)
+                            .padding(horizontal = 8.dp, vertical = 2.dp)
+                            .testTag("viewer_close")
+                    )
+                }
+            }
+        }
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            item(key = "viewer:puff") {
+                LabChoiceChip(
+                    label = "Puff Bro",
+                    active = activeModelId == "puff",
+                    modifier = Modifier.testTag("viewer_model_puff"),
+                    onClick = { onSelectModel("puff") }
+                )
+            }
+            items(models, key = { "viewer:${it.id}" }) { ch ->
+                LabChoiceChip(
+                    label = ch.name,
+                    active = activeModelId == ch.id,
+                    modifier = Modifier.widthIn(max = 130.dp).testTag("viewer_model_${ch.id}"),
+                    onClick = { onSelectModel(ch.id) }
+                )
+            }
+            if (models.isEmpty()) {
+                item(key = "viewer:none") {
+                    Text(
+                        text = "Make a model, then it shows here.",
+                        style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp),
+                        color = Color.White.copy(alpha = 0.7f),
+                        modifier = Modifier.padding(vertical = 8.dp)
+                    )
+                }
+            }
+        }
+        if (viewerId == "puff") {
+            // The Puff Bro skins are here too, so every model takes its skins in the viewer.
+            val worn = uiState.viewerPuffSkin ?: uiState.save.skin
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                items(GameCatalog.allSkins(uiState.save.hasCustomSkin), key = { "viewer:p:${it.id}" }) { skin ->
+                    val owned = skin.id in uiState.save.skins
+                    val thumb = if (skin.isCustom) uiState.makerThumbs["custom"] else uiState.skinThumbs[skin.id]
+                    ViewerSkinChip(
+                        name = skin.name,
+                        colorRgb = skin.color,
+                        active = worn == skin.id,
+                        thumb = thumb,
+                        price = if (owned || skin.price == 0) null else skin.price,
+                        tag = "viewer_puff_skin_${skin.id}",
+                        onClick = { onChoosePuffSkin(skin.id) }
+                    )
+                }
+            }
+        }
+        if (viewerChar != null) {
+            // Every skin of this model, so a skin goes on it inside the viewer.
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                item(key = "viewer:original") {
+                    ViewerSkinChip(
+                        name = "Original",
+                        colorRgb = viewerChar.accentColor,
+                        active = viewerChar.skin.isEmpty(),
+                        thumb = uiState.customCharThumbs[viewerChar.id],
+                        price = null,
+                        tag = "viewer_skin_original",
+                        onClick = { onChooseSkin("") }
+                    )
+                }
+                items(GameCatalog.skinsForModel(uiState.save.hasCustomSkin), key = { "viewer:s:${it.id}" }) { skin ->
+                    val owned = GameCatalog.characterSkinKey(viewerChar.id, skin.id) in uiState.save.skins
+                    ViewerSkinChip(
+                        name = skin.name,
+                        colorRgb = skin.color,
+                        active = viewerChar.skin == skin.id,
+                        thumb = uiState.viewerSkinThumbs[skin.id],
+                        price = if (owned) null else skin.price,
+                        tag = "viewer_skin_${skin.id}",
+                        onClick = { onChooseSkin(skin.id) }
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** One skin of the model in the viewer: its picture, its name and its price. */
+@Composable
+private fun ViewerSkinChip(
+    name: String,
+    colorRgb: Int,
+    active: Boolean,
+    thumb: Bitmap?,
+    price: Int?,
+    tag: String,
+    onClick: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .width(66.dp)
+            .clip(RoundedCornerShape(10.dp))
+            .border(
+                1.5.dp,
+                if (active) CandyPalette.GoldHighlight else Color(0x2EFFFFFF),
+                RoundedCornerShape(10.dp)
+            )
+            .background(if (active) Color(0x29FDE047) else Color(0x10FFFFFF))
+            .clickable(onClick = onClick)
+            .padding(4.dp)
+            .testTag(tag),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(2.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(44.dp)
+                .clip(CircleShape)
+                .background(Color(0xFF000000L or (colorRgb.toLong() and 0xFFFFFFL))),
+            contentAlignment = Alignment.Center
+        ) {
+            if (thumb != null) {
+                Image(
+                    bitmap = thumb.asImageBitmap(),
+                    contentDescription = name,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
+        }
+        Text(
+            text = name,
+            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+            color = Color.White.copy(alpha = 0.92f),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center
+        )
+        if (price != null) {
+            Text(
+                text = "$price \u25C6",
+                style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
+                color = CandyPalette.GoldHighlight,
+                maxLines = 1
+            )
+        }
+    }
+}
+
 @Composable
 private fun LabSourceChip(
     label: String,
@@ -691,6 +1237,46 @@ private fun LabSourceChip(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
+        }
+    }
+}
+
+@Composable
+private fun SwatchRow(label: String, selected: Int, onPick: (Int) -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(10.dp))
+            .background(Color(0x12FFFFFF))
+            .border(1.dp, Color(0x24FFFFFF), RoundedCornerShape(10.dp))
+            .padding(horizontal = 8.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = CandyPalette.IceBlue
+        )
+        LazyRow(
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            modifier = Modifier.weight(1f)
+        ) {
+            items(FUR_COLOR_SWATCHES) { hex ->
+                val on = selected == hex
+                Box(
+                    modifier = Modifier
+                        .size(30.dp)
+                        .clip(CircleShape)
+                        .background(Color(hex))
+                        .border(
+                            width = if (on) 2.5.dp else 1.dp,
+                            color = if (on) CandyPalette.GoldHighlight else Color.White.copy(alpha = 0.6f),
+                            shape = CircleShape
+                        )
+                        .clickable { onPick(hex) }
+                )
+            }
         }
     }
 }

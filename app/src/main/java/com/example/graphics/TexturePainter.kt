@@ -21,6 +21,7 @@ import androidx.core.graphics.withTranslation
 import com.example.data.BiomeTheme
 import com.example.data.GameCatalog
 import com.example.data.MakerSkinDef
+import com.example.data.RecolorMode
 import com.example.data.SkinDef
 import com.example.data.TrailDef
 import com.example.data.TrailKind
@@ -182,7 +183,75 @@ object TexturePainter {
         return hslToRgb(hue, sat, light)
     }
 
-    fun recolorSkinBitmap(source: Bitmap?, skin: SkinDef, size: Int = 512): Bitmap? {
+    /** One texel of a mirrored tile, so a repeated picture shows no hard seam. */
+    private fun mirrorTile(v: Int, size: Int): Int {
+        val m = v % (size * 2)
+        return if (m < size) m else size * 2 - 1 - m
+    }
+
+    /**
+     * Fills [source] with the pattern of [pattern], repeated over the texture, so the pattern sits
+     * on the model without a UV seam. The shading of [source] and its eyes stay.
+     */
+    fun patternOnModelBitmap(
+        source: Bitmap?,
+        pattern: Bitmap?,
+        repeat: Int = 3,
+        size: Int = 512,
+        onlyEyes: Boolean = false,
+        preserveEyes: Boolean = true
+    ): Bitmap? {
+        if (source == null || pattern == null) return null
+        val out = source.scale(size, size).copy(Bitmap.Config.ARGB_8888, true)
+        val pat = pattern.scale(size, size)
+        val outPx = IntArray(size * size)
+        val patPx = IntArray(size * size)
+        out.getPixels(outPx, 0, size, 0, 0, size, size)
+        pat.getPixels(patPx, 0, size, 0, 0, size, size)
+        // A model without eyes takes the pattern on its whole body.
+        val eyes = if (preserveEyes) eyeMask(source, size, onlyEyes) else null
+        val hsl = FloatArray(3)
+        // The mean body light keeps a dark model dark and a bright model bright.
+        var lightSum = 0f
+        var count = 0
+        for (i in outPx.indices) {
+            if (eyes != null && eyes[i] != 0) continue
+            val c = outPx[i]
+            rgbToHsl((c ushr 16) and 0xFF, (c ushr 8) and 0xFF, c and 0xFF, hsl)
+            lightSum += hsl[2]
+            count++
+        }
+        val meanLight = if (count == 0) 0.5f else (lightSum / count).coerceAtLeast(0.08f)
+        val r = repeat.coerceAtLeast(1)
+        val modelHsl = FloatArray(3)
+        for (y in 0 until size) {
+            for (x in 0 until size) {
+                val i = y * size + x
+                if (eyes != null && eyes[i] != 0) {
+                    outPx[i] = eyes[i]
+                    continue
+                }
+                val p = patPx[mirrorTile(y * r, size) * size + mirrorTile(x * r, size)]
+                if (((p ushr 24) and 0xFF) < 8) continue
+                val m = outPx[i]
+                rgbToHsl((m ushr 16) and 0xFF, (m ushr 8) and 0xFF, m and 0xFF, modelHsl)
+                rgbToHsl((p ushr 16) and 0xFF, (p ushr 8) and 0xFF, p and 0xFF, hsl)
+                val light = (hsl[2] * (modelHsl[2] / meanLight)).coerceIn(0.05f, 0.95f)
+                val rgb = hslToRgb(hsl[0], hsl[1], light)
+                outPx[i] = (0xFF shl 24) or (rgb and 0x00FFFFFF)
+            }
+        }
+        out.setPixels(outPx, 0, size, 0, 0, size, size)
+        return out
+    }
+
+    fun recolorSkinBitmap(
+        source: Bitmap?,
+        skin: SkinDef,
+        size: Int = 512,
+        onlyEyes: Boolean = false,
+        preserveEyes: Boolean = true
+    ): Bitmap? {
         if (source == null) return null
         val scaled = source.scale(size, size)
         val pixels = IntArray(size * size)
@@ -192,9 +261,13 @@ object TexturePainter {
         val lightMult = GameCatalog.SKIN_LIGHT[skin.id] ?: 1f
         val hsl = FloatArray(3)
         // The eyes come from the mask of the model texture, so no color rule decides here.
-        val eyes = eyeMask(source, size)
+        // A model without eyes, like Donut Sphere, takes the skin on its whole body.
+        val eyes = if (preserveEyes) eyeMask(source, size, onlyEyes) else null
+        // A whole-body model takes the light of the skin, not the light of its own cream.
+        val bodyMean = if (onlyEyes && eyes != null) meanBodyLight(pixels, eyes) else 0.5f
+        val skinLight = (0.55f * lightMult).coerceIn(0.30f, 0.85f)
         for (i in pixels.indices) {
-            val eye = eyes[i]
+            val eye = if (eyes != null) eyes[i] else 0
             if (eye != 0) {
                 pixels[i] = eye
                 continue
@@ -209,7 +282,11 @@ object TexturePainter {
             val l = hsl[2]
             val hue = targetHue ?: hsl[0]
             val sat = (s * satMult).coerceAtMost(0.95f)
-            val lum = (l * lightMult).coerceIn(0.06f, 0.92f)
+            val lum = if (onlyEyes) {
+                (skinLight + 0.10f * (l - bodyMean)).coerceIn(0.06f, 0.92f)
+            } else {
+                (l * lightMult).coerceIn(0.06f, 0.92f)
+            }
             val rgb = hslToRgb(hue, sat, lum)
             pixels[i] = (a shl 24) or (rgb and 0x00FFFFFF)
         }
@@ -230,13 +307,79 @@ object TexturePainter {
     }
 
     /**
+     * True for the eyes of a model that paints its whole body: the dark eye and its grey shine.
+     * A model with a cream face uses this rule, so its cream takes the skin colour and only the
+     * eyes stay. The bright mark of [isFeaturePixel] is not used here.
+     */
+    internal fun isEyeOnlyPixel(c: Int, hsl: FloatArray): Boolean {
+        if (((c ushr 24) and 0xFF) < 8) return false
+        rgbToHsl((c ushr 16) and 0xFF, (c ushr 8) and 0xFF, c and 0xFF, hsl)
+        return hsl[1] <= 0.11f || hsl[2] <= 0.14f
+    }
+
+    /**
+     * The middle light of the body of a texture, with the eye pixels left out. A whole-body model
+     * uses it to keep a little of its own shading when a skin replaces its light.
+     */
+    private fun meanBodyLight(pixels: IntArray, eyes: IntArray?): Float {
+        val hsl = FloatArray(3)
+        var sum = 0f
+        var n = 0
+        var i = 0
+        while (i < pixels.size) {
+            if (eyes == null || eyes[i] == 0) {
+                val c = pixels[i]
+                if (((c ushr 24) and 0xFF) >= 8) {
+                    rgbToHsl((c ushr 16) and 0xFF, (c ushr 8) and 0xFF, c and 0xFF, hsl)
+                    sum += hsl[2]
+                    n++
+                }
+            }
+            // Every third pixel is enough for a mean and keeps the work small on a phone.
+            i += 3
+        }
+        return if (n == 0) 0.5f else (sum / n).coerceAtLeast(0.05f)
+    }
+
+    /**
+     * The middle lightness of a texture: the body tone of the model. Eye pixels are only a small
+     * part of a texture, so the median is the fur.
+     */
+    private fun medianLight(pixels: IntArray): Float {
+        val buckets = IntArray(64)
+        var n = 0
+        val hsl = FloatArray(3)
+        var i = 0
+        // Read part of the pixels, so a large texture stays fast on a phone.
+        while (i < pixels.size) {
+            val c = pixels[i]
+            if (((c ushr 24) and 0xFF) >= 8) {
+                rgbToHsl((c ushr 16) and 0xFF, (c ushr 8) and 0xFF, c and 0xFF, hsl)
+                buckets[(hsl[2] * 63f).toInt().coerceIn(0, 63)]++
+                n++
+            }
+            i += 7
+        }
+        if (n == 0) return 0.5f
+        var acc = 0
+        for (b in 0 until 64) {
+            acc += buckets[b]
+            if (acc * 2 >= n) return (b + 0.5f) / 64f
+        }
+        return 0.5f
+    }
+
+    /**
      * The eye mask of [source] at [size]: the color of each eye, pupil or mouth pixel, or zero
      * where the pixel is body. The mask is read once from the model texture. After that every
      * path keeps these pixels as they are, so no color rule decides what an eye is.
      * A small eye island fades into the fur color when a texture is scaled down, so each pixel of
      * the mask takes the strongest detail pixel of its block. Whites and blacks win.
+     * The bright mark of the rule is fixed at 0.90. A pale model has fur as bright as that, and a
+     * fixed mark would take the whole body for eyes, so no skin could paint it. On a pale texture
+     * only pixels brighter than the fur count, and a dark or normal texture keeps the fixed rule.
      */
-    fun eyeMask(source: Bitmap, size: Int): IntArray {
+    fun eyeMask(source: Bitmap, size: Int, onlyEyes: Boolean = false): IntArray {
         val hiSize = min(source.width, FEATURE_SAMPLE)
         val hi = when {
             hiSize != source.width -> source.scale(hiSize, hiSize)
@@ -246,6 +389,7 @@ object TexturePainter {
         val side = hi.width
         val hiPixels = IntArray(side * side)
         hi.getPixels(hiPixels, 0, side, 0, 0, side, side)
+        val brightCut = max(0.90f, medianLight(hiPixels) + 0.02f)
         val mask = IntArray(size * size)
         val hsl = FloatArray(3)
         for (y in 0 until size) {
@@ -260,7 +404,14 @@ object TexturePainter {
                     val row = yy * side
                     for (xx in x0 until max(x0 + 1, x1)) {
                         val c = hiPixels[row + xx]
-                        if (isFeaturePixel(c, hsl)) {
+                        // A model that paints its whole body keeps only its dark eyes and the grey
+                        // shine in them. Any other model keeps the rule it always had.
+                        // The bright mark of isFeaturePixel is 0.90. On a pale model the fur is
+                        // that bright, so the bright mark moves up to brightCut: only pixels
+                        // brighter than the fur count as eyes, and the body takes the skin.
+                        val isEye = if (onlyEyes) isEyeOnlyPixel(c, hsl)
+                        else isFeaturePixel(c, hsl) && (hsl[2] < 0.90f || hsl[2] >= brightCut)
+                        if (isEye) {
                             val score = abs(hsl[2] - 0.5f)
                             if (score > bestScore) {
                                 bestScore = score
@@ -280,9 +431,14 @@ object TexturePainter {
      * Returns [body] at [size], with the eye and mouth pixels of [eyeSource] drawn on top.
      * A picture used as a skin has no eyes of its own, so the eyes of the model stay on it.
      */
-    fun stampFeaturePixels(body: Bitmap, eyeSource: Bitmap, size: Int = 512): Bitmap {
+    fun stampFeaturePixels(
+        body: Bitmap,
+        eyeSource: Bitmap,
+        size: Int = 512,
+        onlyEyes: Boolean = false
+    ): Bitmap {
         val out = body.scale(size, size).copy(Bitmap.Config.ARGB_8888, true)
-        val eyes = eyeMask(eyeSource, size)
+        val eyes = eyeMask(eyeSource, size, onlyEyes)
         val pixels = IntArray(size * size)
         out.getPixels(pixels, 0, size, 0, 0, size, size)
         for (i in pixels.indices) {
@@ -388,7 +544,13 @@ object TexturePainter {
      * details of the model kept. A square photo cannot be used as a UV texture, so only its
      * colour is copied, not the picture itself.
      */
-    fun plushSkinBitmap(base: Bitmap, photo: Bitmap, size: Int = 512): Bitmap {
+    fun plushSkinBitmap(
+        base: Bitmap,
+        photo: Bitmap,
+        size: Int = 512,
+        onlyEyes: Boolean = false,
+        preserveEyes: Boolean = true
+    ): Bitmap {
         val furColor = dominantFurColor(photo)
         val furHsl = FloatArray(3)
         rgbToHsl(Color.red(furColor), Color.green(furColor), Color.blue(furColor), furHsl)
@@ -396,10 +558,10 @@ object TexturePainter {
         val out = base.scale(size, size).copy(Bitmap.Config.ARGB_8888, true)
         val pixels = IntArray(size * size)
         out.getPixels(pixels, 0, size, 0, 0, size, size)
-        val eyes = eyeMask(base, size)
+        val eyes = if (preserveEyes) eyeMask(base, size, onlyEyes) else null
         val hsl = FloatArray(3)
         for (i in pixels.indices) {
-            val eye = eyes[i]
+            val eye = if (eyes != null) eyes[i] else 0
             if (eye != 0) {
                 pixels[i] = eye
                 continue
@@ -420,13 +582,22 @@ object TexturePainter {
     /**
      * Recolors the body of a texture. With [preserveEyes] on, pixels that are grey, very dark,
      * very bright, or a different hue from the body (eyes, mouths, badges) keep their color.
+     *
+     * [mode] picks how the colour goes on, as in the skin studio:
+     *  - [RecolorMode.FUR] recolors the fur and keeps its own shade,
+     *  - [RecolorMode.TINT] puts the colour over any image and keeps its detail,
+     *  - [RecolorMode.DUOTONE] turns the light and dark of the image into a strong ramp.
+     * [tintStrength] runs from 0.25 (light) to 1.50 (strong).
      */
     fun recolorMakerBitmap(
         source: Bitmap?,
         makerSkin: MakerSkinDef?,
         customColorHex: Int?,
         size: Int = 512,
-        preserveEyes: Boolean = true
+        preserveEyes: Boolean = true,
+        mode: RecolorMode = RecolorMode.FUR,
+        tintStrength: Float = 1f,
+        onlyEyes: Boolean = false
     ): Bitmap? {
         if (source == null) return null
         val out = source.scale(size, size).copy(Bitmap.Config.ARGB_8888, true)
@@ -435,10 +606,21 @@ object TexturePainter {
         out.getPixels(pixels, 0, size, 0, 0, size, size)
         val hsl = FloatArray(3)
         val customHsl = FloatArray(3)
-        val eyes = if (preserveEyes) eyeMask(source, size) else null
+        val eyes = if (preserveEyes) eyeMask(source, size, onlyEyes) else null
         val isCustom = makerSkin == null && customColorHex != null
         if (customColorHex != null) {
             rgbToHsl(Color.red(customColorHex), Color.green(customColorHex), Color.blue(customColorHex), customHsl)
+        }
+        val strength = tintStrength.coerceIn(0.25f, 1.5f)
+        // How much of the new colour goes over the old pixel. 1.0 replaces it.
+        val blend = min(1f, strength)
+        // A whole-body model has a very light face and a dark back. Under a skin the light comes
+        // from the skin, so the cream belly shows the colour, and only a little of the model's own
+        // shading stays to keep the shape.
+        val bodyMean = if (onlyEyes) meanBodyLight(pixels, eyes) else 0.5f
+        val skinLight = if (!onlyEyes) 0.5f else {
+            (if (isCustom) customHsl[2] * 0.85f else 0.55f * makerSkin!!.lightMult)
+                .coerceIn(0.30f, 0.85f)
         }
 
         for (i in pixels.indices) {
@@ -456,20 +638,161 @@ object TexturePainter {
             val lum = hsl[2]
             val px = i % size
             val py = i / size
-            val hue: Float
-            val newSat: Float
-            val newLum: Float
-            if (isCustom) {
-                hue = customHsl[0]
-                newSat = customHsl[1]
-                newLum = (lum * (customHsl[2] / 0.5f)).coerceIn(0.08f, 0.88f)
+            val hue = if (isCustom) {
+                customHsl[0]
             } else {
                 val ms = makerSkin!!
-                hue = if (ms.rainbow) ((px.toFloat() / size) * 0.85f + (py.toFloat() / size) * 0.45f) % 1f else ms.hue
-                newSat = (sat * ms.satMult).coerceAtMost(0.95f)
-                newLum = (lum * ms.lightMult).coerceIn(0.06f, 0.92f)
+                if (ms.rainbow) ((px.toFloat() / size) * 0.85f + (py.toFloat() / size) * 0.45f) % 1f else ms.hue
             }
-            val rgb = hslToRgb(hue, newSat, newLum)
+            val rgb = when (mode) {
+                // Fur: the fur keeps its own light and dark, only the colour changes.
+                RecolorMode.FUR -> {
+                    val newSat = if (isCustom) {
+                        (max(0.35f, customHsl[1]) * strength).coerceAtMost(0.95f)
+                    } else {
+                        (sat * makerSkin!!.satMult * strength).coerceAtMost(0.95f)
+                    }
+                    val newLum = when {
+                        onlyEyes -> (skinLight + 0.10f * (lum - bodyMean)).coerceIn(0.06f, 0.92f)
+                        isCustom -> (lum * (customHsl[2] / 0.5f)).coerceIn(0.08f, 0.88f)
+                        else -> (lum * makerSkin!!.lightMult).coerceIn(0.06f, 0.92f)
+                    }
+                    hslToRgb(hue, newSat, newLum)
+                }
+                // Colorize: the colour goes over the image and the image detail stays.
+                RecolorMode.TINT -> {
+                    val targetSat = if (isCustom) {
+                        max(0.18f, customHsl[1])
+                    } else if (makerSkin!!.id == "shadow") {
+                        0.35f
+                    } else {
+                        (max(0.55f, sat * 1.15f) * (makerSkin!!.satMult / 1.25f)).coerceAtMost(0.92f)
+                    }
+                    val newSat = (targetSat * strength).coerceAtMost(0.98f)
+                    val newLum = when {
+                        onlyEyes -> (skinLight + 0.10f * (lum - bodyMean)).coerceIn(0.05f, 0.94f)
+                        isCustom -> (lum * (0.65f + customHsl[2] * 0.7f)).coerceIn(0.05f, 0.94f)
+                        else -> (lum * makerSkin!!.lightMult).coerceIn(0.05f, 0.94f)
+                    }
+                    val t = hslToRgb(hue, newSat, newLum)
+                    val tr = (t ushr 16) and 0xFF
+                    val tg = (t ushr 8) and 0xFF
+                    val tb = t and 0xFF
+                    val nr = (r * (1f - blend) + tr * blend).roundToInt().coerceIn(0, 255)
+                    val ng = (g * (1f - blend) + tg * blend).roundToInt().coerceIn(0, 255)
+                    val nb = (b * (1f - blend) + tb * blend).roundToInt().coerceIn(0, 255)
+                    (nr shl 16) or (ng shl 8) or nb
+                }
+                // Duotone: the bright and dark parts of the image become one strong ramp.
+                RecolorMode.DUOTONE -> {
+                    val tone = (0.299f * r + 0.587f * g + 0.114f * b) / 255f
+                    val duoSat = if (isCustom) {
+                        max(0.4f, customHsl[1])
+                    } else if (makerSkin!!.id == "shadow") {
+                        0.38f
+                    } else {
+                        0.86f
+                    }
+                    val duoLum = when {
+                        // A whole-body model takes the light of the skin here too, so its cream
+                        // belly shows the colour and does not stay pale.
+                        onlyEyes -> (skinLight + 0.10f * (lum - bodyMean)).coerceIn(0.08f, 0.92f)
+                        isCustom -> (0.12f + tone * (0.55f + customHsl[2] * 0.45f)).coerceIn(0.08f, 0.92f)
+                        else -> ((0.12f + tone * 0.76f) * makerSkin!!.lightMult).coerceIn(0.06f, 0.92f)
+                    }
+                    hslToRgb(hue, (duoSat * strength).coerceAtMost(0.98f), duoLum)
+                }
+            }
+            pixels[i] = (a shl 24) or (rgb and 0x00FFFFFF)
+        }
+        out.setPixels(pixels, 0, size, 0, 0, size, size)
+        return out
+    }
+
+    /**
+     * A random fur tone from a picture: one colour taken from its pixels, made bright enough to
+     * read as fur. A picture with no colour of its own gives a fresh random colour instead.
+     */
+    fun randomTone(source: Bitmap?, seed: Long = System.currentTimeMillis()): Int {
+        val rng = Random(seed)
+        if (source != null) {
+            val small = source.scale(64, 64)
+            val pixels = IntArray(64 * 64)
+            small.getPixels(pixels, 0, 64, 0, 0, 64, 64)
+            if (small !== source) small.recycle()
+            val hsl = FloatArray(3)
+            val picks = ArrayList<Int>()
+            for (c in pixels) {
+                if (((c ushr 24) and 0xFF) < 40) continue
+                rgbToHsl((c ushr 16) and 0xFF, (c ushr 8) and 0xFF, c and 0xFF, hsl)
+                // Skip the white and near-black pixels: they are shine, shadow and the background.
+                if (hsl[2] < 0.18f || hsl[2] > 0.86f) continue
+                picks.add(c and 0x00FFFFFF)
+            }
+            if (picks.isNotEmpty()) {
+                val c = picks[rng.nextInt(picks.size)]
+                rgbToHsl((c ushr 16) and 0xFF, (c ushr 8) and 0xFF, c and 0xFF, hsl)
+                return hslToRgb(
+                    hsl[0],
+                    hsl[1].coerceIn(0.35f, 0.90f),
+                    hsl[2].coerceIn(0.45f, 0.72f)
+                )
+            }
+        }
+        return hslToRgb(
+            rng.nextFloat(),
+            0.55f + rng.nextFloat() * 0.35f,
+            0.50f + rng.nextFloat() * 0.12f
+        )
+    }
+
+    /**
+     * Two colours on one model: the top of the body takes [topColor], the bottom takes
+     * [bottomColor], with a soft band between them. The eyes, mouth and bright shine keep their
+     * own colour. [split] is the place of the change, 0 at the top of the texture and 1 at the
+     * bottom, and [band] is how soft the change is.
+     */
+    fun twoToneBitmap(
+        source: Bitmap?,
+        topColor: Int,
+        bottomColor: Int,
+        split: Float = 0.52f,
+        band: Float = 0.16f,
+        size: Int = 512,
+        preserveEyes: Boolean = true,
+        onlyEyes: Boolean = false
+    ): Bitmap? {
+        if (source == null) return null
+        val out = source.scale(size, size).copy(Bitmap.Config.ARGB_8888, true)
+        val pixels = IntArray(size * size)
+        out.getPixels(pixels, 0, size, 0, 0, size, size)
+        val eyes = if (preserveEyes) eyeMask(source, size, onlyEyes) else null
+        val topHsl = FloatArray(3)
+        val botHsl = FloatArray(3)
+        val hsl = FloatArray(3)
+        rgbToHsl(Color.red(topColor), Color.green(topColor), Color.blue(topColor), topHsl)
+        rgbToHsl(Color.red(bottomColor), Color.green(bottomColor), Color.blue(bottomColor), botHsl)
+        // The hue is a circle, so the short way around gives the clean change of colour.
+        var dh = botHsl[0] - topHsl[0]
+        if (dh > 0.5f) dh -= 1f
+        if (dh < -0.5f) dh += 1f
+        val half = (band * 0.5f).coerceAtLeast(0.01f)
+        for (i in pixels.indices) {
+            if (eyes != null && eyes[i] != 0) {
+                pixels[i] = eyes[i]
+                continue
+            }
+            val c = pixels[i]
+            val a = (c ushr 24) and 0xFF
+            rgbToHsl((c ushr 16) and 0xFF, (c ushr 8) and 0xFF, c and 0xFF, hsl)
+            val y = (i / size).toFloat() / size
+            val t = ((y - split + half) / (half * 2f)).coerceIn(0f, 1f)
+            val hue = ((topHsl[0] + dh * t) % 1f + 1f) % 1f
+            val sat = (topHsl[1] + (botHsl[1] - topHsl[1]) * t).coerceIn(0.30f, 0.95f)
+            val light = topHsl[2] + (botHsl[2] - topHsl[2]) * t
+            // The fur keeps its own light and dark, so the model still looks furry.
+            val lum = (hsl[2] / 0.5f * light).coerceIn(0.08f, 0.92f)
+            val rgb = hslToRgb(hue, sat, lum)
             pixels[i] = (a shl 24) or (rgb and 0x00FFFFFF)
         }
         out.setPixels(pixels, 0, size, 0, 0, size, size)
@@ -553,6 +876,34 @@ object TexturePainter {
             val x = rng.nextFloat() * w
             val y = rng.nextFloat() * h
             c.drawRect(x, y, x + 2f + rng.nextFloat() * 5f, y + 2f + rng.nextFloat() * 4f, p)
+        }
+        return bmp
+    }
+
+    /** Pink-and-cream tiled sidewalk from the Candy Critter Kingdom source file. */
+    fun sidewalkBitmap(): Bitmap {
+        val size = 256
+        val tile = 64
+        val bmp = createBitmap(size, size)
+        val c = Canvas(bmp)
+        val p = Paint(Paint.ANTI_ALIAS_FLAG)
+        val cream = 0xFFFFF3D8.toInt()
+        val pink = 0xFFFFB8D8.toInt()
+        val grout = 0xFFFF8DBE.toInt()
+        for (y in 0 until size step tile) {
+            for (x in 0 until size step tile) {
+                p.style = Paint.Style.FILL
+                p.color = if (((x / tile) + (y / tile)) % 2 == 0) cream else pink
+                c.drawRect(x.toFloat(), y.toFloat(), (x + tile).toFloat(), (y + tile).toFloat(), p)
+            }
+        }
+        // Pink grout lines make the checker tiles read clearly from the chase camera.
+        p.style = Paint.Style.STROKE
+        p.strokeWidth = 6f
+        p.color = grout
+        for (y in 0..size step tile) {
+            c.drawLine(0f, y.toFloat(), size.toFloat(), y.toFloat(), p)
+            c.drawLine(y.toFloat(), 0f, y.toFloat(), size.toFloat(), p)
         }
         return bmp
     }

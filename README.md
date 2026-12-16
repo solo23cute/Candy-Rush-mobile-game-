@@ -4,7 +4,9 @@ Candy Rush is a native Android 3D endless runner built with Kotlin, Jetpack Comp
 
 ## Features
 
-- **3D Endless Runner**: Swipe and drag controls to steer, hop, slide/duck, and ground-slam across 10 biomes and 150 unlockable levels, plus launch pads, wafer ramps, and bouncy cupcakes.
+- **3D Endless Runner**: Swipe and drag controls to steer, hop, slide/duck, and ground-slam across 53 themed worlds and 274 unlockable levels, plus launch pads, wafer ramps, and bouncy cupcakes. A new best score opens the next level and moves you into it.
+- **Night Worlds**: 21 night levels, plus picture levels such as Candy Runway, Burger Boulevard, Golden Coop Run, Gummy Bear Parade, Crystal Nest Circuit, Ice Cream Cloudland, Boba Lantern Lane, Marshmallow Meltdown, Crystal Cavern, Gingerbread Aurora, Neon Candy Arcade, Gummy Jungle, Churro Canyon, Pancake Hills, Cotton Candy Carnival, Candy Cove Boardwalk, Donut Factory and Patisserie City, Frost Crystal Grotto, Cloud Kingdom, Glowing Mushroom Grove, Rainbow Crystal Falls, Starlight Dreamland and Celestial Guardian Temple, all with their own sky, props, effects and banner art. Gingerbread Aurora is a snowy candy cane village under green aurora ribbons with glowing gingerbread cottages, snow pines, giant lollipops and falling snow. Neon Candy Arcade is a synthwave arcade with a glowing cyan and magenta grid floor, neon arcade cabinets, candy cane arches, wireframe mountains, arcade pads and neon lollipops. Gummy Jungle has green jelly side lanes around a red jelly center lane, jellybean borders, jungle trees hung with jellybeans, gummy bear statues, jello hills, spotted mushrooms, chocolate waterfalls and bouncy trampolines. Churro Canyon has a ridged churro stick track in a churro desert with a chocolate river, churro cacti and stars, waffle sandwich fences and cinnamon star cookies. Pancake Hills has golden pancake lanes in an autumn valley with syrup-dripping pancake stacks, butter cubes, blueberries, waffle fences and spatula gates. Cotton Candy Carnival has pink plank lanes above pastel cotton candy clouds with a ferris wheel, roller coasters, striped tents, candy swirl posts, fairy lights and cotton candy trees. Candy Cove Boardwalk is a pastel plank boardwalk over a turquoise sea with white rope fences, coral islands, rock arches, palms, jellyfish, striped swim rings, beach umbrellas and a red-white lighthouse. Donut Factory is an indoor chocolate factory with chocolate lanes, pink sprinkle borders, conveyor belts of donuts, pink icing mixing bowls, donut gears, icing tanks, glowing ovens, pipes, hanging lamps and roof trusses. Patisserie City is a pastel pastry street with cream and wafer lanes, striped pink and white rails, pastel townhouses, macaron towers, cream towers, waffle kiosks, teal street lamps and a cream-topped skyline. Frost Crystal Grotto is a night ice grotto under green and purple aurora with a blue snowflake ice track, crystal fences, snow pines, glowing lanterns, frozen waterfalls and crystal clusters. Cloud Kingdom is a bright sky realm with floating grass islands, waterfalls, rainbows, balloons, pastel cloud tiles and gold star posts. Glowing Mushroom Grove is a twilight forest with giant glowing mushrooms, lanterns, mossy log bridges, waterfalls and a stone tile track. Rainbow Crystal Falls has crystal islands with rainbow waterfalls, crystal spires and a gem mosaic track. Starlight Dreamland is a pastel night cloud kingdom with a huge crescent moon, cloud castles, star lamps, moon gates and lavender cloud tiles. Celestial Guardian Temple has golden floating temple ruins, winged stone cat guardians with glowing blue spirals, hanging lanterns, runes and gold-trimmed stone tiles.
+- **Candy City Levels**: 3 daytime city levels with their own banner art. Sugar Boulevard has swirl lollipop trees, wafer candy buildings, traffic barriers, jellybean taxis and a few delivery vans. Sugar Metropolis has skyscrapers with glowing billboards, a peppermint Ferris wheel, tall delivery vans, neon sign gates and taxis. Candy Critter Kingdom (level 255, from the Candy City Dash critter city) has critter towers with cat ears and a golden gummy bear statue, cotton-candy trees, hopping sidewalk critters, a candy monorail, a marshmallow blimp, and chocolate turtles, jawbreakers, gummy bears, neon sign gates, taxis and delivery vans as obstacles.
 - **Rainbow Candy Levels**: Every 6th level is a Rainbow Candy level in the Rainbow Candy Parade biome. Its track lights cycle through the rainbow, jellybean trails become rainbow candy, bouncy cupcakes bounce higher with a rainbow frosting swirl, and landings throw rainbow sparkles.
 - **14 Candy Power-Ups**: Magnet, Bubblegum Shield, 2x Sugar Fever, Gummy Bounce, Sugar Rush, Candy Rain, Mint Chill, plus Jawbreaker Crush (crush everything), Caramel Glide (slow, floating fall), 3x Sprinkle Fever (stacks with 2x), and Cane Combo Lock (keeps your combo streak from decaying), Taffy Turbo (1.6x speed), Candy Comet (1.45x speed, crushes everything), and Sugar Wings (glide high over the track; if the next level is unlocked, you fly into it when the wings run out).
 - **Faster Rolling**: Higher starting speed, faster ramp-up, and a higher top speed, with the ball's visual spin tuned to match.
@@ -43,6 +45,35 @@ git push origin v1.1.0
 
 The workflow can also be started by hand from the Actions tab (`workflow_dispatch`), which uploads the APK as a workflow artifact without creating a Release.
 
+## Rebuild the penguin model
+
+The penguin came as a 1,000,000-triangle Draco-packed GLB at the top of the project (`penguin.glb`). The game needs a light model and a painted face, so two files are made from it:
+
+- `app/src/main/assets/models/penguin.glb` — the light model (96,182 triangles)
+- `app/src/main/assets/textures/penguin_base.png` — the base skin of the penguin
+
+To make these files again, put `penguin.glb` in the project folder and run one command:
+
+```bash
+python3 tools/penguin_build.py
+```
+
+The tool needs Python 3 with Pillow and NumPy. It installs DracoPy itself when it is missing (one download on the first run), reads the Draco data, makes the model small, paints the face, the belly, the beak, the feet and the eyes, and writes the two files. The tool is offline after the first run. The texture is 512 px, because the game reads a model texture at 512 px.
+
+If `penguin.glb` is not in the project folder, the tool stops with `STOP: penguin.glb is not in the project folder...` and changes nothing. The two game files stay as they are, so the app keeps the penguin you had. Put the file back and run the command again to update it.
+
+The penguin is the one model with `onlyEyes = true` in `BuiltInCharacter` (`GameViewModel.kt`). With that flag, a skin or an image paints the whole body, cream face and belly included, and the game keeps only the dark eyes and the grey shine in them. Every other model keeps the rule it has always had, so this change does not touch them.
+
+To check the penguin after a change:
+
+```bash
+python3 tools/eye_check.py --only-eyes --eyes-from app/src/main/assets/textures/penguin_base.png --skin gold
+python3 tools/maker_skin_check.py --model app/src/main/assets/textures/penguin_base.png --only-eyes
+python3 tools/skin_mode_render.py   # writes out/skin_modes_penguin.png
+```
+
 ## Credits
 
-- **Puffle** 3D model (`app/src/main/assets/models/puffle.glb`) by [crisradeolun](https://sketchfab.com/crisradeolun), [source](https://sketchfab.com/3d-models/puffle-e25f72ebb8db4ae88c42150eb2534a29), licensed [CC-BY-4.0](http://creativecommons.org/licenses/by/4.0/). Merged into a single mesh with one texture atlas for use in the game.
+- **Penguin** 3D model: added by the project owner (`penguin.glb`, kept at the top of the project). Made small and painted by `tools/penguin_build.py`.
+- **Sketch Puffle** 3D model (`app/src/main/assets/models/puffle_new.glb`, baked into `textures/puffle_new_atlas.png`) by [crisradeolun](https://sketchfab.com/crisradeolun), [source](https://sketchfab.com/3d-models/puffle-e25f72ebb8db4ae88c42150eb2534a29), licensed [CC-BY-4.0](http://creativecommons.org/licenses/by/4.0/). This work is based on "Puffle" (https://sketchfab.com/3d-models/puffle-e25f72ebb8db4ae88c42150eb2534a29) by crisradeolun (https://sketchfab.com/crisradeolun) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/).
+- **Puffle** 3D model (`app/src/main/assets/models/puffle.glb`) by [crisradeolun](https://sketchfab.com/crisradeolun), [source](https://sketchfab.com/3d-models/puffle-e25f72ebb8db4ae88c42150eb2534a29), licensed [CC-BY-4.0](http://creativecommons.org/licenses/by/4.0/). Built by `tools/puffle_build.py` from `puffle (1).glb` (kept at the top of the project): one mesh with one 512 atlas, the model's own UVs, a body island, an eye island and a grey square. The game characters are `Puffle` (`char_puffle4`, `models/puffle.glb`) and `Puffle 2` (`char_puffle6`, `models/puffle2.glb`), both with `hasEyes = true`. To build `puffle2.glb` again: `python3 tools/puffle_build.py --out app/src/main/assets/models/puffle2.glb --atlas out/puffle2_atlas.png --name "Puffle 2"`.

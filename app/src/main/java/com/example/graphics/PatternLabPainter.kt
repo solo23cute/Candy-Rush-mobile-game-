@@ -86,7 +86,8 @@ object PatternLabPainter {
         preserveEyes: Boolean,
         baseAlbedoForEyes: Bitmap?,
         roughnessScan: Bitmap?,
-        size: Int = 512
+        size: Int = 512,
+        onlyEyes: Boolean = false
     ): Bitmap {
         val raw = generatePattern(patternId, size)
         val tiledColor = tileBitmap(raw.color, tileRepeat, size)
@@ -117,7 +118,7 @@ object PatternLabPainter {
         val outPixels = IntArray(size * size)
         roughApplied.getPixels(outPixels, 0, size, 0, 0, size, size)
         // Same eye mask as the skin recolor, taken from the model texture.
-        val eyes = TexturePainter.eyeMask(baseAlbedoForEyes, size)
+        val eyes = TexturePainter.eyeMask(baseAlbedoForEyes, size, onlyEyes)
         for (i in eyes.indices) {
             if (eyes[i] != 0) outPixels[i] = eyes[i]
         }

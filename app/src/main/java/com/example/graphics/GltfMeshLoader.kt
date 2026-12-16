@@ -18,6 +18,17 @@ import kotlin.math.atan2
 import kotlin.math.max
 import kotlin.math.sqrt
 
+/** One eye of a hero model, as a ball that sits in the face. */
+data class HeroEye(
+    val x: Float,
+    val y: Float,
+    val z: Float,
+    val nx: Float,
+    val ny: Float,
+    val nz: Float,
+    val radius: Float
+)
+
 data class LoadedGltfHero(
     val mesh: MeshData,
     val baseColor: Bitmap?,
@@ -25,12 +36,19 @@ data class LoadedGltfHero(
     val offsetX: Float,
     val offsetY: Float,
     val offsetZ: Float,
-    val heroRadius: Float
+    val heroRadius: Float,
+    val eyes: List<HeroEye> = emptyList()
 )
 
 object GltfMeshLoader {
 
-    fun normalizeHeroMesh(mesh: MeshData, baseColor: Bitmap?): LoadedGltfHero {
+    fun normalizeHeroMesh(
+        mesh: MeshData,
+        baseColor: Bitmap?,
+        storedEyes: List<HeroEye> = emptyList(),
+        useFaceEyes: Boolean = false,
+        faceEyeHeight: Float = FACE_EYE_HEIGHT
+    ): LoadedGltfHero {
         val verts = mesh.vertices
         var minX = Float.MAX_VALUE; var maxX = -Float.MAX_VALUE
         var minY = Float.MAX_VALUE; var maxY = -Float.MAX_VALUE
@@ -61,6 +79,16 @@ object GltfMeshLoader {
         val scale = (PhysicsConfig.BALL_R * 2f * 1.06f) / maxDim
         val heroR = (maxDim * scale) * 0.5f
 
+        // Eye balls are real shapes, not paint: each one sits on the fur of the face and goes a
+        // little into the head, so it keeps its depth when the head turns. The eyes saved with the
+        // model win, so a skin or a copy of the model never takes them away.
+        val eyes = when {
+            storedEyes.isNotEmpty() -> storedEyes
+            // The fluffy model takes its eyes from its shape. Every other model has them painted.
+            useFaceEyes -> faceEyes(mesh, maxDim * 0.05f, heightFrac = faceEyeHeight)
+            else -> emptyList()
+        }
+
         return LoadedGltfHero(
             mesh = mesh,
             baseColor = baseColor,
@@ -68,7 +96,85 @@ object GltfMeshLoader {
             offsetX = -cx * scale,
             offsetY = -cy * scale,
             offsetZ = -cz * scale,
-            heroRadius = heroR
+            heroRadius = heroR,
+            eyes = eyes
+        )
+    }
+
+    /**
+     * The eye balls a model starts with: the two face eyes of the fluffy model, or none when the
+     * model has its eyes painted on its texture.
+     */
+    fun eyeAnchors(mesh: MeshData, useFaceEyes: Boolean = false, heightFrac: Float = FACE_EYE_HEIGHT): List<HeroEye> =
+        if (useFaceEyes) faceEyes(mesh, heightFrac = heightFrac) else emptyList()
+
+    /** How far each eye ball turns sideways, in degrees, when you look at the face. */
+    const val EYE_TILT_DEG = -20f
+
+    /** Eye height as a part of the radius of the model. 0 is the middle of the head. */
+    const val FACE_EYE_HEIGHT = -0.22f
+
+    /** How far each eye sits from the middle, as a part of the radius of the model. */
+    const val FACE_EYE_SPREAD = 0.30f
+
+    /**
+     * Two eye balls on the front of a face of a model that has no real texture places.
+     * The right eye is found on the fur that faces out of the front. The left eye is its mirror
+     * image, so both eyes sit at the same height and the same depth, in the middle of the face.
+     */
+    fun faceEyes(
+        mesh: MeshData,
+        radius: Float = 0f,
+        heightFrac: Float = FACE_EYE_HEIGHT,
+        spreadFrac: Float = FACE_EYE_SPREAD
+    ): List<HeroEye> {
+        val verts = mesh.vertices
+        var minX = Float.MAX_VALUE; var maxX = -Float.MAX_VALUE
+        var minY = Float.MAX_VALUE; var maxY = -Float.MAX_VALUE
+        var minZ = Float.MAX_VALUE; var maxZ = -Float.MAX_VALUE
+        var i = 0
+        while (i + 7 < verts.size) {
+            val x = verts[i]; val y = verts[i + 1]; val z = verts[i + 2]
+            if (x < minX) minX = x; if (x > maxX) maxX = x
+            if (y < minY) minY = y; if (y > maxY) maxY = y
+            if (z < minZ) minZ = z; if (z > maxZ) maxZ = z
+            i += 8
+        }
+        if (minX > maxX) return emptyList()
+        val cx = (minX + maxX) * 0.5f
+        val cy = (minY + maxY) * 0.5f
+        val r = max(maxX - minX, max(maxY - minY, maxZ - minZ)) * 0.5f
+        if (r <= 0.0001f) return emptyList()
+        // An eye is 5% of the longest side of the model wide, unless a size is given.
+        val eyeRadius = if (radius > 0f) radius else r * 2f * 0.05f
+        val targetX = cx + spreadFrac * r
+        val targetY = cy + heightFrac * r
+        var bestScore = Float.MAX_VALUE
+        var bestX = 0f; var bestY = 0f; var bestZ = 0f
+        var bestNx = 0f; var bestNy = 0f; var bestNz = 1f
+        i = 0
+        while (i + 7 < verts.size) {
+            val x = verts[i]; val y = verts[i + 1]; val z = verts[i + 2]
+            val nx = verts[i + 3]; val ny = verts[i + 4]; val nz = verts[i + 5]
+            i += 8
+            // Only fur that faces out of the front of the head can hold an eye.
+            if (nz < 0.5f) continue
+            val dx = x - targetX
+            val dy = y - targetY
+            // A place near the wanted spot wins, and a place further out of the face wins.
+            val score = (dx * dx + dy * dy) * 4f - 0.35f * z - 0.05f * nz
+            if (score < bestScore) {
+                bestScore = score
+                bestX = x; bestY = y; bestZ = z
+                val nl = sqrt(nx * nx + ny * ny + nz * nz).coerceAtLeast(0.0001f)
+                bestNx = nx / nl; bestNy = ny / nl; bestNz = nz / nl
+            }
+        }
+        if (bestScore == Float.MAX_VALUE) return emptyList()
+        val mirrorX = 2f * cx - bestX
+        return listOf(
+            HeroEye(mirrorX, bestY, bestZ, -bestNx, bestNy, bestNz, eyeRadius),
+            HeroEye(bestX, bestY, bestZ, bestNx, bestNy, bestNz, eyeRadius)
         )
     }
 
@@ -120,6 +226,7 @@ object GltfMeshLoader {
                 }
 
                 val baseColor = TexturePainter.loadAssetBitmap(context, "model2/baseColor_1.jpg", maxDim = 512)
+                // The big purple puff keeps its own painted eyes, as it always had.
                 normalizeHeroMesh(MeshData(vertices, indices), baseColor)
             }.getOrNull()
             cachedPuffHero = loaded
@@ -127,14 +234,25 @@ object GltfMeshLoader {
         }
     }
 
-    fun loadCustomModelFromUri(context: Context, uri: Uri): LoadedGltfHero? = runCatching {
+    /**
+     * How a skin image wraps a model. AUTO keeps the model's own UVs, or a tube when it has none.
+     * The other modes make UVs for the model, so any image goes on any model.
+     */
+    enum class UvMode { AUTO, BOX, SPHERE, CYLINDER, PLANAR }
+
+    fun loadCustomModelFromUri(
+        context: Context,
+        uri: Uri,
+        uvMode: UvMode = UvMode.AUTO,
+        flipV: Boolean = false
+    ): LoadedGltfHero? = runCatching {
         val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: return@runCatching null
         if (bytes.size < 12) return@runCatching null
 
         // Check GLB magic 'glTF' (0x46546C67 LE)
         val hdr = ByteBuffer.wrap(bytes, 0, 12).order(ByteOrder.LITTLE_ENDIAN)
         if (hdr.int == 0x46546C67) {
-            return@runCatching parseGlbBytes(bytes)
+            return@runCatching parseGlbBytes(bytes, uvMode, flipV)
         }
 
         // Check JSON GLTF
@@ -142,7 +260,7 @@ object GltfMeshLoader {
         if (headText.startsWith("{")) {
             val root = JSONObject(bytes.toString(Charsets.UTF_8))
             val binBytes = extractGltfEmbeddedBuffer(root)
-            val mesh = parseGltfInternal(root, binBytes) ?: return@runCatching null
+            val mesh = parseGltfInternal(root, binBytes, uvMode, flipV) ?: return@runCatching null
             val tex = extractGltfEmbeddedImage(root, binBytes)
             return@runCatching normalizeHeroMesh(mesh, tex)
         }
@@ -152,7 +270,11 @@ object GltfMeshLoader {
         normalizeHeroMesh(mesh, null)
     }.getOrNull()
 
-    private fun parseGlbBytes(bytes: ByteArray): LoadedGltfHero? {
+    private fun parseGlbBytes(
+        bytes: ByteArray,
+        uvMode: UvMode = UvMode.AUTO,
+        flipV: Boolean = false
+    ): LoadedGltfHero? {
         val bb = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
         val magic = bb.int
         val version = bb.int
@@ -180,7 +302,7 @@ object GltfMeshLoader {
 
         val root = JSONObject(jsonText ?: return null)
         val bin = binChunk ?: extractGltfEmbeddedBuffer(root)
-        val mesh = parseGltfInternal(root, bin) ?: return null
+        val mesh = parseGltfInternal(root, bin, uvMode, flipV) ?: return null
         val tex = extractGltfEmbeddedImage(root, bin)
         return normalizeHeroMesh(mesh, tex)
     }
@@ -235,7 +357,14 @@ object GltfMeshLoader {
         return runCatching { Base64.decode(payload, Base64.DEFAULT) }.getOrNull()
     }
 
-    private fun parseGltfInternal(root: JSONObject, binBytes: ByteArray): MeshData? {
+    private fun parseGltfInternal(
+        root: JSONObject,
+        binBytes: ByteArray,
+        uvMode: UvMode = UvMode.AUTO,
+        flipV: Boolean = false
+    ): MeshData? {
+        // The UV wrap modes make one box for every part of the model, so parts line up.
+        // See worldBoundsOfAll below.
         val accessors = root.optJSONArray("accessors") ?: return null
         val bufferViews = root.optJSONArray("bufferViews") ?: return null
         val meshes = root.optJSONArray("meshes") ?: return null
@@ -311,6 +440,14 @@ object GltfMeshLoader {
             for (mIdx in 0 until meshes.length()) meshMatrices.add(mIdx to idMat)
         }
 
+        // Box, ball and front UVs need the size of the model. One box covers every part, so a model
+        // with several parts gets no seams between them.
+        val modelBounds = if (uvMode == UvMode.BOX || uvMode == UvMode.SPHERE || uvMode == UvMode.PLANAR) {
+            worldBoundsOfAll(bb, accessors, bufferViews, meshes, meshMatrices)
+        } else {
+            null
+        }
+
         val allVerts = ArrayList<Float>()
         val allInds = ArrayList<Int>()
 
@@ -363,18 +500,24 @@ object GltfMeshLoader {
                     Matrix.multiplyMV(tmpOut, 0, normMat, 0, tmpIn, 0)
                     val nl = sqrt(tmpOut[0] * tmpOut[0] + tmpOut[1] * tmpOut[1] + tmpOut[2] * tmpOut[2]).coerceAtLeast(1e-5f)
 
+                    val nx = tmpOut[0] / nl
+                    val ny = tmpOut[1] / nl
+                    val nz = tmpOut[2] / nl
+
                     val u: Float
                     val uvV: Float
-                    if (uvData != null) {
+                    if (uvData != null && uvMode == UvMode.AUTO) {
                         u = uvData[v * 2]
                         uvV = uvData[v * 2 + 1]
                     } else {
-                        u = ((atan2(wx.toDouble(), wz.toDouble()) / (2.0 * Math.PI)) + 0.5).toFloat()
-                        uvV = 0.5f - (wy * 0.25f).coerceIn(-0.45f, 0.45f)
+                        val mode = if (uvMode == UvMode.AUTO) UvMode.CYLINDER else uvMode
+                        val uv = uvFor(mode, wx, wy, wz, nx, ny, nz, modelBounds)
+                        u = uv[0]
+                        uvV = if (flipV) 1f - uv[1] else uv[1]
                     }
 
                     allVerts.add(wx); allVerts.add(wy); allVerts.add(wz)
-                    allVerts.add(tmpOut[0] / nl); allVerts.add(tmpOut[1] / nl); allVerts.add(tmpOut[2] / nl)
+                    allVerts.add(nx); allVerts.add(ny); allVerts.add(nz)
                     allVerts.add(u); allVerts.add(uvV)
                 }
                 for (ind in primInds) {
@@ -385,6 +528,103 @@ object GltfMeshLoader {
 
         if (allVerts.isEmpty() || allInds.isEmpty()) return null
         return MeshData(allVerts.toFloatArray(), allInds.toIntArray())
+    }
+
+    /**
+     * The world-space box of the whole model, every part in one box:
+     * minX, minY, minZ, maxX, maxY, maxZ. Null when the model has no points.
+     */
+    private fun worldBoundsOfAll(
+        bb: ByteBuffer,
+        accessors: JSONArray,
+        bufferViews: JSONArray,
+        meshes: JSONArray,
+        meshMatrices: List<Pair<Int, FloatArray>>
+    ): FloatArray? {
+        val b = floatArrayOf(
+            Float.MAX_VALUE, Float.MAX_VALUE, Float.MAX_VALUE,
+            -Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE
+        )
+        var seen = false
+        val tmpIn = FloatArray(4)
+        val tmpOut = FloatArray(4)
+        for ((meshIdx, worldMat) in meshMatrices) {
+            val prims = meshes.getJSONObject(meshIdx).optJSONArray("primitives") ?: continue
+            for (pIdx in 0 until prims.length()) {
+                val attrs = prims.getJSONObject(pIdx).optJSONObject("attributes") ?: continue
+                val posIdx = attrs.optInt("POSITION", -1)
+                if (posIdx < 0) continue
+                val posData = readVecAttr(bb, accessors, bufferViews, posIdx, 3) ?: continue
+                val count = posData.size / 3
+                for (v in 0 until count) {
+                    tmpIn[0] = posData[v * 3]
+                    tmpIn[1] = posData[v * 3 + 1]
+                    tmpIn[2] = posData[v * 3 + 2]
+                    tmpIn[3] = 1f
+                    Matrix.multiplyMV(tmpOut, 0, worldMat, 0, tmpIn, 0)
+                    if (tmpOut[0] < b[0]) b[0] = tmpOut[0]
+                    if (tmpOut[1] < b[1]) b[1] = tmpOut[1]
+                    if (tmpOut[2] < b[2]) b[2] = tmpOut[2]
+                    if (tmpOut[0] > b[3]) b[3] = tmpOut[0]
+                    if (tmpOut[1] > b[4]) b[4] = tmpOut[1]
+                    if (tmpOut[2] > b[5]) b[5] = tmpOut[2]
+                    seen = true
+                }
+            }
+        }
+        return if (seen) b else null
+    }
+
+    /**
+     * The UV of one vertex for one mode. The image wraps the model as a box, a ball, a tube, or a
+     * flat picture on the front. A tube needs no size, so it also serves a model with no bounds.
+     */
+    private fun uvFor(
+        mode: UvMode,
+        wx: Float,
+        wy: Float,
+        wz: Float,
+        nx: Float,
+        ny: Float,
+        nz: Float,
+        bounds: FloatArray?
+    ): FloatArray {
+        if (mode == UvMode.CYLINDER || bounds == null) {
+            val u = ((atan2(wx.toDouble(), wz.toDouble()) / (2.0 * Math.PI)) + 0.5).toFloat()
+            val v = 0.5f - (wy * 0.25f).coerceIn(-0.45f, 0.45f)
+            return floatArrayOf(u, v)
+        }
+        val dx = (bounds[3] - bounds[0]).coerceAtLeast(1e-5f)
+        val dy = (bounds[4] - bounds[1]).coerceAtLeast(1e-5f)
+        val dz = (bounds[5] - bounds[2]).coerceAtLeast(1e-5f)
+        return when (mode) {
+            UvMode.PLANAR -> floatArrayOf(
+                (wx - bounds[0]) / dx,
+                1f - (wy - bounds[1]) / dy
+            )
+            UvMode.SPHERE -> {
+                val cx = (bounds[0] + bounds[3]) * 0.5f
+                val cy = (bounds[1] + bounds[4]) * 0.5f
+                val cz = (bounds[2] + bounds[5]) * 0.5f
+                val u = ((atan2(wx - cx, wz - cz) / (2.0 * Math.PI)) + 0.5).toFloat()
+                val v = 0.5f - ((wy - cy) / dy).coerceIn(-0.5f, 0.5f)
+                floatArrayOf(u, v)
+            }
+            else -> {
+                // BOX: the side the face points at takes the image.
+                val ax = kotlin.math.abs(nx)
+                val ay = kotlin.math.abs(ny)
+                val az = kotlin.math.abs(nz)
+                when {
+                    ax >= ay && ax >= az ->
+                        floatArrayOf((wz - bounds[2]) / dz, 1f - (wy - bounds[1]) / dy)
+                    ay >= ax && ay >= az ->
+                        floatArrayOf((wx - bounds[0]) / dx, (wz - bounds[2]) / dz)
+                    else ->
+                        floatArrayOf((wx - bounds[0]) / dx, 1f - (wy - bounds[1]) / dy)
+                }
+            }
+        }
     }
 
     private fun readVecAttr(
