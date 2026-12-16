@@ -1149,6 +1149,39 @@ object GameCatalog {
             sponge = 0xFF5A48A0.toInt(), spongeLight = 0xFFA8C8FF.toInt(), spongeDark = 0xFF1A1040.toInt(),
             skyTint = 0xFF120A30.toInt(), rail = 0xFFFFD870.toInt(), hurdle = 0xFF70E8FF.toInt(),
             grav = 0.8f, jump = 1.2f
+        ),
+        // Four Halloween biomes are built as playable 3D routes, not menu banners.
+        BiomeTheme(
+            name = "Moonlit Graveyard",
+            fogColor = 0xFF17142F.toInt(), waterColor = 0xFF593B72.toInt(), grassBase = 0xFF283B35.toInt(),
+            stripeColor = 0x334D3A70, sprinkles = listOf(0xFFB9F58A.toInt(), 0xFFB47CFF.toInt(), 0xFFFFA64D.toInt()),
+            sponge = 0xFF493B55.toInt(), spongeLight = 0xFF75617E.toInt(), spongeDark = 0xFF211D31.toInt(),
+            skyTint = 0xFF6C6AA8.toInt(), rail = 0xFFB47CFF.toInt(), hurdle = 0xFFFF704D.toInt(),
+            grav = 0.92f, jump = 1.08f
+        ),
+        BiomeTheme(
+            name = "Gummy Ghoul Village",
+            fogColor = 0xFF26143C.toInt(), waterColor = 0xFF52C878.toInt(), grassBase = 0xFF416A45.toInt(),
+            stripeColor = 0x3355FF83, sprinkles = listOf(0xFF8CFF8A.toInt(), 0xFFFF9A4D.toInt(), 0xFFB47CFF.toInt()),
+            sponge = 0xFF55405D.toInt(), spongeLight = 0xFF80617C.toInt(), spongeDark = 0xFF2D2138.toInt(),
+            skyTint = 0xFF7760A8.toInt(), rail = 0xFF8CFF8A.toInt(), hurdle = 0xFFFF8A4D.toInt(),
+            grav = 0.90f, jump = 1.10f
+        ),
+        BiomeTheme(
+            name = "Phantom Carnival",
+            fogColor = 0xFF19152D.toInt(), waterColor = 0xFF8A4C83.toInt(), grassBase = 0xFF3B344C.toInt(),
+            stripeColor = 0x33FF9ACB, sprinkles = listOf(0xFFFFD166.toInt(), 0xFFFF7AC2.toInt(), 0xFF8FE3FF.toInt()),
+            sponge = 0xFF5A4055.toInt(), spongeLight = 0xFF8A6474.toInt(), spongeDark = 0xFF2B2035.toInt(),
+            skyTint = 0xFF71628F.toInt(), rail = 0xFFFF6FA8.toInt(), hurdle = 0xFFFFD166.toInt(),
+            grav = 0.94f, jump = 1.12f
+        ),
+        BiomeTheme(
+            name = "Crystal Crypt Mine",
+            fogColor = 0xFF17152F.toInt(), waterColor = 0xFF4CCFE8.toInt(), grassBase = 0xFF39304F.toInt(),
+            stripeColor = 0x3356E8FF, sprinkles = listOf(0xFF7AF0FF.toInt(), 0xFFB47CFF.toInt(), 0xFFFF6FD8.toInt()),
+            sponge = 0xFF493B66.toInt(), spongeLight = 0xFF7866A0.toInt(), spongeDark = 0xFF241D3B.toInt(),
+            skyTint = 0xFF403B78.toInt(), rail = 0xFF70E8FF.toInt(), hurdle = 0xFFB47CFF.toInt(),
+            grav = 0.88f, jump = 1.12f
         )
     )
 
@@ -1242,13 +1275,14 @@ object GameCatalog {
     const val NEW_SETS3_THEME_FIRST = 76
 
     /** True for the picture levels: Ice Cream, Boba, Marshmallow, Crystal Cave, Gingerbread Aurora, Neon Candy Arcade, Gummy Jungle, Churro Canyon, Pancake Hills, Cotton Candy Carnival, Candy Cove Boardwalk, Donut Factory, Patisserie City, Frost Crystal Grotto, Cloud Kingdom, Glowing Mushroom Grove, Rainbow Crystal Falls, Starlight Dreamland and Celestial Guardian Temple. */
-    fun isPictureTheme(index: Int): Boolean = index in ICE_CREAM_THEME_INDEX..CELESTIAL_TEMPLE_THEME_INDEX
+    fun isPictureTheme(index: Int): Boolean = index in ICE_CREAM_THEME_INDEX..CELESTIAL_TEMPLE_THEME_INDEX || index in GRAVEYARD_THEME_INDEX..CRYSTAL_CRYPT_THEME_INDEX
 
     /** True for the fixed-night picture levels. */
     fun isFixedNightTheme(index: Int): Boolean =
         isNightTheme(index) || index == BOBA_THEME_INDEX || index == CRYSTAL_CAVE_THEME_INDEX ||
             index == GINGERBREAD_THEME_INDEX || index == NEON_ARCADE_THEME_INDEX ||
-            index == FROST_GROTTO_THEME_INDEX || index == STARLIGHT_DREAMLAND_THEME_INDEX
+            index == FROST_GROTTO_THEME_INDEX || index == STARLIGHT_DREAMLAND_THEME_INDEX ||
+            index in GRAVEYARD_THEME_INDEX..CRYSTAL_CRYPT_THEME_INDEX
 
     /** Theme index of the Candy Critter Kingdom city level. */
     const val CRITTER_KINGDOM_THEME_INDEX = 33
@@ -1375,6 +1409,24 @@ object GameCatalog {
     const val RAINBOW_EVERY = 6
     /** Biome index used by Rainbow Candy levels. */
     const val RAINBOW_THEME_INDEX = 9
+
+    /** Four Halloween route levels appended after the original 584 stages. */
+    const val HALLOWEEN_FIRST_INDEX = 584
+    const val HALLOWEEN_LEVEL_COUNT = 4
+    const val GRAVEYARD_THEME_INDEX = 81
+    const val GHOUL_VILLAGE_THEME_INDEX = 82
+    const val PHANTOM_CARNIVAL_THEME_INDEX = 83
+    const val CRYSTAL_CRYPT_THEME_INDEX = 84
+    private val HALLOWEEN_THEME_INDICES = intArrayOf(
+        GRAVEYARD_THEME_INDEX, GHOUL_VILLAGE_THEME_INDEX,
+        PHANTOM_CARNIVAL_THEME_INDEX, CRYSTAL_CRYPT_THEME_INDEX
+    )
+
+    fun isHalloweenLevel(levelIndex: Int): Boolean =
+        levelIndex in HALLOWEEN_FIRST_INDEX until (HALLOWEEN_FIRST_INDEX + HALLOWEEN_LEVEL_COUNT)
+
+    fun halloweenStyle(levelIndex: Int): Int =
+        if (isHalloweenLevel(levelIndex)) levelIndex - HALLOWEEN_FIRST_INDEX else -1
 
     /** First zero-based level index in the 30-stage bonus set. */
     const val BONUS_LEVEL_FIRST_INDEX = 554
@@ -1533,7 +1585,11 @@ object GameCatalog {
         "Prehistoric Candy Jungle",
         "Sweet Space Station",
         "Mirror Dimension",
-        "Rainbow Waterpark"
+        "Rainbow Waterpark",
+        "Moonlit Graveyard Run",
+        "Gummy Ghoul Village",
+        "Phantom Carnival Dash",
+        "Crystal Crypt Mine"
     )
 
     private val LEVEL_TINTS = listOf(
@@ -1552,6 +1608,7 @@ object GameCatalog {
             index = i,
             name = if (rainbow) "Rainbow $name" else name,
             themeIndex = when {
+                i >= HALLOWEEN_FIRST_INDEX -> HALLOWEEN_THEME_INDICES[i - HALLOWEEN_FIRST_INDEX]
                 i >= BONUS_LEVEL_FIRST_INDEX -> BONUS_LEVEL_THEME_INDICES[(i - BONUS_LEVEL_FIRST_INDEX) % BONUS_LEVEL_THEME_INDICES.size]
                 i >= NEW_SETS3_FIRST_INDEX -> NEW_SETS3_THEME_FIRST +
                     ((i - NEW_SETS3_FIRST_INDEX) / 10).coerceAtMost(NEW_SETS3_COUNT - 1)
