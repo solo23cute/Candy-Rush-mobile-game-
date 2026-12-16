@@ -472,7 +472,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
     fun chooseLevel(levelId: String) {
         val cur = _uiState.value.save
         val lv = GameCatalog.LEVELS.find { it.id == levelId } ?: return
-        if (!cur.isLevelOpen(lv)) {
+        val isDailyChallenge = levelId == GameCatalog.dailyChallengeLevel().id
+        if (!cur.isLevelOpen(lv) && !isDailyChallenge) {
             showToast("Reach ${lv.goal} to open")
             return
         }

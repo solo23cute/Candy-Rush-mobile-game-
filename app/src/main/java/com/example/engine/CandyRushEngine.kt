@@ -27,7 +27,7 @@ enum class ObstacleKind {
     CARAMEL_CUBE, MARSHMALLOW, SOUR_WORM, HARD_CANDY,
     // Candy city obstacles from Candy City Dash: barriers, delivery vans, jellybean taxis,
     // chocolate turtles, overhead neon sign gates and rolling jawbreakers.
-    TRAFFIC_BARRIER, DELIVERY_VAN, JELLYBEAN_TAXI, CHOCO_TURTLE, NEON_GATE, JAWBREAKER
+    TRAFFIC_BARRIER, DELIVERY_VAN, JELLYBEAN_TAXI, CHOCO_TURTLE, NEON_GATE, JAWBREAKER, CANDY_BOSS
 }
 
 /** Candies that reward a random power-up when crushed during candy crush. */
@@ -337,6 +337,7 @@ class CandyRushEngine(
     private val worldSkyRgb = floatArrayOf(1f, 1f, 1f)
 
     var activeThemeIndex = 0
+    private var lastBonusEnvironmentBand = -1
 
     /**
      * Day and night cycle clock in [0, 1): 0 is sunrise, 0.25 is noon, 0.5 is sunset and
@@ -565,6 +566,7 @@ class CandyRushEngine(
         comboCalloutText = null
         comboCalloutTimer = 0f
         tier = lv.themeIndex
+        lastBonusEnvironmentBand = -1
         rainbowRun = lv.isRainbow
         warpPending = false
         crashT = 0f
@@ -664,6 +666,26 @@ class CandyRushEngine(
         val tierBonus = (currentTier * 1.15f).coerceAtMost(8f)
         val comboBonus = (multiplier - 1) * 0.65f
         runT += dt
+        // Bonus levels shift through a mixed-biome palette as the runner advances.
+        if (GameCatalog.isBonusLevel(save.currentLevel().index)) {
+            val environmentBand = (-ballZ / 260f).toInt().coerceAtLeast(0)
+            if (environmentBand != lastBonusEnvironmentBand) {
+                val palette = intArrayOf(
+                    save.currentLevel().themeIndex,
+                    GameCatalog.LAVA_CAVERNS_THEME_INDEX,
+                    GameCatalog.GUMMY_JUNGLE_THEME_INDEX,
+                    GameCatalog.CRYSTAL_CAVE_THEME_INDEX
+                )
+                val dayOffset = Math.floorMod(GameCatalog.dailyChallengeSeed(), palette.size)
+                val selectedTheme = palette[Math.floorMod(environmentBand + dayOffset, palette.size)]
+                val keepGravity = gravMult
+                val keepJump = jumpMult
+                applyTheme(selectedTheme, silent = true)
+                gravMult = keepGravity
+                jumpMult = keepJump
+                lastBonusEnvironmentBand = environmentBand
+            }
+        }
         val goalSpeed = min(
             PhysicsConfig.MAX_SPEED + levelBonus * 0.5f,
             PhysicsConfig.BASE_SPEED + levelBonus + tierBonus + comboBonus + runT * PhysicsConfig.SPEED_INCREASE_RATE
@@ -1269,6 +1291,15 @@ class CandyRushEngine(
     private fun spawnCandyRainWave(count: Int, spreadAhead: Float) {
         val targetZStart = ballZ - 14f
         val lanes = floatArrayOf(-5.0f, -2.5f, 0f, 2.5f, 5.0f)
+        // Boss-run encounter: a large gummy monster blocks a lane every few bonus stages.
+        val bossRun = GameCatalog.isBonusLevel(save.currentLevel().index) &&
+            Math.floorMod(segIndex, 28) == 0 && segIndex > 0
+        if (bossRun) {
+            val bossX = if (Random.nextBoolean()) -5.3f else 5.3f
+            seg.obstacles.add(ObstacleObj(ObstacleKind.CANDY_BOSS, bossX, rand(-2f, 2f), 2.35f, 5.4f, variant = Random.nextInt(3)))
+            blockers.add(bossX to 2.35f)
+        }
+
         for (i in 0 until count) {
             val wz = targetZStart - (i.toFloat() / count.coerceAtLeast(1)) * spreadAhead
             val seg = segments.minByOrNull { abs(it.z - wz) } ?: continue
@@ -2444,6 +2475,19 @@ class CandyRushEngine(
             }
         }
 
+        // Mixed-biome set dressing: each segment can borrow props from a neighboring world.
+        // These use existing renderer-supported scenery pieces, so no placeholder art is needed.
+        if (Random.nextFloat() < 0.48f) {
+            when (Random.nextInt(6)) {
+                0 -> seg.scenery.add(SceneryObj(SceneryKind.VOLCANO, sideSign() * rand(17f, 22f), 0f, rand(-7f, 7f), rand(0.75f, 1.15f), variant = Random.nextInt(3)))
+                1 -> seg.scenery.add(SceneryObj(SceneryKind.JUNGLE_MUSHROOM, sideSign() * rand(13f, 18f), 0f, rand(-7f, 7f), rand(0.8f, 1.2f), variant = Random.nextInt(3)))
+                2 -> seg.scenery.add(SceneryObj(SceneryKind.CRYSTAL_CLUSTER, sideSign() * rand(13f, 19f), 0f, rand(-7f, 7f), rand(0.8f, 1.3f), variant = Random.nextInt(4)))
+                3 -> seg.scenery.add(SceneryObj(SceneryKind.CORAL_ROCK, sideSign() * rand(14f, 20f), 0f, rand(-7f, 7f), rand(0.8f, 1.2f), variant = Random.nextInt(3)))
+                4 -> seg.scenery.add(SceneryObj(SceneryKind.MUSHROOM_GIANT, sideSign() * rand(14f, 19f), 0f, rand(-7f, 7f), rand(0.75f, 1.15f), variant = Random.nextInt(4)))
+                else -> seg.scenery.add(SceneryObj(SceneryKind.CLOUD_ISLAND, sideSign() * rand(17f, 22f), 0f, rand(-7f, 7f), rand(0.75f, 1.1f), variant = Random.nextInt(3)))
+            }
+        }
+
         // Periodic iconic Candy Cane Archways spanning the 3-lane track with rainbow jellybean & coin arc above
         val segIndex = ((-seg.z) / PhysicsConfig.SEG_LEN).roundToInt()
         val d0 = -seg.z
@@ -2483,6 +2527,43 @@ class CandyRushEngine(
             } else {
                 seg.pickups.add(PickupObj(PickupKind.COIN, gx, gy, startZ - i * 2.3f))
             }
+        }
+
+        // Bonus-stage collectible formations: each style has a recognizable reward pattern.
+        val bonusPickupStyle = GameCatalog.bonusLevelStyle(lv.index)
+        when (bonusPickupStyle) {
+            0 -> { // Galaxy: a sparkling zig-zag star trail.
+                for (i in 0 until 5) seg.pickups.add(PickupObj(PickupKind.SPARK, if (i % 2 == 0) -3.6f else 3.6f, 1.35f + (i % 2) * 0.25f, 5f - i * 2.2f))
+            }
+            1 -> { // Chocolate river: a generous center-lane coin trail.
+                for (i in 0 until 6) seg.pickups.add(PickupObj(PickupKind.COIN, 0f, 1.15f, 5f - i * 1.8f))
+            }
+            2 -> { // Toy-box style: colorful jellybeans across three lanes.
+                for (i in 0 until 6) seg.pickups.add(PickupObj(PickupKind.JELLYBEAN, laneOptions[i % 3], 1.25f, 4f - i * 1.8f, variant = i % 6))
+            }
+            3 -> { // Volcano and dragon: a high jump arc of sparks.
+                for (i in 0 until 5) {
+                    val u = i / 4f
+                    seg.pickups.add(PickupObj(PickupKind.SPARK, (u - 0.5f) * 7f, 1.2f + kotlin.math.sin(u * PI.toFloat()) * 2.2f, 4f - i * 2f))
+                }
+            }
+            4 -> { // Cloud and waterpark: alternating side-to-side jellybeans.
+                for (i in 0 until 6) seg.pickups.add(PickupObj(PickupKind.JELLYBEAN, if (i % 2 == 0) -5.3f else 5.3f, 1.4f, 4f - i * 1.9f, variant = (i + 2) % 6))
+            }
+            5 -> { // Arcade and space: a compact center reward line.
+                for (i in 0 until 4) seg.pickups.add(PickupObj(PickupKind.COIN, 0f, 1.3f, 3f - i * 2.1f))
+            }
+        }
+
+        // Secret side-route: a deliberately offset gem trail rewards players who explore the edge lane.
+        val secretRouteSegment = Math.floorMod(segIndex, 11) == 7
+        if (secretRouteSegment) {
+            val routeSide = if (Random.nextBoolean()) -1f else 1f
+            for (i in 0 until 5) {
+                seg.pickups.add(PickupObj(PickupKind.SPARK, routeSide * 6.2f, 1.25f, 5.2f - i * 2.15f))
+            }
+            // A short arch marker makes the optional side route easier to spot.
+            seg.scenery.add(SceneryObj(SceneryKind.ARCHWAY, routeSide * 7.6f, 0f, 0f, 0.72f, variant = 1))
         }
 
         // Center lollipop coin / collectible
@@ -2562,6 +2643,8 @@ class CandyRushEngine(
         val count = 1 +
             (if (Random.nextFloat() < 0.35f + diff * 0.45f) 1 else 0) +
             (if (Random.nextFloat() < diff * 0.35f) 1 else 0)
+        val bonusStyle = GameCatalog.bonusLevelStyle(save.currentLevel().index)
+
         val blockers = mutableListOf<Pair<Float, Float>>()
 
         // The three candy city levels have their own obstacle sets, so each city plays differently.
@@ -2781,7 +2864,7 @@ class CandyRushEngine(
             else -> null
         }
         // Rainbow Candy levels follow the new level design: rainbow gummy bears and donut arches
-        val pool = if (cityPool != null) cityPool else if (save.currentLevel().isRainbow) arrayOf(
+        val basePool = if (cityPool != null) cityPool else if (save.currentLevel().isRainbow) arrayOf(
             ObstacleKind.GUMMY_BEAR,
             ObstacleKind.DONUT,
             ObstacleKind.GUMMY_BEAR,
@@ -2809,7 +2892,27 @@ class CandyRushEngine(
             ObstacleKind.HARD_CANDY
         )
 
-        for (i in 0 until count) {
+        val pool = when (bonusStyle) {
+            0 -> arrayOf(ObstacleKind.GUMMY_BEAR, ObstacleKind.DONUT, ObstacleKind.LOLLIPOP, ObstacleKind.MACARON)
+            1 -> arrayOf(ObstacleKind.CHOCOLATE, ObstacleKind.CARAMEL_CUBE, ObstacleKind.MARSHMALLOW, ObstacleKind.DONUT)
+            2 -> arrayOf(ObstacleKind.MACARON, ObstacleKind.DONUT, ObstacleKind.LOLLIPOP, ObstacleKind.GUMMY_BEAR)
+            3 -> arrayOf(ObstacleKind.PEPPERMINT, ObstacleKind.JAWBREAKER, ObstacleKind.CARAMEL_CUBE, ObstacleKind.DONUT)
+            4 -> arrayOf(ObstacleKind.FENCE, ObstacleKind.BAR, ObstacleKind.LOLLIPOP, ObstacleKind.MACARON)
+            5 -> arrayOf(ObstacleKind.NEON_GATE, ObstacleKind.JAWBREAKER, ObstacleKind.PEPPERMINT, ObstacleKind.CLOUD)
+            else -> basePool
+        }
+        // Bonus stages use four distinct obstacle-density tiers without changing the
+        // baseline count expression consumed by the spawn-safety simulation.
+        val difficultyTier = Math.floorMod(save.currentLevel().index - GameCatalog.BONUS_LEVEL_FIRST_INDEX, 4)
+        val obstacleCount = when {
+            bonusStyle < 0 -> count
+            difficultyTier == 0 -> 1
+            difficultyTier == 1 -> count.coerceAtMost(2)
+            difficultyTier == 2 -> (count + 1).coerceAtMost(3)
+            else -> (count + 1).coerceAtMost(3)
+        }
+
+        for (i in 0 until obstacleCount) {
             val x = freeSpot(blockers, avoidX) ?: break
             val kind = pool[Random.nextInt(pool.size)]
             val (hitR, top) = when (kind) {
@@ -2833,6 +2936,7 @@ class CandyRushEngine(
                 ObstacleKind.CHOCO_TURTLE -> 1.25f to 1.62f
                 ObstacleKind.NEON_GATE -> 1.62f to 2.75f
                 ObstacleKind.JAWBREAKER -> 1.28f to 2.56f
+                ObstacleKind.CANDY_BOSS -> 2.35f to 5.4f
             }
             val oz = rand(-PhysicsConfig.SPAWN_Z_RANGE, PhysicsConfig.SPAWN_Z_RANGE)
             val rotY = when (kind) {

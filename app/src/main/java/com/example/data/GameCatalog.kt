@@ -1166,6 +1166,8 @@ object GameCatalog {
     const val MARSHMALLOW_FIRST_INDEX = 257
     /** Theme index of the Crystal Cavern level. */
     const val CRYSTAL_CAVE_THEME_INDEX = 37
+    /** Theme index of the Lava Caverns biome used by mixed-theme runs. */
+    const val LAVA_CAVERNS_THEME_INDEX = 61
     /** Level index (0-based) of the Crystal Cavern level. */
     const val CRYSTAL_CAVE_FIRST_INDEX = 258
     /** Theme index of the Gingerbread Aurora level. */
@@ -1374,6 +1376,17 @@ object GameCatalog {
     /** Biome index used by Rainbow Candy levels. */
     const val RAINBOW_THEME_INDEX = 9
 
+    /** First zero-based level index in the 30-stage bonus set. */
+    const val BONUS_LEVEL_FIRST_INDEX = 554
+    const val BONUS_LEVEL_COUNT = 30
+    private val BONUS_LEVEL_THEME_INDICES = intArrayOf(3, 2, 6, 19, 52, 34, 50, 37, 38, 39, 40, 41, 45, 43, 44, 45, 46, 47, 48, 49, 6, 38, 34, 45, 37, 3, 50, 52, 34, 38)
+
+    fun isBonusLevel(levelIndex: Int): Boolean =
+        levelIndex in BONUS_LEVEL_FIRST_INDEX until (BONUS_LEVEL_FIRST_INDEX + BONUS_LEVEL_COUNT)
+
+    fun bonusLevelStyle(levelIndex: Int): Int =
+        if (isBonusLevel(levelIndex)) (levelIndex - BONUS_LEVEL_FIRST_INDEX) % 6 else -1
+
     private val LEVEL_NAMES = listOf(
         "Pastel Cloudway","Berry Swirl","Chocolate Hills","Starlight Cosmos","Candy Corn Canyon",
         "Gumdrop Grove","Cupcake Castle","Lollipop Lagoon","Sugar Sprinkle","Marshmallow Mist",
@@ -1489,9 +1502,39 @@ object GameCatalog {
         "Violet Cave Run", "Crystal Bridge Leap", "Lantern Cavern Dash", "Glowing Gem Sprint", "Amethyst Arch Hop",
         "Cavern Falls Lane", "Prism Path Circuit", "Purple Crystal Dash", "Underground Bridge Run", "Violet Cavern Crown",
         "Ringed Planet Run", "Nebula Road Dash", "Comet Ring Leap", "Star Gear Sprint", "Orbit Bridge Hop",
-        "Asteroid Lane", "Galaxy Spiral Circuit", "Moon Crystal Dash", "Starlight Wheel Run", "Cosmic Ring Crown"
-    )
-
+        "Asteroid Lane", "Galaxy Spiral Circuit", "Moon Crystal Dash", "Starlight Wheel Run", "Cosmic Ring Crown",
+        // 30 new bonus stages: varied candy, fantasy, nature, arcade and cosmic themes.
+        "Gumdrop Galaxy",
+        "Chocolate River Rush",
+        "Cupcake Castle Remix",
+        "Donut Dimension",
+        "Crystal Dragon Valley",
+        "Rainbow Sky Islands",
+        "Mushroom Magic Woods",
+        "Golden Dragon Kingdom",
+        "Bubble Reef Run",
+        "Jungle Waterfall Dash",
+        "Volcano Candy Escape",
+        "Cosmic Candy Speedway",
+        "Toy Box Mayhem",
+        "Library of Lost Sweets",
+        "Haunted Candy Mansion",
+        "Neon Arcade City",
+        "Ice Cream Glacier",
+        "Steampunk Sugar Factory",
+        "Sakura Candy Gardens",
+        "Desert Treasure Run",
+        "Cloud Carnival",
+        "Underwater Atlantis",
+        "Rainbow Glass City",
+        "Robot Candy Factory",
+        "Fairy Tale Storybook",
+        "Music Candy World",
+        "Prehistoric Candy Jungle",
+        "Sweet Space Station",
+        "Mirror Dimension",
+        "Rainbow Waterpark"
+    
     private val LEVEL_TINTS = listOf(
         0xFFFFD4E9.toInt(), 0xFFFFC2D4.toInt(), 0xFFF6C88A.toInt(), 0xFFD8B4FE.toInt(),
         0xFFFFD166.toInt(), 0xFF9BE8FF.toInt(), 0xFFFFB3D9.toInt(), 0xFFB6F0A0.toInt()
@@ -1508,6 +1551,7 @@ object GameCatalog {
             index = i,
             name = if (rainbow) "Rainbow $name" else name,
             themeIndex = when {
+                i >= BONUS_LEVEL_FIRST_INDEX -> BONUS_LEVEL_THEME_INDICES[(i - BONUS_LEVEL_FIRST_INDEX) % BONUS_LEVEL_THEME_INDICES.size]
                 i >= NEW_SETS3_FIRST_INDEX -> NEW_SETS3_THEME_FIRST +
                     ((i - NEW_SETS3_FIRST_INDEX) / 10).coerceAtMost(NEW_SETS3_COUNT - 1)
                 i >= NEW_SETS2_FIRST_INDEX -> NEW_SETS2_THEME_FIRST +
@@ -1566,6 +1610,15 @@ object GameCatalog {
             isRainbow = rainbow
         )
     }
+
+    /** Stable daily challenge: the selected bonus stage changes at midnight UTC. */
+    fun dailyChallengeDay(utcEpochDay: Long = System.currentTimeMillis() / 86_400_000L): Long = utcEpochDay
+    fun dailyChallengeLevel(utcEpochDay: Long = dailyChallengeDay()): GameLevel {
+        val bonusOffset = Math.floorMod(utcEpochDay, BONUS_LEVEL_COUNT.toLong()).toInt()
+        return LEVELS[BONUS_LEVEL_FIRST_INDEX + bonusOffset]
+    }
+    fun dailyChallengeSeed(utcEpochDay: Long = dailyChallengeDay()): Int =
+        (utcEpochDay xor (utcEpochDay ushr 32)).toInt()
 
     val LEVEL_TREES = listOf(
         TreeKind.MACARON, TreeKind.CANE, TreeKind.GUM, TreeKind.CUPCAKE, TreeKind.LOLLIPOP
