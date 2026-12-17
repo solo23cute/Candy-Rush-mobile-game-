@@ -8,6 +8,7 @@ on:
       - 'v*'
     branches:
       - 'feature/**'
+      - 'main'
   workflow_dispatch:
 
 permissions:
@@ -141,16 +142,17 @@ jobs:
       - name: Write the release notes
         # tools/release_notes.py reads the version and the versionCode from app/build.gradle.kts
         # and the level count from GameCatalog.kt, then compares the count with the previous v* tag.
-        if: startsWith(github.ref, 'refs/tags/')
+        if: startsWith(github.ref, 'refs/tags/') || github.ref == 'refs/heads/main'
         run: |
           set -euo pipefail
-          python3 tools/release_notes.py --tag "${GITHUB_REF_NAME}" --out release_notes.md
+          RELEASE_TAG="v$(grep -oP 'versionName = "\\K[^" ]+' app/build.gradle.kts)"
+          python3 tools/release_notes.py --tag "${RELEASE_TAG}" --out release_notes.md
 
       - name: Publish the GitHub Release
-        if: startsWith(github.ref, 'refs/tags/')
+        if: startsWith(github.ref, 'refs/tags/') || github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ github.ref_name }}
+          tag_name: v${{ steps.apk.outputs.version }}
           name: Candy Rush ${{ steps.apk.outputs.version }}
           body_path: release_notes.md
           files: ${{ steps.apk.outputs.file }}
