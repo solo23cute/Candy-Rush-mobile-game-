@@ -158,7 +158,9 @@ data class TrailParticle(
     var rotZ: Float = 0f,
     var life: Float = 0f,
     var maxLife: Float = 0.7f,
-    var rise: Float = 0.35f
+    var rise: Float = 0.35f,
+    /** Ground-following cosmetic particles stay just above the local track surface. */
+    var groundLocked: Boolean = false
 )
 
 data class PlinkoPeg(val x: Float, val y: Float, val z: Float)
@@ -1378,6 +1380,7 @@ class CandyRushEngine(
             dot.life = 0.55f
             dot.maxLife = 0.55f
             dot.rise = rand(1.1f, 2.4f)
+            dot.groundLocked = false
             dot.active = true
         }
     }
@@ -1506,18 +1509,20 @@ class CandyRushEngine(
             TrailKind.FIREWORK -> rand(0f, (2.0 * PI).toFloat())
             else -> rand(0f, PI.toFloat())
         }
-        dot.x = ballX + rand(-0.9f, 0.9f)
-        dot.y = ballY + rand(-0.95f, -0.45f)
-        dot.z = ballZ + rand(0.5f, 1.1f)
-        dot.size = def.size * rand(0.75f, 1.25f)
+        dot.x = ballX + rand(-0.58f, 0.58f)
+        dot.z = ballZ + rand(0.65f, 1.35f)
+        // Classic trails are painted onto the running surface. Only airy effects rise.
+        dot.groundLocked = kind != TrailKind.BUBBLE && kind != TrailKind.HEART && kind != TrailKind.FIREWORK
+        dot.y = if (dot.groundLocked) PhysicsConfig.groundY(dot.x) + 0.075f else ballY + rand(-0.55f, -0.2f)
+        dot.size = def.size * rand(0.75f, 1.15f)
         dot.life = def.life
         dot.maxLife = def.life
         dot.rise = when (kind) {
             TrailKind.BUBBLE -> 0.6f
             TrailKind.FIREWORK -> 0.7f
             TrailKind.HEART -> 0.45f
-            TrailKind.DRIZZLE -> 0.2f
-            else -> 0.35f
+            TrailKind.DRIZZLE -> 0.015f
+            else -> 0.01f
         }
         dot.active = true
     }
@@ -1530,7 +1535,12 @@ class CandyRushEngine(
                 dot.active = false
                 continue
             }
-            dot.y += dt * dot.rise
+            if (dot.groundLocked) {
+                // Re-sample the track height so trails remain attached over the raised road edges.
+                dot.y = PhysicsConfig.groundY(dot.x) + 0.075f
+            } else {
+                dot.y += dt * dot.rise
+            }
         }
     }
 
