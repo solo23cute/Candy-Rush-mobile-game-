@@ -394,6 +394,8 @@ class CandyRushEngine(
     private val worldSkyRgb = floatArrayOf(1f, 1f, 1f)
 
     var activeThemeIndex = 0
+    var activeLevelIndex = 0
+        private set
     private var lastBonusEnvironmentBand = -1
 
     /**
@@ -1736,6 +1738,7 @@ class CandyRushEngine(
     private fun applyTheme(index: Int, silent: Boolean, toast: String? = null) {
         val safeIdx = ((index % GameCatalog.THEMES.size) + GameCatalog.THEMES.size) % GameCatalog.THEMES.size
         activeThemeIndex = safeIdx
+        activeLevelIndex = save.currentLevel().index
         audio.setMusicTheme(save.currentLevel().index)
         val th = GameCatalog.THEMES[safeIdx]
         hexToRgb(th.fogColor, fogTargetRgb)
