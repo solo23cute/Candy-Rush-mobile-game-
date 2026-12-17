@@ -218,6 +218,64 @@ internal fun branchRouteCenterX(
 }
 
 /** A third, theme-specific landmark used to enrich each later illustrated world. */
+/** Signature 3D landmarks for the original worlds, so their scenery is not generic. */
+internal fun classicThemeAccentKind(themeIndex: Int): SceneryKind? = when (themeIndex) {
+    0 -> SceneryKind.CANDY_TREE
+    1 -> SceneryKind.CHERRY_DECOR
+    2 -> SceneryKind.GRAHAM_ROCK
+    3 -> SceneryKind.STAR_PILLAR
+    4 -> SceneryKind.CARNIVAL_LIGHTS
+    5 -> SceneryKind.SWIRL_PUFF
+    6 -> SceneryKind.CUPCAKE
+    7 -> SceneryKind.CRITTER_TREE
+    8 -> SceneryKind.CRYSTAL_CLUSTER
+    9 -> SceneryKind.LOLLIPOP_DECOR
+    10 -> SceneryKind.NEON_CANE
+    11 -> SceneryKind.COTTON_CLOUD
+    12 -> SceneryKind.STAR_SLEEP_CLOUD
+    13 -> SceneryKind.BALLOON
+    14 -> SceneryKind.CLOUD_ISLAND
+    15 -> SceneryKind.DONUT_OVEN
+    16 -> SceneryKind.CUPCAKE_HOUSE
+    17 -> SceneryKind.PASTRY_BUILDING
+    18 -> SceneryKind.COTTON_TREE
+    19 -> SceneryKind.FROST_LANTERN_POST
+    20 -> SceneryKind.CHICK
+    21 -> SceneryKind.GUMMY_BEAR_STATUE
+    22 -> SceneryKind.BEACH_UMBRELLA
+    23 -> SceneryKind.JUNGLE_FALLS
+    24 -> SceneryKind.CUPCAKE_HOUSE
+    25 -> SceneryKind.FAST_FOOD
+    26 -> SceneryKind.STREET_LAMP
+    27 -> SceneryKind.FAST_FOOD
+    28 -> SceneryKind.GOLDEN_EGG
+    29 -> SceneryKind.GUMMY_BEAR_STATUE
+    30 -> SceneryKind.CRYSTAL_CLUSTER
+    31 -> SceneryKind.CANDY_BUILDING
+    32 -> SceneryKind.SKYSCRAPER
+    33 -> SceneryKind.CRITTER_TREE
+    34 -> SceneryKind.ICE_CREAM_SUNDAE
+    35 -> SceneryKind.LANTERN_STRING
+    36 -> SceneryKind.MARSHMALLOW_GEYSER
+    37 -> SceneryKind.CRYSTAL_CAVE_WALL
+    38 -> SceneryKind.GINGER_COTTAGE
+    39 -> SceneryKind.ARCADE_CABINET
+    40 -> SceneryKind.GUMMY_TREE
+    41 -> SceneryKind.CHURRO_CACTUS
+    42 -> SceneryKind.PANCAKE_STACK
+    43 -> SceneryKind.CARNIVAL_TENT
+    44 -> SceneryKind.PALM_TREE
+    45 -> SceneryKind.DONUT_OVEN
+    46 -> SceneryKind.MACARON_TOWER
+    47 -> SceneryKind.FROST_ICE_SPIRE
+    48 -> SceneryKind.CLOUD_PALACE
+    49 -> SceneryKind.MUSHROOM_GIANT
+    50 -> SceneryKind.FALLS_RAINBOW_FALL
+    51 -> SceneryKind.STAR_MOON_ARCH
+    52 -> SceneryKind.TEMPLE_GUARDIAN
+    else -> null
+}
+
 internal fun newSetAccentKind(themeIndex: Int): SceneryKind? = when (themeIndex) {
     53 -> SceneryKind.DONUT_OVEN
     54 -> SceneryKind.STAR_SLEEP_CLOUD
@@ -2805,6 +2863,28 @@ class CandyRushEngine(
                     newSetAccentKind(lv.themeIndex)?.let { accent ->
                         addLandmark(accent, 10f, 14f, 0f, 0.85f, 1.1f, 3)
                     }
+                }
+            }
+        }
+
+        // Original worlds receive a restrained signature landmark every fourth segment.
+        // This gives every older level a recognizable silhouette without crowding the road.
+        if (!newTheme && !GameCatalog.isHalloweenLevel(lv.index) && !GameCatalog.isChristmasLevel(lv.index)) {
+            val segmentOrdinal = Math.round(-seg.z / PhysicsConfig.SEG_LEN)
+            if (Math.floorMod(segmentOrdinal, 4) == 0) {
+                classicThemeAccentKind(lv.themeIndex)?.let { accent ->
+                    val side = sideSign()
+                    seg.scenery.add(
+                        SceneryObj(
+                            accent,
+                            side * rand(18.5f, 22f),
+                            2.4f,
+                            rand(-7f, 7f),
+                            rand(0.78f, 0.98f),
+                            side = side,
+                            variant = Math.floorMod(lv.themeIndex, 4)
+                        )
+                    )
                 }
             }
         }
