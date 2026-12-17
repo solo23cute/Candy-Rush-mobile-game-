@@ -1961,6 +1961,28 @@ class CandyRushGLRenderer(
                             drawMesh(mTorusFull, tx = wx, ty = wy + bob, tz = wz, rx = 90f, ry = spin, sx = 0.52f, sy = 0.52f, sz = 0.52f, colorHex = 0xFFFFFF, unlit = true)
                             drawMesh(mBox, tx = wx, ty = wy + bob + 0.05f, tz = wz, ry = spin, sx = 0.22f, sy = 0.22f, sz = 0.22f, colorHex = 0xFF4D6D)
                         }
+                        PowerUpKind.BERRY_BONUS -> {
+                            // Berry trio marks the three-times candy reward.
+                            drawMesh(mSphere, tx = wx - 0.28f, ty = wy + bob, tz = wz, sx = 0.34f, sy = 0.42f, sz = 0.34f, colorHex = 0xFF477E)
+                            drawMesh(mSphere, tx = wx + 0.28f, ty = wy + bob, tz = wz, sx = 0.34f, sy = 0.42f, sz = 0.34f, colorHex = 0xFF6A9A)
+                            drawMesh(mBox, tx = wx, ty = wy + bob + 0.42f, tz = wz, rz = -18f, sx = 0.12f, sy = 0.30f, sz = 0.10f, colorHex = 0x62C96B, unlit = true)
+                        }
+                        PowerUpKind.STAR_STOMP -> {
+                            // Bright star core with a rotating golden impact ring.
+                            drawMesh(mSphere, tx = wx, ty = wy + bob, tz = wz, sx = 0.52f, sy = 0.52f, sz = 0.52f, colorHex = 0x9B7BFF, unlit = true)
+                            drawMesh(mTorusFull, tx = wx, ty = wy + bob, tz = wz, rx = 90f, ry = spin, sx = 0.82f, sy = 0.82f, sz = 0.82f, colorHex = 0xFFF2A6, unlit = true)
+                        }
+                        PowerUpKind.MARSHMALLOW_FLOAT -> {
+                            // Soft floating marshmallow with a pair of pastel puffs.
+                            drawMesh(mBox, tx = wx, ty = wy + bob, tz = wz, ry = spin * 0.35f, sx = 0.62f, sy = 0.46f, sz = 0.42f, colorHex = 0xFFFFDDF2)
+                            drawMesh(mSphere, tx = wx - 0.42f, ty = wy + bob + 0.34f, tz = wz, sx = 0.22f, sy = 0.22f, sz = 0.22f, colorHex = 0xFFFFFF, unlit = true)
+                            drawMesh(mSphere, tx = wx + 0.42f, ty = wy + bob + 0.34f, tz = wz, sx = 0.22f, sy = 0.22f, sz = 0.22f, colorHex = 0xFFFFFF, unlit = true)
+                        }
+                        PowerUpKind.CARAMEL_TIME -> {
+                            // Caramel clock face communicates the slowdown effect.
+                            drawMesh(mCylinder, tx = wx, ty = wy + bob, tz = wz, rx = 90f, ry = spin * 0.45f, sx = 0.66f, sy = 0.18f, sz = 0.66f, colorHex = 0xB97842)
+                            drawMesh(mBox, tx = wx, ty = wy + bob + 0.12f, tz = wz, rz = 35f, sx = 0.08f, sy = 0.42f, sz = 0.10f, colorHex = 0xFFFFD49A, unlit = true)
+                        }
                     }
                     if (p.magnetized) {
                         drawMesh(mSphere, tx = wx, ty = wy + bob, tz = wz, sx = 1.0f, sy = 1.0f, sz = 1.0f, colorHex = primaryRgb, alpha = 0.25f, unlit = true)
