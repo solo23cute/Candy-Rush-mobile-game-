@@ -86,7 +86,7 @@ data class RunProgressResult(
  * Unlocks are based on the previous and new lifetime best, not the currently
  * selected level, so replaying an earlier stage cannot close later stages.
  */
-fun SaveData.recordRunProgress(finalScore: Int, comboStreak: Int): RunProgressResult {
+fun recordRunProgress(finalScore: Int, comboStreak: Int): RunProgressResult {
     val safeScore = finalScore.coerceAtLeast(0)
     val newBest = maxOf(best, safeScore)
     val currentIndex = currentLevel().index
