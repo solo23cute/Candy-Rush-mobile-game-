@@ -2058,7 +2058,7 @@ class CandyRushGLRenderer(
             // is used by engine pickups, so the candy trail follows the visible winding deck.
             val points = (0..8).map { step ->
                 val t = step / 8f
-                val x = branchRouteCenterX(endX, t, levelIndex, segmentIndex, routeIndex)
+                val x = branchRouteCenterX(laneX[laneIndex], t, levelIndex, segmentIndex, routeIndex)
                 val z = startZ + (endZ - startZ) * t
                 x to z
             }
@@ -2092,7 +2092,7 @@ class CandyRushGLRenderer(
                 val t = marker / 4f
                 val markX = branchRouteCenterX(endX, t, levelIndex, segmentIndex, routeIndex)
                 val markZ = startZ + (endZ - startZ) * t
-                val aheadX = branchRouteCenterX(endX, (t + 0.04f).coerceAtMost(1f), levelIndex, segmentIndex, routeIndex)
+                val aheadX = branchRouteCenterX(laneX[laneIndex], (t + 0.04f).coerceAtMost(1f), levelIndex, segmentIndex, routeIndex)
                 val angle = Math.toDegrees(Math.atan2((aheadX - markX).toDouble(), (endZ - startZ).toDouble())).toFloat()
                 for (side in intArrayOf(-1, 1)) {
                     drawMesh(
