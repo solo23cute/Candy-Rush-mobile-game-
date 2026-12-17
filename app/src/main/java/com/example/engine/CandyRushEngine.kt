@@ -3288,10 +3288,10 @@ class CandyRushEngine(
         val pool = when {
             kingdomStyle == 0 -> arrayOf(ObstacleKind.DONUT, ObstacleKind.CITRUS, ObstacleKind.JELLYBEAN_TAXI, ObstacleKind.PEPPERMINT)
             kingdomStyle == 1 -> arrayOf(ObstacleKind.CHOCOLATE, ObstacleKind.CARAMEL_CUBE, ObstacleKind.MARSHMALLOW, ObstacleKind.DONUT)
-            kingdomStyle == 2 -> arrayOf(ObstacleKind.NEON_GATE, ObstacleKind.CLOUD, ObstacleKind.JAWBREAKER, ObstacleKind.STAR_BARRIER)
+            kingdomStyle == 2 -> arrayOf(ObstacleKind.NEON_GATE, ObstacleKind.CLOUD, ObstacleKind.JAWBREAKER, ObstacleKind.NEON_GATE)
             kingdomStyle == 3 -> arrayOf(ObstacleKind.PEPPERMINT, ObstacleKind.HARD_CANDY, ObstacleKind.CARAMEL_CUBE, ObstacleKind.LOLLIPOP)
             kingdomStyle == 4 -> arrayOf(ObstacleKind.GUMMY_BEAR, ObstacleKind.JAWBREAKER, ObstacleKind.SOUR_WORM, ObstacleKind.MARSHMALLOW)
-            kingdomStyle == 5 -> arrayOf(ObstacleKind.CUPCAKE, ObstacleKind.DONUT, ObstacleKind.MACARON, ObstacleKind.MARSHMALLOW)
+            kingdomStyle == 5 -> arrayOf(ObstacleKind.MACARON, ObstacleKind.DONUT, ObstacleKind.MACARON, ObstacleKind.MARSHMALLOW)
             kingdomStyle == 6 -> arrayOf(ObstacleKind.LOLLIPOP, ObstacleKind.PEPPERMINT, ObstacleKind.CLOUD, ObstacleKind.CITRUS)
             kingdomStyle == 7 -> arrayOf(ObstacleKind.MARSHMALLOW, ObstacleKind.CLOUD, ObstacleKind.CARAMEL_CUBE, ObstacleKind.JELLYBEAN_TAXI)
             christmasStyle == 0 -> arrayOf(ObstacleKind.PEPPERMINT, ObstacleKind.LOLLIPOP, ObstacleKind.FENCE, ObstacleKind.MARSHMALLOW, ObstacleKind.BAR)
