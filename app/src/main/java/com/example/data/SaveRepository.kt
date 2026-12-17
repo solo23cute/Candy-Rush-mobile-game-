@@ -113,6 +113,7 @@ fun SaveData.recordRunProgress(finalScore: Int, comboStreak: Int): RunProgressRe
 
 class SaveRepository(private val context: Context) {
     private val saveKey = stringPreferencesKey("save_json_v2")
+    private val backupSaveKey = stringPreferencesKey("save_json_backup_v2")
     private val customSkinFile: File get() = File(context.filesDir, "custom_uv_skin.png")
     private val charsDir: File
         get() = File(context.filesDir, "custom_chars").apply { if (!exists()) mkdirs() }
@@ -120,14 +121,31 @@ class SaveRepository(private val context: Context) {
     suspend fun load(): SaveData = withContext(Dispatchers.IO) {
         val prefs = context.candyDataStore.data.first()
         val raw = prefs[saveKey]
-        val parsed = if (raw.isNullOrBlank()) SaveData() else parseJson(raw)
-        sanitize(parsed)
+        val backupRaw = prefs[backupSaveKey]
+        val primary = raw?.takeIf { it.isNotBlank() }?.let(::parseJson)
+        val backup = backupRaw?.takeIf { it.isNotBlank() }?.let(::parseJson)
+        val recovered = primary ?: backup ?: SaveData()
+
+        // If the latest snapshot is malformed, restore the last known-good snapshot instead
+        // of silently treating the player as a brand-new account.
+        if (primary == null && backup != null) {
+            context.candyDataStore.edit { stored -> stored[saveKey] = backupRaw!! }
+        }
+        sanitize(recovered)
     }
 
     suspend fun save(data: SaveData) = withContext(Dispatchers.IO) {
         val clean = sanitize(data)
         val json = toJson(clean)
         context.candyDataStore.edit { prefs ->
+            val previous = prefs[saveKey]
+            val previousIsValid = previous?.takeIf { it.isNotBlank() }?.let(::parseJson) != null
+            if (previousIsValid) {
+                prefs[backupSaveKey] = previous!!
+            } else if (prefs[backupSaveKey].isNullOrBlank()) {
+                // Seed a recovery point on the first successful save.
+                prefs[backupSaveKey] = json
+            }
             prefs[saveKey] = json
         }
     }
@@ -292,7 +310,7 @@ class SaveRepository(private val context: Context) {
         )
     }
 
-    private fun parseJson(raw: String): SaveData = runCatching {
+    private fun parseJson(raw: String): SaveData? = runCatching {
         val obj = JSONObject(raw)
         val skins = obj.optJSONArray("skins").toStringList()
         val trails = obj.optJSONArray("trails").toStringList()
@@ -359,7 +377,7 @@ class SaveRepository(private val context: Context) {
             bestStreak = obj.optInt("bestStreak", 0),
             dailyChallengeClaimEpochDay = obj.optLong("dailyChallengeClaimEpochDay", -1L)
         )
-    }.getOrDefault(SaveData())
+    }.getOrNull()
 
     private fun toJson(data: SaveData): String {
         val obj = JSONObject()
