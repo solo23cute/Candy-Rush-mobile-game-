@@ -494,8 +494,12 @@ fun PauseOverlay(
         Text(
             text = appVersionLabel(),
             style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp),
-            color = Color.White.copy(alpha = 0.55f),
-       @Composable
+            color = Color.White.copy(alpha = 0.55f)
+        )
+    }
+}
+
+@Composable
 fun DailyAwardsOverlay(
     streak: Int,
     nextDayIndex: Int,
