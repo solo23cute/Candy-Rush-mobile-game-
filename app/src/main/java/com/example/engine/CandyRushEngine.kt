@@ -361,6 +361,8 @@ class CandyRushEngine(
     val trailPool = Array(64) { TrailParticle() }
     private var trailTimer = 0f
     private var trailIndex = 0
+    // Lateral movement since the previous simulation tick, used to angle ground trails.
+    private var trailLateralDelta = 0f
 
     // Plinko state
     var plinkoPending = false
@@ -797,6 +799,7 @@ class CandyRushEngine(
         val airK = min(PhysicsConfig.AIR_TURN_SPEED, PhysicsConfig.TURN_SPEED * PhysicsConfig.AIR_CONTROL_PERCENT)
         val steerK = (if (ballAir) airK else PhysicsConfig.TURN_SPEED) * 0.108f
         ballX = damp(ballX, targetX, steerK, dt)
+        trailLateralDelta = ballX - prevX
         if (!ballAir) ballY = PhysicsConfig.groundY(ballX) + PhysicsConfig.BALL_R
 
         slamCooldown = max(0f, slamCooldown - dt)
@@ -1533,7 +1536,7 @@ class CandyRushEngine(
         dot.maxLife = def.life
         dot.pulsePhase = rand(0f, (2f * PI).toFloat())
         // Momentum carries the mark behind the runner and adds a little lateral flow on turns.
-        dot.driftX = (ballX - prevX) * -0.65f + rand(-0.08f, 0.08f)
+        dot.driftX = trailLateralDelta * -0.65f + rand(-0.08f, 0.08f)
         dot.driftZ = if (dot.groundLocked) rand(0.35f, 0.75f) else rand(0.05f, 0.2f)
         dot.rise = when (kind) {
             TrailKind.BUBBLE -> 0.6f
