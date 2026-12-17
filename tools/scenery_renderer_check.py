@@ -16,22 +16,22 @@ def main() -> int:
     engine = ENGINE.read_text(encoding="utf-8")
     renderer = RENDERER.read_text(encoding="utf-8")
 
-    enum_match = re.search(r"enum class SceneryKind\\s*\\{([\\s\\S]*?)\\n\\}", engine)
+    enum_match = re.search(r"enum class SceneryKind\s*\{([\s\S]*?)\n\}", engine)
     if not enum_match:
         print("FAIL: cannot locate SceneryKind enum")
         return 1
-    enum_kinds = set(re.findall(r"\\b([A-Z][A-Z0-9_]*)\\b", enum_match.group(1)))
+    enum_kinds = set(re.findall(r"\b([A-Z][A-Z0-9_]*)\b", enum_match.group(1)))
 
     accent_match = re.search(
-        r"internal fun newSetAccentKind\\(themeIndex: Int\\): SceneryKind\\? = "
-        r"when \\(themeIndex\\) \\{([\\s\\S]*?)\\n\\}",
+        r"internal fun newSetAccentKind\(themeIndex: Int\): SceneryKind\? = "
+        r"when \(themeIndex\) \{([\s\S]*?)\n\}",
         engine,
     )
     if not accent_match:
         print("FAIL: cannot locate newSetAccentKind mapping")
         return 1
     entries = re.findall(
-        r"^\\s*(\\d+)\\s*->\\s*SceneryKind\\.([A-Z][A-Z0-9_]*)",
+        r"^\s*(\d+)\s*->\s*SceneryKind\.([A-Z][A-Z0-9_]*)",
         accent_match.group(1),
         re.MULTILINE,
     )
@@ -46,7 +46,7 @@ def main() -> int:
         )
         return 1
 
-    renderer_kinds = set(re.findall(r"SceneryKind\\.([A-Z][A-Z0-9_]*)\\s*->", renderer))
+    renderer_kinds = set(re.findall(r"SceneryKind\.([A-Z][A-Z0-9_]*)\s*->", renderer))
     invalid = sorted({
         kind for kind in mapping.values()
         if kind not in enum_kinds or kind not in renderer_kinds
