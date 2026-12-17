@@ -194,7 +194,7 @@ object PhysicsConfig {
     /** Smallest clear width the runners can steer through. */
     const val SPAWN_LANE = 2.6f
     // Keep each obstacle row tightly grouped so successive rows have a predictable approach window.
-    const val SPAWN_Z_RANGE = 4f
+    const val SPAWN_Z_RANGE = 3f
 
     const val INTRO_LOOK = 0.9f
     const val INTRO_TURN = 0.6f
