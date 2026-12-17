@@ -350,13 +350,14 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
         audio.sfxUiClick()
     }
 
-    /** Cycles sound: music + effects -> effects only -> muted -> music + effects. */
+    /** Cycles independent audio states: both -> effects -> music -> muted -> both. */
     fun toggleSound() {
         val cur = _uiState.value.save
         val (effects, music, label) = when {
-            !cur.soundEnabled -> Triple(true, true, "Music + sound effects on")
-            cur.musicEnabled -> Triple(true, false, "Sound effects only")
-            else -> Triple(false, false, "Sound muted")
+            cur.soundEnabled && cur.musicEnabled -> Triple(true, false, "Sound effects only")
+            cur.soundEnabled -> Triple(false, true, "Music only")
+            cur.musicEnabled -> Triple(false, false, "All sound muted")
+            else -> Triple(true, true, "Music + sound effects on")
         }
         audio.setSoundState(effects, music)
         updateSaveAndSync(cur.copy(soundEnabled = effects, musicEnabled = music))
