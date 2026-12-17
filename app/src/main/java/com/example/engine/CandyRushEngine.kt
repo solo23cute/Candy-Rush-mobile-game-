@@ -207,9 +207,11 @@ internal fun branchRouteCenterX(
     val t = progress.coerceIn(0f, 1f)
     val routePhase = Math.floorMod(levelIndex * 7 + segmentIndex / 18 * 3 + routeIndex * 5, 4)
     val direction = if (routePhase % 2 == 0) 1f else -1f
-    val wave = when (routePhase / 2) {
+    val wave = when (routePhase) {
         0 -> kotlin.math.sin(t * PI.toFloat())
-        else -> kotlin.math.sin(t * PI.toFloat()) * kotlin.math.cos(t * PI.toFloat())
+        1 -> kotlin.math.sin(t * PI.toFloat()) * kotlin.math.cos(t * PI.toFloat())
+        2 -> kotlin.math.sin(t * 2f * PI.toFloat())
+        else -> kotlin.math.sin(t * 2f * PI.toFloat()) * kotlin.math.cos(t * PI.toFloat())
     }
     // The bend eases to zero at both ends, preserving a smooth join with the straight road.
     return targetLaneX * 0.88f * t + direction * 0.22f * wave
