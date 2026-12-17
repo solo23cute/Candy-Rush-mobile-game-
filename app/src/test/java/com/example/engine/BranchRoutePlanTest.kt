@@ -21,6 +21,9 @@ class BranchRoutePlanTest {
                 assertTrue(plan.bonusRouteIndex in plan.openLaneIndices.indices)
                 assertTrue(plan.airborneRouteIndex in plan.openLaneIndices.indices)
                 assertNotEquals(plan.bonusRouteIndex, plan.airborneRouteIndex)
+                assertTrue(plan.secretRouteIndex in plan.openLaneIndices.indices)
+                assertNotEquals(plan.secretRouteIndex, plan.bonusRouteIndex)
+                assertNotEquals(plan.secretRouteIndex, plan.airborneRouteIndex)
                 assertTrue(plan.blockedLaneIndex !in plan.openLaneIndices)
             }
         }
@@ -45,6 +48,9 @@ class BranchRoutePlanTest {
                 assertTrue(plan.bonusRouteIndex in plan.openLaneIndices.indices)
                 assertTrue(plan.airborneRouteIndex in plan.openLaneIndices.indices)
                 assertNotEquals(plan.bonusRouteIndex, plan.airborneRouteIndex)
+                assertTrue(plan.secretRouteIndex in plan.openLaneIndices.indices)
+                assertNotEquals(plan.secretRouteIndex, plan.bonusRouteIndex)
+                assertNotEquals(plan.secretRouteIndex, plan.airborneRouteIndex)
                 assertEquals(laneCount, (plan.openLaneIndices + plan.blockedLaneIndex).distinct().size)
             }
         }
@@ -112,6 +118,36 @@ class BranchRoutePlanTest {
                 }
             }
         }
+    }
+
+
+    @Test
+    fun curvedRouteDecksJoinTheRoadSmoothlyAndStayInsideItsBounds() {
+        val laneX = listOf(-5.7f, -2.85f, 0f, 2.85f, 5.7f)
+        for (level in 0 until 300) {
+            for (segment in listOf(26, 44, 62, 80, 98, 116)) {
+                val plan = createBranchRoutePlan(level, segment)!!
+                for ((routeIndex, laneIndex) in plan.openLaneIndices.withIndex()) {
+                    val target = laneX[laneIndex] * 0.88f
+                    val samples = (0..20).map {
+                        branchRouteCenterX(target, it / 20f, level, segment, routeIndex)
+                    }
+                    assertEquals(0f, samples.first(), 0.0001f)
+                    assertEquals(target, samples.last(), 0.0001f)
+                    assertTrue(samples.all { kotlin.math.abs(it) + 1.26f < PhysicsConfig.HALF_W })
+                    val steps = samples.zipWithNext { a, b -> kotlin.math.abs(b - a) }
+                    assertTrue("Route bend must not form a sharp lateral jump", steps.all { it < 0.75f })
+                }
+            }
+        }
+    }
+
+    @Test
+    fun secretBranchChoiceRotatesAcrossTheLevelCatalog() {
+        val secrets = (0 until 300).map { level ->
+            createBranchRoutePlan(level, 26)!!.secretRouteIndex
+        }
+        assertTrue("Secret route should use more than one lane position", secrets.distinct().size > 1)
     }
 
     @Test
