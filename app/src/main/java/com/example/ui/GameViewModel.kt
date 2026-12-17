@@ -934,7 +934,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
         if (playsPuff) applyHeroSkin(updated)
         _uiState.update { it.copy(viewerPuffSkin = skin.id) }
         paintViewerModel()
-        showToast("${skin.name} on Puff Bro")
+        showToast(if (owned) "${skin.name} equipped on Puff Bro." else "${skin.name} purchased and equipped on Puff Bro!")
     }
 
     /**
@@ -1165,7 +1165,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
         updateSaveAndSync(updated)
         if (equipModel || updated.skin == charId) applyHeroSkin(updated)
         refreshCharThumb(ch.copy(skin = skinId))
-        showToast("${skin.name} on ${ch.name}")
+        showToast(if (purchased) "${ch.name}: ${skin.name} purchased and equipped!" else "${ch.name}: ${skin.name} equipped.")
     }
 
     /** The main color of the skin made in the maker, for a custom 3D model. */
