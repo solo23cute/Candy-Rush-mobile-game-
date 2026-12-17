@@ -121,6 +121,56 @@ class ShopProgressionTest {
         }
     }
 
+
+    @Test
+    fun completedRunUpdatesLifetimeAndPerLevelRecordsTogether() {
+        val first = GameCatalog.LEVELS.first()
+        val start = SaveData(level = first.id, best = 25, crowns = 7, bestStreak = 4)
+        val result = start.recordRunProgress(finalScore = 137, comboStreak = 9)
+
+        assertEquals(137, result.save.best)
+        assertEquals(20, result.save.crowns)
+        assertEquals(137, result.save.levelBest[first.id])
+        assertEquals(9, result.save.bestStreak)
+        assertEquals(result.newlyUnlockedLevel?.id ?: first.id, result.save.level)
+    }
+
+    @Test
+    fun replayingEarlierLevelNeverReducesUnlockedProgressOrRecords() {
+        val later = GameCatalog.LEVELS.last()
+        val earlier = GameCatalog.LEVELS.first()
+        val start = SaveData(
+            level = earlier.id,
+            best = later.goal,
+            levelBest = mapOf(earlier.id to 300, later.id to later.goal),
+            crowns = 50,
+            bestStreak = 12
+        )
+        val result = start.recordRunProgress(finalScore = 80, comboStreak = 3)
+
+        assertEquals(later.goal, result.save.best)
+        assertEquals(300, result.save.levelBest[earlier.id])
+        assertEquals(later.goal, result.save.levelBest[later.id])
+        assertEquals(12, result.save.bestStreak)
+        assertEquals(earlier.id, result.save.level)
+        assertTrue(result.save.isLevelOpen(later))
+        assertEquals(null, result.newlyUnlockedLevel)
+    }
+
+    @Test
+    fun oneRunCanUnlockMultipleLevelsAndSelectsHighestNewLevel() {
+        val levels = GameCatalog.LEVELS
+        val start = SaveData(level = levels.first().id, best = levels.first().goal)
+        val target = levels[minOf(4, levels.lastIndex)]
+        val result = start.recordRunProgress(finalScore = target.goal, comboStreak = 0)
+
+        assertEquals(target.id, result.newlyUnlockedLevel?.id)
+        assertEquals(target.id, result.save.level)
+        levels.filter { it.goal <= target.goal }.forEach { level ->
+            assertTrue("Level ${level.id} should remain unlocked", result.save.isLevelOpen(level))
+        }
+    }
+
     @Test
     fun invalidShopTransactionsLeaveSaveUntouched() {
         val start = SaveData(gems = 20)
