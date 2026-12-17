@@ -1162,10 +1162,6 @@ private fun ActivePowerUpBadge(power: ActivePowerUpHud) {
         PowerUpKind.STAR_STOMP -> "⭐"
         PowerUpKind.MARSHMALLOW_FLOAT -> "☁"
         PowerUpKind.CARAMEL_TIME -> "⏳"
-        PowerUpKind.BERRY_BONUS -> "🍓"
-        PowerUpKind.STAR_STOMP -> "⭐"
-        PowerUpKind.MARSHMALLOW_FLOAT -> "☁"
-        PowerUpKind.CARAMEL_TIME -> "⏳"
     }
     val secs = ceil(power.remainingSec).toInt().coerceAtLeast(1)
     val inf = rememberInfiniteTransition(label = "badgeFrame_${power.kind.name}")
