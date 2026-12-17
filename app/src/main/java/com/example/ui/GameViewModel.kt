@@ -2507,9 +2507,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
     private fun updateSaveAndSync(updated: SaveData, resetTheme: Boolean = false) {
         _uiState.update { it.copy(save = updated) }
         engine.syncSave(updated, resetTheme = resetTheme)
-        viewModelScope.launch {
-            repo.save(updated)
-        }
+        persistSave(updated)
     }
 
     override fun onCleared() {
