@@ -132,6 +132,25 @@ jobs:
           name: CandyRush-v1.4.44-side-by-side-test
           path: app/build/outputs/apk/debug/app-debug.apk
 
+      - name: Preinstall Android 35 emulator image with clean retries
+        run: |
+          set -euo pipefail
+          SDK="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          SDKMANAGER="$SDK/cmdline-tools/latest/bin/sdkmanager"
+          IMAGE="$SDK/system-images/android-35/google_apis/x86_64"
+          for attempt in 1 2 3; do
+            echo "Installing emulator image (attempt $attempt/3)"
+            if "$SDKMANAGER" --sdk_root="$SDK" --install "system-images;android-35;google_apis;x86_64"; then
+              test -d "$IMAGE"
+              exit 0
+            fi
+            rm -rf "$IMAGE"
+            rm -rf "$HOME/.android/cache"/*
+            sleep 8
+          done
+          echo "::error::Could not install Android 35 Google APIs x86_64 system image after three clean attempts."
+          exit 1
+
       - name: Run gameplay and save smoke test on an Android emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
