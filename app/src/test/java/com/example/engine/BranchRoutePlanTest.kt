@@ -1,10 +1,12 @@
 package com.example.engine
 
+import com.example.data.PhysicsConfig
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlin.math.abs
 
 class BranchRoutePlanTest {
     @Test
@@ -45,6 +47,23 @@ class BranchRoutePlanTest {
                 assertNotEquals(plan.bonusRouteIndex, plan.airborneRouteIndex)
                 assertEquals(laneCount, (plan.openLaneIndices + plan.blockedLaneIndex).distinct().size)
             }
+        }
+    }
+
+    @Test
+    fun blockedBranchFenceLeavesAdjacentOpenRoutesOutsideItsCollisionRadius() {
+        val laneX = listOf(-5.7f, -2.85f, 0f, 2.85f, 5.7f)
+        val fenceCollisionRadius = PhysicsConfig.obstacleCollisionRadius(1.05f)
+        for (level in 0 until 300) {
+            val plan = createBranchRoutePlan(level, 26)!!
+            val blockedX = laneX[plan.blockedLaneIndex]
+            val nearestOpenLaneDistance = plan.openLaneIndices.minOf { lane ->
+                abs(laneX[lane] - blockedX)
+            }
+            assertTrue(
+                "An open route must have a safe gap beside the blocked-lane fence",
+                nearestOpenLaneDistance > fenceCollisionRadius + 0.5f
+            )
         }
     }
 
