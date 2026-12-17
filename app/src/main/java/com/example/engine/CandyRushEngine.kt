@@ -97,7 +97,8 @@ enum class SceneryKind {
     MUSHROOM_GIANT, MUSHROOM_LANTERN, MUSHROOM_LOG, MUSHROOM_WATERFALL, MUSHROOM_TREE,
     FALLS_CRYSTAL_SPIRE, FALLS_RAINBOW_FALL, FALLS_CRYSTAL_CLUSTER, FALLS_BRIDGE, FALLS_ISLAND,
     STAR_CLOUD_CASTLE, STAR_MOON_ARCH, STAR_PILLAR, STAR_SLEEP_CLOUD, STAR_HANGING_STAR,
-    TEMPLE_GUARDIAN, TEMPLE_ARCH, TEMPLE_RUNE_BLOCK, TEMPLE_LANTERN, TEMPLE_ISLAND, TEMPLE_PORTAL
+    TEMPLE_GUARDIAN, TEMPLE_ARCH, TEMPLE_RUNE_BLOCK, TEMPLE_LANTERN, TEMPLE_ISLAND, TEMPLE_PORTAL,
+    RUN_TUNNEL_FRAME, RUN_CAVE_ROCK, RUN_BRIDGE_SUPPORT
 }
 
 data class ObstacleObj(
@@ -2893,6 +2894,26 @@ class CandyRushEngine(
                 )
             )
             if (avoidX == null) avoidX = px
+        }
+
+        // Endless-runner set pieces: tunnel frames, cave ribs and elevated bridge supports.
+        // These are spaced independently of hazards so they change the route's atmosphere
+        // without making the opening unfair or narrowing the playable road.
+        val routeBeat = Math.floorMod(segIndex + lv.index * 3, 12)
+        val caveLevel = lv.name.contains("Cave", true) || lv.name.contains("Cavern", true) ||
+            lv.name.contains("Crypt", true) || lv.name.contains("Mine", true) ||
+            lv.themeIndex == GameCatalog.CRYSTAL_CAVE_THEME_INDEX ||
+            lv.themeIndex == GameCatalog.FROST_GROTTO_THEME_INDEX
+        if (segIndex > 5 && routeBeat == 4) {
+            seg.scenery.add(
+                SceneryObj(
+                    if (caveLevel) SceneryKind.RUN_CAVE_ROCK else SceneryKind.RUN_TUNNEL_FRAME,
+                    0f, 0f, 0f, scale = if (caveLevel) 1.0f else 0.92f,
+                    variant = Math.floorMod(lv.themeIndex + segIndex / 12, 4)
+                )
+            )
+        } else if (segIndex > 8 && routeBeat == 9) {
+            seg.scenery.add(SceneryObj(SceneryKind.RUN_BRIDGE_SUPPORT, 0f, 0f, 0f, variant = Math.floorMod(lv.index, 3)))
         }
 
         // Obstacles. Branch segments already contain a deliberate center divider.
