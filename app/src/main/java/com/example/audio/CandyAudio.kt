@@ -60,6 +60,9 @@ class CandyAudio(context: Context? = null) {
         refreshMusic()
     }
 
+    /** Changes the synthesized backing track to match the active level biome. */
+    fun setMusicTheme(themeIndex: Int) = music.setTheme(themeIndex)
+
     /** Called when the app goes to the background or returns, so music never plays off-screen. */
     fun setAppVisible(visible: Boolean) {
         appVisible = visible
@@ -427,6 +430,7 @@ class CandyAudio(context: Context? = null) {
     }
 
     fun shutdown() {
+        music.release()
         runCatching { soundPool?.release() }
         executor.shutdownNow()
     }
