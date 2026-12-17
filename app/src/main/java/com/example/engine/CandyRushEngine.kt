@@ -160,7 +160,14 @@ data class TrailParticle(
     var maxLife: Float = 0.7f,
     var rise: Float = 0.35f,
     /** Ground-following cosmetic particles stay just above the local track surface. */
-    var groundLocked: Boolean = false
+    var groundLocked: Boolean = false,
+    /** Small world-space drift makes particles flow backward with runner momentum. */
+    var driftX: Float = 0f,
+    var driftZ: Float = 0f,
+    /** Per-particle phase prevents synchronized pulsing. */
+    var pulsePhase: Float = 0f,
+    /** Surface contact offset is re-sampled against the track every frame. */
+    var groundOffset: Float = 0.075f
 )
 
 data class PlinkoPeg(val x: Float, val y: Float, val z: Float)
@@ -1509,14 +1516,19 @@ class CandyRushEngine(
             TrailKind.FIREWORK -> rand(0f, (2.0 * PI).toFloat())
             else -> rand(0f, PI.toFloat())
         }
-        dot.x = ballX + rand(-0.58f, 0.58f)
-        dot.z = ballZ + rand(0.65f, 1.35f)
-        // Classic trails are painted onto the running surface. Only airy effects rise.
+        dot.x = ballX + rand(-0.48f, 0.48f)
+        dot.z = ballZ + rand(0.72f, 1.22f)
+        // Flat trails are stamped onto the track. Bubbles, hearts and fireworks float freely.
         dot.groundLocked = kind != TrailKind.BUBBLE && kind != TrailKind.HEART && kind != TrailKind.FIREWORK
-        dot.y = if (dot.groundLocked) PhysicsConfig.groundY(dot.x) + 0.075f else ballY + rand(-0.55f, -0.2f)
-        dot.size = def.size * rand(0.75f, 1.15f)
+        dot.groundOffset = if (kind == TrailKind.DRIZZLE) 0.095f else 0.075f
+        dot.y = if (dot.groundLocked) PhysicsConfig.groundY(dot.x) + dot.groundOffset else ballY + rand(-0.55f, -0.2f)
+        dot.size = def.size * rand(0.82f, 1.12f)
         dot.life = def.life
         dot.maxLife = def.life
+        dot.pulsePhase = rand(0f, (2f * PI).toFloat())
+        // Momentum carries the mark behind the runner and adds a little lateral flow on turns.
+        dot.driftX = (ballX - prevX) * -0.65f + rand(-0.08f, 0.08f)
+        dot.driftZ = if (dot.groundLocked) rand(0.35f, 0.75f) else rand(0.05f, 0.2f)
         dot.rise = when (kind) {
             TrailKind.BUBBLE -> 0.6f
             TrailKind.FIREWORK -> 0.7f
@@ -1535,9 +1547,12 @@ class CandyRushEngine(
                 dot.active = false
                 continue
             }
+            dot.x += dot.driftX * dt
+            dot.z += dot.driftZ * dt
+            dot.pulsePhase = (dot.pulsePhase + dt * 5.2f) % (2f * PI.toFloat())
             if (dot.groundLocked) {
-                // Re-sample the track height so trails remain attached over the raised road edges.
-                dot.y = PhysicsConfig.groundY(dot.x) + 0.075f
+                // Follow the local road profile as the particle drifts across raised edges.
+                dot.y = PhysicsConfig.groundY(dot.x) + dot.groundOffset
             } else {
                 dot.y += dt * dot.rise
             }
