@@ -7205,7 +7205,22 @@ class CandyRushGLRenderer(
             val sc = dot.size * (0.3f + 0.7f * k)
             val alpha = dot.opacity * (k * 1.4f).coerceAtMost(1f)
             val tex = texTrails[dot.kind] ?: 0
-            drawMesh(mPlane, tex = tex, tx = dot.x, ty = dot.y, tz = dot.z, rz = dot.rotZ * 57.2958f, sx = sc, sy = sc, sz = 1f, colorHex = dot.color, alpha = alpha, unlit = true)
+            if (dot.groundLocked) {
+                // Soft contact glow anchors the sprite to the road instead of letting it hover.
+                drawMesh(
+                    mPlane, tx = dot.x, ty = dot.y - 0.025f, tz = dot.z,
+                    rx = 90f, sx = sc * 1.35f, sy = sc * 0.78f, sz = 1f,
+                    colorHex = dot.color, alpha = alpha * 0.22f, unlit = true
+                )
+                drawMesh(
+                    mPlane, tex = tex, tx = dot.x, ty = dot.y + 0.012f, tz = dot.z,
+                    rx = 90f, rz = dot.rotZ * 57.2958f,
+                    sx = sc, sy = sc, sz = 1f,
+                    colorHex = dot.color, alpha = alpha, unlit = true
+                )
+            } else {
+                drawMesh(mPlane, tex = tex, tx = dot.x, ty = dot.y, tz = dot.z, rz = dot.rotZ * 57.2958f, sx = sc, sy = sc, sz = 1f, colorHex = dot.color, alpha = alpha, unlit = true)
+            }
         }
         GLES30.glDepthMask(true)
     }
