@@ -54,7 +54,12 @@ data class SaveData(
     val dailyChallengeClaimEpochDay: Long = -1L
 ) {
     fun currentLevel(): GameLevel = GameCatalog.LEVELS.find { it.id == level } ?: GameCatalog.LEVELS.first()
+    /** Levels unlock from the best lifetime score; a high score can open multiple stages. */
     fun isLevelOpen(lv: GameLevel): Boolean = best >= lv.goal
+
+    /** A daily course prize can be claimed once per UTC day, even after restarting the app. */
+    fun canClaimDailyChallenge(todayEpochDay: Long): Boolean =
+        dailyChallengeClaimEpochDay < todayEpochDay
 
     fun canClaimDaily(todayEpochDay: Long): Boolean = lastClaimEpochDay < todayEpochDay
 
