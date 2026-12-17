@@ -1239,9 +1239,8 @@ class CandyRushGLRenderer(
         // Track foundation sponge + chocolate-rimmed base
         drawMesh(mBox, tex = spongeTex[ti], tx = 0f, ty = -2.4f, tz = sz, sx = PhysicsConfig.ROAD_W + 0.4f, sy = 4.6f, sz = PhysicsConfig.SEG_LEN, uvRepX = 3f, uvRepY = 1f)
 
-        // 3-Lane Candy Surface:
-        // Left & Right lanes = warm diagonal striped wafer planks (metropolis: all chocolate road)
-        // Center lane = segmented beveled chocolate slabs
+        // Three themed material bands form the candy road; six fine guides subdivide them
+        // into seven full-width steering lanes later in this segment renderer.
         val laneW = PhysicsConfig.ROAD_W / 3f
         val artDirectedFestival = GameCatalog.isFestivalLevel(engine.activeLevelIndex)
         val iceCreamTheme = ti == GameCatalog.ICE_CREAM_THEME_INDEX
