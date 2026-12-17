@@ -170,7 +170,8 @@ internal data class BranchRoutePlan(
     val blockedLaneIndex: Int,
     val openLaneIndices: List<Int>,
     val bonusRouteIndex: Int,
-    val airborneRouteIndex: Int
+    val airborneRouteIndex: Int,
+    val secretRouteIndex: Int
 )
 
 internal fun createBranchRoutePlan(
@@ -183,7 +184,8 @@ internal fun createBranchRoutePlan(
     val open = (0 until laneCount).filter { it != blocked }
     val bonus = Math.floorMod(segmentIndex / 18 + levelIndex * 3, open.size)
     val airborne = (bonus + 1 + Math.floorMod(levelIndex, open.size - 1)) % open.size
-    return BranchRoutePlan(blocked, open, bonus, airborne)
+    val secret = (0 until open.size).first { it != bonus && it != airborne }
+    return BranchRoutePlan(blocked, open, bonus, airborne, secret)
 }
 
 /** X position of a branch reward along the same fan-out centerline drawn by the renderer. */
@@ -192,6 +194,25 @@ internal fun branchRoutePickupX(targetLaneX: Float, sampleIndex: Int): Float {
     // Pickups occupy z=+6..-6 while the rendered route deck spans z=+9..-9.
     val routeProgress = 1f / 6f + sample / 9f
     return targetLaneX * 0.88f * routeProgress
+}
+
+/** Smooth, deterministic lateral bend shared by route-deck meshes and their pickups. */
+internal fun branchRouteCenterX(
+    targetLaneX: Float,
+    progress: Float,
+    levelIndex: Int,
+    segmentIndex: Int,
+    routeIndex: Int
+): Float {
+    val t = progress.coerceIn(0f, 1f)
+    val routePhase = Math.floorMod(levelIndex * 7 + segmentIndex / 18 * 3 + routeIndex * 5, 4)
+    val direction = if (routePhase % 2 == 0) 1f else -1f
+    val wave = when (routePhase / 2) {
+        0 -> kotlin.math.sin(t * PI.toFloat())
+        else -> kotlin.math.sin(t * PI.toFloat()) * kotlin.math.cos(t * PI.toFloat())
+    }
+    // The bend eases to zero at both ends, preserving a smooth join with the straight road.
+    return targetLaneX * 0.88f * t + direction * 0.22f * wave
 }
 
 /** A third, theme-specific landmark used to enrich each later illustrated world. */
@@ -3100,12 +3121,14 @@ class CandyRushEngine(
                 routeXs.forEachIndexed { routeIndex, routeX ->
                     val isBonusRoute = routeIndex == bonusRouteIndex
                     val isAirborneRoute = routeIndex == branchPlan.airborneRouteIndex
-                    val pathX = branchRoutePickupX(routeX, i)
+                    val pathProgress = 1f / 6f + i / 9f
+                    val pathX = branchRouteCenterX(routeX, pathProgress, lv.index, segIndex, routeIndex)
+                    val isSecretRoute = routeIndex == branchPlan.secretRouteIndex
                     seg.pickups.add(
                         PickupObj(
-                            if (isBonusRoute) PickupKind.SPARK else PickupKind.COIN,
+                            if (isBonusRoute || isSecretRoute) PickupKind.SPARK else PickupKind.COIN,
                             pathX,
-                            1.2f + if (isBonusRoute) 0.28f else if (isAirborneRoute) 1.25f else 0f,
+                            1.2f + if (isBonusRoute) 0.28f else if (isAirborneRoute) 1.25f else if (isSecretRoute) 0.18f else 0f,
                             routeZ,
                             variant = (i + routeIndex + lv.index) % 6
                         )
