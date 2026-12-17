@@ -340,8 +340,8 @@ def main():
     now = read_spawner(None)
     reaction = worst_case_reaction_seconds(now)
     print(f"  worst-case obstacle reaction window at max speed: {reaction:.3f}s")
-    if reaction < 0.40:
-        fail("a minimum 0.40-second obstacle reaction window")
+    if reaction < 0.45:
+        fail("a minimum 0.45-second obstacle reaction window")
     print()
     print("difficulty | before | now | drop")
     drops = []
