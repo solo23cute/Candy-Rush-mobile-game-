@@ -2,7 +2,6 @@ package com.example
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -53,7 +52,7 @@ class GameplaySmokeTest {
             .assertIsDisplayed()
             .performClick()
 
-        composeRule.onNodeWithContentDescription("Pause game")
+        composeRule.onNodeWithTag("pause_button")
             .assertExists()
             .assertIsDisplayed()
             .performClick()
@@ -61,7 +60,7 @@ class GameplaySmokeTest {
         composeRule.onNodeWithText("Paused").assertExists()
         composeRule.onNodeWithText("Resume").assertExists().performClick()
 
-        composeRule.onNodeWithContentDescription("Pause game")
+        composeRule.onNodeWithTag("pause_button")
             .assertExists()
             .assertIsDisplayed()
     }
