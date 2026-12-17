@@ -1261,9 +1261,11 @@ class CandyRushGLRenderer(
         val fallsTheme = ti == GameCatalog.RAINBOW_FALLS_THEME_INDEX
         val starlightTheme = ti == GameCatalog.STARLIGHT_DREAMLAND_THEME_INDEX
         val templeTheme = ti == GameCatalog.CELESTIAL_TEMPLE_THEME_INDEX
+        val extendedTheme = ti in 56..80
         val newestTheme = frostTheme || cloudTheme || mushroomTheme || fallsTheme || starlightTheme || templeTheme
         val pictureTheme = iceCreamTheme || bobaTheme || marshTheme || crystalTheme || gingerTheme || neonTheme ||
-            jungleTheme || churroTheme || pancakeTheme || carnivalTheme || coveTheme || factoryTheme || patisserieTheme || newestTheme
+            jungleTheme || churroTheme || pancakeTheme || carnivalTheme || coveTheme || factoryTheme || patisserieTheme ||
+            newestTheme || extendedTheme
         val metropolisRoad = ti == GameCatalog.SUGAR_METROPOLIS_THEME_INDEX || ti == GameCatalog.CRITTER_KINGDOM_THEME_INDEX
         val outerLaneTex = if (metropolisRoad) texChocoRoad else texWafer
         val outerRepX = if (metropolisRoad) 1f else 1.6f
@@ -1289,6 +1291,7 @@ class CandyRushGLRenderer(
                 fallsTheme -> 0xFFB8F0D0.toInt()
                 starlightTheme -> 0xFFC8B8F0.toInt()
                 templeTheme -> 0xFFD8B88A.toInt()
+                extendedTheme -> GameCatalog.THEMES[ti].sponge
                 else -> 0xFF9FD8FF.toInt()
             }
             val centerCol = when {
@@ -1310,9 +1313,10 @@ class CandyRushGLRenderer(
                 fallsTheme -> 0xFF8FE8C8.toInt()
                 starlightTheme -> 0xFFA898E8.toInt()
                 templeTheme -> 0xFFF0D8B0.toInt()
+                extendedTheme -> GameCatalog.THEMES[ti].spongeLight
                 else -> 0xFFC8B0FF.toInt()
             }
-            if (gingerTheme || jungleTheme || churroTheme || pancakeTheme || carnivalTheme || coveTheme || factoryTheme || patisserieTheme || newestTheme) {
+            if (gingerTheme || jungleTheme || churroTheme || pancakeTheme || carnivalTheme || coveTheme || factoryTheme || patisserieTheme || newestTheme || extendedTheme) {
                 // Flat jelly, churro, pancake or carnival plank lanes.
                 drawMesh(mBox, tx = -laneW, ty = -0.02f, tz = sz, sx = laneW, sy = 0.16f, sz = PhysicsConfig.SEG_LEN, colorHex = outerCol, unlit = true)
                 drawMesh(mBox, tx = 0f, ty = -0.01f, tz = sz, sx = laneW, sy = 0.18f, sz = PhysicsConfig.SEG_LEN, colorHex = centerCol, unlit = true)
@@ -7167,6 +7171,25 @@ class CandyRushGLRenderer(
                     if (i % 4 == 0) {
                         drawMesh(mSphere, tx = x, ty = y, tz = z, sx = 1.2f + tw, sy = 1.2f + tw, sz = 0.6f, colorHex = col, alpha = 0.14f, unlit = true)
                     }
+                }
+            }
+            in 56..80 -> {
+                // Each illustrated biome gets subtle ambient sparkles from its own color palette.
+                val palette = GameCatalog.THEMES[ti].sprinkles
+                for (i in 0 until 28) {
+                    val rise = (t * (0.55f + (i % 4) * 0.12f) + i * 0.73f) % 8f
+                    val x = cx + (((i * 43) % 48) - 24) * 1.0f + sin(t * 0.65f + i) * 0.9f
+                    val z = cz - 4f - ((i * 19) % 52)
+                    val y = 0.8f + rise
+                    val twinkle = 0.45f + 0.55f * sin(t * 2.1f + i * 1.4f)
+                    val size = 0.09f + 0.07f * twinkle
+                    drawMesh(
+                        mSphere, tx = x, ty = y, tz = z,
+                        sx = size, sy = size, sz = size,
+                        colorHex = palette[i % palette.size],
+                        alpha = 0.28f + 0.42f * twinkle,
+                        unlit = true
+                    )
                 }
             }
             GameCatalog.CELESTIAL_TEMPLE_THEME_INDEX -> {
