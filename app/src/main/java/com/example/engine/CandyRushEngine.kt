@@ -169,7 +169,8 @@ class TrackSegment(var z: Float) {
 internal data class BranchRoutePlan(
     val blockedLaneIndex: Int,
     val openLaneIndices: List<Int>,
-    val bonusRouteIndex: Int
+    val bonusRouteIndex: Int,
+    val airborneRouteIndex: Int
 )
 
 internal fun createBranchRoutePlan(
@@ -181,7 +182,8 @@ internal fun createBranchRoutePlan(
     val blocked = Math.floorMod(levelIndex + segmentIndex / 18, laneCount)
     val open = (0 until laneCount).filter { it != blocked }
     val bonus = Math.floorMod(segmentIndex / 18 + levelIndex * 3, open.size)
-    return BranchRoutePlan(blocked, open, bonus)
+    val airborne = (bonus + 1 + Math.floorMod(levelIndex, open.size - 1)) % open.size
+    return BranchRoutePlan(blocked, open, bonus, airborne)
 }
 
 data class TrailParticle(
@@ -2846,6 +2848,7 @@ class CandyRushEngine(
                 val routeZ = 6.0f - i * 2.0f
                 routeXs.forEachIndexed { routeIndex, routeX ->
                     val isBonusRoute = routeIndex == bonusRouteIndex
+                    val isAirborneRoute = routeIndex == branchPlan.airborneRouteIndex
                     val neighbor = routeXs[(routeIndex + if (i % 2 == 0) 1 else routeXs.lastIndex) % routeXs.size]
                     val weave = if (i % 2 == 0) 0.22f else 0.10f
                     // Interpolate toward the neighboring lane without reversing its direction.
@@ -2855,7 +2858,7 @@ class CandyRushEngine(
                         PickupObj(
                             if (isBonusRoute) PickupKind.SPARK else PickupKind.COIN,
                             pathX,
-                            1.2f + if (isBonusRoute) 0.28f else 0f,
+                            1.2f + if (isBonusRoute) 0.28f else if (isAirborneRoute) 1.25f else 0f,
                             routeZ,
                             variant = (i + routeIndex + lv.index) % 6
                         )
