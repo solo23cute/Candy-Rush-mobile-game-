@@ -1444,28 +1444,12 @@ class CandyRushEngine(
     private fun endRun() {
         mode = GameMode.OVER
         val finalScore = score.toInt()
-        val oldBest = save.best
-        val isBest = finalScore > oldBest
-        val newCrowns = save.crowns + (finalScore / 10)
-        val newBest = if (isBest) finalScore else oldBest
-        val newBestStreak = max(save.bestStreak, maxComboStreak)
-        val lvBestMap = save.levelBest.toMutableMap()
-        if (finalScore > (lvBestMap[save.level] ?: 0)) {
-            lvBestMap[save.level] = finalScore
-        }
-        // The new best opens every level up to its goal. Move the player to the best level
-        // that this run opened, so "Roll again" and the title menu continue with the new level.
-        val opened = GameCatalog.LEVELS.lastOrNull {
-            it.goal > oldBest && it.goal <= newBest && it.index > save.currentLevel().index
-        }
-        unlockedLevelName = opened?.name ?: ""
-        save = save.copy(
-            best = newBest,
-            crowns = newCrowns,
-            levelBest = lvBestMap,
-            bestStreak = newBestStreak,
-            level = opened?.id ?: save.level
-        )
+        val isBest = finalScore > save.best
+        // Settle records and unlocks in one pure progression operation. This keeps
+        // replaying a previously selected level from ever reducing lifetime progress.
+        val progress = save.recordRunProgress(finalScore, maxComboStreak)
+        unlockedLevelName = progress.newlyUnlockedLevel?.name ?: ""
+        save = progress.save
         overTitle = if (isBest) "New best!" else "Crash!"
         if (isBest) {
             emoteName = "celebrate"
