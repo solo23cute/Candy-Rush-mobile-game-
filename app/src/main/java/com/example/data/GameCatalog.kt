@@ -1289,6 +1289,10 @@ object GameCatalog {
         isNightTheme(index) || index == BOBA_THEME_INDEX || index == CRYSTAL_CAVE_THEME_INDEX ||
             index == GINGERBREAD_THEME_INDEX || index == NEON_ARCADE_THEME_INDEX ||
             index == FROST_GROTTO_THEME_INDEX || index == STARLIGHT_DREAMLAND_THEME_INDEX ||
+            // Artwork-led night worlds: neon, starlit islands, aurora, moonlit stairways,
+            // glowing mushroom groves, lantern gates, crystal caverns and ringed planets.
+            index == 58 || index == 64 || index == 65 || index == 66 || index == 72 ||
+            index == 74 || index == 78 || index == 79 || index == 80 ||
             index in GRAVEYARD_THEME_INDEX..CRYSTAL_CRYPT_THEME_INDEX
 
     /** Theme index of the Candy Critter Kingdom city level. */

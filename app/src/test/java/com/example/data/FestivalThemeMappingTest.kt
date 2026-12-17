@@ -16,6 +16,17 @@ class FestivalThemeMappingTest {
     }
 
     @Test
+    fun artworkLedNightWorldsKeepTheirNightLighting() {
+        val nightThemes = listOf(58, 64, 65, 66, 72, 74, 78, 79, 80)
+        for (themeIndex in nightThemes) {
+            assertTrue(
+                "Theme index $themeIndex should keep its fixed night lighting",
+                GameCatalog.isFixedNightTheme(themeIndex)
+            )
+        }
+    }
+
+    @Test
     fun eachNewStageUsesItsMatchingBiomeTheme() {
         val actual = GameCatalog.LEVELS
             .drop(GameCatalog.FESTIVAL_FIRST_INDEX)
