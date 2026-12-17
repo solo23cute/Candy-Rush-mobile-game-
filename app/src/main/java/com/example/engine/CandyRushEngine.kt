@@ -2790,7 +2790,8 @@ class CandyRushEngine(
 
         // Mixed-biome set dressing: each segment can borrow props from a neighboring world.
         // These use existing renderer-supported scenery pieces, so no placeholder art is needed.
-        if (Random.nextFloat() < 0.48f) {
+        // The 22 art-directed stages keep their own scenery set; do not inject unrelated biome props.
+        if (!GameCatalog.isFestivalLevel(lv.index) && Random.nextFloat() < 0.48f) {
             when (Random.nextInt(6)) {
                 0 -> seg.scenery.add(SceneryObj(SceneryKind.VOLCANO, sideSign() * rand(17f, 22f), 0f, rand(-7f, 7f), rand(0.75f, 1.15f), variant = Random.nextInt(3)))
                 1 -> seg.scenery.add(SceneryObj(SceneryKind.JUNGLE_MUSHROOM, sideSign() * rand(13f, 18f), 0f, rand(-7f, 7f), rand(0.8f, 1.2f), variant = Random.nextInt(3)))
