@@ -10,7 +10,7 @@ import kotlin.math.abs
 
 class BranchRoutePlanTest {
     @Test
-    fun branchJunctionsOfferFourOpenLanesAndOneBlockedLane() {
+    fun branchJunctionsOfferSixOpenLanesAndOneBlockedLane() {
         for (level in 0 until 300) {
             for (segment in listOf(26, 44, 62, 80, 98, 116)) {
                 val plan = createBranchRoutePlan(level, segment)
