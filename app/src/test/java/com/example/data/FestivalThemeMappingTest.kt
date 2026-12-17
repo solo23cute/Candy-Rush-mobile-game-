@@ -34,7 +34,7 @@ class FestivalThemeMappingTest {
                 "Carnival Pier",
                 "Celestial Guardian Temple",
                 "Golden Dragon Gate",
-                "Carnival Pier"
+                "Cotton Candy Carnival"
             ),
             actual
         )
