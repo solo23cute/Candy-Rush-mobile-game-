@@ -74,6 +74,37 @@ data class SaveData(
         }
     }
 
+
+/** Result of settling one completed run against lifetime progression. */
+data class RunProgressResult(
+    val save: SaveData,
+    val newlyUnlockedLevel: GameLevel?
+)
+
+/**
+ * Applies a completed run without ever reducing lifetime or per-level records.
+ * Unlocks are based on the previous and new lifetime best, not the currently
+ * selected level, so replaying an earlier stage cannot close later stages.
+ */
+fun SaveData.recordRunProgress(finalScore: Int, comboStreak: Int): RunProgressResult {
+    val safeScore = finalScore.coerceAtLeast(0)
+    val newBest = maxOf(best, safeScore)
+    val currentIndex = currentLevel().index
+    val newlyUnlocked = GameCatalog.LEVELS.lastOrNull { level ->
+        level.goal > best && level.goal <= newBest && level.index > currentIndex
+    }
+    val nextLevelBest = levelBest.toMutableMap()
+    if (safeScore > (nextLevelBest[level] ?: 0)) nextLevelBest[level] = safeScore
+    val updated = copy(
+        best = newBest,
+        crowns = crowns + safeScore / 10,
+        levelBest = nextLevelBest,
+        bestStreak = maxOf(bestStreak, comboStreak.coerceAtLeast(0)),
+        level = newlyUnlocked?.id ?: level
+    )
+    return RunProgressResult(updated, newlyUnlocked)
+}
+
     fun activeCharacterName(): String {
         customCharacters.find { it.id == skin }?.let { return it.name }
         return GameCatalog.allSkins(hasCustomSkin).find { it.id == skin }?.name ?: "Puff"
