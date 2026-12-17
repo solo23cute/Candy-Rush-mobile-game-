@@ -7206,16 +7206,24 @@ class CandyRushGLRenderer(
             val alpha = dot.opacity * (k * 1.4f).coerceAtMost(1f)
             val tex = texTrails[dot.kind] ?: 0
             if (dot.groundLocked) {
-                // Soft contact glow anchors the sprite to the road instead of letting it hover.
+                val theme = GameCatalog.THEMES.getOrElse(engine.activeThemeIndex) { GameCatalog.THEMES.first() }
+                val pulse = 0.88f + 0.12f * sin(dot.pulsePhase)
+                // Theme-coloured contact glow and a short rearward smear make the trail feel
+                // painted onto the track, rather than like a sprite hovering in the air.
                 drawMesh(
-                    mPlane, tx = dot.x, ty = dot.y - 0.025f, tz = dot.z,
-                    rx = 90f, sx = sc * 1.35f, sy = sc * 0.78f, sz = 1f,
-                    colorHex = dot.color, alpha = alpha * 0.22f, unlit = true
+                    mPlane, tx = dot.x, ty = dot.y - 0.025f, tz = dot.z + 0.04f,
+                    rx = 90f, sx = sc * 1.55f, sy = sc * 1.05f, sz = 1f,
+                    colorHex = theme.rail, alpha = alpha * 0.20f * pulse, unlit = true
+                )
+                drawMesh(
+                    mPlane, tx = dot.x, ty = dot.y - 0.012f, tz = dot.z + 0.18f,
+                    rx = 90f, sx = sc * 0.42f, sy = sc * 1.45f, sz = 1f,
+                    colorHex = dot.color, alpha = alpha * 0.14f * pulse, unlit = true
                 )
                 drawMesh(
                     mPlane, tex = tex, tx = dot.x, ty = dot.y + 0.012f, tz = dot.z,
                     rx = 90f, rz = dot.rotZ * 57.2958f,
-                    sx = sc, sy = sc, sz = 1f,
+                    sx = sc * pulse, sy = sc * pulse, sz = 1f,
                     colorHex = dot.color, alpha = alpha, unlit = true
                 )
             } else {
