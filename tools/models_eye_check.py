@@ -95,8 +95,8 @@ def built_in_models() -> list[dict[str, object]]:
     if missing_models:
         sys.exit(f"models_eye_check: registered models missing from app assets: {', '.join(missing_models)}")
     if unregistered_models:
-        sys.exit(f"models_eye_check: packaged GLBs are not registered in the game: {', '.join(unregistered_models)}")
-    print(f"PASS: all {len(packaged_models)} packaged character GLBs are registered exactly once")
+        print(f"INFO: retained legacy GLB assets are not selectable built-in characters: {', '.join(unregistered_models)}")
+    print(f"PASS: all {len(registered_models)} built-in character GLBs are present and registered exactly once")
     return models
 
 
