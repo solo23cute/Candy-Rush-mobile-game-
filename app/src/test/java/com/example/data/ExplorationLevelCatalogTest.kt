@@ -29,7 +29,7 @@ class ExplorationLevelCatalogTest {
             assertEquals(weatherThemes[offset], GameCatalog.LEVELS[index].themeIndex)
             assertTrue(GameCatalog.isPictureTheme(GameCatalog.LEVELS[index].themeIndex))
         }
-        assertEquals(6, (0 until 6).map(GameCatalog::dailyWeatherLevelIndex).distinct().size)
+        assertEquals(6, (0 until 6).map { GameCatalog.dailyWeatherLevelIndex(it) }.distinct().size)
         assertEquals(
             GameCatalog.dailyWeatherLevelIndex(2),
             GameCatalog.dailyWeatherLevelIndex(2 + GameCatalog.WEATHER_LEVEL_COUNT)
