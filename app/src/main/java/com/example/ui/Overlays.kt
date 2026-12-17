@@ -52,6 +52,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -435,6 +436,9 @@ fun PauseOverlay(
     characterName: String,
     soundEnabled: Boolean,
     musicEnabled: Boolean,
+    musicVolume: Float,
+    onMusicVolumeChange: (Float) -> Unit,
+    onMusicVolumeChangeFinished: () -> Unit,
     onResume: () -> Unit,
     onToggleSound: () -> Unit,
     onOpenShop: () -> Unit,
@@ -451,6 +455,19 @@ fun PauseOverlay(
         CardStatRow(stringResource(R.string.label_cleared_crushed), "$obstaclesCleared / $candiesCrushed")
         CardStatRow(stringResource(R.string.label_character), characterName)
         Spacer(Modifier.height(4.dp))
+        Text(
+            text = "Music volume · ${(musicVolume * 100f).toInt()}%",
+            style = MaterialTheme.typography.labelLarge,
+            color = Color.White,
+            modifier = Modifier.fillMaxWidth()
+        )
+        Slider(
+            value = musicVolume.coerceIn(0f, 1f),
+            onValueChange = onMusicVolumeChange,
+            onValueChangeFinished = onMusicVolumeChangeFinished,
+            valueRange = 0f..1f,
+            modifier = Modifier.fillMaxWidth().testTag("music_volume_slider")
+        )
         CandyActionButton(
             text = stringResource(R.string.action_resume),
             onClick = onResume,
