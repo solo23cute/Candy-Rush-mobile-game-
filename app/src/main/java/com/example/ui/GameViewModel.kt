@@ -25,6 +25,8 @@ import com.example.data.RecolorMode
 import com.example.data.SkinDef
 import com.example.data.SaveData
 import com.example.data.SaveRepository
+import com.example.data.ShopCategory
+import com.example.data.purchaseShopItem
 import com.example.data.UnlockRuleType
 import com.example.engine.CandyRushEngine
 import com.example.engine.CandyRushGLRenderer
@@ -604,26 +606,19 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
         } else {
             GameCatalog.TRAILS.find { it.id == id }?.price ?: return
         }
-        val owned = if (isSkin) cur.skins else cur.trails
-        var gems = cur.gems
-        var newOwned = owned
-        val purchased = id !in owned
-        if (purchased) {
-            if (gems < price) {
-                _uiState.update { it.copy(walletShakeTick = it.walletShakeTick + 1) }
-                showToast("Not enough gems. Need $price ◆, you have $gems.")
-                return
-            }
-            gems -= price
-            newOwned = (owned + id).distinct()
+        val transaction = cur.purchaseShopItem(
+            category = if (isSkin) ShopCategory.SKIN else ShopCategory.TRAIL,
+            id = id,
+            price = price
+        )
+        if (!transaction.success) {
+            _uiState.update { it.copy(walletShakeTick = it.walletShakeTick + 1) }
+            showToast("Not enough gems. Need $price ◆, you have ${cur.gems}.")
+            return
         }
-        if (purchased) audio.sfxUnlock() else audio.sfxUiClick()
+        if (transaction.purchased) audio.sfxUnlock() else audio.sfxUiClick()
         // This list is the Puff ball only. A custom model takes its skins from its own list.
-        val updated = if (isSkin) {
-            cur.copy(gems = gems, skins = newOwned, skin = id, maker = "")
-        } else {
-            cur.copy(gems = gems, trails = newOwned, trail = id)
-        }
+        val updated = transaction.save
         updateSaveAndSync(updated)
         applyHeroSkin(updated)
         val itemName = if (isSkin) GameCatalog.allSkins(cur.hasCustomSkin).first { it.id == id }.name
@@ -1275,25 +1270,19 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
             "gem" -> GameCatalog.WORLD_GEM.find { it.id == id }
             else -> null
         } ?: return
-        val tag = "$key:$id"
-        var gems = cur.gems
-        var worldList = cur.world
-        val purchased = tag !in worldList
-        if (purchased) {
-            if (gems < item.price) {
-                _uiState.update { it.copy(walletShakeTick = it.walletShakeTick + 1) }
-                showToast("Not enough gems. Need ${item.price} ◆, you have $gems.")
-                return
-            }
-            gems -= item.price
-            worldList = (worldList + tag).distinct()
+        val category = when (key) {
+            "sky" -> ShopCategory.SKY
+            "coin" -> ShopCategory.COIN
+            else -> ShopCategory.GEM
         }
-        if (purchased) audio.sfxUnlock() else audio.sfxUiClick()
-        val updated = when (key) {
-            "sky" -> cur.copy(gems = gems, world = worldList, sky = id)
-            "coin" -> cur.copy(gems = gems, world = worldList, coin = id)
-            else -> cur.copy(gems = gems, world = worldList, gem = id)
+        val transaction = cur.purchaseShopItem(category, id, item.price)
+        if (!transaction.success) {
+            _uiState.update { it.copy(walletShakeTick = it.walletShakeTick + 1) }
+            showToast("Not enough gems. Need ${item.price} ◆, you have ${cur.gems}.")
+            return
         }
+        if (transaction.purchased) audio.sfxUnlock() else audio.sfxUiClick()
+        val updated = transaction.save
         updateSaveAndSync(updated)
         glRenderer.updatePickupStyles(updated.coin, updated.gem)
         showToast(if (purchased) "${item.name} purchased and equipped!" else "${item.name} equipped.")
