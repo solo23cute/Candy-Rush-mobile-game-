@@ -15,9 +15,9 @@ class BranchRoutePlanTest {
             for (segment in listOf(26, 44, 62, 80, 98, 116)) {
                 val plan = createBranchRoutePlan(level, segment)
                     ?: throw AssertionError("Expected a branch plan at segment $segment")
-                assertEquals(4, plan.openLaneIndices.size)
-                assertEquals(5, (plan.openLaneIndices + plan.blockedLaneIndex).distinct().size)
-                assertTrue(plan.blockedLaneIndex in 0 until 5)
+                assertEquals(6, plan.openLaneIndices.size)
+                assertEquals(7, (plan.openLaneIndices + plan.blockedLaneIndex).distinct().size)
+                assertTrue(plan.blockedLaneIndex in 0 until 7)
                 assertTrue(plan.bonusRouteIndex in plan.openLaneIndices.indices)
                 assertTrue(plan.airborneRouteIndex in plan.openLaneIndices.indices)
                 assertNotEquals(plan.bonusRouteIndex, plan.airborneRouteIndex)
@@ -62,7 +62,7 @@ class BranchRoutePlanTest {
 
     @Test
     fun blockedBranchFenceLeavesAdjacentOpenRoutesOutsideItsCollisionRadius() {
-        val laneX = listOf(-5.7f, -2.85f, 0f, 2.85f, 5.7f)
+        val laneX = PhysicsConfig.RUNNER_LANE_CENTERS.toList()
         val fenceCollisionRadius = PhysicsConfig.obstacleCollisionRadius(1.05f)
         for (level in 0 until 300) {
             val plan = createBranchRoutePlan(level, 26)!!
@@ -79,7 +79,7 @@ class BranchRoutePlanTest {
 
     @Test
     fun branchRewardTrailsStayOnTheRenderedFanOutDecks() {
-        for (targetX in listOf(-5.7f, -2.85f, 0f, 2.85f, 5.7f)) {
+        for (targetX in PhysicsConfig.RUNNER_LANE_CENTERS.toList()) {
             val first = branchRoutePickupX(targetX, 0)
             val last = branchRoutePickupX(targetX, 6)
             assertEquals(targetX * 0.88f / 6f, first, 0.0001f)
@@ -152,6 +152,18 @@ class BranchRoutePlanTest {
             createBranchRoutePlan(level, 26)!!.secretRouteIndex
         }
         assertTrue("Secret route should use more than one lane position", secrets.distinct().size > 1)
+    }
+
+    @Test
+    fun coinTrailsUseAllSevenLanesAndIncludeReachableJumpRewards() {
+        val lanes = PhysicsConfig.RUNNER_LANE_CENTERS.toList()
+        val patterns = (0..6).map { buildCoinTrail(lanes, it) }
+        assertEquals(7, lanes.size)
+        assertTrue(lanes.zipWithNext().all { (a, b) -> b - a in 2.7f..2.9f })
+        assertTrue(patterns.flatten().all { it.x in -PhysicsConfig.HALF_W..PhysicsConfig.HALF_W })
+        assertTrue(patterns.flatten().all { it.y in 1.0f..3.8f })
+        assertTrue(patterns[1].any { it.y >= 3.5f })
+        assertTrue(patterns.map { it.map(CoinTrailPoint::x).distinct().size }.distinct().size > 1)
     }
 
     @Test
