@@ -1,0 +1,36 @@
+package com.example.data
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class ExplorationLevelCatalogTest {
+    @Test
+    fun fiveNewExplorationLevelsAppendWithoutReindexingExistingStages() {
+        assertEquals(623, GameCatalog.LEVELS.size)
+        assertEquals(617, GameCatalog.LEVELS[617].index)
+        assertEquals("Marigold Sugar Fiesta", GameCatalog.LEVELS[617].name)
+        assertEquals(GameCatalog.EXPLORATION_FIRST_INDEX, 618)
+        assertEquals(GameCatalog.EXPLORATION_LEVEL_COUNT, 5)
+    }
+
+    @Test
+    fun explorationLevelsUseTheirOwnDistinctWorldThemes() {
+        val expected = listOf(
+            "Coral Reef Secret Tides" to 62,
+            "Jungle Temple Switchbacks" to 63,
+            "Starlit Skyway Loops" to 64,
+            "Amethyst Crystal Labyrinth" to 65,
+            "Frozen Aurora Bridge Run" to 66
+        )
+        expected.forEachIndexed { offset, (name, theme) ->
+            val index = GameCatalog.EXPLORATION_FIRST_INDEX + offset
+            val level = GameCatalog.LEVELS[index]
+            assertEquals(index, level.index)
+            assertEquals(name, level.name)
+            assertEquals(theme, level.themeIndex)
+            assertTrue(GameCatalog.isExplorationLevel(index))
+            assertTrue(GameCatalog.isPictureTheme(theme))
+        }
+    }
+}
