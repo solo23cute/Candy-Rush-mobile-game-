@@ -48,9 +48,13 @@ class BranchRoutePlanTest {
                 assertTrue(plan.bonusRouteIndex in plan.openLaneIndices.indices)
                 assertTrue(plan.airborneRouteIndex in plan.openLaneIndices.indices)
                 assertNotEquals(plan.bonusRouteIndex, plan.airborneRouteIndex)
-                assertTrue(plan.secretRouteIndex in plan.openLaneIndices.indices)
-                assertNotEquals(plan.secretRouteIndex, plan.bonusRouteIndex)
-                assertNotEquals(plan.secretRouteIndex, plan.airborneRouteIndex)
+                if (laneCount >= 4) {
+                    assertTrue(plan.secretRouteIndex in plan.openLaneIndices.indices)
+                    assertNotEquals(plan.secretRouteIndex, plan.bonusRouteIndex)
+                    assertNotEquals(plan.secretRouteIndex, plan.airborneRouteIndex)
+                } else {
+                    assertEquals(-1, plan.secretRouteIndex)
+                }
                 assertEquals(laneCount, (plan.openLaneIndices + plan.blockedLaneIndex).distinct().size)
             }
         }
