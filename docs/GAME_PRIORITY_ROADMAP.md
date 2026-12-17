@@ -47,5 +47,5 @@ This roadmap is ordered to protect the playable build first, then improve game f
 
 ## Current work
 - Trail surface attachment, movement drift, contact glow and biome-coloured trail accents are being implemented first.
-- Shop/progression unit tests exist; the full purchase/restart/gameplay matrix remains to be exercised.
+- Shop transaction tests exist. Run progression settlement is now isolated and covered for lifetime records, per-level records, multi-level unlocks, and replaying earlier stages. Cold-restart verification still requires an Android device/emulator.
 - A successful CI build is not a substitute for a physical-device playtest.
