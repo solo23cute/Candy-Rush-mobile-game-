@@ -75,6 +75,32 @@ def parse_physics(catalog):
     return values
 
 
+def kotlin_if_conditions(expression):
+    """Return Kotlin if-condition bodies, respecting nested function-call parentheses."""
+    conditions = []
+    cursor = 0
+    while True:
+        start = expression.find("if (", cursor)
+        if start < 0:
+            break
+        open_paren = start + 3
+        depth = 0
+        end = open_paren
+        while end < len(expression):
+            if expression[end] == "(":
+                depth += 1
+            elif expression[end] == ")":
+                depth -= 1
+                if depth == 0:
+                    break
+            end += 1
+        if end >= len(expression):
+            fail("a balanced Kotlin if condition")
+        conditions.append(expression[open_paren + 1:end])
+        cursor = end + 1
+    return conditions
+
+
 def parse_engine(engine):
     body = slice_between(engine, "private fun addObstacles(", "private fun freeSpot(", "addObstacles")
     spot = slice_between(engine, "private fun freeSpot(", "private fun freeLaneWidth(", "freeSpot")
@@ -84,12 +110,14 @@ def parse_engine(engine):
 
     diff_line = need(r"val diff = \(score / ([\d.]+)f\)", body, "the difficulty scale").group(1)
 
-    rest = re.search(r"if \(segIndex % (\d+) == (\d+)\) return", body)
+    rest = re.search(r"segIndex % (\d+) == (\d+)", body)
     rest_mod = int(rest.group(1)) if rest else 0
     rest_off = int(rest.group(2)) if rest else -1
+    opening = re.search(r"segIndex < (\d+)", body)
+    clear_first = int(opening.group(1)) if opening else 0
 
     count_text = slice_between(body, "val count =", "val blockers", "the obstacle count")
-    count_terms = re.findall(r"if \((.*?)\) 1 else 0", count_text)
+    count_terms = kotlin_if_conditions(count_text)
     if not count_terms:
         fail("the obstacle count terms")
 
@@ -151,6 +179,7 @@ def parse_engine(engine):
         "diff_div": float(diff_line),
         "rest_mod": rest_mod,
         "rest_off": rest_off,
+        "clear_first": clear_first,
         "count_terms": count_terms,
         "count_text": count_text,
         "radii": radii,
@@ -190,16 +219,40 @@ def free_lane_width(blockers, physics, factor):
 
 
 def count_for(seg, diff):
-    """Evaluate the Kotlin count expression, including difficulty-gated draws."""
-    def draw(match):
-        condition = match.group(1)
-        condition = re.sub(r"Random\.nextFloat\(\)\s*<\s*([^)&]+)", r"(random.random() < (\1))", condition)
+    """Evaluate Kotlin if-expressions while preserving nested function calls."""
+    body = seg["count_text"].split("=", 1)[1]
+    cursor = 0
+    pieces = []
+    while True:
+        start = body.find("if (", cursor)
+        if start < 0:
+            pieces.append(body[cursor:])
+            break
+        pieces.append(body[cursor:start])
+        open_paren = start + 3
+        depth = 0
+        end = open_paren
+        while end < len(body):
+            if body[end] == "(":
+                depth += 1
+            elif body[end] == ")":
+                depth -= 1
+                if depth == 0:
+                    break
+            end += 1
+        if end >= len(body):
+            fail("a balanced Kotlin count condition")
+        condition = body[open_paren + 1:end]
+        condition = re.sub(r"Random\.nextFloat\(\)", "random.random()", condition)
         condition = re.sub(r"\b(\d+(?:\.\d+)?)f\b", r"\1", condition)
         condition = condition.replace("&&", "and").replace("||", "or")
-        return "(1 if (" + condition + ") else 0)"
-
-    body = seg["count_text"].split("=", 1)[1]
-    text = re.sub(r"if \((.*?)\) 1 else 0", draw, body)
+        tail = body[end + 1:]
+        after = re.match(r"\s*1\s+else\s+0", tail)
+        if not after:
+            fail("the Kotlin count if/else expression")
+        pieces.append("(1 if (" + condition + ") else 0)")
+        cursor = end + 1 + after.end()
+    text = "".join(pieces)
     text = re.sub(r"\b(\d+(?:\.\d+)?)f\b", r"\1", text)
     return int(eval("(" + text.replace("\n", " ") + ")", {"__builtins__": {}, "random": random}, {"diff": diff}))
 
@@ -213,6 +266,8 @@ def simulate(seg, diff, segments=SEGMENTS, seed=0):
 
     total = 0
     for i in range(segments):
+        if i < seg.get("clear_first", 0):
+            continue
         if seg["rest_mod"] and i % seg["rest_mod"] == seg["rest_off"]:
             continue
         avoid_x = None
