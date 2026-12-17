@@ -1570,7 +1570,7 @@ class CandyRushEngine(
             seg.pickups.add(
                 PickupObj(
                     kind = pKind,
-                    x = wx.coerceIn(-6.5f, 6.5f),
+                    x = wx.coerceIn(-PhysicsConfig.SPAWN_MARGIN, PhysicsConfig.SPAWN_MARGIN),
                     y = wy,
                     z = wz - seg.z,
                     variant = Random.nextInt(6)
