@@ -71,6 +71,8 @@ This is a major gameplay priority. These must be real track layouts and playable
 
 ## 5. Trail, movement and animation feel
 - Keep ground-based trail marks attached to the local track surface, including curves, slopes, raised edges, bridges and route transitions.
+- Stamp visible directional ground imprints while the runner is in contact with the road; widen and lengthen the mark in response to sliding/rolling pressure, speed boosts and steering direction, then fade the imprint smoothly.
+- Keep airborne trails floating while grounded trails follow the road profile; render flattened contact glows and surface streaks beneath the particle layer so gliding and rolling visibly affect the track itself.
 - Add speed- and steering-aware particle drift, ground contact glow, surface streaks and subtle pulse.
 - Tint ground effects with the active biome while preserving each trail's purchased palette.
 - Keep bubbles, hearts and fireworks airborne rather than flattening them onto the road.
