@@ -203,6 +203,9 @@ object PhysicsConfig {
     // Keep each obstacle row tightly grouped so successive rows have a predictable approach window.
     const val SPAWN_Z_RANGE = 3f
 
+    const val RUNNER_LANE_COUNT = 7
+    val RUNNER_LANE_CENTERS = floatArrayOf(-8.4f, -5.6f, -2.8f, 0f, 2.8f, 5.6f, 8.4f)
+
     const val INTRO_LOOK = 0.9f
     const val INTRO_TURN = 0.6f
     const val INTRO_TOTAL = 1.5f
@@ -1500,8 +1503,6 @@ object GameCatalog {
     fun dailyWeatherLevelIndex(daySeed: Int): Int =
         WEATHER_LEVEL_FIRST_INDEX + Math.floorMod(daySeed, WEATHER_LEVEL_COUNT)
 
-    const val RUNNER_LANE_COUNT = 7
-    val RUNNER_LANE_CENTERS = floatArrayOf(-8.4f, -5.6f, -2.8f, 0f, 2.8f, 5.6f, 8.4f)
 
     /** First zero-based level index in the 30-stage bonus set. */
     const val BONUS_LEVEL_FIRST_INDEX = 554
