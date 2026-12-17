@@ -127,7 +127,7 @@ class BranchRoutePlanTest {
 
     @Test
     fun curvedRouteDecksJoinTheRoadSmoothlyAndStayInsideItsBounds() {
-        val laneX = listOf(-5.7f, -2.85f, 0f, 2.85f, 5.7f)
+        val laneX = PhysicsConfig.RUNNER_LANE_CENTERS.toList()
         for (level in 0 until 300) {
             for (segment in listOf(26, 44, 62, 80, 98, 116)) {
                 val plan = createBranchRoutePlan(level, segment)!!
