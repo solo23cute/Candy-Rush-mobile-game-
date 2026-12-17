@@ -275,7 +275,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
         val daily = GameCatalog.dailyChallengeLevel(today)
         val earnedDailyPrize = current.currentLevel().id == daily.id &&
             score >= daily.goal &&
-            current.dailyChallengeClaimEpochDay < today
+            current.canClaimDailyChallenge(today)
         val updated = if (earnedDailyPrize) {
             current.copy(
                 gems = current.gems + 100,
@@ -295,7 +295,16 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
     }
 
     override fun onSaveMutated(newSave: SaveData) {
+        val previous = _uiState.value.save
+        val newlyUnlocked = newSave.customCharacters.filter { fresh ->
+            fresh.unlocked && previous.customCharacters.any { old -> old.id == fresh.id && !old.unlocked }
+        }
         _uiState.update { it.copy(save = newSave) }
+        newlyUnlocked.forEach { character ->
+            showToast("${character.name} unlocked!")
+            audio.sfxUnlock()
+            onVibrate(45L)
+        }
         viewModelScope.launch {
             repo.save(newSave)
         }
@@ -602,10 +611,11 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
         if (purchased) {
             if (gems < price) {
                 _uiState.update { it.copy(walletShakeTick = it.walletShakeTick + 1) }
+                showToast("Not enough gems. Need $price ◆, you have $gems.")
                 return
             }
             gems -= price
-            newOwned = owned + id
+            newOwned = (owned + id).distinct()
         }
         if (purchased) audio.sfxUnlock() else audio.sfxUiClick()
         // This list is the Puff ball only. A custom model takes its skins from its own list.
@@ -616,6 +626,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
         }
         updateSaveAndSync(updated)
         applyHeroSkin(updated)
+        val itemName = if (isSkin) GameCatalog.allSkins(cur.hasCustomSkin).first { it.id == id }.name
+            else GameCatalog.TRAILS.first { it.id == id }.name
+        showToast(if (purchased) "$itemName purchased and equipped!" else "$itemName equipped.")
     }
 
     /** Opens or closes the skin list of one custom model. */
@@ -921,7 +934,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
         if (playsPuff) applyHeroSkin(updated)
         _uiState.update { it.copy(viewerPuffSkin = skin.id) }
         paintViewerModel()
-        showToast("${skin.name} on Puff Bro")
+        showToast(if (owned) "${skin.name} equipped on Puff Bro." else "${skin.name} purchased and equipped on Puff Bro!")
     }
 
     /**
@@ -1128,14 +1141,15 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
         val key = GameCatalog.characterSkinKey(charId, skinId)
         var gems = cur.gems
         var owned = cur.skins
-        if (key !in owned) {
+        val purchased = key !in owned
+        if (purchased) {
             if (gems < skin.price) {
                 _uiState.update { it.copy(walletShakeTick = it.walletShakeTick + 1) }
-                showToast("Need ${skin.price} ◆ for ${skin.name}")
+                showToast("Not enough gems. Need ${skin.price} ◆, you have $gems.")
                 return
             }
             gems -= skin.price
-            owned = owned + key
+            owned = (owned + key).distinct()
             audio.sfxUnlock()
         } else {
             audio.sfxUiClick()
@@ -1151,7 +1165,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
         updateSaveAndSync(updated)
         if (equipModel || updated.skin == charId) applyHeroSkin(updated)
         refreshCharThumb(ch.copy(skin = skinId))
-        showToast("${skin.name} on ${ch.name}")
+        showToast(if (purchased) "${ch.name}: ${skin.name} purchased and equipped!" else "${ch.name}: ${skin.name} equipped.")
     }
 
     /** The main color of the skin made in the maker, for a custom 3D model. */
@@ -1268,10 +1282,11 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
         if (purchased) {
             if (gems < item.price) {
                 _uiState.update { it.copy(walletShakeTick = it.walletShakeTick + 1) }
+                showToast("Not enough gems. Need ${item.price} ◆, you have $gems.")
                 return
             }
             gems -= item.price
-            worldList = worldList + tag
+            worldList = (worldList + tag).distinct()
         }
         if (purchased) audio.sfxUnlock() else audio.sfxUiClick()
         val updated = when (key) {
@@ -1281,6 +1296,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
         }
         updateSaveAndSync(updated)
         glRenderer.updatePickupStyles(updated.coin, updated.gem)
+        showToast(if (purchased) "${item.name} purchased and equipped!" else "${item.name} equipped.")
     }
 
     // ------------------------------------------------------------------
