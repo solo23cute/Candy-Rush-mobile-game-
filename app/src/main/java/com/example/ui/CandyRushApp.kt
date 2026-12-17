@@ -23,6 +23,8 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
@@ -1156,6 +1158,10 @@ private fun ActivePowerUpBadge(power: ActivePowerUpHud) {
         PowerUpKind.TURBO_TAFFY -> "»"
         PowerUpKind.CANDY_COMET -> "☄"
         PowerUpKind.SUGAR_WINGS -> "✦"
+        PowerUpKind.BERRY_BONUS -> "🍓"
+        PowerUpKind.STAR_STOMP -> "⭐"
+        PowerUpKind.MARSHMALLOW_FLOAT -> "☁"
+        PowerUpKind.CARAMEL_TIME -> "⏳"
     }
     val secs = ceil(power.remainingSec).toInt().coerceAtLeast(1)
     val inf = rememberInfiniteTransition(label = "badgeFrame_${power.kind.name}")
