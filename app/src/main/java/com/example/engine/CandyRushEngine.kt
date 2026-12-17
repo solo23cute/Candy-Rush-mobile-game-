@@ -1794,7 +1794,7 @@ class CandyRushEngine(
         // Sugar Boulevard, Sugar Metropolis and Candy Critter Kingdom are daytime candy cities.
         // Their own props replace the river village scenery, so the skyline and the street stay clean.
         val cityTheme = GameCatalog.isCityTheme(lv.themeIndex)
-        val newTheme = GameCatalog.isPictureTheme(lv.themeIndex)
+        val newTheme = GameCatalog.isPictureTheme(lv.themeIndex) || GameCatalog.isFestivalLevel(lv.index)
 
         // Raised pink-frosted riverbanks + chocolate waterfalls + marshmallows in the river
         for (s in intArrayOf(-1, 1)) {
