@@ -2008,8 +2008,16 @@ class CandyRushGLRenderer(
     private fun drawBranchJunction(segmentZ: Float, levelIndex: Int, segmentIndex: Int) {
         val plan = createBranchRoutePlan(levelIndex, segmentIndex) ?: return
         val laneX = floatArrayOf(-5.7f, -2.85f, 0f, 2.85f, 5.7f)
-        val startZ = segmentZ + 7.0f
-        val endZ = segmentZ - 6.0f
+        val startZ = segmentZ + 9.0f
+        val endZ = segmentZ - 9.0f
+
+        // Dark junction bed masks the ordinary straight road for this segment. The four
+        // raised ribbons fan outward from a shared entry, making the route split visible.
+        drawMesh(
+            mBox, tx = 0f, ty = 0.16f, tz = segmentZ,
+            sx = PhysicsConfig.ROAD_W - 0.15f, sy = 0.18f, sz = PhysicsConfig.SEG_LEN,
+            colorHex = 0xFF38263B.toInt(), unlit = true
+        )
         for ((routeIndex, laneIndex) in plan.openLaneIndices.withIndex()) {
             val endX = laneX[laneIndex] * 0.88f
             val midX = endX * 0.5f
@@ -2021,26 +2029,31 @@ class CandyRushGLRenderer(
             val routeColor = when (routeIndex) {
                 plan.bonusRouteIndex -> 0xFFFFD166.toInt()
                 plan.airborneRouteIndex -> 0xFF69E6FF.toInt()
-                else -> 0xFFFFF2D8.toInt()
+                else -> 0xFFEAD8F2.toInt()
             }
             drawMesh(
-                mBox, tx = midX, ty = 0.145f, tz = midZ, ry = angle,
-                sx = 0.22f, sy = 0.055f, sz = length,
-                colorHex = routeColor, alpha = 0.92f, unlit = true
+                mBox, tx = midX, ty = 0.27f, tz = midZ, ry = angle,
+                sx = 2.25f, sy = 0.16f, sz = length,
+                colorHex = routeColor, unlit = true
             )
-            // Paired chevrons at each route's destination distinguish the four choices.
+            // Raised edge strips make the separate route ribbons legible at a glance.
             for (side in intArrayOf(-1, 1)) {
                 drawMesh(
-                    mBox, tx = endX + side * 0.34f, ty = 0.16f, tz = endZ + 0.55f,
+                    mBox, tx = midX + side * 1.12f, ty = 0.38f, tz = midZ, ry = angle,
+                    sx = 0.10f, sy = 0.16f, sz = length,
+                    colorHex = 0xFFFFF4E8.toInt(), alpha = 0.92f, unlit = true
+                )
+                drawMesh(
+                    mBox, tx = endX + side * 0.34f, ty = 0.39f, tz = endZ + 0.55f,
                     ry = angle + side * 34f, sx = 0.16f, sy = 0.06f, sz = 0.95f,
                     colorHex = routeColor, unlit = true
                 )
             }
         }
-        // The unavailable lane is marked with a clear red warning stripe.
+        // The unavailable lane is marked with a red stop bar at the route entrance.
         val blockedX = laneX[plan.blockedLaneIndex]
         drawMesh(
-            mBox, tx = blockedX, ty = 0.16f, tz = segmentZ + 1.9f,
+            mBox, tx = blockedX, ty = 0.39f, tz = segmentZ + 7.0f,
             sx = 2.25f, sy = 0.08f, sz = 0.24f,
             colorHex = 0xFFFF5263.toInt(), unlit = true
         )
