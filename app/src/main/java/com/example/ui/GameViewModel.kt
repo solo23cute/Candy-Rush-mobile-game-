@@ -369,7 +369,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
     fun previewMusicVolume(volume: Float) {
         val safe = volume.coerceIn(0f, 1f)
         audio.setMusicVolume(safe)
-        _uiState.update { it.copy(save = it.save.copy(musicVolume = safe)) }
+        val updated = _uiState.value.save.copy(musicVolume = safe)
+        _uiState.update { it.copy(save = updated) }
+        engine.syncSave(updated)
     }
 
     fun commitMusicVolume() {
