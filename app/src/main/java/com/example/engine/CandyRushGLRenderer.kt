@@ -2036,10 +2036,13 @@ class CandyRushGLRenderer(
                 sx = 2.25f, sy = 0.16f, sz = length,
                 colorHex = routeColor, unlit = true
             )
-            // Raised edge strips make the separate route ribbons legible at a glance.
+            // Raised edge strips are offset perpendicular to each route's direction.
+            val angleRadians = Math.toRadians(angle.toDouble())
             for (side in intArrayOf(-1, 1)) {
+                val edgeX = midX + side * 1.12f * Math.cos(angleRadians).toFloat()
+                val edgeZ = midZ - side * 1.12f * Math.sin(angleRadians).toFloat()
                 drawMesh(
-                    mBox, tx = midX + side * 1.12f, ty = 0.38f, tz = midZ, ry = angle,
+                    mBox, tx = edgeX, ty = 0.38f, tz = edgeZ, ry = angle,
                     sx = 0.10f, sy = 0.16f, sz = length,
                     colorHex = 0xFFFFF4E8.toInt(), alpha = 0.92f, unlit = true
                 )
