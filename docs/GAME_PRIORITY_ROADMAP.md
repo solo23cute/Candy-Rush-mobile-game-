@@ -78,41 +78,83 @@ This is a major gameplay priority. These must be real track layouts and playable
 - Ensure animations and effects do not obscure hazards, routes or pickups.
 - Acceptance: trails and animations remain aligned and smooth across different track shapes and gameplay states.
 
-## 6. Shop purchase, cosmetics and equip verification
+## 6. Level-specific animation, movement, sound and music systems
+Make every level feel alive and give each stage its own movement style, environmental animation and audio identity. These are gameplay and presentation systems that must be integrated with the level theme and events, not just menu decoration.
+
+### 6.1 Player movement and rolling animation library
+- Create a reusable animation set with multiple distinct rolling variations: forward roll, side roll, shoulder roll, barrel roll, tumble, and recovery-to-run.
+- Add contextual movement animations for running, turning, lane changes, jumping, flips, ramp launches, airborne poses, landings, sliding, crouching, stumbling, near-misses, boosts and power-up actions.
+- Support animation transitions and combo chains so rolls, jumps, slides and landings blend smoothly without snapping or interrupting controls.
+- Allow level hazards and special set pieces to trigger appropriate movement reactions while keeping the player in control.
+- Make animation timing respond to movement speed, surface, jump height and gameplay state.
+- Acceptance: every animation is readable, correctly timed, collision-safe and does not delay or block responsive controls.
+
+### 6.2 Level-environment animations
+- Give every level theme its own library of animated scenery, background elements, hazards and collectible effects.
+- Examples include flowing and splashing chocolate, bubbling syrup, swinging candy decorations, rotating lollipops, bouncing gummies, drifting clouds, glowing crystals, moving stars, lanterns, falling blossoms, fireworks, snow, steam, sparks, waterfalls and animated festival lights.
+- Animate interactive objects such as moving platforms, bridges, gates, obstacles, bonus objects and route indicators in sync with their gameplay behavior.
+- Add level entrances, transitions, checkpoints, bonus areas, boss introductions and level-completion animations.
+- Ensure animations communicate hazards, safe routes, jump timing and collectible opportunities without obscuring the track.
+- Acceptance: each theme has distinct animation details, and interactive animations remain synchronized with collisions and player movement.
+
+### 6.3 Unique music for every level
+- Assign each individual level its own music track or clearly distinct musical theme; avoid one repeated soundtrack across the entire level catalog.
+- Match instrumentation, tempo and mood to the level environment, such as playful, tropical, spooky, icy, cosmic, festival, racing or boss themes.
+- Support seamless looping and smooth crossfades at level starts, level transitions and special sections.
+- Add musical variations or intensity layers for speed increases, bonus routes, boss encounters, danger and final stretches.
+- Keep music assets organized by level/theme with clear licensing/ownership and memory-conscious loading.
+- Acceptance: starting different levels plays their assigned music, transitions do not click or abruptly cut, and missing optional tracks fall back safely.
+
+### 6.4 Sound effects and environmental audio
+- Add distinct sounds for running, rolling, jumping, landing, sliding, collisions, candy pickups, combo streaks, bonuses, power-ups, ramps, gaps, moving platforms, bridges, tunnels, caves, doors, switches, shortcuts, bosses and level completion.
+- Add theme-specific ambience and environmental sounds, such as wind, water, bubbling, crackling, festival bells, fireworks, snow gusts and magical effects.
+- Give important events clear audio feedback while preventing repeated effects from becoming noisy or overwhelming.
+- Synchronize sound timing with animation frames, collisions, pickups and other gameplay events.
+- Acceptance: every important action has consistent, correctly timed audio feedback, with no sounds firing for events that did not occur.
+
+### 6.5 Dynamic audio, accessibility and performance
+- Make music and sound respond to gameplay states such as speed, combos, danger, power-ups, selected branches, bonus areas and boss phases.
+- Provide separate music and sound-effect volume controls, mute controls and settings that persist across restarts.
+- Handle audio focus, pause/resume, app backgrounding, level reloads and rapid scene changes without overlapping tracks or stuck sounds.
+- Pool/reuse audio resources where appropriate, preload only what is needed, and release or switch level assets safely to protect memory and frame rate.
+- Ensure essential gameplay cues remain understandable with music muted and avoid relying on sound alone to communicate hazards.
+- Acceptance: audio settings persist, playback transitions are clean, cues are accessible and the game remains stable during long sessions and level changes.
+
+## 7. Shop purchase, cosmetics and equip verification
 - Test every shop category: character skins, trails, sky/world styles, coin styles and gem styles.
 - Verify the purchase cost is deducted exactly once; insufficient currency blocks a purchase; already-owned items are not charged again.
 - Verify equipping an owned item updates the live game immediately.
 - Check that skins preserve the character model's eyes and that custom/UV skins render correctly.
 - Acceptance: every category passes purchase, equip, insufficient-funds and duplicate-purchase tests.
 
-## 7. Save data, restart persistence and progression
+## 8. Save data, restart persistence and progression
 - Verify owned items, equipped cosmetics, currency, best score, per-level records, unlocked levels and daily claim state persist after a cold restart.
 - Verify score thresholds, lifetime-best behavior, multiple unlocks and level selection.
 - Verify replaying an earlier level never removes later unlocks or overwrites better records incorrectly.
 - Verify run rewards settle once and are not duplicated or lost.
 - Acceptance: purchases, records, rewards and unlocks remain correct after closing and reopening the app.
 
-## 8. Rewards, challenges and player feedback
+## 9. Rewards, challenges and player feedback
 - Verify reward screens, daily rewards, challenge rewards, level completion rewards and one-claim-per-day protection.
 - Verify character reactions for purchases, unlocks, pickups, candy bonuses, damage, near misses, power-ups, boss encounters and level completion.
 - Ensure reward totals and UI feedback match the actual gameplay events.
 - Acceptance: rewards are granted once, feedback is clear and no UI state becomes stuck.
 
-## 9. Graphics, environments and visual polish
+## 10. Graphics, environments and visual polish
 - Improve level-specific environments, track materials, lighting, sky/world styles, scenery variety and transitions.
 - Use supplied theme artwork as part of the playable level environment while preserving existing working assets.
 - Make route branches, gaps, ramps, platforms, hazards and collectible trails visually readable.
 - Keep visual effects performant and ensure important gameplay objects remain visible.
 - Acceptance: each environment supports gameplay readability and looks distinct without replacing functional mechanics with decoration.
 
-## 10. Performance, compatibility and stability
+## 11. Performance, compatibility and stability
 - Profile frame time, memory, texture uploads, particle counts, long-run stability and OpenGL errors.
 - Reuse particle objects and avoid unnecessary per-frame allocations in hot update/render loops.
 - Test transitions between themes, track shapes, branches, set pieces and long runs.
 - Fix crashes, freezes, visual glitches, collision bugs and build errors.
 - Acceptance: no recurring frame spikes, leaks, crashes or GL errors during extended play.
 
-## 11. Automated tests and Android device testing
+## 12. Automated tests and Android device testing
 - Run unit tests and static gameplay checks after each significant change.
 - Add/maintain tests for lane changes, branch selection, track curves, slopes, jumps, gap timing, landings, moving platforms, collisions, candy collection, power-up effects, shop transactions, persistence and progression.
 - Build and install the APK on Android devices/emulators.
@@ -120,7 +162,7 @@ This is a major gameplay priority. These must be real track layouts and playable
 - Record and fix issues found during hands-on playtesting.
 - Acceptance: automated checks pass and the game has been exercised in a real Android runtime; do not call a CI-only build a device playtest.
 
-## 12. GitHub integration and signed APK release
+## 13. GitHub integration and signed APK release
 - Keep implementation changes committed to the development branch and review the resulting diff.
 - Run the complete GitHub Actions workflow and resolve any failing tests or build steps.
 - Build the signed release APK, verify the release key/signature and versioned filename.
@@ -129,6 +171,7 @@ This is a major gameplay priority. These must be real track layouts and playable
 - Acceptance: CI is green, the signed APK artifact is verified and downloadable, and the release commit is correctly published.
 
 ## Current implementation status and next actions
+- Level-specific rolling/movement animations, animated environments, unique per-level music, sound effects and dynamic audio controls are now a dedicated roadmap priority; implementation and level-by-level verification remain outstanding.
 - Five-lane movement, branch-style lane patterns and collectible weaving have been added; genuine separate branch-road geometry and route transitions remain to be implemented and tested.
 - Tunnel slide hazards, cave lane blockers/alternate pickup trails and bridge ramp/elevated pickup set pieces have been added to the engine; their runtime behavior and collision integration still need verification.
 - Obstacle spacing and candy reward collection have been adjusted; verify the full reward settlement and persistence flow.
