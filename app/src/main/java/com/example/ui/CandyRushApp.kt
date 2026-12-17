@@ -600,29 +600,43 @@ private fun GameHud(
                                 }
                             }
                             CandyBouncingText(
-                                text = "x${hud.multiplier} $multLabel",
-                                fontSize = if (compactHud) 12.sp else 15.sp,
+                                text = "x${hud.multiplier}",
+                                fontSize = if (compactHud) 14.sp else 17.sp,
                                 fontFamily = FredokaFontFamily,
                                 fillColors = listOf(Color(0xFFFFF9AD), Color(0xFFFFC138)),
                                 outlineColor = Color(0xFF4A1242),
-                                bounceDp = 3f,
-                                tiltDeg = 6f,
+                                bounceDp = 2f,
+                                tiltDeg = 3f,
                                 rainbow = hud.candyCrushActive,
-                                strokeWidthDp = 3.dp
+                                strokeWidthDp = 2.5.dp
+                            )
+                        }
+                        Row(
+                            modifier = Modifier.width(if (compactHud) 126.dp else 150.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(
+                                text = multLabel.uppercase(Locale.US),
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontSize = if (compactHud) 9.sp else 10.sp,
+                                    fontWeight = FontWeight.ExtraBold
+                                ),
+                                color = Color.White
                             )
                             if (hud.comboStreak > 0) {
                                 Surface(
                                     shape = RoundedCornerShape(999.dp),
-                                    color = if (hud.candyCrushActive) Color(0xFFFF4D8D) else Color(0x55FFFFFF)
+                                    color = if (hud.candyCrushActive) Color(0xFFFF4D8D) else Color(0x66551D7A)
                                 ) {
                                     Text(
                                         text = "${hud.comboStreak}🔥",
                                         style = MaterialTheme.typography.labelSmall.copy(
-                                            fontSize = 16.sp,
+                                            fontSize = if (compactHud) 11.sp else 12.sp,
                                             fontWeight = FontWeight.Bold
                                         ),
                                         color = Color.White,
-                                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp)
+                                        modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
                                     )
                                 }
                             }
