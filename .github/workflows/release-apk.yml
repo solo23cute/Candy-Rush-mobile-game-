@@ -86,6 +86,7 @@ jobs:
           "$SDK/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK" "platform-tools" "platforms;android-36" "build-tools;36.0.0"
 
       - name: Decrypt the release keystore
+        if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/')
         # release.keystore.enc holds the upload key, encrypted with AES-256.
         # Needed secrets: ANDROID_KEYSTORE_PASSWORD (decrypts the file), ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD.
         env:
@@ -117,6 +118,7 @@ jobs:
           ./gradlew :app:assembleRelease --no-daemon --stacktrace
 
       - name: Check that the APK uses the release key
+        if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/')
         run: |
           APKSIGNER=$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner | tail -1)
           "$APKSIGNER" verify --print-certs app/build/outputs/apk/release/app-release.apk | tee signer.txt
@@ -136,7 +138,7 @@ jobs:
       - name: Upload the APK as a workflow artifact
         uses: actions/upload-artifact@v4
         with:
-          name: CandyRush-v${{ steps.apk.outputs.version }}
+          name: CandyRush-v${{ steps.apk.outputs.version }}-${{ github.ref_name }}
           path: ${{ steps.apk.outputs.file }}
 
       - name: Write the release notes
