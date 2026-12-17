@@ -1444,6 +1444,21 @@ object GameCatalog {
     fun christmasStyle(levelIndex: Int): Int =
         if (isChristmasLevel(levelIndex)) levelIndex - CHRISTMAS_FIRST_INDEX else -1
 
+    
+    /** Twenty themed stages plus two cultural festival routes appended after the Christmas set. */
+    const val FESTIVAL_FIRST_INDEX = CHRISTMAS_FIRST_INDEX + CHRISTMAS_LEVEL_COUNT
+    const val FESTIVAL_LEVEL_COUNT = 22
+    private val FESTIVAL_THEME_INDICES = intArrayOf(
+        56, 61, 59, 18, 1, 57, 58, 81, 66, 75, 6,
+        56, 61, 62, 80, 69, 55, 65, 60, 71, 55, 83
+    )
+
+    fun isFestivalLevel(levelIndex: Int): Boolean =
+        levelIndex in FESTIVAL_FIRST_INDEX until (FESTIVAL_FIRST_INDEX + FESTIVAL_LEVEL_COUNT)
+
+    fun festivalStyle(levelIndex: Int): Int =
+        if (isFestivalLevel(levelIndex)) levelIndex - FESTIVAL_FIRST_INDEX else -1
+
     /** First zero-based level index in the 30-stage bonus set. */
     const val BONUS_LEVEL_FIRST_INDEX = 554
     const val BONUS_LEVEL_COUNT = 30
@@ -1613,7 +1628,29 @@ object GameCatalog {
         "Candy Cane Village",
         "North Pole Express",
         "Santa's Toy Workshop",
-        "Frost Castle Run"
+        "Frost Castle Run",
+        "Rainbow Gummy Galaxy",
+        "Chocolate Volcano",
+        "Donut Dreamland",
+        "Cupcake Castle",
+        "Strawberry Paradise",
+        "Crystal Candy Kingdom",
+        "Midnight Candy City",
+        "Haunted Pumpkin Valley",
+        "Frozen Marshmallow Mountain",
+        "Rainbow Sky Highway",
+        "Lollipop Wonderland",
+        "Gummy Bear Kingdom",
+        "Radioactive Candy Wasteland",
+        "Pirate Candy Islands",
+        "Cosmic Sugar Nebula",
+        "Sakura Candy Garden",
+        "Royal Sugar Palace",
+        "Frozen Crystal Labyrinth",
+        "Candy Carnival Extreme",
+        "Celestial Candy Paradise",
+        "Lantern Festival Boulevard",
+        "Marigold Sugar Fiesta"
     )
 
     private val LEVEL_TINTS = listOf(
@@ -1632,6 +1669,7 @@ object GameCatalog {
             index = i,
             name = if (rainbow) "Rainbow $name" else name,
             themeIndex = when {
+                i >= FESTIVAL_FIRST_INDEX -> FESTIVAL_THEME_INDICES[i - FESTIVAL_FIRST_INDEX]
                 i >= CHRISTMAS_FIRST_INDEX -> CHRISTMAS_THEME_INDICES[i - CHRISTMAS_FIRST_INDEX]
                 i >= HALLOWEEN_FIRST_INDEX -> HALLOWEEN_THEME_INDICES[i - HALLOWEEN_FIRST_INDEX]
                 i >= BONUS_LEVEL_FIRST_INDEX -> BONUS_LEVEL_THEME_INDICES[(i - BONUS_LEVEL_FIRST_INDEX) % BONUS_LEVEL_THEME_INDICES.size]
