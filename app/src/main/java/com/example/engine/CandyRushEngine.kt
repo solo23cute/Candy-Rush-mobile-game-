@@ -5,6 +5,7 @@ import com.example.data.GameCatalog
 import com.example.data.GameMode
 import com.example.data.PhysicsConfig
 import com.example.data.SaveData
+import com.example.data.recordRunProgress
 import com.example.data.TrailKind
 import com.example.data.TreeKind
 import com.example.data.UnlockRuleType
