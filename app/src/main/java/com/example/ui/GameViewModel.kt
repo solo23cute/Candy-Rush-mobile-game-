@@ -47,10 +47,13 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileOutputStream
 import java.io.OutputStream
+import java.util.concurrent.atomic.AtomicLong
 
 enum class ShopTab { SKINS, TRAILS, WORLD, MAKER }
 enum class LabSourceMode { PUFF_UV, PATTERN_LAB, MODEL_3D, FROM_IMAGE }
@@ -146,6 +149,10 @@ data class CandyUiState(
 class GameViewModel(application: Application) : AndroidViewModel(application), EngineEventListener {
 
     private val repo = SaveRepository(application)
+    // Serialize asynchronous save requests and discard stale snapshots so a slower older write
+    // can never overwrite a newer purchase, reward, or progression update.
+    private val saveWriteMutex = Mutex()
+    private val saveRevision = AtomicLong(0L)
     val audio = CandyAudio(application)
     val engine = CandyRushEngine(audio, this)
     val glRenderer = CandyRushGLRenderer(application, engine)
@@ -291,9 +298,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
             audio.sfxDailyReward()
             onVibrate(65L)
         }
-        viewModelScope.launch {
-            repo.save(updated)
-        }
+        persistSave(updated)
     }
 
     override fun onSaveMutated(newSave: SaveData) {
@@ -307,9 +312,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
             audio.sfxUnlock()
             onVibrate(45L)
         }
-        viewModelScope.launch {
-            repo.save(newSave)
-        }
+        persistSave(newSave)
     }
 
     override fun onVibrate(ms: Long) {
@@ -485,7 +488,11 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
         engine.pauseIfPlaying()
         _uiState.update { it.copy(quitMenuOpen = false, levelsOpen = false, levelsFromQuit = false) }
         viewModelScope.launch {
-            repo.save(engine.save)
+            saveWriteMutex.withLock {
+                // Read the latest UI snapshot after earlier queued writes have drained.
+                saveRevision.incrementAndGet()
+                repo.save(_uiState.value.save)
+            }
             onSaved()
         }
     }
@@ -2487,6 +2494,15 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
             if (cursor.moveToFirst()) cursor.getString(0) else null
         }
     }.getOrNull() ?: uri.lastPathSegment
+
+    private fun persistSave(data: SaveData) {
+        val revision = saveRevision.incrementAndGet()
+        viewModelScope.launch {
+            saveWriteMutex.withLock {
+                if (revision == saveRevision.get()) repo.save(data)
+            }
+        }
+    }
 
     private fun updateSaveAndSync(updated: SaveData, resetTheme: Boolean = false) {
         _uiState.update { it.copy(save = updated) }
