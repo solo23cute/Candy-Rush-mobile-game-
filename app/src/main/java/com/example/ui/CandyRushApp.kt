@@ -827,6 +827,7 @@ private fun GameHud(
                     onClick = onPauseClick,
                     modifier = Modifier
                         .size(52.dp)
+                        .semantics { contentDescription = "Pause game" }
                         .testTag("pause_button"),
                     shape = CircleShape,
                     color = Color.Transparent,
@@ -948,32 +949,46 @@ private fun GameHud(
                 }
             }
 
-            // Right edge: candy icon, CANDY BOOST label and a rainbow thermometer gauge
+            // Right edge: compact boost meter. Its measured tube stays within its
+            // parent bounds so it cannot intrude into the pause/sound controls.
+            val boostPercent = hud.boostPct.coerceIn(0, 100)
             Column(
                 modifier = Modifier
                     .align(Alignment.CenterEnd)
-                    .padding(top = 40.dp, end = 4.dp),
+                    .padding(top = 40.dp, end = 4.dp)
+                    .semantics {
+                        contentDescription = "Candy boost: $boostPercent percent"
+                    }
+                    .testTag("candy_boost_meter"),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                Text(text = "🍬", fontSize = 30.sp)
+                Text(text = "🍬", fontSize = 26.sp)
                 CandyShimmerLabel(
                     text = stringResource(R.string.label_candy_boost),
-                    fontSize = 15.sp
+                    fontSize = 13.sp
                 )
-                Box(modifier = Modifier.width(38.dp).height(200.dp)) {
+                Text(
+                    text = "$boostPercent%",
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.ExtraBold
+                    ),
+                    color = Color.White
+                )
+                Box(modifier = Modifier.width(38.dp).height(176.dp)) {
                     Box(
                         modifier = Modifier
                             .align(Alignment.TopCenter)
-                            .width(32.dp)
-                            .height(246.dp)
+                            .width(30.dp)
+                            .height(176.dp)
                             .clip(RoundedCornerShape(999.dp))
                             .background(Color(0x8C101830))
                             .border(3.dp, Color.White, RoundedCornerShape(999.dp))
                             .padding(3.dp),
                         contentAlignment = Alignment.BottomCenter
                     ) {
-                        val fillFrac = (hud.boostPct / 100f).coerceIn(0.06f, 1f)
+                        val fillFrac = (boostPercent / 100f).coerceIn(0.06f, 1f)
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -992,11 +1007,11 @@ private fun GameHud(
                                 )
                         )
                     }
-                    // Thermometer bulb at the bottom of the tube
+                    // Small bulb stays inside the meter's measured height.
                     Box(
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
-                            .size(44.dp)
+                            .size(38.dp)
                             .clip(CircleShape)
                             .background(
                                 Brush.verticalGradient(listOf(Color(0xFFFF7AE0), Color(0xFFB366FF)))
