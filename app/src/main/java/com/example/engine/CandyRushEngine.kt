@@ -3385,6 +3385,12 @@ class CandyRushEngine(
                 ObstacleKind.GUMMY_BEAR,
                 ObstacleKind.DELIVERY_VAN
             )
+            // New exploration worlds each get a distinct obstacle family.
+            62 -> arrayOf(ObstacleKind.CLOUD, ObstacleKind.JAWBREAKER, ObstacleKind.CITRUS, ObstacleKind.PEPPERMINT, ObstacleKind.BAR)
+            63 -> arrayOf(ObstacleKind.FENCE, ObstacleKind.SOUR_WORM, ObstacleKind.GUMMY_BEAR, ObstacleKind.LOLLIPOP, ObstacleKind.BAR)
+            64 -> arrayOf(ObstacleKind.CLOUD, ObstacleKind.PEPPERMINT, ObstacleKind.HARD_CANDY, ObstacleKind.LOLLIPOP, ObstacleKind.BAR)
+            65 -> arrayOf(ObstacleKind.FENCE, ObstacleKind.HARD_CANDY, ObstacleKind.JAWBREAKER, ObstacleKind.CHOCOLATE, ObstacleKind.BAR)
+            66 -> arrayOf(ObstacleKind.PEPPERMINT, ObstacleKind.CLOUD, ObstacleKind.MARSHMALLOW, ObstacleKind.FENCE, ObstacleKind.BAR)
             // Ice Cream Cloudland: ice cream scoops, wafer blocks, rainbow candy gates and cherry lollipops.
             GameCatalog.ICE_CREAM_THEME_INDEX -> arrayOf(
                 ObstacleKind.MACARON,
