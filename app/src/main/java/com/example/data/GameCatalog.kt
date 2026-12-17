@@ -1485,13 +1485,13 @@ object GameCatalog {
         "Buttercream Bay","Vanilla Vale","Sugar Moon","Gumdrop Gap","Taffy Tunnel","Candy Cloud",
         "Sweet Spot","Candy Creek","Candy Cane","Candy Cave","Candy Castle","Candy Circus",
         "Candy Canyon","Candy Coast","Candy Cove","Candy Cross","Candy Chase","Candy Circuit",
-        "Candy Kingdom","Candy Kingdom 2","Candy Kingdom 3","Candy Kingdom 4","Candy Kingdom 5",
-        "Candy Kingdom 6","Candy Kingdom 7","Candy Kingdom 8","Candy Kingdom 9","Candy Kingdom 10",
-        "Candy Kingdom 11","Candy Kingdom 12","Candy Kingdom 13","Candy Kingdom 14","Candy Kingdom 15",
-        "Candy Kingdom 16","Candy Kingdom 17","Candy Kingdom 18","Candy Kingdom 19","Candy Kingdom 20",
-        "Candy Kingdom 21","Candy Kingdom 22","Candy Kingdom 23","Candy Kingdom 24","Candy Kingdom 25",
-        "Candy Kingdom 26","Candy Kingdom 27","Candy Kingdom 28","Candy Kingdom 29","Candy Kingdom 30",
-        "Candy Kingdom 31","Candy Kingdom 32",
+        "Cloudberry Bridge Run","Berry Blush Switchback","Raspberry Ribbon Road","Strawberry Swirl Sprint","Chocolate Fondant Falls",
+        "Cocoa Crumble Crossing","Fudge River Rush","Truffle Tunnel Dash","Starlight Sprinkle Speedway","Moonbeam Macaron Run",
+        "Comet Candy Causeway","Galaxy Gumdrop Gauntlet","Candy Corn Carousel","Pumpkin Sugar Switchbacks","Harvest Honey Hop",
+        "Golden Toffee Trail","Gumdrop Grove Dash","Jellybean Jungle Run","Sour Swirl Slalom","Gummy Bear Bridgeway",
+        "Cupcake Castle Climb","Buttercream Balcony Run","Frosting Fountain Flight","Cherry Icing Circuit","Lollipop Lagoon Leap",
+        "Peppermint Pier Run","Taffy Tideway Dash","Sugar Shell Shoreline","Marshmallow Cloud Crossing","Vanilla Vapor Valley",
+        "Cotton Candy Skyway","Rainbow Fluff Finale",
         "Lilac Puff Parade","Plush Cloud Climb","Purple Fur Falls","Violet Velvet Way","Lavender Lullaby",
         "Soft Puff Summit","Fuzzy Fur Forest","Cuddle Cloud Cove","Lilac Lollipop Loop","Plush Peppermint Pass",
         "Purple Sprinkle Slide","Velvet Violet Valley","Fluffy Frost Field","Lilac Licorice Lane","Puff Pastel Plaza",
@@ -1660,6 +1660,9 @@ object GameCatalog {
     )
 
     private val LEVEL_THEMES = listOf(0, 1, 2, 3, 4, 6, 7, 8)
+    /** The former generic "Candy Kingdom" block is now eight four-level themed routes. */
+    const val KINGDOM_FIRST_INDEX = 68
+    const val KINGDOM_LEVEL_COUNT = 32
 
     val LEVELS: List<GameLevel> = LEVEL_NAMES.mapIndexed { i, name ->
         // The eleven night picture levels (241-251) and the three city levels keep their own look,
@@ -1670,6 +1673,8 @@ object GameCatalog {
             index = i,
             name = if (rainbow) "Rainbow $name" else name,
             themeIndex = when {
+                i in KINGDOM_FIRST_INDEX until (KINGDOM_FIRST_INDEX + KINGDOM_LEVEL_COUNT) ->
+                    LEVEL_THEMES[((i - KINGDOM_FIRST_INDEX) / 4) % LEVEL_THEMES.size]
                 i >= FESTIVAL_FIRST_INDEX -> FESTIVAL_THEME_INDICES[i - FESTIVAL_FIRST_INDEX]
                 i >= CHRISTMAS_FIRST_INDEX -> CHRISTMAS_THEME_INDICES[i - CHRISTMAS_FIRST_INDEX]
                 i >= HALLOWEEN_FIRST_INDEX -> HALLOWEEN_THEME_INDICES[i - HALLOWEEN_FIRST_INDEX]
