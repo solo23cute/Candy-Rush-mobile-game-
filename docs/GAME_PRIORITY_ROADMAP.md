@@ -30,6 +30,13 @@ This roadmap is ordered to protect the playable build first, then improve game f
 - Verify character reactions for purchases, unlocks, pickups, damage, near misses and level completion.
 - Acceptance: rewards are granted once, feedback matches the event, and no UI state becomes stuck.
 
+## 6. Branching level routes and mechanics
+- Add clear left/right route choices with distinct reward risk, readable route markers and safe spacing.
+- Alternate bonus-heavy and safer collectible paths so choices remain meaningful.
+- Expand themed stages with route-specific hazards, moving patterns, shortcut rewards and boss set pieces.
+- Build the Wonderland, Clockwork Maze, Dragon Chase and Christmas stages as playable routes, not menu-only art.
+- Acceptance: each branch is visually readable, both routes remain traversable, and the reward difference is intentional.
+
 ## 6. Animation polish
 - Improve runner anticipation, jump take-off/landing, squash-and-stretch, turns, boost transitions and cosmetic animation timing.
 - Keep effects readable without obscuring hazards or pickups.
