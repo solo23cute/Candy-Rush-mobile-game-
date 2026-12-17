@@ -3288,6 +3288,15 @@ class CandyRushEngine(
                     1.0f
                 )
             )
+            // The reward and secret routes have different movement mechanics, not just paint.
+            seg.boosters.add(
+                BoosterObj(BoosterKind.BOUNCY, routeXs[branchPlan.bonusRouteIndex], -1.5f, 1.0f)
+            )
+            if (branchPlan.secretRouteIndex >= 0) {
+                seg.boosters.add(
+                    BoosterObj(BoosterKind.PAD, routeXs[branchPlan.secretRouteIndex], -2.5f, 1.05f)
+                )
+            }
             // A short zig-zag lead-in guides runners toward the route split.
             for (i in 0 until 4) {
                 val leadLane = (blockedLaneIndex + i + 1) % laneOptions.size
