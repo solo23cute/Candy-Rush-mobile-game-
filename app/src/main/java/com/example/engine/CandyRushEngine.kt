@@ -3727,13 +3727,17 @@ class CandyRushEngine(
         val weatherType = GameCatalog.weatherForLevel(save.currentLevel().index)
         val kingdomStyle = GameCatalog.kingdomStyle(save.currentLevel().index)
         val kingdomPool = kingdomObstaclePool(kingdomStyle)
+        val weatherPool = when (weatherType) {
+            CandyWeather.RAIN -> arrayOf(ObstacleKind.CLOUD, ObstacleKind.FENCE, ObstacleKind.SOUR_WORM, ObstacleKind.BAR)
+            CandyWeather.SNOW -> arrayOf(ObstacleKind.MARSHMALLOW, ObstacleKind.PEPPERMINT, ObstacleKind.FENCE, ObstacleKind.CLOUD)
+            CandyWeather.THUNDER -> arrayOf(ObstacleKind.NEON_GATE, ObstacleKind.JAWBREAKER, ObstacleKind.BAR, ObstacleKind.CLOUD)
+            CandyWeather.WIND -> arrayOf(ObstacleKind.PEPPERMINT, ObstacleKind.CLOUD, ObstacleKind.LOLLIPOP, ObstacleKind.BAR)
+            CandyWeather.SANDSTORM -> arrayOf(ObstacleKind.CARAMEL_CUBE, ObstacleKind.CHOCOLATE, ObstacleKind.FENCE, ObstacleKind.JAWBREAKER)
+            CandyWeather.METEOR -> arrayOf(ObstacleKind.JAWBREAKER, ObstacleKind.NEON_GATE, ObstacleKind.BAR, ObstacleKind.CARAMEL_CUBE)
+            CandyWeather.CLEAR -> null
+        }
         val pool = when {
-            weatherType == CandyWeather.RAIN -> arrayOf(ObstacleKind.CLOUD, ObstacleKind.FENCE, ObstacleKind.SOUR_WORM, ObstacleKind.BAR)
-            weatherType == CandyWeather.SNOW -> arrayOf(ObstacleKind.MARSHMALLOW, ObstacleKind.PEPPERMINT, ObstacleKind.FENCE, ObstacleKind.CLOUD)
-            weatherType == CandyWeather.THUNDER -> arrayOf(ObstacleKind.NEON_GATE, ObstacleKind.JAWBREAKER, ObstacleKind.BAR, ObstacleKind.CLOUD)
-            weatherType == CandyWeather.WIND -> arrayOf(ObstacleKind.PEPPERMINT, ObstacleKind.CLOUD, ObstacleKind.LOLLIPOP, ObstacleKind.BAR)
-            weatherType == CandyWeather.SANDSTORM -> arrayOf(ObstacleKind.CARAMEL_CUBE, ObstacleKind.CHOCOLATE, ObstacleKind.FENCE, ObstacleKind.JAWBREAKER)
-            weatherType == CandyWeather.METEOR -> arrayOf(ObstacleKind.JAWBREAKER, ObstacleKind.NEON_GATE, ObstacleKind.BAR, ObstacleKind.CARAMEL_CUBE)
+            weatherPool != null -> weatherPool
             kingdomPool != null -> kingdomPool
             christmasStyle == 0 -> arrayOf(ObstacleKind.PEPPERMINT, ObstacleKind.LOLLIPOP, ObstacleKind.FENCE, ObstacleKind.MARSHMALLOW, ObstacleKind.BAR)
             christmasStyle == 1 -> arrayOf(ObstacleKind.BAR, ObstacleKind.FENCE, ObstacleKind.PEPPERMINT, ObstacleKind.CARAMEL_CUBE, ObstacleKind.NEON_GATE)
