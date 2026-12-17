@@ -44,7 +44,7 @@ class CandyAudio(context: Context? = null) {
     @Volatile
     var enabled: Boolean = true
 
-    /** Background music preference (only heard while sound is on and the app is visible). */
+    /** Background music preference, independent of sound effects. */
     @Volatile
     var musicOn: Boolean = true
 
@@ -70,7 +70,7 @@ class CandyAudio(context: Context? = null) {
     }
 
     private fun refreshMusic() {
-        if (enabled && musicOn && appVisible) this.music.play() else this.music.pause()
+        if (musicOn && appVisible) this.music.play() else this.music.pause()
     }
 
     init {
