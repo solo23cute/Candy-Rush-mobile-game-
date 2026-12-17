@@ -3526,8 +3526,10 @@ class CandyRushGLRenderer(
 
     private fun drawLanternString(segZ: Float) {
         val g = nightGlow()
+        // Dark lacquered support poles frame the lantern canopy.
         for (side in intArrayOf(-1, 1)) {
             drawMesh(mCylinder, tx = side * 8.9f, ty = 4.6f, tz = segZ, sx = 0.22f, sy = 9.2f, sz = 0.22f, colorHex = 0xFF4A2E1E.toInt())
+            drawMesh(mSphere, tx = side * 8.9f, ty = 9.15f, tz = segZ, sx = 0.34f, sy = 0.24f, sz = 0.34f, colorHex = 0xFFFFD166.toInt(), unlit = true)
         }
         for (i in 0 until 7) {
             val u = i / 6f
@@ -3535,10 +3537,15 @@ class CandyRushGLRenderer(
             val sag = 1.6f * sin(u * PI.toFloat())
             val y = 8.9f - sag
             val ly = y - 0.55f
-            val lcol = if (i % 2 == 0) 0xFFFF6A4A.toInt() else 0xFFFFB347.toInt()
-            drawGlow(mSphere, x, ly, segZ, (0.55f + 0.25f * g), (0.65f + 0.25f * g), (0.55f + 0.25f * g), 0xFFFFD166.toInt(), 0.28f + 0.24f * g)
-            drawMesh(mSphere, tx = x, ty = ly, tz = segZ, sx = (0.42f + 0.08f * g), sy = (0.52f + 0.08f * g), sz = (0.42f + 0.08f * g), colorHex = lcol, unlit = true)
-            drawGlow(mSphere, x, ly, segZ, (1.1f + 0.7f * g), (1.1f + 0.7f * g), (1.1f + 0.7f * g), 0xFFFF8A3A.toInt(), 0.18f * g)
+            val lcol = if (i % 2 == 0) 0xFFFF5548.toInt() else 0xFFFFA52F.toInt()
+            val pulse = 0.82f + 0.18f * sin(engine.t * 2.2f + i * 0.9f)
+            drawGlow(mSphere, x, ly, segZ, (0.55f + 0.25f * g) * pulse, (0.65f + 0.25f * g) * pulse, (0.55f + 0.25f * g) * pulse, 0xFFFFD166.toInt(), 0.28f + 0.24f * g)
+            // A softly rounded cylindrical silk lantern reads as a hanging paper lantern,
+            // rather than a floating orb; the gold fittings and tassel finish its silhouette.
+            drawMesh(mCylinder, tx = x, ty = ly, tz = segZ, sx = 0.34f, sy = 0.54f, sz = 0.34f, colorHex = lcol, unlit = true)
+            drawMesh(mCylinder, tx = x, ty = ly + 0.31f, tz = segZ, sx = 0.30f, sy = 0.10f, sz = 0.30f, colorHex = 0xFFFFD166.toInt(), unlit = true)
+            drawMesh(mCylinder, tx = x, ty = ly - 0.43f, tz = segZ, sx = 0.045f, sy = 0.30f, sz = 0.045f, colorHex = 0xFFFFD166.toInt(), unlit = true)
+            drawGlow(mSphere, x, ly, segZ, (1.1f + 0.7f * g) * pulse, (1.1f + 0.7f * g) * pulse, (1.1f + 0.7f * g) * pulse, 0xFFFF8A3A.toInt(), 0.18f * g)
             drawMesh(mBox, tx = x, ty = y - 0.08f, tz = segZ, sx = 0.22f, sy = 0.08f, sz = 0.22f, colorHex = 0xFFFFD166.toInt(), unlit = true)
             drawMesh(mBox, tx = x, ty = y - 1.05f, tz = segZ, sx = 0.08f, sy = 0.28f, sz = 0.08f, colorHex = 0xFFFFD166.toInt(), unlit = true)
             drawLightPool(x * 0.78f, segZ - 0.25f, 2.6f, 2.8f, 0.20f * g, 0xFFFFC66E.toInt())
