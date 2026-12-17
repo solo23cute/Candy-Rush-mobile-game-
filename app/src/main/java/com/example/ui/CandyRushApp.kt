@@ -1057,13 +1057,14 @@ private fun SoundCircleButton(
     ) {
         Box(contentAlignment = Alignment.Center) {
             Icon(
-                imageVector = when {
-                    !soundEnabled -> Icons.AutoMirrored.Filled.VolumeOff
-                    else -> Icons.AutoMirrored.Filled.VolumeUp
+                imageVector = if (!soundEnabled && !musicEnabled) {
+                    Icons.AutoMirrored.Filled.VolumeOff
+                } else {
+                    Icons.AutoMirrored.Filled.VolumeUp
                 },
                 contentDescription = stringResource(R.string.cd_sound_toggle),
-                // Dimmed icon = effects only (music off)
-                tint = if (soundEnabled && !musicEnabled) Color.White.copy(alpha = 0.5f) else Color.White,
+                // A dimmed icon indicates one audio channel is muted; both remain independently selectable.
+                tint = if (soundEnabled && musicEnabled) Color.White else Color.White.copy(alpha = 0.65f),
                 modifier = Modifier.size(22.dp)
             )
         }
