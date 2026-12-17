@@ -213,7 +213,9 @@ fun StartOverlay(
                 .align(Alignment.TopCenter)
                 .padding(top = 104.dp)
                 .widthIn(max = 380.dp)
-                .fillMaxWidth(),
+                .fillMaxWidth()
+                .heightIn(max = 680.dp)
+                .verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
@@ -384,15 +386,26 @@ fun CandyCardDialog(
         modifier = Modifier
             .fillMaxSize()
             .background(Color(0x660A1228))
-            .padding(20.dp),
+            .padding(horizontal = 16.dp, vertical = 12.dp),
         contentAlignment = Alignment.Center
     ) {
-        CandyModalFrame(
-            modifier = modifier.widthIn(max = 380.dp),
-            title = title,
-            ribbon = ribbon,
-            content = content
-        )
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+            CandyModalFrame(
+                modifier = modifier
+                    .widthIn(max = 380.dp)
+                    .heightIn(max = maxHeight - 8.dp),
+                title = title,
+                ribbon = ribbon,
+                content = {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .verticalScroll(rememberScrollState()),
+                        content = content
+                    )
+                }
+            )
+        }
     }
 }
 
