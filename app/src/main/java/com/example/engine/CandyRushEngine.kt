@@ -3289,7 +3289,7 @@ class CandyRushEngine(
                     )
                 )
             }
-            // The closed lane is blocked; the other two lanes remain open and collectible.
+            // The closed lane is blocked; six alternate routes remain open and collectible.
             seg.obstacles.add(ObstacleObj(ObstacleKind.BAR, blockedX, 0f, 2.35f, 2.8f, variant = 1))
         }
 
