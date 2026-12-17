@@ -44,9 +44,9 @@ class GameplaySmokeTest {
 
         assertTrue(
             "Start Game button did not appear",
-            device.wait(Until.hasObject(By.text("START GAME")), 20_000)
+            device.wait(Until.hasObject(By.desc("START GAME")), 20_000)
         )
-        device.findObject(By.text("START GAME")).click()
+        device.findObject(By.desc("START GAME")).click()
 
         assertTrue(
             "The gameplay HUD did not appear after starting a run",
