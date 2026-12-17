@@ -22,7 +22,7 @@ fun SaveData.purchaseShopItem(category: ShopCategory, id: String, price: Int): S
     val owned = when (category) {
         ShopCategory.SKIN -> id in skins
         ShopCategory.TRAIL -> id in trails
-        ShopCategory.SKY, ShopCategory.COIN, ShopCategory.GEM -> worldTag in world
+        ShopCategory.SKY, ShopCategory.COIN, ShopCategory.GEM -> worldTag != null && worldTag in world
     }
     val purchased = !owned
     if (purchased && gems < price) return ShopPurchaseResult(this, purchased = false, success = false)
