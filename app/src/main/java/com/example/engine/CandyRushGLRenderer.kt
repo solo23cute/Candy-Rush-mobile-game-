@@ -2314,7 +2314,8 @@ class CandyRushGLRenderer(
             SceneryKind.CHERRY_DECOR -> drawCherryDecor(wx, wy, wz, s, sc.variant)
             SceneryKind.BOBA_STALL -> drawBobaStall(wx, wy, wz, s, sc.rotY * 57.3f, sc.variant)
             SceneryKind.BOBA_CUP -> drawBobaCupBig(wx, wy, wz, s, sc.variant)
-            SceneryKind.LANTERN_STRING -> drawLanternString(segZ)
+            // Festival stages add this canopy once per side; the mesh spans both sides, so draw it once. Boba's centered entry is kept.
+            SceneryKind.LANTERN_STRING -> if (sc.x == 0f || sc.side < 0) drawLanternString(segZ)
             SceneryKind.MARSHMALLOW_GEYSER -> drawMarshmallowGeyser(wx, wy, wz, s, sc.variant)
             SceneryKind.GRAHAM_ROCK -> drawGrahamRock(wx, wy, wz, s, sc.variant)
             SceneryKind.VOLCANO -> drawVolcano(engine.camPos[0], engine.camPos[2])
