@@ -2016,6 +2016,31 @@ class CandyRushGLRenderer(
             sx = PhysicsConfig.ROAD_W - 0.15f, sy = 0.18f, sz = PhysicsConfig.SEG_LEN,
             colorHex = 0xFF38263B.toInt(), unlit = true
         )
+        // A tall, high-contrast entrance gantry makes the split readable from a distance.
+        val gateZ = startZ + 1.2f
+        for (side in intArrayOf(-1, 1)) {
+            drawMesh(
+                mBox, tx = side * 8.7f, ty = 2.0f, tz = gateZ,
+                sx = 0.34f, sy = 3.8f, sz = 0.42f,
+                colorHex = 0xFFFFD166.toInt(), unlit = true
+            )
+            drawMesh(
+                mBox, tx = side * 8.7f, ty = 3.95f, tz = gateZ,
+                sx = 0.62f, sy = 0.18f, sz = 0.58f,
+                colorHex = 0xFFFFF4E8.toInt(), unlit = true
+            )
+        }
+        drawMesh(
+            mBox, tx = 0f, ty = 3.85f, tz = gateZ,
+            sx = 8.9f, sy = 0.48f, sz = 0.48f,
+            colorHex = 0xFF8A3FC7.toInt(), unlit = true
+        )
+        drawMesh(
+            mBox, tx = 0f, ty = 4.13f, tz = gateZ,
+            sx = 8.9f, sy = 0.12f, sz = 0.52f,
+            colorHex = 0xFFFFD166.toInt(), unlit = true
+        )
+
         for ((routeIndex, laneIndex) in plan.openLaneIndices.withIndex()) {
             val endX = laneX[laneIndex] * 0.88f
             val midX = endX * 0.5f
@@ -2025,31 +2050,48 @@ class CandyRushGLRenderer(
             val length = kotlin.math.sqrt(dx * dx + dz * dz)
             val angle = Math.toDegrees(Math.atan2(dx.toDouble(), dz.toDouble())).toFloat()
             val routeColor = when (routeIndex) {
-                plan.bonusRouteIndex -> 0xFFFFD166.toInt()
-                plan.airborneRouteIndex -> 0xFF69E6FF.toInt()
-                else -> 0xFFEAD8F2.toInt()
+                plan.bonusRouteIndex -> 0xFFFFC928.toInt()
+                plan.airborneRouteIndex -> 0xFF22DFFF.toInt()
+                else -> 0xFFFFFFFF.toInt()
             }
+            // Wider, brighter route decks with luminous side rails.
             drawMesh(
-                mBox, tx = midX, ty = 0.27f, tz = midZ, ry = angle,
-                sx = 2.25f, sy = 0.16f, sz = length,
+                mBox, tx = midX, ty = 0.34f, tz = midZ, ry = angle,
+                sx = 2.52f, sy = 0.24f, sz = length,
                 colorHex = routeColor, unlit = true
             )
-            // Raised edge strips are offset perpendicular to each route's direction.
             val angleRadians = Math.toRadians(angle.toDouble())
             for (side in intArrayOf(-1, 1)) {
-                val edgeX = midX + side * 1.12f * Math.cos(angleRadians).toFloat()
-                val edgeZ = midZ - side * 1.12f * Math.sin(angleRadians).toFloat()
+                val edgeX = midX + side * 1.28f * Math.cos(angleRadians).toFloat()
+                val edgeZ = midZ - side * 1.28f * Math.sin(angleRadians).toFloat()
                 drawMesh(
-                    mBox, tx = edgeX, ty = 0.38f, tz = edgeZ, ry = angle,
-                    sx = 0.10f, sy = 0.16f, sz = length,
-                    colorHex = 0xFFFFF4E8.toInt(), alpha = 0.92f, unlit = true
-                )
-                drawMesh(
-                    mBox, tx = endX + side * 0.34f, ty = 0.39f, tz = endZ + 0.55f,
-                    ry = angle + side * 34f, sx = 0.16f, sy = 0.06f, sz = 0.95f,
-                    colorHex = routeColor, unlit = true
+                    mBox, tx = edgeX, ty = 0.50f, tz = edgeZ, ry = angle,
+                    sx = 0.16f, sy = 0.28f, sz = length,
+                    colorHex = 0xFFFFFFFF.toInt(), alpha = 1f, unlit = true
                 )
             }
+            // Three large directional chevrons are painted onto each route deck.
+            for (marker in 1..3) {
+                val t = marker / 4f
+                val markX = endX * t
+                val markZ = startZ + (endZ - startZ) * t
+                drawMesh(
+                    mBox, tx = markX, ty = 0.51f, tz = markZ, ry = angle,
+                    sx = 0.22f, sy = 0.08f, sz = 1.05f,
+                    colorHex = 0xFF4B245F.toInt(), unlit = true
+                )
+            }
+            // Route identity beacon: gold = bonus, cyan = jump, white = standard route.
+            drawMesh(
+                mBox, tx = endX, ty = 1.45f, tz = endZ,
+                sx = 0.34f, sy = 1.9f, sz = 0.34f,
+                colorHex = routeColor, unlit = true
+            )
+            drawMesh(
+                mBox, tx = endX, ty = 2.48f, tz = endZ,
+                sx = 0.92f, sy = 0.18f, sz = 0.52f,
+                colorHex = routeColor, unlit = true
+            )
         }
         // The unavailable lane is marked with a red stop bar at the route entrance.
         val blockedX = laneX[plan.blockedLaneIndex]
