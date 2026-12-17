@@ -12,8 +12,8 @@ class BranchRoutePlanTest {
         for (level in 0 until 300) {
             for (segment in listOf(26, 44, 62, 80, 98, 116)) {
                 val plan = createBranchRoutePlan(level, segment)
-                assertTrue("Expected a branch plan at segment $segment", plan != null)
-                assertEquals(4, plan!!.openLaneIndices.size)
+                    ?: throw AssertionError("Expected a branch plan at segment $segment")
+                assertEquals(4, plan.openLaneIndices.size)
                 assertEquals(5, (plan.openLaneIndices + plan.blockedLaneIndex).distinct().size)
                 assertTrue(plan.blockedLaneIndex in 0 until 5)
                 assertTrue(plan.bonusRouteIndex in plan.openLaneIndices.indices)
