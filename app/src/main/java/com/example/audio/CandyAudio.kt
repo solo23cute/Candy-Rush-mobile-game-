@@ -63,6 +63,9 @@ class CandyAudio(context: Context? = null) {
     /** Changes the synthesized backing track to match the active level biome. */
     fun setMusicTheme(themeIndex: Int) = music.setTheme(themeIndex)
 
+    /** Sets background music gain without changing any sound-effect levels. */
+    fun setMusicVolume(volume: Float) = music.setVolume(volume)
+
     /** Called when the app goes to the background or returns, so music never plays off-screen. */
     fun setAppVisible(visible: Boolean) {
         appVisible = visible
