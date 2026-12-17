@@ -49,6 +49,20 @@ class BranchRoutePlanTest {
     }
 
     @Test
+    fun branchRewardTrailsStayOnTheRenderedFanOutDecks() {
+        for (targetX in listOf(-5.7f, -2.85f, 0f, 2.85f, 5.7f)) {
+            val first = branchRoutePickupX(targetX, 0)
+            val last = branchRoutePickupX(targetX, 6)
+            assertEquals(targetX * 0.88f / 6f, first, 0.0001f)
+            assertEquals(targetX * 0.88f * 5f / 6f, last, 0.0001f)
+            if (targetX < 0f) assertTrue(last < first)
+            if (targetX > 0f) assertTrue(last > first)
+            assertEquals(0f, branchRoutePickupX(targetX, -10) - first, 0.0001f)
+            assertEquals(0f, branchRoutePickupX(targetX, 99) - last, 0.0001f)
+        }
+    }
+
+    @Test
     fun blockedAndBonusRoutesVaryAcrossLevelsAndJunctions() {
         val first = createBranchRoutePlan(0, 26)!!
         val nextLevel = createBranchRoutePlan(1, 26)!!
