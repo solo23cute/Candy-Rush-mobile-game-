@@ -307,6 +307,7 @@ class SaveRepository(private val context: Context) {
             coin = coin,
             gem = gem,
             level = validLevel.id,
+            musicVolume = input.musicVolume.coerceIn(0f, 1f),
             customCharacters = validChars
         )
     }
