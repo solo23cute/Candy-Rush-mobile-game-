@@ -69,7 +69,7 @@ def parse_physics(catalog):
                 values[name] = float(eval(text, {"__builtins__": {}}, dict(values)))
             except Exception:
                 pass
-    for name in ("HALF_W", "BALL_R", "SPAWN_MARGIN", "SPAWN_GAP", "SPAWN_LANE", "SPAWN_Z_RANGE"):
+    for name in ("HALF_W", "BALL_R", "SEG_LEN", "MAX_SPEED", "SPAWN_MARGIN", "SPAWN_GAP", "SPAWN_LANE", "SPAWN_Z_RANGE"):
         if name not in values:
             fail(f"PhysicsConfig.{name}")
     return values
@@ -307,6 +307,19 @@ def measure(seg, diff):
     return sum(simulate(seg, diff, seed=1000 + s) for s in range(SEEDS)) / SEEDS
 
 
+def worst_case_reaction_seconds(seg):
+    """Conservative travel time between obstacle rows at maximum runner speed."""
+    p = seg["physics"]
+    # The active row pattern is every second segment when the odd segment is clear.
+    row_gap = 2 if (seg["rest_mod"], seg["rest_off"]) == (2, 1) else 1
+    collision_clearance = 2 * max(seg["radii"].values()) + 2 * p["BALL_R"]
+    clear_distance = max(
+        0.0,
+        row_gap * p["SEG_LEN"] - 2 * p["SPAWN_Z_RANGE"] - collision_clearance,
+    )
+    return clear_distance / p["MAX_SPEED"]
+
+
 def describe(name, seg):
     p = seg["physics"]
     rest = f"one clear segment in {seg['rest_mod']}" if seg["rest_mod"] else "no clear segment"
@@ -325,6 +338,10 @@ def main():
 
     base = read_spawner(rev)
     now = read_spawner(None)
+    reaction = worst_case_reaction_seconds(now)
+    print(f"  worst-case obstacle reaction window at max speed: {reaction:.3f}s")
+    if reaction < 0.40:
+        fail("a minimum 0.40-second obstacle reaction window")
     print()
     print("difficulty | before | now | drop")
     drops = []
