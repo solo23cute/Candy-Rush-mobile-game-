@@ -7,11 +7,30 @@ import org.junit.Test
 class ExplorationLevelCatalogTest {
     @Test
     fun fiveNewExplorationLevelsAppendWithoutReindexingExistingStages() {
-        assertEquals(623, GameCatalog.LEVELS.size)
+        assertEquals(629, GameCatalog.LEVELS.size)
         assertEquals(617, GameCatalog.LEVELS[617].index)
         assertEquals("Marigold Sugar Fiesta", GameCatalog.LEVELS[617].name)
         assertEquals(GameCatalog.EXPLORATION_FIRST_INDEX, 618)
         assertEquals(GameCatalog.EXPLORATION_LEVEL_COUNT, 5)
+    }
+
+    @Test
+    fun weatherWorldsRotateDailyAndKeepTheirOwnWeatherIdentity() {
+        val expected = listOf(
+            CandyWeather.RAIN, CandyWeather.SNOW, CandyWeather.THUNDER,
+            CandyWeather.WIND, CandyWeather.SANDSTORM, CandyWeather.METEOR
+        )
+        assertEquals(6, GameCatalog.WEATHER_LEVEL_COUNT)
+        expected.forEachIndexed { offset, weather ->
+            val index = GameCatalog.WEATHER_LEVEL_FIRST_INDEX + offset
+            assertEquals(weather, GameCatalog.weatherForLevel(index))
+            assertEquals(index, GameCatalog.dailyWeatherLevelIndex(offset))
+        }
+        assertEquals(
+            GameCatalog.dailyWeatherLevelIndex(2),
+            GameCatalog.dailyWeatherLevelIndex(2 + GameCatalog.WEATHER_LEVEL_COUNT)
+        )
+        assertEquals(CandyWeather.CLEAR, GameCatalog.weatherForLevel(0))
     }
 
     @Test
