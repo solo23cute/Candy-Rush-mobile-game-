@@ -173,7 +173,14 @@ data class TrailParticle(
     /** Per-particle phase prevents synchronized pulsing. */
     var pulsePhase: Float = 0f,
     /** Surface contact offset is re-sampled against the track every frame. */
-    var groundOffset: Float = 0.075f
+    var groundOffset: Float = 0.075f,
+    /** Width and length of the visible ground stamp, scaled by contact pressure. */
+    var contactWidth: Float = 1f,
+    var contactLength: Float = 1f,
+    /** Direction of the skid/glide mark in the ground plane, in radians. */
+    var contactAngle: Float = 0f,
+    /** 0..1 pressure controls the extra surface imprint/glow. */
+    var contactPressure: Float = 0f
 )
 
 data class PlinkoPeg(val x: Float, val y: Float, val z: Float)
@@ -1561,17 +1568,29 @@ class CandyRushEngine(
         }
         dot.x = ballX + rand(-0.48f, 0.48f)
         dot.z = ballZ + rand(0.72f, 1.22f)
-        // Flat trails are stamped onto the track. Bubbles, hearts and fireworks float freely.
-        dot.groundLocked = kind != TrailKind.BUBBLE && kind != TrailKind.HEART && kind != TrailKind.FIREWORK
-        dot.groundOffset = if (kind == TrailKind.DRIZZLE) 0.095f else 0.075f
+        // Ground marks are only stamped while the runner is physically in contact with the track.
+        // Bubbles, hearts, fireworks and airborne movement keep their particles above the surface.
+        val floatingKind = kind == TrailKind.BUBBLE || kind == TrailKind.HEART || kind == TrailKind.FIREWORK
+        val groundContact = !ballAir && ballY <= PhysicsConfig.groundY(ballX) + PhysicsConfig.BALL_R + 0.28f
+        dot.groundLocked = groundContact && !floatingKind
+        dot.groundOffset = if (kind == TrailKind.DRIZZLE) 0.095f else 0.045f
         dot.y = if (dot.groundLocked) PhysicsConfig.groundY(dot.x) + dot.groundOffset else ballY + rand(-0.55f, -0.2f)
         dot.size = def.size * rand(0.82f, 1.12f)
         dot.life = def.life
         dot.maxLife = def.life
         dot.pulsePhase = rand(0f, (2f * PI).toFloat())
-        // Momentum carries the mark behind the runner and adds a little lateral flow on turns.
-        dot.driftX = trailLateralDelta * -0.65f + rand(-0.08f, 0.08f)
-        dot.driftZ = if (dot.groundLocked) rand(0.35f, 0.75f) else rand(0.05f, 0.2f)
+        // The mark is laid along the runner's real steering vector. Sliding/rolling presses
+        // a wider stamp into the road; boost increases the length and brightness.
+        val slidePressure = duckTimer.coerceIn(0f, 1f)
+        val rollPressure = rolloCurl.coerceIn(0f, 1f)
+        val speedPressure = (speed / max(PhysicsConfig.BASE_SPEED, 1f)).coerceIn(0.65f, 1.8f)
+        dot.contactPressure = if (dot.groundLocked) max(slidePressure, rollPressure * 0.82f).coerceIn(0f, 1f) else 0f
+        dot.contactWidth = 0.72f + dot.contactPressure * 1.15f
+        dot.contactLength = (0.9f + abs(trailLateralDelta) * 1.8f + dot.contactPressure * 1.1f) * speedPressure * (if (boost > 0f) 1.35f else 1f)
+        dot.contactAngle = (-trailLateralDelta * 0.22f).coerceIn(-0.7f, 0.7f)
+        // Momentum carries the mark backward and bends it with lane changes.
+        dot.driftX = trailLateralDelta * -0.65f + rand(-0.035f, 0.035f)
+        dot.driftZ = if (dot.groundLocked) rand(0.18f, 0.38f) else rand(0.05f, 0.2f)
         dot.rise = when (kind) {
             TrailKind.BUBBLE -> 0.6f
             TrailKind.FIREWORK -> 0.7f
@@ -1594,8 +1613,9 @@ class CandyRushEngine(
             dot.z += dot.driftZ * dt
             dot.pulsePhase = (dot.pulsePhase + dt * 5.2f) % (2f * PI.toFloat())
             if (dot.groundLocked) {
-                // Follow the local road profile as the particle drifts across raised edges.
+                // Keep the visible imprint glued to the local ground profile as it fades.
                 dot.y = PhysicsConfig.groundY(dot.x) + dot.groundOffset
+                dot.contactPressure = max(0f, dot.contactPressure - dt * 0.42f)
             } else {
                 dot.y += dt * dot.rise
             }
