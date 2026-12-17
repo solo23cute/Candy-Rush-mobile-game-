@@ -130,11 +130,13 @@ jobs:
           cp app/build/outputs/apk/release/app-release.apk "CandyRush-v${VERSION}.apk"
           echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
           echo "file=CandyRush-v${VERSION}.apk" >> "$GITHUB_OUTPUT"
+          SAFE_REF="${GITHUB_REF_NAME//\//-}"
+          echo "safe_ref=${SAFE_REF}" >> "$GITHUB_OUTPUT"
 
       - name: Upload the APK as a workflow artifact
         uses: actions/upload-artifact@v5
         with:
-          name: CandyRush-v${{ steps.apk.outputs.version }}-${{ github.ref_name }}
+          name: CandyRush-v${{ steps.apk.outputs.version }}-${{ steps.apk.outputs.safe_ref }}
           path: ${{ steps.apk.outputs.file }}
 
       - name: Write the release notes
