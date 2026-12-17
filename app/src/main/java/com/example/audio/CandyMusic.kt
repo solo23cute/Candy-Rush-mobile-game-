@@ -16,6 +16,7 @@ class CandyMusic {
     private val sampleRate = 22050
     @Volatile private var themeIndex = 0
     @Volatile private var wantsPlayback = false
+    @Volatile private var volume = 0.65f
 
     private var track: AudioTrack? = null
     private var worker: Thread? = null
@@ -54,7 +55,7 @@ class CandyMusic {
                 .build()
         }.getOrNull() ?: return
 
-        t.setVolume(0.42f)
+        t.setVolume(volume)
         track = t
         running = true
         runCatching { t.play() }
@@ -71,6 +72,13 @@ class CandyMusic {
             isDaemon = true
             start()
         }
+    }
+
+    /** Updates music loudness independently of sound effects. */
+    @Synchronized
+    fun setVolume(value: Float) {
+        volume = value.coerceIn(0f, 1f)
+        runCatching { track?.setVolume(volume) }
     }
 
     /** Pauses playback without losing the position in the loop. */
