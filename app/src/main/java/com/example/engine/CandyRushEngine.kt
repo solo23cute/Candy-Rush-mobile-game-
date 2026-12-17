@@ -2689,46 +2689,86 @@ class CandyRushEngine(
             in 0..19 -> {
                 val style = GameCatalog.festivalStyle(lv.index)
                 for (s in intArrayOf(-1, 1)) {
-                    when (style % 10) {
-                        0 -> {
-                            seg.scenery.add(SceneryObj(SceneryKind.CLOUD_ISLAND, s * rand(17f, 22f), 2f, rand(-7f, 7f), rand(0.9f, 1.25f), variant = Random.nextInt(3), side = s))
-                            seg.scenery.add(SceneryObj(SceneryKind.CLOUD_BALLOON, s * rand(11f, 15f), 3f, rand(-7f, 7f), rand(0.8f, 1.15f), variant = Random.nextInt(3), side = s))
+                    when (style) {
+                        0 -> { // Rainbow Gummy Galaxy
+                            seg.scenery.add(SceneryObj(SceneryKind.STAR_CLOUD_CASTLE, s * rand(18f, 22f), 2f, rand(-7f, 7f), rand(0.9f, 1.2f), variant = Random.nextInt(3), side = s))
+                            seg.scenery.add(SceneryObj(SceneryKind.STAR_HANGING_STAR, s * rand(11f, 15f), 4f, rand(-7f, 7f), rand(0.9f, 1.2f), variant = Random.nextInt(3), side = s))
                         }
-                        1 -> {
+                        1 -> { // Chocolate Volcano
                             seg.scenery.add(SceneryObj(SceneryKind.VOLCANO, s * rand(18f, 22f), 0f, rand(-7f, 7f), rand(0.9f, 1.2f), variant = Random.nextInt(3), side = s))
                             seg.scenery.add(SceneryObj(SceneryKind.GRAHAM_ROCK, s * rand(11f, 15f), 0f, rand(-7f, 7f), rand(0.9f, 1.2f), variant = Random.nextInt(3), side = s))
                         }
-                        2 -> {
-                            seg.scenery.add(SceneryObj(SceneryKind.GIANT_LOLLIPOP, s * rand(17f, 21f), 0f, rand(-7f, 7f), rand(1.0f, 1.4f), variant = Random.nextInt(3), side = s))
-                            seg.scenery.add(SceneryObj(SceneryKind.CANDY_TREE, s * rand(11f, 15f), 0f, rand(-7f, 7f), rand(0.9f, 1.2f), variant = Random.nextInt(4), side = s))
+                        2 -> { // Donut Dreamland
+                            seg.scenery.add(SceneryObj(SceneryKind.DONUT_OVEN, s * rand(18f, 22f), 0f, rand(-7f, 7f), rand(1.0f, 1.3f), variant = Random.nextInt(3), side = s))
+                            seg.scenery.add(SceneryObj(SceneryKind.DONUT_PILE, s * rand(11f, 15f), 0f, rand(-7f, 7f), rand(0.9f, 1.2f), variant = Random.nextInt(3), side = s))
                         }
-                        3 -> {
+                        3 -> { // Cupcake Castle
                             seg.scenery.add(SceneryObj(SceneryKind.CUPCAKE_HOUSE, s * rand(18f, 22f), 0f, rand(-7f, 7f), rand(1.0f, 1.35f), variant = Random.nextInt(4), side = s))
                             seg.scenery.add(SceneryObj(SceneryKind.CUPCAKE, s * rand(11f, 15f), 0f, rand(-7f, 7f), rand(0.9f, 1.2f), variant = Random.nextInt(4), side = s))
                         }
-                        4 -> {
+                        4 -> { // Strawberry Paradise
                             seg.scenery.add(SceneryObj(SceneryKind.CHERRY_DECOR, s * rand(14f, 19f), 1f, rand(-7f, 7f), rand(1.0f, 1.3f), variant = Random.nextInt(4), side = s))
                             seg.scenery.add(SceneryObj(SceneryKind.JELLO_HILL, s * rand(20f, 23f), 0f, rand(-7f, 7f), rand(0.8f, 1.2f), variant = Random.nextInt(3), side = s))
                         }
-                        5 -> {
+                        5 -> { // Crystal Candy Kingdom
                             seg.scenery.add(SceneryObj(SceneryKind.CRYSTAL_CLUSTER, s * rand(14f, 18f), 0f, rand(-7f, 7f), rand(1.0f, 1.4f), variant = Random.nextInt(4), side = s))
                             seg.scenery.add(SceneryObj(SceneryKind.CRYSTAL_CAVE_WALL, s * rand(20f, 23f), 0f, rand(-7f, 7f), rand(0.9f, 1.3f), variant = Random.nextInt(4), side = s))
                         }
-                        6 -> {
+                        6 -> { // Midnight Candy City
                             seg.scenery.add(SceneryObj(SceneryKind.SKYSCRAPER, s * rand(19f, 23f), 0f, rand(-7f, 7f), rand(1.0f, 1.35f), variant = Random.nextInt(4), side = s))
                             seg.scenery.add(SceneryObj(SceneryKind.STREET_LAMP, s * rand(11f, 14f), 0f, rand(-7f, 7f), rand(0.9f, 1.2f), side = s))
                         }
-                        7 -> {
+                        7 -> { // Haunted Pumpkin Valley
                             seg.scenery.add(SceneryObj(SceneryKind.AUTUMN_TREE, s * rand(18f, 22f), 0f, rand(-7f, 7f), rand(1.0f, 1.4f), variant = Random.nextInt(4), side = s))
                             seg.scenery.add(SceneryObj(SceneryKind.CRITTER, s * rand(11f, 15f), 0f, rand(-7f, 7f), rand(0.9f, 1.2f), variant = Random.nextInt(4), side = s))
                         }
-                        8 -> {
-                            seg.scenery.add(SceneryObj(SceneryKind.FROST_ICE_SPIRE, s * rand(18f, 22f), 0f, rand(-7f, 7f), rand(1.0f, 1.4f), variant = Random.nextInt(4), side = s))
+                        8 -> { // Frozen Marshmallow Mountain
+                            seg.scenery.add(SceneryObj(SceneryKind.MARSHMALLOW_GEYSER, s * rand(18f, 22f), 0f, rand(-7f, 7f), rand(1.0f, 1.3f), variant = Random.nextInt(3), side = s))
                             seg.scenery.add(SceneryObj(SceneryKind.FROST_SNOW_PINE, s * rand(11f, 15f), 0f, rand(-7f, 7f), rand(0.9f, 1.2f), variant = Random.nextInt(3), side = s))
                         }
-                        else -> {
+                        9 -> { // Rainbow Sky Highway
+                            seg.scenery.add(SceneryObj(SceneryKind.CLOUD_RAINBOW_ARCH, s * rand(18f, 22f), 3f, rand(-7f, 7f), rand(1.0f, 1.3f), variant = Random.nextInt(3), side = s))
+                            seg.scenery.add(SceneryObj(SceneryKind.CLOUD_BALLOON, s * rand(11f, 15f), 3f, rand(-7f, 7f), rand(0.9f, 1.2f), variant = Random.nextInt(3), side = s))
+                        }
+                        10 -> { // Lollipop Wonderland
+                            seg.scenery.add(SceneryObj(SceneryKind.GIANT_LOLLIPOP, s * rand(17f, 21f), 0f, rand(-7f, 7f), rand(1.0f, 1.4f), variant = Random.nextInt(3), side = s))
+                            seg.scenery.add(SceneryObj(SceneryKind.LOLLIPOP_TREE, s * rand(11f, 15f), 0f, rand(-7f, 7f), rand(0.9f, 1.2f), variant = Random.nextInt(4), side = s))
+                        }
+                        11 -> { // Gummy Bear Kingdom
+                            seg.scenery.add(SceneryObj(SceneryKind.GUMMY_BEAR_STATUE, s * rand(18f, 22f), 0f, rand(-7f, 7f), rand(1.0f, 1.3f), variant = Random.nextInt(3), side = s))
+                            seg.scenery.add(SceneryObj(SceneryKind.GUMMY_TREE, s * rand(11f, 15f), 0f, rand(-7f, 7f), rand(0.9f, 1.2f), variant = Random.nextInt(4), side = s))
+                        }
+                        12 -> { // Radioactive Candy Wasteland
+                            seg.scenery.add(SceneryObj(SceneryKind.WIRE_MOUNTAIN, s * rand(18f, 22f), 0f, rand(-7f, 7f), rand(1.0f, 1.3f), variant = Random.nextInt(3), side = s))
+                            seg.scenery.add(SceneryObj(SceneryKind.NEON_CANE, s * rand(11f, 15f), 0f, rand(-7f, 7f), rand(0.9f, 1.2f), variant = Random.nextInt(3), side = s))
+                        }
+                        13 -> { // Pirate Candy Islands
+                            seg.scenery.add(SceneryObj(SceneryKind.SEA_ISLAND, s * rand(18f, 22f), 0f, rand(-7f, 7f), rand(1.0f, 1.3f), variant = Random.nextInt(3), side = s))
+                            seg.scenery.add(SceneryObj(SceneryKind.PALM_TREE, s * rand(11f, 15f), 0f, rand(-7f, 7f), rand(0.9f, 1.2f), variant = Random.nextInt(3), side = s))
+                        }
+                        14 -> { // Cosmic Sugar Nebula
+                            seg.scenery.add(SceneryObj(SceneryKind.STAR_MOON_ARCH, s * rand(18f, 22f), 3f, rand(-7f, 7f), rand(1.0f, 1.3f), variant = Random.nextInt(3), side = s))
+                            seg.scenery.add(SceneryObj(SceneryKind.STAR_HANGING_STAR, s * rand(11f, 15f), 4f, rand(-7f, 7f), rand(0.9f, 1.2f), variant = Random.nextInt(3), side = s))
+                        }
+                        15 -> { // Sakura Candy Garden
+                            seg.scenery.add(SceneryObj(SceneryKind.CHERRY_DECOR, s * rand(14f, 19f), 1f, rand(-7f, 7f), rand(1.0f, 1.3f), variant = Random.nextInt(4), side = s))
+                            seg.scenery.add(SceneryObj(SceneryKind.AUTUMN_TREE, s * rand(20f, 23f), 0f, rand(-7f, 7f), rand(0.9f, 1.2f), variant = 1, side = s))
+                        }
+                        16 -> { // Royal Sugar Palace
+                            seg.scenery.add(SceneryObj(SceneryKind.CANDY_BUILDING, s * rand(18f, 22f), 0f, rand(-7f, 7f), rand(1.0f, 1.35f), variant = Random.nextInt(4), side = s))
+                            seg.scenery.add(SceneryObj(SceneryKind.GATE, s * rand(11f, 15f), 0f, rand(-7f, 7f), rand(0.9f, 1.2f), variant = 78, side = s))
+                        }
+                        17 -> { // Frozen Crystal Labyrinth
+                            seg.scenery.add(SceneryObj(SceneryKind.FROST_CRYSTAL_CLUSTER, s * rand(18f, 22f), 0f, rand(-7f, 7f), rand(1.0f, 1.4f), variant = Random.nextInt(4), side = s))
+                            seg.scenery.add(SceneryObj(SceneryKind.FROST_ICE_ARCH, s * rand(11f, 15f), 0f, rand(-7f, 7f), rand(0.9f, 1.2f), variant = Random.nextInt(3), side = s))
+                        }
+                        18 -> { // Candy Carnival Extreme
                             seg.scenery.add(SceneryObj(SceneryKind.CARNIVAL_TENT, s * rand(18f, 22f), 0f, rand(-7f, 7f), rand(1.0f, 1.3f), variant = Random.nextInt(4), side = s))
                             seg.scenery.add(SceneryObj(SceneryKind.CARNIVAL_LIGHTS, s * rand(11f, 15f), 4f, rand(-7f, 7f), rand(0.9f, 1.2f), side = s))
+                        }
+                        else -> { // Celestial Candy Paradise
+                            seg.scenery.add(SceneryObj(SceneryKind.TEMPLE_GUARDIAN, s * rand(18f, 22f), 0f, rand(-7f, 7f), rand(1.0f, 1.3f), variant = Random.nextInt(3), side = s))
+                            seg.scenery.add(SceneryObj(SceneryKind.TEMPLE_PORTAL, s * rand(11f, 15f), 2f, rand(-7f, 7f), rand(0.9f, 1.2f), variant = Random.nextInt(3), side = s))
                         }
                     }
                 }
