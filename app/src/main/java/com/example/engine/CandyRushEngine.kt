@@ -194,6 +194,39 @@ internal fun branchRoutePickupX(targetLaneX: Float, sampleIndex: Int): Float {
     return targetLaneX * 0.88f * routeProgress
 }
 
+/** A third, theme-specific landmark used to enrich each later illustrated world. */
+internal fun newSetAccentKind(themeIndex: Int): SceneryKind? = when (themeIndex) {
+    53 -> SceneryKind.DONUT_OVEN
+    54 -> SceneryKind.STAR_SLEEP_CLOUD
+    55 -> SceneryKind.TEMPLE_RUNE_BLOCK
+    56 -> SceneryKind.GUMMY_BEAR_STATUE
+    57 -> SceneryKind.FALLS_CRYSTAL_CLUSTER
+    58 -> SceneryKind.NEON_CANE
+    59 -> SceneryKind.SWIRL_PUFF
+    60 -> SceneryKind.CARNIVAL_LIGHTS
+    61 -> SceneryKind.MARSHMALLOW_GEYSER
+    62 -> SceneryKind.CORAL_ROCK
+    63 -> SceneryKind.JUNGLE_FALLS
+    64 -> SceneryKind.STAR_PILLAR
+    65 -> SceneryKind.CRYSTAL_CLUSTER
+    66 -> SceneryKind.FROST_LANTERN_POST
+    67 -> SceneryKind.TEMPLE_ISLAND
+    68 -> SceneryKind.PEARL_CLUSTER
+    69 -> SceneryKind.TEMPLE_LANTERN
+    70 -> SceneryKind.RUN_BRIDGE_SUPPORT
+    71 -> SceneryKind.TEMPLE_PORTAL
+    72 -> SceneryKind.STAR_HANGING_STAR
+    73 -> SceneryKind.FALLS_ISLAND
+    74 -> SceneryKind.MUSHROOM_LOG
+    75 -> SceneryKind.CLOUD_BALLOON
+    76 -> SceneryKind.CANDY_BUILDING
+    77 -> SceneryKind.GIANT_LOLLIPOP
+    78 -> SceneryKind.TEMPLE_GUARDIAN
+    79 -> SceneryKind.FROST_CRYSTAL_CLUSTER
+    80 -> SceneryKind.STAR_CLOUD_CASTLE
+    else -> null
+}
+
 data class TrailParticle(
     var active: Boolean = false,
     var kind: TrailKind = TrailKind.DOT,
@@ -2739,6 +2772,14 @@ class CandyRushEngine(
                     80 -> { // Ringed Galaxy Planets
                         addLandmark(SceneryKind.STAR_MOON_ARCH, 18f, 22f, 3f, 1.0f, 1.3f, 3)
                         addLandmark(SceneryKind.STAR_CLOUD_CASTLE, 11f, 15f, 2f, 0.9f, 1.25f, 3)
+                    }
+                }
+
+                // Add one extra signature prop on alternating segments. This raises the
+                // landmark variety without doubling the scenery workload on every segment.
+                if (segIndex % 2 == 0) {
+                    newSetAccentKind(lv.themeIndex)?.let { accent ->
+                        addLandmark(accent, 10f, 14f, 0f, 0.85f, 1.1f, 3)
                     }
                 }
             }
