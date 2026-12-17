@@ -795,6 +795,28 @@ class CandyRushEngine(
             applyTheme(currentTier, silent = false)
         }
 
+        // Read tilt before integrating movement so steering responds on this simulation tick.
+        if (!fingerOn && mode == GameMode.PLAYING) {
+            val tilt = if (abs(tiltX) < 0.035f) 0f else tiltX
+            targetX = (tilt * PhysicsConfig.STEER_LIMIT).coerceIn(-PhysicsConfig.STEER_LIMIT, PhysicsConfig.STEER_LIMIT)
+        }
+
+        // When the runner is already heading toward a nearby ramp or pad, gently guide
+        // them onto its centre. This is assistive, not an automatic lane change.
+        if (!ballAir && mode == GameMode.PLAYING) {
+            for (seg in segments) {
+                for (booster in seg.boosters) {
+                    if (booster.kind == BoosterKind.BOUNCY) continue
+                    val ahead = seg.z + booster.z - ballZ
+                    val lateralGap = abs(booster.x - ballX)
+                    if (ahead in 1f..10f && lateralGap < 4.2f &&
+                        abs(targetX - booster.x) < 3.8f) {
+                        targetX = damp(targetX, booster.x, 3.2f, dt)
+                    }
+                }
+            }
+        }
+
         val prevX = ballX
         val airK = min(PhysicsConfig.AIR_TURN_SPEED, PhysicsConfig.TURN_SPEED * PhysicsConfig.AIR_CONTROL_PERCENT)
         val steerK = (if (ballAir) airK else PhysicsConfig.TURN_SPEED) * 0.108f
@@ -809,10 +831,8 @@ class CandyRushEngine(
         if (jumpBufT > 0f) jumpBufT = max(0f, jumpBufT - dt)
 
         checkBoosters()
-        // Tilting the phone steers the character when no finger is on the screen
-        if (!fingerOn && mode == GameMode.PLAYING) {
-            targetX = (tiltX * PhysicsConfig.STEER_LIMIT).coerceIn(-PhysicsConfig.STEER_LIMIT, PhysicsConfig.STEER_LIMIT)
-        }
+        // A held touch can deliberately line up with a boost pad; normal steering
+        // remains fully available when the player is not aiming at one.
         if (fingerOn && !ballAir && mode == GameMode.PLAYING) {
             val pad = padUnderFinger(lastPointerX, lastPointerY)
             if (pad != null) {
@@ -882,7 +902,8 @@ class CandyRushEngine(
         ballDuck = damp(ballDuck, if (duckTimer > 0f) 1f else 0f, 16f, dt)
 
         val pop = if (ballSquash > 0f) sin((ballSquash / 0.2f) * PI.toFloat()) * 0.22f else 0f
-        val stretch = if (ballAir) 0.07f else 0f
+        // Stretch follows vertical speed for clearer take-off and landing motion.
+        val stretch = if (ballAir) (0.05f + abs(ballVy) * 0.006f).coerceIn(0.05f, 0.16f) else 0f
         val low = 1f - 0.45f * ballDuck
         heroScaleX = 1f + pop * 0.6f + ballDuck * 0.18f
         heroScaleY = (1f - pop + stretch) * low
@@ -896,7 +917,8 @@ class CandyRushEngine(
         }
         heroRotX = rolloSpin
         heroRotZ = -dx / PhysicsConfig.BALL_R
-        heroRotY = damp(heroRotY, 0f, 10f, dt)
+        val turnLean = ((-dx / max(dt, 0.001f)) * 0.008f).coerceIn(-0.22f, 0.22f)
+        heroRotY = damp(heroRotY, turnLean, 7f, dt)
         heroBobY = abs(sin(t * 10f)) * 0.035f
 
         val lean = ((-dx / max(dt, 0.001f)) * 0.012f).coerceIn(-0.4f, 0.4f)
