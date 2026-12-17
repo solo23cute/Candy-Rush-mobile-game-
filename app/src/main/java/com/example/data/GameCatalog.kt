@@ -197,9 +197,9 @@ object PhysicsConfig {
      * Minimum side-to-side separation between obstacles on the same segment.
      * Kept wide enough to preserve a readable steering corridor.
      */
-    const val SPAWN_GAP = 3.1f
+    const val SPAWN_GAP = 3.8f
     /** Smallest clear width the runners can steer through. */
-    const val SPAWN_LANE = 2.35f
+    const val SPAWN_LANE = 2.6f
     // Keep each obstacle row tightly grouped so successive rows have a predictable approach window.
     const val SPAWN_Z_RANGE = 3f
 
