@@ -1453,8 +1453,8 @@ object GameCatalog {
     // Keep each added stage's biome palette aligned with its actual level artwork/name.
     // The last two are the Lantern Festival and Marigold Fiesta custom routes.
     private val FESTIVAL_THEME_INDICES = intArrayOf(
-        80, 61, 45, 16, 23, 57, 32, 81, 36, 75,
-        9, 29, 10, 68, 80, 69, 55, 79, 60, 52,
+        80, 61, 45, 24, 1, 57, 32, 81, 36, 75,
+        9, 29, 39, 68, 80, 69, 55, 79, 60, 52,
         78, 60
     )
 
