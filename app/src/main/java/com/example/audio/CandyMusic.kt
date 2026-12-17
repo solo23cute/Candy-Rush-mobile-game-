@@ -58,9 +58,11 @@ class CandyMusic {
         track = t
         running = true
         runCatching { t.play() }
-        val pcm = buildLoop(themeIndex)
+        val selectedTheme = themeIndex
         worker = Thread({
-            while (running && track === t) {
+            // Synthesize off the game/render thread so a level change cannot hitch gameplay.
+            val pcm = buildLoop(selectedTheme)
+            while (running && track === t && !Thread.currentThread().isInterrupted) {
                 val n = runCatching { t.write(pcm, 0, pcm.size, AudioTrack.WRITE_BLOCKING) }
                     .getOrDefault(-1)
                 if (n < 0) break
