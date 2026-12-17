@@ -179,4 +179,19 @@ class ShopProgressionTest {
         assertEquals(start, start.purchaseShopItem(ShopCategory.SKIN, "bad_price", -1).save)
     }
 
+    @Test
+    fun formerGenericKingdomBlockContainsThirtyTwoNamedThemedLevels() {
+        val first = GameCatalog.KINGDOM_FIRST_INDEX
+        val kingdom = GameCatalog.LEVELS.subList(first, first + GameCatalog.KINGDOM_LEVEL_COUNT)
+
+        assertEquals(32, kingdom.size)
+        assertEquals(32, kingdom.map { it.name }.distinct().size)
+        assertTrue(kingdom.none { it.name.startsWith("Candy Kingdom") })
+
+        val themeGroups = kingdom.chunked(4).map { group -> group.map { it.themeIndex }.distinct() }
+        assertEquals(8, themeGroups.size)
+        assertTrue(themeGroups.all { it.size == 1 })
+        assertEquals(8, themeGroups.map { it.single() }.distinct().size)
+    }
+
 }
