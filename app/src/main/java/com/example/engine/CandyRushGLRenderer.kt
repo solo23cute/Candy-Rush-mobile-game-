@@ -7174,7 +7174,7 @@ class CandyRushGLRenderer(
                     }
                 }
             }
-            in 56..80, (GameCatalog.isFestivalLevel(engine.activeLevelIndex) && ti !in 34..52) -> {
+            in 56..80 -> {
                 // Each illustrated biome gets subtle ambient sparkles from its own color palette.
                 val palette = GameCatalog.THEMES[ti].sprinkles
                 for (i in 0 until 28) {
