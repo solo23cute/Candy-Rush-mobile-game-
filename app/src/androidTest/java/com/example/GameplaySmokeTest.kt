@@ -1,28 +1,30 @@
 package com.example
 
-import android.content.Intent
+import androidx.compose.ui.test.assertExists
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.waitUntil
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import androidx.test.uiautomator.By
-import androidx.test.uiautomator.UiDevice
-import androidx.test.uiautomator.Until
 import com.example.data.SaveRepository
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class GameplaySmokeTest {
-    @Test
-    fun launchesStartsRunPausesAndResumesAndKeepsSaveData() {
-        val instrumentation = InstrumentationRegistry.getInstrumentation()
-        val target = instrumentation.targetContext
-        val device = UiDevice.getInstance(instrumentation)
+    @get:Rule
+    val composeRule = createAndroidComposeRule<MainActivity>()
 
-        // Exercise the real DataStore save path on the emulator and restore the
-        // original snapshot so the smoke test does not leave test currency behind.
+    @Test
+    fun saveRepositoryPersistsAndRestoresCurrency() {
+        val target = InstrumentationRegistry.getInstrumentation().targetContext
         runBlocking {
             val repository = SaveRepository(target)
             val original = repository.load()
@@ -36,37 +38,32 @@ class GameplaySmokeTest {
             assertEquals(original.gems, restored.gems)
             assertEquals(original.crowns, restored.crowns)
         }
+    }
 
-        val launchIntent = target.packageManager.getLaunchIntentForPackage(target.packageName)
-            ?: throw AssertionError("Candy Rush launcher activity was not found")
-        launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
-        target.startActivity(launchIntent)
+    @Test
+    fun launchesStartsRunPausesAndResumes() {
+        // Query Compose's semantics tree directly. UiAutomator's external
+        // accessibility snapshot can omit custom Compose Surface semantics,
+        // even while the button is visibly rendered and clickable.
+        composeRule.waitUntil(30_000) {
+            composeRule.onAllNodesWithTag("start_game_button")
+                .fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithTag("start_game_button")
+            .assertExists()
+            .assertIsDisplayed()
+            .performClick()
 
-        assertTrue(
-            "Start Game button did not appear",
-            device.wait(Until.hasObject(By.desc("START GAME")), 20_000)
-        )
-        device.findObject(By.desc("START GAME")).click()
+        composeRule.onNodeWithContentDescription("Pause game")
+            .assertExists()
+            .assertIsDisplayed()
+            .performClick()
 
-        assertTrue(
-            "The gameplay HUD did not appear after starting a run",
-            device.wait(Until.hasObject(By.desc("Pause game")), 20_000)
-        )
-        device.findObject(By.desc("Pause game")).click()
+        composeRule.onNodeWithText("Paused").assertExists()
+        composeRule.onNodeWithText("Resume").assertExists().performClick()
 
-        assertTrue(
-            "Pause overlay did not appear",
-            device.wait(Until.hasObject(By.text("Paused")), 10_000)
-        )
-        assertTrue(
-            "Resume action did not appear",
-            device.wait(Until.hasObject(By.text("Resume")), 5_000)
-        )
-        device.findObject(By.text("Resume")).click()
-
-        assertTrue(
-            "Gameplay did not resume",
-            device.wait(Until.hasObject(By.desc("Pause game")), 10_000)
-        )
+        composeRule.onNodeWithContentDescription("Pause game")
+            .assertExists()
+            .assertIsDisplayed()
     }
 }
