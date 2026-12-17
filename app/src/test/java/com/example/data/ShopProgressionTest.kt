@@ -2,6 +2,7 @@ package com.example.data
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -48,4 +49,84 @@ class ShopProgressionTest {
         assertEquals("puff", save.skin)
         assertEquals("none", save.trail)
     }
+    @Test
+    fun shopPurchasesDeductOnceAcrossEveryCategoryAndEquipImmediately() {
+        val categories = listOf(
+            ShopCategory.SKIN to "mint_skin",
+            ShopCategory.TRAIL to "rainbow_trail",
+            ShopCategory.SKY to "sunset_sky",
+            ShopCategory.COIN to "jelly_coin",
+            ShopCategory.GEM to "crystal_gem"
+        )
+        categories.forEach { (category, id) ->
+            val start = SaveData(gems = 100)
+            val first = start.purchaseShopItem(category, id, 17)
+            assertTrue("$category should purchase", first.success)
+            assertTrue("$category should report a purchase", first.purchased)
+            assertEquals("$category should charge exactly once", 83, first.save.gems)
+
+            val equippedAgain = first.save.purchaseShopItem(category, id, 17)
+            assertTrue("$category should allow re-equipping", equippedAgain.success)
+            assertFalse("$category should not repurchase an owned item", equippedAgain.purchased)
+            assertEquals("$category should not charge twice", 83, equippedAgain.save.gems)
+
+            when (category) {
+                ShopCategory.SKIN -> assertEquals(id, equippedAgain.save.skin)
+                ShopCategory.TRAIL -> assertEquals(id, equippedAgain.save.trail)
+                ShopCategory.SKY -> assertEquals(id, equippedAgain.save.sky)
+                ShopCategory.COIN -> assertEquals(id, equippedAgain.save.coin)
+                ShopCategory.GEM -> assertEquals(id, equippedAgain.save.gem)
+            }
+        }
+    }
+
+    @Test
+    fun insufficientGemsDoNotChangeCurrencyOwnershipOrEquippedItem() {
+        val start = SaveData(gems = 4, skin = "puff", trail = "none", sky = "pastel", coin = "star", gem = "spark")
+        val categories = listOf(
+            ShopCategory.SKIN,
+            ShopCategory.TRAIL,
+            ShopCategory.SKY,
+            ShopCategory.COIN,
+            ShopCategory.GEM
+        )
+        categories.forEachIndexed { index, category ->
+            val result = start.purchaseShopItem(category, "locked_$index", 5)
+            assertFalse("$category should reject an unaffordable purchase", result.success)
+            assertFalse("$category should not report a purchase", result.purchased)
+            assertEquals("$category should preserve the original save", start, result.save)
+        }
+    }
+
+    @Test
+    fun ownedItemsCanBeEquippedWithoutChargingAgain() {
+        val start = SaveData(
+            gems = 23,
+            skins = listOf("puff", "mint_skin"),
+            trails = listOf("none", "rainbow_trail"),
+            world = listOf("sky:sunset_sky", "coin:jelly_coin", "gem:crystal_gem")
+        )
+        val items = listOf(
+            ShopCategory.SKIN to "mint_skin",
+            ShopCategory.TRAIL to "rainbow_trail",
+            ShopCategory.SKY to "sunset_sky",
+            ShopCategory.COIN to "jelly_coin",
+            ShopCategory.GEM to "crystal_gem"
+        )
+        items.forEach { (category, id) ->
+            val result = start.purchaseShopItem(category, id, 999)
+            assertTrue("$category owned item should equip", result.success)
+            assertFalse("$category owned item should not be charged", result.purchased)
+            assertEquals(23, result.save.gems)
+        }
+    }
+
+    @Test
+    fun invalidShopTransactionsLeaveSaveUntouched() {
+        val start = SaveData(gems = 20)
+        assertEquals(start, start.purchaseShopItem(ShopCategory.SKIN, "", 5).save)
+        assertFalse(start.purchaseShopItem(ShopCategory.SKIN, "bad_price", -1).success)
+        assertEquals(start, start.purchaseShopItem(ShopCategory.SKIN, "bad_price", -1).save)
+    }
+
 }
