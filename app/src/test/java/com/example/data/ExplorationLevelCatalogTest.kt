@@ -6,7 +6,7 @@ import org.junit.Test
 
 class ExplorationLevelCatalogTest {
     @Test
-    fun fiveNewExplorationLevelsAppendWithoutReindexingExistingStages() {
+    fun newWorldsAppendWithoutReindexingExistingStages() {
         assertEquals(629, GameCatalog.LEVELS.size)
         assertEquals(617, GameCatalog.LEVELS[617].index)
         assertEquals("Marigold Sugar Fiesta", GameCatalog.LEVELS[617].name)
@@ -21,11 +21,15 @@ class ExplorationLevelCatalogTest {
             CandyWeather.WIND, CandyWeather.SANDSTORM, CandyWeather.METEOR
         )
         assertEquals(6, GameCatalog.WEATHER_LEVEL_COUNT)
+        val weatherThemes = listOf(63, 66, 75, 64, 62, 80)
         expected.forEachIndexed { offset, weather ->
             val index = GameCatalog.WEATHER_LEVEL_FIRST_INDEX + offset
             assertEquals(weather, GameCatalog.weatherForLevel(index))
             assertEquals(index, GameCatalog.dailyWeatherLevelIndex(offset))
+            assertEquals(weatherThemes[offset], GameCatalog.LEVELS[index].themeIndex)
+            assertTrue(GameCatalog.isPictureTheme(GameCatalog.LEVELS[index].themeIndex))
         }
+        assertEquals(6, (0 until 6).map(GameCatalog::dailyWeatherLevelIndex).distinct().size)
         assertEquals(
             GameCatalog.dailyWeatherLevelIndex(2),
             GameCatalog.dailyWeatherLevelIndex(2 + GameCatalog.WEATHER_LEVEL_COUNT)
