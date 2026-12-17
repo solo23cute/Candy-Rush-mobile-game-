@@ -165,6 +165,25 @@ class TrackSegment(var z: Float) {
     val scenery = mutableListOf<SceneryObj>()
 }
 
+/** Deterministic lane plan for a branch junction; geometry can consume the same plan later. */
+internal data class BranchRoutePlan(
+    val blockedLaneIndex: Int,
+    val openLaneIndices: List<Int>,
+    val bonusRouteIndex: Int
+)
+
+internal fun createBranchRoutePlan(
+    levelIndex: Int,
+    segmentIndex: Int,
+    laneCount: Int = 5
+): BranchRoutePlan? {
+    if (laneCount < 3 || segmentIndex < 12 || Math.floorMod(segmentIndex, 18) != 8) return null
+    val blocked = Math.floorMod(levelIndex + segmentIndex / 18, laneCount)
+    val open = (0 until laneCount).filter { it != blocked }
+    val bonus = Math.floorMod(segmentIndex / 18 + levelIndex * 3, open.size)
+    return BranchRoutePlan(blocked, open, bonus)
+}
+
 data class TrailParticle(
     var active: Boolean = false,
     var kind: TrailKind = TrailKind.DOT,
@@ -2815,12 +2834,12 @@ class CandyRushEngine(
         // Every world gets recurring branching choices. The blocked lane rotates by level,
         // so the open paths and the safer / higher-reward side vary as players progress.
         // The main road remains continuous, but each branch is a distinct playable lane route.
-        val branchRouteSegment = segIndex >= 12 && Math.floorMod(segIndex, 18) == 8
-        if (branchRouteSegment) {
-            val blockedLaneIndex = Math.floorMod(lv.index + segIndex / 18, laneOptions.size)
+        val branchPlan = createBranchRoutePlan(lv.index, segIndex, laneOptions.size)
+        if (branchPlan != null) {
+            val blockedLaneIndex = branchPlan.blockedLaneIndex
             val blockedX = laneOptions[blockedLaneIndex]
-            val routeXs = laneOptions.filterIndexed { index, _ -> index != blockedLaneIndex }
-            val bonusRouteIndex = Math.floorMod(segIndex / 18 + lv.index * 3, routeXs.size)
+            val routeXs = branchPlan.openLaneIndices.map { laneOptions[it] }
+            val bonusRouteIndex = branchPlan.bonusRouteIndex
             // Four open routes weave gently across the road: each route bends toward
             // its neighboring lane, then returns, making the candy trails read like turns.
             for (i in 0 until 7) {
@@ -3021,7 +3040,7 @@ class CandyRushEngine(
             segIndex > 0 && Math.floorMod(segIndex, 28) == 0
         // Give new runs a gentle opening and preserve a readable reaction window between hazards.
         // Alternate obstacle rows with clear rows; the first 6 segments remain a tutorial runway.
-        val branchRouteSegment = segIndex >= 12 && Math.floorMod(segIndex, 18) == 8
+        val branchRouteSegment = createBranchRoutePlan(save.currentLevel().index, segIndex) != null
         if ((segIndex < 6 || segIndex % 2 == 1 || branchRouteSegment) && !bossRun) return
         val diff = (score / 4200f).coerceIn(0f, 1f)
         // Start with one obstacle; add a second only occasionally as difficulty rises.
