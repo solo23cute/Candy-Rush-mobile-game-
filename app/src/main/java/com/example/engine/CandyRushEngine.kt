@@ -2750,15 +2750,37 @@ class CandyRushEngine(
             }
         }
 
-        // Secret side-route: a deliberately offset gem trail rewards players who explore the edge lane.
-        val secretRouteSegment = Math.floorMod(segIndex, 11) == 7
-        if (secretRouteSegment) {
-            val routeSide = if (Random.nextBoolean()) -1f else 1f
+        // Branching route choice: two readable side paths split around a center-lane blocker.
+        // The left path is the safer coin trail; the right path offers higher-value sparks.
+        // Swap the rewards on alternating branches so players cannot follow one side blindly.
+        val branchRouteSegment = segIndex >= 12 && Math.floorMod(segIndex, 18) == 8
+        if (branchRouteSegment) {
+            val leftIsBonus = Math.floorMod(segIndex / 18, 2) == 1
             for (i in 0 until 5) {
-                seg.pickups.add(PickupObj(PickupKind.SPARK, routeSide * 6.2f, 1.25f, 5.2f - i * 2.15f))
+                val routeZ = 5.2f - i * 2.15f
+                seg.pickups.add(
+                    PickupObj(
+                        if (leftIsBonus) PickupKind.SPARK else PickupKind.COIN,
+                        -5.3f,
+                        1.25f,
+                        routeZ,
+                        variant = i % 4
+                    )
+                )
+                seg.pickups.add(
+                    PickupObj(
+                        if (leftIsBonus) PickupKind.COIN else PickupKind.SPARK,
+                        5.3f,
+                        1.25f,
+                        routeZ,
+                        variant = (i + 2) % 4
+                    )
+                )
             }
-            // A short arch marker makes the optional side route easier to spot.
-            seg.scenery.add(SceneryObj(SceneryKind.ARCHWAY, routeSide * 7.6f, 0f, 0f, 0.72f, variant = 1))
+            // Matching route arches frame the two choices; the center blocker makes the split legible.
+            seg.scenery.add(SceneryObj(SceneryKind.ARCHWAY, -7.6f, 0f, 0f, 0.72f, variant = 1))
+            seg.scenery.add(SceneryObj(SceneryKind.ARCHWAY, 7.6f, 0f, 0f, 0.72f, variant = 2))
+            seg.obstacles.add(ObstacleObj(ObstacleKind.BAR, 0f, 0f, 2.35f, 2.8f, variant = 1))
         }
 
         // Center lollipop coin / collectible
@@ -2816,7 +2838,7 @@ class CandyRushEngine(
             if (avoidX == null) avoidX = px
         }
 
-        // Obstacles
+        // Obstacles. Branch segments already contain a deliberate center divider.
         addObstacles(seg, avoidX, segIndex)
 
         // Entry bouncy cupcakes
@@ -2836,7 +2858,8 @@ class CandyRushEngine(
             segIndex > 0 && Math.floorMod(segIndex, 28) == 0
         // Give new runs a gentle opening and preserve a readable rhythm between hazards.
         // Every third segment is completely clear; the first 6 segments are a tutorial runway.
-        if ((segIndex < 6 || segIndex % 3 == 2) && !bossRun) return
+        val branchRouteSegment = segIndex >= 12 && Math.floorMod(segIndex, 18) == 8
+        if ((segIndex < 6 || segIndex % 3 == 2 || branchRouteSegment) && !bossRun) return
         val diff = (score / 4200f).coerceIn(0f, 1f)
         // Start with one obstacle; add a second only occasionally as difficulty rises.
         // A third obstacle is reserved for later high-score runs and remains lane-separated.
