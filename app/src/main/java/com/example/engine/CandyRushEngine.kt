@@ -3482,7 +3482,7 @@ class CandyRushEngine(
 
     private fun freeLaneWidth(blockers: List<Pair<Float, Float>>): Float {
         val blocked = blockers.map { (bx, br) ->
-            (bx - PhysicsConfig.obstacleCollisionRadius(br)) to (bx + PhysicsConfig.obstacleCollisionRadius(br))
+            (bx - (br + PhysicsConfig.BALL_R * 0.9f)) to (bx + (br + PhysicsConfig.BALL_R * 0.9f))
         }.sortedBy { it.first }
         var cursor = -PhysicsConfig.HALF_W
         var best = 0f
