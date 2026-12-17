@@ -623,7 +623,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
         applyHeroSkin(updated)
         val itemName = if (isSkin) GameCatalog.allSkins(cur.hasCustomSkin).first { it.id == id }.name
             else GameCatalog.TRAILS.first { it.id == id }.name
-        showToast(if (purchased) "$itemName purchased and equipped!" else "$itemName equipped.")
+        showToast(if (transaction.purchased) "$itemName purchased and equipped!" else "$itemName equipped.")
     }
 
     /** Opens or closes the skin list of one custom model. */
@@ -1285,7 +1285,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
         val updated = transaction.save
         updateSaveAndSync(updated)
         glRenderer.updatePickupStyles(updated.coin, updated.gem)
-        showToast(if (purchased) "${item.name} purchased and equipped!" else "${item.name} equipped.")
+        showToast(if (transaction.purchased) "${item.name} purchased and equipped!" else "${item.name} equipped.")
     }
 
     // ------------------------------------------------------------------
