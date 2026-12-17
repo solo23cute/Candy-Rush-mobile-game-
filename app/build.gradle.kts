@@ -58,6 +58,8 @@ android {
             signingConfig = signingConfigs.getByName("release")
         }
         debug {
+            // Keep the QA build installable beside the existing production app.
+            applicationIdSuffix = ".test"
             signingConfig = signingConfigs.getByName("debug")
         }
     }
