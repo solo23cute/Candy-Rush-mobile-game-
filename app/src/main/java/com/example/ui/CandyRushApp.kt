@@ -365,12 +365,12 @@ fun CandyRushApp(
     }
 }
 
-/** Where floating combo callouts appear. Each new one takes the next spot, away from the score and multiplier. */
+/** Bonus feedback stays in the lower play area, clear of the score and multiplier HUD. */
 private val calloutSpots: List<Alignment> = listOf(
-    BiasAlignment(0f, -0.5f),
-    BiasAlignment(-0.42f, -0.1f),
-    BiasAlignment(0.3f, -0.22f),
-    BiasAlignment(-0.1f, 0.12f)
+    BiasAlignment(0f, 0.34f),
+    BiasAlignment(-0.28f, 0.25f),
+    BiasAlignment(0.28f, 0.25f),
+    BiasAlignment(0f, 0.48f)
 )
 
 /** 1 during the day, 0 during the night, matching the sky day and night cycle. */
@@ -885,30 +885,70 @@ private fun GameHud(
 
             }
 
-            // Floating combo callouts: small, and each new one appears in a different spot
-            // so consecutive callouts do not cover each other or the multiplier.
+            // Bonus feedback appears near the lower play area as candy is collected.
+            // It never shares the score/multiplier row, and the compact chip leaves the track visible.
             val calloutSpot = calloutSpots[Math.floorMod(hud.comboCalloutId, calloutSpots.size.toLong()).toInt()]
             AnimatedVisibility(
                 visible = !hud.comboCalloutText.isNullOrEmpty(),
-                modifier = Modifier.align(calloutSpot),
-                enter = fadeIn(tween(100)) + scaleIn(initialScale = 0.72f),
-                exit = fadeOut(tween(220)) + scaleOut(targetScale = 0.9f)
+                modifier = Modifier
+                    .align(calloutSpot)
+                    .padding(horizontal = 12.dp),
+                enter = fadeIn(tween(120)) + scaleIn(initialScale = 0.78f) + slideInVertically { it / 3 },
+                exit = fadeOut(tween(180)) + scaleOut(targetScale = 0.88f) + slideOutVertically { -it / 4 }
             ) {
                 Surface(
-                    shape = RoundedCornerShape(999.dp),
-                    color = Color(0xB321124A),
-                    border = BorderStroke(1.5.dp, CandyPalette.GoldTop),
-                    shadowElevation = 4.dp,
+                    shape = RoundedCornerShape(22.dp),
+                    color = Color.Transparent,
+                    border = BorderStroke(1.5.dp, Color(0xFFFFE58A)),
+                    shadowElevation = 10.dp,
                     modifier = Modifier.testTag("combo_callout_pill")
                 ) {
-                    CandyBrickBreakCallout(
-                        text = hud.comboCalloutText.orEmpty(),
-                        calloutId = hud.comboCalloutId,
-                        candyCrushActive = hud.candyCrushActive,
-                        fontSize = 15.sp,
-                        strokeWidthDp = 2.2.dp,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                    )
+                    Row(
+                        modifier = Modifier
+                            .background(
+                                Brush.horizontalGradient(
+                                    listOf(Color(0xF52A155C), Color(0xF56B278C), Color(0xF52A155C))
+                                )
+                            )
+                            .padding(horizontal = 14.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(text = "🍬", fontSize = 20.sp)
+                        Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
+                            Text(
+                                text = "BONUS",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    letterSpacing = 1.4.sp
+                                ),
+                                color = Color(0xFFFFE58A)
+                            )
+                            CandyBrickBreakCallout(
+                                text = hud.comboCalloutText.orEmpty(),
+                                calloutId = hud.comboCalloutId,
+                                candyCrushActive = hud.candyCrushActive,
+                                fontSize = 16.sp,
+                                strokeWidthDp = 2.4.dp
+                            )
+                        }
+                        if (hud.multiplier > 1) {
+                            Surface(
+                                shape = RoundedCornerShape(999.dp),
+                                color = Color(0xFFFFD65C),
+                                shadowElevation = 2.dp
+                            ) {
+                                Text(
+                                    text = "×${hud.multiplier}",
+                                    color = Color(0xFF51206F),
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.Black,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                )
+                            }
+                        }
+                    }
                 }
             }
 
