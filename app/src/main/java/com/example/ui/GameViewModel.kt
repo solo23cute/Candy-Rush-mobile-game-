@@ -242,6 +242,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
             val canClaim = loadedSave.canClaimDaily(today)
             val nextIdx = loadedSave.nextDailyDayIndex(today)
             audio.setSoundState(loadedSave.soundEnabled, loadedSave.musicEnabled)
+            audio.setMusicVolume(loadedSave.musicVolume)
 
             val patternThumbs = withContext(Dispatchers.Default) {
                 GameCatalog.LAB_PATTERNS.associate { pat ->
@@ -363,6 +364,16 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
         updateSaveAndSync(cur.copy(soundEnabled = effects, musicEnabled = music))
         if (effects) audio.sfxUiClick()
         showToast(label)
+    }
+
+    fun previewMusicVolume(volume: Float) {
+        val safe = volume.coerceIn(0f, 1f)
+        audio.setMusicVolume(safe)
+        _uiState.update { it.copy(save = it.save.copy(musicVolume = safe)) }
+    }
+
+    fun commitMusicVolume() {
+        persistSave(_uiState.value.save)
     }
 
     /** Music pauses while the app is in the background. */
