@@ -81,6 +81,22 @@ def built_in_models() -> list[dict[str, object]]:
         sys.exit(f"models_eye_check: duplicate built-in character ids: {', '.join(duplicates)}")
     if len(models) < 24:
         sys.exit(f"models_eye_check: expected at least 24 built-in 3D characters, found {len(models)}")
+    asset_refs = [str(model["glb"]) for model in models]
+    duplicate_assets = sorted({path for path in asset_refs if asset_refs.count(path) > 1})
+    if duplicate_assets:
+        sys.exit(f"models_eye_check: multiple built-in characters share model assets: {', '.join(duplicate_assets)}")
+    packaged_models = {
+        path.relative_to(ASSETS).as_posix()
+        for path in (ASSETS / "models").glob("*.glb")
+    }
+    registered_models = set(asset_refs)
+    missing_models = sorted(registered_models - packaged_models)
+    unregistered_models = sorted(packaged_models - registered_models)
+    if missing_models:
+        sys.exit(f"models_eye_check: registered models missing from app assets: {', '.join(missing_models)}")
+    if unregistered_models:
+        sys.exit(f"models_eye_check: packaged GLBs are not registered in the game: {', '.join(unregistered_models)}")
+    print(f"PASS: all {len(packaged_models)} packaged character GLBs are registered exactly once")
     return models
 
 
