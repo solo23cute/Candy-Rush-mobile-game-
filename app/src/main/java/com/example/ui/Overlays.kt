@@ -1055,6 +1055,7 @@ fun LevelsOverlay(
     }
     val curLevel = save.currentLevel()
     val dailyLevel = GameCatalog.dailyChallengeLevel()
+    val weatherLevel = GameCatalog.dailyWeatherChallengeLevel()
 
     Box(
         modifier = Modifier
@@ -1221,6 +1222,30 @@ fun LevelsOverlay(
                             best = save.levelBest[dailyLevel.id] ?: 0,
                             plushThumb = plushThumb,
                             onClick = { onSelectLevel(dailyLevel.id) }
+                        )
+                    }
+                    item(key = "daily_weather_header") {
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(
+                                text = "TODAY'S WEATHER RUN",
+                                style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp, fontWeight = FontWeight.Black),
+                                color = Color(0xFF9DEBFF)
+                            )
+                            Text(
+                                text = "A daily-changing weather course · ${weatherLevel.name}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = Color.White.copy(alpha = 0.9f)
+                            )
+                        }
+                    }
+                    item(key = "daily_weather_level") {
+                        LevelRow(
+                            level = weatherLevel,
+                            isOpen = true,
+                            isSelected = save.level == weatherLevel.id,
+                            best = save.levelBest[weatherLevel.id] ?: 0,
+                            plushThumb = plushThumb,
+                            onClick = { onSelectLevel(weatherLevel.id) }
                         )
                     }
                     items(GameCatalog.LEVELS, key = { it.id }) { lv ->
