@@ -2750,37 +2750,45 @@ class CandyRushEngine(
             }
         }
 
-        // Branching route choice: two readable side paths split around a center-lane blocker.
-        // The left path is the safer coin trail; the right path offers higher-value sparks.
-        // Swap the rewards on alternating branches so players cannot follow one side blindly.
+        // Every world gets recurring branching choices. The blocked lane rotates by level,
+        // so the open paths and the safer / higher-reward side vary as players progress.
+        // The main road remains continuous, but each branch is a distinct playable lane route.
         val branchRouteSegment = segIndex >= 12 && Math.floorMod(segIndex, 18) == 8
         if (branchRouteSegment) {
-            val leftIsBonus = Math.floorMod(segIndex / 18, 2) == 1
-            for (i in 0 until 5) {
-                val routeZ = 5.2f - i * 2.15f
-                seg.pickups.add(
-                    PickupObj(
-                        if (leftIsBonus) PickupKind.SPARK else PickupKind.COIN,
-                        -5.3f,
-                        1.25f,
-                        routeZ,
-                        variant = i % 4
+            val blockedLaneIndex = Math.floorMod(lv.index, laneOptions.size)
+            val blockedX = laneOptions[blockedLaneIndex]
+            val routeXs = laneOptions.filterIndexed { index, _ -> index != blockedLaneIndex }
+            val bonusRouteIndex = Math.floorMod(segIndex / 18 + lv.index, routeXs.size)
+            for (i in 0 until 6) {
+                val routeZ = 5.4f - i * 2.0f
+                routeXs.forEachIndexed { routeIndex, routeX ->
+                    val isBonusRoute = routeIndex == bonusRouteIndex
+                    seg.pickups.add(
+                        PickupObj(
+                            if (isBonusRoute) PickupKind.SPARK else PickupKind.COIN,
+                            routeX,
+                            1.25f + if (isBonusRoute) 0.18f else 0f,
+                            routeZ,
+                            variant = (i + routeIndex + lv.index) % 6
+                        )
                     )
-                )
-                seg.pickups.add(
-                    PickupObj(
-                        if (leftIsBonus) PickupKind.COIN else PickupKind.SPARK,
-                        5.3f,
-                        1.25f,
-                        routeZ,
-                        variant = (i + 2) % 4
+                }
+            }
+            // Distinct entry arches make the two available routes obvious from a distance.
+            routeXs.forEachIndexed { routeIndex, routeX ->
+                seg.scenery.add(
+                    SceneryObj(
+                        SceneryKind.ARCHWAY,
+                        routeX * 1.43f,
+                        0f,
+                        0f,
+                        0.72f,
+                        variant = routeIndex + 1
                     )
                 )
             }
-            // Matching route arches frame the two choices; the center blocker makes the split legible.
-            seg.scenery.add(SceneryObj(SceneryKind.ARCHWAY, -7.6f, 0f, 0f, 0.72f, variant = 1))
-            seg.scenery.add(SceneryObj(SceneryKind.ARCHWAY, 7.6f, 0f, 0f, 0.72f, variant = 2))
-            seg.obstacles.add(ObstacleObj(ObstacleKind.BAR, 0f, 0f, 2.35f, 2.8f, variant = 1))
+            // The closed lane is blocked; the other two lanes remain open and collectible.
+            seg.obstacles.add(ObstacleObj(ObstacleKind.BAR, blockedX, 0f, 2.35f, 2.8f, variant = 1))
         }
 
         // Center lollipop coin / collectible
