@@ -10,7 +10,7 @@ class BranchRoutePlanTest {
     @Test
     fun branchJunctionsOfferFourOpenLanesAndOneBlockedLane() {
         for (level in 0 until 300) {
-            for (segment in listOf(8, 26, 44, 62, 80, 98)) {
+            for (segment in listOf(26, 44, 62, 80, 98, 116)) {
                 val plan = createBranchRoutePlan(level, segment)
                 assertTrue("Expected a branch plan at segment $segment", plan != null)
                 assertEquals(4, plan!!.openLaneIndices.size)
