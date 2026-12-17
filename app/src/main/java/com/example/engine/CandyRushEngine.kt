@@ -2777,7 +2777,8 @@ class CandyRushEngine(
 
                 // Add one extra signature prop on alternating segments. This raises the
                 // landmark variety without doubling the scenery workload on every segment.
-                if (segIndex % 2 == 0) {
+                val segmentOrdinal = Math.round(-seg.z / PhysicsConfig.SEG_LEN)
+                if (Math.floorMod(segmentOrdinal, 2) == 0) {
                     newSetAccentKind(lv.themeIndex)?.let { accent ->
                         addLandmark(accent, 10f, 14f, 0f, 0.85f, 1.1f, 3)
                     }
