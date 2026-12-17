@@ -32,6 +32,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -42,6 +43,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -488,12 +490,13 @@ private fun GameHud(
     val isInRun = hud.mode == GameMode.INTRO || hud.mode == GameMode.PLAYING || hud.mode == GameMode.PAUSED || hud.mode == GameMode.FALLING
     val nf = remember { NumberFormat.getIntegerInstance(Locale.US) }
 
-    Box(
+    BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
             .statusBarsPadding()
             .padding(horizontal = 14.dp, vertical = 12.dp)
     ) {
+        val compactHud = maxWidth < 380.dp || maxHeight < 620.dp
         if (isMenu) {
             // Top-Left Sound + Quit buttons on Menu
             Row(
@@ -529,8 +532,8 @@ private fun GameHud(
             // Top-Left Cluster: purple SCORE pill, multiplier pill with candy icons, coin pill, power-ups
             val multLabel = stringResource(R.string.label_multiplier)
             Column(
-                modifier = Modifier.align(Alignment.TopStart),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
+                modifier = Modifier.align(Alignment.TopStart).widthIn(max = if (compactHud) 166.dp else 260.dp),
+                verticalArrangement = Arrangement.spacedBy(if (compactHud) 4.dp else 6.dp),
                 horizontalAlignment = Alignment.Start
             ) {
                 Surface(
@@ -541,9 +544,9 @@ private fun GameHud(
                 ) {
                     CandyPopScoreText(
                         score = hud.score,
-                        fontSize = 28.sp,
+                        fontSize = if (compactHud) 22.sp else 28.sp,
                         fontFamily = TitanOneFontFamily,
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 5.dp)
+                        modifier = Modifier.padding(horizontal = if (compactHud) 9.dp else 14.dp, vertical = 5.dp)
                     )
                 }
 
@@ -571,12 +574,12 @@ private fun GameHud(
                         }
                 ) {
                     Column(
-                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp),
+                        modifier = Modifier.padding(horizontal = if (compactHud) 5.dp else 9.dp, vertical = 3.dp),
                         verticalArrangement = Arrangement.spacedBy(2.dp)
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(9.dp)
+                            horizontalArrangement = Arrangement.spacedBy(if (compactHud) 4.dp else 9.dp)
                         ) {
                             val candyColors = listOf(
                                 Color(0xFFFF4D8D),
@@ -589,13 +592,13 @@ private fun GameHud(
                                     WrappedCandyGlyph(
                                         color = col,
                                         active = idx < hud.multiplierCandies,
-                                        modifier = Modifier.size(15.dp)
+                                        modifier = Modifier.size(if (compactHud) 11.dp else 15.dp)
                                     )
                                 }
                             }
                             CandyBouncingText(
                                 text = "x${hud.multiplier} $multLabel",
-                                fontSize = 15.sp,
+                                fontSize = if (compactHud) 12.sp else 15.sp,
                                 fontFamily = FredokaFontFamily,
                                 fillColors = listOf(Color(0xFFFFF9AD), Color(0xFFFFC138)),
                                 outlineColor = Color(0xFF4A1242),
@@ -624,7 +627,7 @@ private fun GameHud(
 
                         if (hud.comboRank.isNotEmpty() || hud.comboStreak > 0) {
                             Row(
-                                modifier = Modifier.width(150.dp),
+                                modifier = Modifier.width(if (compactHud) 126.dp else 150.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
@@ -632,7 +635,7 @@ private fun GameHud(
                                     Text(
                                         text = hud.comboRank,
                                         style = MaterialTheme.typography.labelSmall.copy(
-                                            fontSize = 15.sp,
+                                            fontSize = if (compactHud) 11.sp else 15.sp,
                                             fontWeight = FontWeight.Bold
                                         ),
                                         color = if (hud.candyCrushActive) CandyPalette.GoldTop else Color(0xFFE6FBFF)
@@ -686,7 +689,7 @@ private fun GameHud(
                         GoldCoinBadge(modifier = Modifier.size(22.dp))
                         CandyBouncingText(
                             text = nf.format(hud.gemsDisplay),
-                            fontSize = 18.sp,
+                            fontSize = if (compactHud) 14.sp else 18.sp,
                             fillColors = listOf(Color.White, Color(0xFFFFEEA0)),
                             outlineColor = Color(0xFF4B1F7A),
                             bounceDp = 3f,
@@ -749,7 +752,7 @@ private fun GameHud(
                         ) {
                             CandyBouncingText(
                                 text = stringResource(R.string.label_candy_crush_active),
-                                fontSize = 24.sp,
+                                fontSize = if (compactHud) 16.sp else 24.sp,
                                 outlineColor = Color(0xFF4D093A),
                                 bounceDp = 4f,
                                 tiltDeg = 8f,
@@ -779,7 +782,7 @@ private fun GameHud(
 
             // Top-Right Cluster: blue distance pill + candy-cane pause ring
             Column(
-                modifier = Modifier.align(Alignment.TopEnd),
+                modifier = Modifier.align(Alignment.TopEnd).widthIn(max = if (compactHud) 122.dp else 210.dp),
                 horizontalAlignment = Alignment.End,
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
@@ -798,11 +801,11 @@ private fun GameHud(
                                 Brush.horizontalGradient(listOf(Color(0xFFA8E6FF), Color(0xFF3FA9F5)))
                             )
                             .border(3.dp, Color.White, RoundedCornerShape(999.dp))
-                            .padding(horizontal = 20.dp, vertical = 6.dp)
+                            .padding(horizontal = if (compactHud) 8.dp else 20.dp, vertical = 6.dp)
                     ) {
                         CandyBouncingText(
                             text = "${nf.format(hud.distanceMeters)} m",
-                            fontSize = 18.sp,
+                            fontSize = if (compactHud) 13.sp else 18.sp,
                             fillColors = listOf(Color.White, Color(0xFFE6F7FF)),
                             outlineColor = Color(0xFF1A2A54),
                             bounceDp = 3f,
@@ -820,13 +823,13 @@ private fun GameHud(
                     soundEnabled = uiState.save.soundEnabled,
                     musicEnabled = uiState.save.musicEnabled,
                     onClick = onToggleSound,
-                    modifier = Modifier.size(44.dp)
+                    modifier = Modifier.size(if (compactHud) 38.dp else 44.dp)
                 )
 
                 Surface(
                     onClick = onPauseClick,
                     modifier = Modifier
-                        .size(52.dp)
+                        .size(if (compactHud) 44.dp else 52.dp)
                         .semantics { contentDescription = "Pause game" }
                         .testTag("pause_button"),
                     shape = CircleShape,
@@ -838,7 +841,7 @@ private fun GameHud(
                             .fillMaxSize()
                             .drawBehind {
                                 // Red & white candy-cane ring around the button
-                                val ringWidth = 10.dp.toPx()
+                                val ringWidth = (if (compactHud) 8.dp else 10.dp).toPx()
                                 val segments = 12
                                 val sweep = 360f / segments
                                 for (i in 0 until segments) {
@@ -865,7 +868,7 @@ private fun GameHud(
                             Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                                 Box(
                                     modifier = Modifier
-                                        .size(width = 6.dp, height = 18.dp)
+                                        .size(width = if (compactHud) 5.dp else 6.dp, height = if (compactHud) 15.dp else 18.dp)
                                         .clip(RoundedCornerShape(4.dp))
                                         .background(Color.White)
                                 )
@@ -955,7 +958,7 @@ private fun GameHud(
             Column(
                 modifier = Modifier
                     .align(Alignment.CenterEnd)
-                    .padding(top = 40.dp, end = 4.dp)
+                    .padding(top = if (compactHud) 28.dp else 40.dp, end = 2.dp)
                     .semantics {
                         contentDescription = "Candy boost: $boostPercent percent"
                     }
@@ -987,12 +990,12 @@ private fun GameHud(
                         modifier = Modifier.testTag("candy_boost_ready_label")
                     )
                 }
-                Box(modifier = Modifier.width(38.dp).height(176.dp)) {
+                Box(modifier = Modifier.width(34.dp).height(if (compactHud) 132.dp else 176.dp)) {
                     Box(
                         modifier = Modifier
                             .align(Alignment.TopCenter)
-                            .width(30.dp)
-                            .height(176.dp)
+                            .width(26.dp)
+                            .height(if (compactHud) 132.dp else 176.dp)
                             .clip(RoundedCornerShape(999.dp))
                             .background(Color(0x8C101830))
                             .border(3.dp, Color.White, RoundedCornerShape(999.dp))
@@ -1022,7 +1025,7 @@ private fun GameHud(
                     Box(
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
-                            .size(38.dp)
+                            .size(if (compactHud) 30.dp else 38.dp)
                             .clip(CircleShape)
                             .background(
                                 Brush.verticalGradient(listOf(Color(0xFFFF7AE0), Color(0xFFB366FF)))
