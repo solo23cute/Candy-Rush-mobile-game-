@@ -186,6 +186,14 @@ internal fun createBranchRoutePlan(
     return BranchRoutePlan(blocked, open, bonus, airborne)
 }
 
+/** X position of a branch reward along the same fan-out centerline drawn by the renderer. */
+internal fun branchRoutePickupX(targetLaneX: Float, sampleIndex: Int): Float {
+    val sample = sampleIndex.coerceIn(0, 6)
+    // Pickups occupy z=+6..-6 while the rendered route deck spans z=+9..-9.
+    val routeProgress = 1f / 6f + sample / 9f
+    return targetLaneX * 0.88f * routeProgress
+}
+
 data class TrailParticle(
     var active: Boolean = false,
     var kind: TrailKind = TrailKind.DOT,
@@ -3042,18 +3050,15 @@ class CandyRushEngine(
             )
             val routeXs = branchPlan.openLaneIndices.map { laneOptions[it] }
             val bonusRouteIndex = branchPlan.bonusRouteIndex
-            // Four open routes weave gently across the road: each route bends toward
-            // its neighboring lane, then returns, making the candy trails read like turns.
+            // Reward trails follow the exact fan-out centerlines of the 3D route decks.
+            // This keeps the collectible paths aligned with the visible branches instead of
+            // leaving rewards on the old straight lane centers.
             for (i in 0 until 7) {
                 val routeZ = 6.0f - i * 2.0f
                 routeXs.forEachIndexed { routeIndex, routeX ->
                     val isBonusRoute = routeIndex == bonusRouteIndex
                     val isAirborneRoute = routeIndex == branchPlan.airborneRouteIndex
-                    val neighbor = routeXs[(routeIndex + if (i % 2 == 0) 1 else routeXs.lastIndex) % routeXs.size]
-                    val weave = if (i % 2 == 0) 0.22f else 0.10f
-                    // Interpolate toward the neighboring lane without reversing its direction.
-                    val pathX = (routeX * (1f - weave) + neighbor * weave)
-                        .coerceIn(-6.5f, 6.5f)
+                    val pathX = branchRoutePickupX(routeX, i)
                     seg.pickups.add(
                         PickupObj(
                             if (isBonusRoute) PickupKind.SPARK else PickupKind.COIN,
