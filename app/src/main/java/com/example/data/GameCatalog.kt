@@ -1460,7 +1460,7 @@ object GameCatalog {
     private val FESTIVAL_THEME_INDICES = intArrayOf(
         80, 61, 45, 24, 1, 57, 32, 81, 36, 75,
         9, 29, 39, 68, 80, 69, 55, 79, 60, 52,
-        78, 60
+        78, 43
     )
 
     fun isFestivalLevel(levelIndex: Int): Boolean =
