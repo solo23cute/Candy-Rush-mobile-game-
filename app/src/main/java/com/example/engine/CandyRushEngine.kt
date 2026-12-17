@@ -2868,6 +2868,16 @@ class CandyRushEngine(
                     )
                 }
             }
+            // The airborne route has its own launch ramp, so its elevated reward trail
+            // is a deliberate jump choice rather than an unreachable decoration.
+            seg.boosters.add(
+                BoosterObj(
+                    BoosterKind.RAMP,
+                    routeXs[branchPlan.airborneRouteIndex],
+                    -1.5f,
+                    1.0f
+                )
+            )
             // A short zig-zag lead-in guides runners toward the route split.
             for (i in 0 until 4) {
                 val leadLane = (blockedLaneIndex + i + 1) % laneOptions.size
