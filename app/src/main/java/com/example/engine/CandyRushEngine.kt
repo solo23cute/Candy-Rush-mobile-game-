@@ -2884,6 +2884,18 @@ class CandyRushEngine(
         if (branchPlan != null) {
             val blockedLaneIndex = branchPlan.blockedLaneIndex
             val blockedX = laneOptions[blockedLaneIndex]
+            // The red-marked lane is a real blocked route, not just a painted warning stripe.
+            // Its compact hitbox leaves the neighboring route lanes clear.
+            seg.obstacles.add(
+                ObstacleObj(
+                    kind = ObstacleKind.FENCE,
+                    x = blockedX,
+                    z = 0f,
+                    hitRadius = 1.05f,
+                    top = 2.0f,
+                    variant = 2
+                )
+            )
             val routeXs = branchPlan.openLaneIndices.map { laneOptions[it] }
             val bonusRouteIndex = branchPlan.bonusRouteIndex
             // Four open routes weave gently across the road: each route bends toward
