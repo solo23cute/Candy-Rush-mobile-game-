@@ -1113,6 +1113,9 @@ fun LevelsOverlay(
                 Image(
                     painter = painterResource(
                         when {
+                            GameCatalog.isFestivalLevel(curLevel.index) -> festivalLevelBanners[
+                                GameCatalog.festivalStyle(curLevel.index).coerceIn(festivalLevelBanners.indices)
+                            ]
                             curLevel.index >= GameCatalog.NEW_SETS3_FIRST_INDEX -> newSetBanners[
                                 GameCatalog.NEW_SETS_COUNT + GameCatalog.NEW_SETS2_COUNT +
                                     ((curLevel.index - GameCatalog.NEW_SETS3_FIRST_INDEX) / 10)
@@ -1373,6 +1376,32 @@ fun StageToastBanner(message: String?) {
         }
     }
 }
+
+/** Banner art ordered to match the 22 art-directed festival stage names. */
+private val festivalLevelBanners = listOf(
+    R.drawable.level_design_ringed_galaxy_planets,
+    R.drawable.level_design_lava_caverns,
+    R.drawable.level_design_donut_factory,
+    R.drawable.level_design_cupcake_house,
+    R.drawable.level_design_garden,
+    R.drawable.level_design_crystal_kingdom,
+    R.drawable.level_design_sugar_metropolis,
+    R.drawable.level_design_moonlit_star_stairway,
+    R.drawable.level_design_marshmallow_meltdown,
+    R.drawable.level_design_rainbow_arch_clouds,
+    R.drawable.level_design_candy_rainbow_road,
+    R.drawable.level_design_gummy_parade,
+    R.drawable.level_design_neon_candy_arcade,
+    R.drawable.level_design_sunken_pearl_palace,
+    R.drawable.level_design_ringed_galaxy_planets,
+    R.drawable.level_design_sakura_shrine_bridge,
+    R.drawable.level_design_dragon_palace,
+    R.drawable.level_design_violet_crystal_cavern,
+    R.drawable.level_design_carnival_pier,
+    R.drawable.level_design_celestial_temple,
+    R.drawable.level_design_golden_dragon_gate,
+    R.drawable.level_design_cotton_candy_carnival
+)
 
 /** Level banner art for the new biome sets, in order: 13, then 10, then 5. */
 private val newSetBanners = listOf(
