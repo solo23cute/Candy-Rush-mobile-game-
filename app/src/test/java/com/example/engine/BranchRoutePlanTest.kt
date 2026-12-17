@@ -34,6 +34,21 @@ class BranchRoutePlanTest {
     }
 
     @Test
+    fun routePlannerSupportsDifferentLaneCountsWithoutLosingDistinctChoices() {
+        for (laneCount in 3..8) {
+            for (level in 0 until 40) {
+                val plan = createBranchRoutePlan(level, 26, laneCount)
+                    ?: throw AssertionError("Expected a plan for $laneCount lanes")
+                assertEquals(laneCount - 1, plan.openLaneIndices.size)
+                assertTrue(plan.bonusRouteIndex in plan.openLaneIndices.indices)
+                assertTrue(plan.airborneRouteIndex in plan.openLaneIndices.indices)
+                assertNotEquals(plan.bonusRouteIndex, plan.airborneRouteIndex)
+                assertEquals(laneCount, (plan.openLaneIndices + plan.blockedLaneIndex).distinct().size)
+            }
+        }
+    }
+
+    @Test
     fun blockedAndBonusRoutesVaryAcrossLevelsAndJunctions() {
         val first = createBranchRoutePlan(0, 26)!!
         val nextLevel = createBranchRoutePlan(1, 26)!!
