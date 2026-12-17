@@ -6,6 +6,7 @@ import android.opengl.GLES30
 import android.opengl.GLSurfaceView
 import android.opengl.GLUtils
 import android.opengl.Matrix
+import com.example.data.CandyWeather
 import com.example.data.GameCatalog
 import com.example.data.GameMode
 import com.example.data.PhysicsConfig
@@ -1238,9 +1239,8 @@ class CandyRushGLRenderer(
         // Track foundation sponge + chocolate-rimmed base
         drawMesh(mBox, tex = spongeTex[ti], tx = 0f, ty = -2.4f, tz = sz, sx = PhysicsConfig.ROAD_W + 0.4f, sy = 4.6f, sz = PhysicsConfig.SEG_LEN, uvRepX = 3f, uvRepY = 1f)
 
-        // 3-Lane Candy Surface:
-        // Left & Right lanes = warm diagonal striped wafer planks (metropolis: all chocolate road)
-        // Center lane = segmented beveled chocolate slabs
+        // Three themed material bands form the candy road; six fine guides subdivide them
+        // into seven full-width steering lanes later in this segment renderer.
         val laneW = PhysicsConfig.ROAD_W / 3f
         val artDirectedFestival = GameCatalog.isFestivalLevel(engine.activeLevelIndex)
         val iceCreamTheme = ti == GameCatalog.ICE_CREAM_THEME_INDEX
@@ -1997,6 +1997,56 @@ class CandyRushGLRenderer(
             }
         }
 
+        // Seven clearly readable candy-running lanes span the wider road.
+        for (divider in -3..3) {
+            if (divider == 0) continue
+            val x = divider * 1.5f
+            drawMesh(
+                mBox, tx = x, ty = 0.105f, tz = sz,
+                sx = 0.045f, sy = 0.035f, sz = PhysicsConfig.SEG_LEN,
+                colorHex = 0xFFFFF4E8.toInt(), alpha = 0.42f, unlit = true
+            )
+        }
+
+        // Weather stages have lightweight, theme-colored 3D particles around the runner.
+        val weather = GameCatalog.weatherForLevel(engine.activeLevelIndex)
+        val weatherPhase = engine.t * 2.2f + sz * 0.07f
+        when (weather) {
+            CandyWeather.RAIN, CandyWeather.THUNDER -> repeat(3) { i ->
+                val x = sin(weatherPhase + i * 2.1f) * 10.4f
+                val z = sz + (i - 1) * 5.8f
+                drawMesh(mBox, tx = x, ty = 4.2f + i * 0.35f, tz = z, rz = -18f,
+                    sx = 0.035f, sy = 0.72f, sz = 0.035f,
+                    colorHex = if (weather == CandyWeather.THUNDER) 0xFFB8D9FF.toInt() else 0xFF9DDCFF.toInt(),
+                    alpha = 0.48f, unlit = true)
+            }
+            CandyWeather.SNOW -> repeat(3) { i ->
+                val x = sin(weatherPhase * 0.55f + i * 2.4f) * 10.2f
+                drawMesh(mSphere, tx = x, ty = 2.7f + sin(weatherPhase + i) * 0.8f,
+                    tz = sz + (i - 1) * 5.5f, sx = 0.16f, sy = 0.16f, sz = 0.16f,
+                    colorHex = 0xFFEAF7FF.toInt(), alpha = 0.78f, unlit = true)
+            }
+            CandyWeather.WIND -> repeat(3) { i ->
+                val x = sin(weatherPhase + i * 2f) * 9.8f
+                drawMesh(mTorusHalf, tx = x, ty = 2.3f + i * 0.45f, tz = sz + (i - 1) * 5f,
+                    ry = engine.t * 90f + i * 70f, sx = 0.28f, sy = 0.18f, sz = 0.12f,
+                    colorHex = 0xFFB9F3D0.toInt(), alpha = 0.52f, unlit = true)
+            }
+            CandyWeather.SANDSTORM -> repeat(3) { i ->
+                val x = sin(weatherPhase * 0.8f + i * 1.7f) * 10f
+                drawMesh(mSphere, tx = x, ty = 1.9f + i * 0.5f, tz = sz + (i - 1) * 5.2f,
+                    sx = 0.22f, sy = 0.12f, sz = 0.16f,
+                    colorHex = 0xFFE8C58A.toInt(), alpha = 0.44f, unlit = true)
+            }
+            CandyWeather.METEOR -> repeat(2) { i ->
+                val x = sin(weatherPhase * 0.42f + i * 2.6f) * 9.2f
+                drawMesh(mBox, tx = x, ty = 8.2f, tz = sz + (i - 1) * 7f,
+                    rz = -34f, sx = 0.10f, sy = 1.35f, sz = 0.10f,
+                    colorHex = 0xFFFFC47A.toInt(), alpha = 0.78f, unlit = true)
+            }
+            CandyWeather.CLEAR -> Unit
+        }
+
         val segmentIndex = Math.round(-sz / PhysicsConfig.SEG_LEN)
         if (createBranchRoutePlan(engine.activeLevelIndex, segmentIndex) != null) {
             drawBranchJunction(sz, engine.activeLevelIndex, segmentIndex)
@@ -2010,7 +2060,7 @@ class CandyRushGLRenderer(
      */
     private fun drawBranchJunction(segmentZ: Float, levelIndex: Int, segmentIndex: Int) {
         val plan = createBranchRoutePlan(levelIndex, segmentIndex) ?: return
-        val laneX = floatArrayOf(-5.7f, -2.85f, 0f, 2.85f, 5.7f)
+        val laneX = PhysicsConfig.RUNNER_LANE_CENTERS
         val startZ = segmentZ + 9.0f
         val endZ = segmentZ - 9.0f
 
@@ -2048,49 +2098,62 @@ class CandyRushGLRenderer(
 
         for ((routeIndex, laneIndex) in plan.openLaneIndices.withIndex()) {
             val endX = laneX[laneIndex] * 0.88f
-            val midX = endX * 0.5f
-            val midZ = (startZ + endZ) * 0.5f
-            val dx = endX
-            val dz = endZ - startZ
-            val length = kotlin.math.sqrt(dx * dx + dz * dz)
-            val angle = Math.toDegrees(Math.atan2(dx.toDouble(), dz.toDouble())).toFloat()
             val routeColor = when (routeIndex) {
                 plan.bonusRouteIndex -> 0xFFFFC928.toInt()
                 plan.airborneRouteIndex -> 0xFF22DFFF.toInt()
+                plan.secretRouteIndex -> 0xFFB66DFF.toInt()
                 else -> 0xFFFFFFFF.toInt()
             }
-            // Wider, brighter route decks with luminous side rails.
-            drawMesh(
-                mBox, tx = midX, ty = 0.34f, tz = midZ, ry = angle,
-                sx = 2.52f, sy = 0.24f, sz = length,
-                colorHex = routeColor, unlit = true
-            )
-            val angleRadians = Math.toRadians(angle.toDouble())
-            for (side in intArrayOf(-1, 1)) {
-                val edgeX = midX + side * 1.28f * Math.cos(angleRadians).toFloat()
-                val edgeZ = midZ - side * 1.28f * Math.sin(angleRadians).toFloat()
-                drawMesh(
-                    mBox, tx = edgeX, ty = 0.50f, tz = edgeZ, ry = angle,
-                    sx = 0.16f, sy = 0.28f, sz = length,
-                    colorHex = 0xFFFFFFFF.toInt(), alpha = 1f, unlit = true
-                )
+            // Build each route from short, eased mesh sections. The same deterministic curve
+            // is used by engine pickups, so the candy trail follows the visible winding deck.
+            val points = (0..8).map { step ->
+                val t = step / 8f
+                val x = branchRouteCenterX(laneX[laneIndex], t, levelIndex, segmentIndex, routeIndex)
+                val z = startZ + (endZ - startZ) * t
+                x to z
             }
-            // Three large V-shaped arrows point down each route deck.
+            for (step in 0 until points.lastIndex) {
+                val (x0, z0) = points[step]
+                val (x1, z1) = points[step + 1]
+                val midX = (x0 + x1) * 0.5f
+                val midZ = (z0 + z1) * 0.5f
+                val dx = x1 - x0
+                val dz = z1 - z0
+                val length = kotlin.math.sqrt(dx * dx + dz * dz) + 0.12f
+                val angle = Math.toDegrees(Math.atan2(dx.toDouble(), dz.toDouble())).toFloat()
+                drawMesh(
+                    mBox, tx = midX, ty = 0.34f, tz = midZ, ry = angle,
+                    sx = 2.52f, sy = 0.24f, sz = length,
+                    colorHex = routeColor, unlit = true
+                )
+                val angleRadians = Math.toRadians(angle.toDouble())
+                for (side in intArrayOf(-1, 1)) {
+                    val edgeX = midX + side * 1.28f * Math.cos(angleRadians).toFloat()
+                    val edgeZ = midZ - side * 1.28f * Math.sin(angleRadians).toFloat()
+                    drawMesh(
+                        mBox, tx = edgeX, ty = 0.50f, tz = edgeZ, ry = angle,
+                        sx = 0.13f, sy = 0.25f, sz = length,
+                        colorHex = 0xFFFFFFFF.toInt(), alpha = 0.92f, unlit = true
+                    )
+                }
+            }
+            // Three arrows sit on the curved centerline rather than on a straight chord.
             for (marker in 1..3) {
                 val t = marker / 4f
-                val markX = endX * t
+                val markX = branchRouteCenterX(endX, t, levelIndex, segmentIndex, routeIndex)
                 val markZ = startZ + (endZ - startZ) * t
+                val aheadX = branchRouteCenterX(laneX[laneIndex], (t + 0.04f).coerceAtMost(1f), levelIndex, segmentIndex, routeIndex)
+                val angle = Math.toDegrees(Math.atan2((aheadX - markX).toDouble(), (endZ - startZ).toDouble())).toFloat()
                 for (side in intArrayOf(-1, 1)) {
-                    val armX = markX + side * 0.28f * Math.cos(angleRadians).toFloat()
-                    val armZ = markZ - side * 0.28f * Math.sin(angleRadians).toFloat()
                     drawMesh(
-                        mBox, tx = armX, ty = 0.51f, tz = armZ, ry = angle + side * 32f,
+                        mBox, tx = markX + side * 0.28f, ty = 0.51f, tz = markZ,
+                        ry = angle + side * 32f,
                         sx = 0.18f, sy = 0.08f, sz = 0.78f,
                         colorHex = 0xFF4B245F.toInt(), unlit = true
                     )
                 }
             }
-            // Route identity beacon: gold = bonus, cyan = jump, white = standard route.
+            // Secret routes use a violet beacon and a subtle portal halo as a discovery cue.
             drawMesh(
                 mBox, tx = endX, ty = 1.45f, tz = endZ,
                 sx = 0.34f, sy = 1.9f, sz = 0.34f,
@@ -2098,9 +2161,17 @@ class CandyRushGLRenderer(
             )
             drawMesh(
                 mBox, tx = endX, ty = 2.48f, tz = endZ,
-                sx = 0.92f, sy = 0.18f, sz = 0.52f,
+                sx = if (routeIndex == plan.secretRouteIndex) 1.18f else 0.92f,
+                sy = 0.18f, sz = 0.52f,
                 colorHex = routeColor, unlit = true
             )
+            if (routeIndex == plan.secretRouteIndex) {
+                drawMesh(
+                    mTorusHalf, tx = endX, ty = 2.9f, tz = endZ,
+                    sx = 1.15f, sy = 1.45f, sz = 0.22f,
+                    colorHex = 0xFFCB9CFF.toInt(), alpha = 0.78f, unlit = true
+                )
+            }
         }
         // The unavailable lane is marked with a red stop bar at the route entrance.
         val blockedX = laneX[plan.blockedLaneIndex]

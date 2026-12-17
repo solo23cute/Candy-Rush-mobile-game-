@@ -16,7 +16,7 @@ permissions:
 
 jobs:
   build-apk:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: Check out the tagged commit
         uses: actions/checkout@v5
@@ -27,6 +27,9 @@ jobs:
         run: |
           set -euo pipefail
           python3 tools/spawn_sim.py | tee spawn_report.txt
+
+      - name: Check that illustrated 3D accents have renderer implementations
+        run: python3 tools/scenery_renderer_check.py
 
       - name: Check that a shop skin keeps the model eyes
         run: |
@@ -51,7 +54,7 @@ jobs:
           } | tee maker_skin_report.txt
 
       - name: Upload the spawner, eye and made-skin reports
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v6
         with:
           name: spawn-report
           path: |
@@ -113,6 +116,25 @@ jobs:
           chmod +x gradlew
           ./gradlew :app:assembleRelease --no-daemon --stacktrace
 
+      - name: Build the side-by-side QA APK
+        run: ./gradlew :app:assembleDebug --no-daemon --stacktrace
+
+      - name: Verify the side-by-side QA APK signature
+        run: |
+          set -euo pipefail
+          APKSIGNER=$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          "$APKSIGNER" verify --verbose --print-certs app/build/outputs/apk/debug/app-debug.apk | tee qa-signer.txt
+          grep -q "CN=Android Debug" qa-signer.txt
+
+      - name: Upload the side-by-side QA APK
+        uses: actions/upload-artifact@v6
+        with:
+          name: CandyRush-v1.4.44-side-by-side-test
+          path: app/build/outputs/apk/debug/app-debug.apk
+
+      # Device gameplay testing is deferred to the user's release-device test.
+      # Keep CI focused on deterministic unit tests, APK builds, and signing checks.
+
       - name: Check that the APK uses the release key
         if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/')
         run: |
@@ -134,20 +156,20 @@ jobs:
           echo "safe_ref=${SAFE_REF}" >> "$GITHUB_OUTPUT"
 
       - name: Upload the APK as a workflow artifact
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v6
         with:
           name: CandyRush-v${{ steps.apk.outputs.version }}-${{ steps.apk.outputs.safe_ref }}
           path: ${{ steps.apk.outputs.file }}
 
       - name: Write the release notes
-        if: startsWith(github.ref, 'refs/tags/') || github.ref == 'refs/heads/main'
+        if: startsWith(github.ref, 'refs/tags/')
         run: |
           set -euo pipefail
           RELEASE_TAG="v${{ steps.apk.outputs.version }}"
           python3 tools/release_notes.py --tag "${RELEASE_TAG}" --out release_notes.md
 
       - name: Publish the GitHub Release
-        if: startsWith(github.ref, 'refs/tags/') || github.ref == 'refs/heads/main'
+        if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ steps.apk.outputs.version }}

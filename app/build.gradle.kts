@@ -22,9 +22,10 @@ android {
     defaultConfig {
         applicationId = "com.aistudio.candyrush.kxmpzq"
         minSdk = 24
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         targetSdk = 35
-        versionCode = 46
-        versionName = "1.4.43"
+        versionCode = 47
+        versionName = "1.4.44"
     }
 
     signingConfigs {
@@ -57,6 +58,8 @@ android {
             signingConfig = signingConfigs.getByName("release")
         }
         debug {
+            // Keep the QA build installable beside the existing production app.
+            applicationIdSuffix = ".test"
             signingConfig = signingConfigs.getByName("debug")
         }
     }
@@ -73,6 +76,14 @@ android {
 
 dependencies {
     testImplementation("junit:junit:4.13.2")
+    androidTestImplementation("androidx.test:runner:1.6.2")
+    androidTestImplementation("androidx.test.ext:junit:1.2.1")
+    androidTestImplementation("androidx.test.uiautomator:uiautomator:2.3.0")
+    // Keep instrumentation Compose artifacts on the same version as the app UI.
+    androidTestImplementation(platform(libs.androidx.compose.bom))
+    androidTestImplementation("androidx.compose.ui:ui-test-junit4")
+    debugImplementation(platform(libs.androidx.compose.bom))
+    debugImplementation("androidx.compose.ui:ui-test-manifest")
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)

@@ -1,6 +1,7 @@
 package com.example.engine
 
 import com.example.audio.CandyAudio
+import com.example.data.CandyWeather
 import com.example.data.GameCatalog
 import com.example.data.GameMode
 import com.example.data.PhysicsConfig
@@ -170,20 +171,196 @@ internal data class BranchRoutePlan(
     val blockedLaneIndex: Int,
     val openLaneIndices: List<Int>,
     val bonusRouteIndex: Int,
-    val airborneRouteIndex: Int
+    val airborneRouteIndex: Int,
+    val secretRouteIndex: Int
 )
 
 internal fun createBranchRoutePlan(
     levelIndex: Int,
     segmentIndex: Int,
-    laneCount: Int = 5
+    laneCount: Int = PhysicsConfig.RUNNER_LANE_COUNT
 ): BranchRoutePlan? {
     if (laneCount < 3 || segmentIndex < 12 || Math.floorMod(segmentIndex, 18) != 8) return null
     val blocked = Math.floorMod(levelIndex + segmentIndex / 18, laneCount)
     val open = (0 until laneCount).filter { it != blocked }
     val bonus = Math.floorMod(segmentIndex / 18 + levelIndex * 3, open.size)
     val airborne = (bonus + 1 + Math.floorMod(levelIndex, open.size - 1)) % open.size
-    return BranchRoutePlan(blocked, open, bonus, airborne)
+    val secret = if (open.size >= 3) (0 until open.size).first { it != bonus && it != airborne } else -1
+    return BranchRoutePlan(blocked, open, bonus, airborne, secret)
+}
+
+data class CoinTrailPoint(val x: Float, val y: Float, val z: Float)
+
+/** Skill-based collectible patterns: ground slaloms, lane changes, and jump-height arcs. */
+internal fun buildCoinTrail(laneCenters: List<Float>, pattern: Int, phase: Float = 0f, count: Int = 8): List<CoinTrailPoint> {
+    require(laneCenters.size >= 3)
+    val lanes = laneCenters.size
+    val mid = lanes / 2
+    return (0 until count.coerceAtLeast(1)).map { index ->
+        val t = index / (count - 1f).coerceAtLeast(1f)
+        val lane = when (Math.floorMod(pattern, 7)) {
+            0 -> Math.floorMod(mid + if (index % 2 == 0) -(index + 1) / 2 else (index + 1) / 2, lanes)
+            1 -> Math.floorMod(mid + index, lanes)
+            2 -> Math.floorMod((t * (lanes - 1)).toInt(), lanes)
+            3 -> if (index % 2 == 0) 1 else lanes - 2
+            4 -> (mid + kotlin.math.round(kotlin.math.sin(index * 0.78f + phase) * (mid - 1)).toInt()).coerceIn(0, lanes - 1)
+            5 -> if (index < count / 2) 1 else lanes - 2
+            else -> mid
+        }
+        val jumpArc = kotlin.math.sin(t * PI.toFloat())
+        val height = when (Math.floorMod(pattern, 7)) {
+            1, 5 -> 1.15f + jumpArc * 2.55f
+            2 -> 1.05f + (index % 4) * 0.55f
+            4 -> 1.2f + jumpArc * 1.25f
+            else -> 1.08f + (index % 2) * 0.16f
+        }
+        CoinTrailPoint(laneCenters[lane], height, 7f - index * (14f / (count - 1f).coerceAtLeast(1f)))
+    }
+}
+
+/** Move low collectible trails out of obstacle hit zones while preserving high jump rewards. */
+internal fun coinLaneAvoidingObstacles(
+    targetX: Float,
+    coinY: Float,
+    coinZ: Float,
+    laneCenters: List<Float>,
+    obstacles: List<ObstacleObj>
+): Float {
+    val blocked = obstacles.filter { obstacle ->
+        abs(coinZ - obstacle.z) < 1.8f &&
+            coinY - PhysicsConfig.BALL_R <= obstacle.top + 0.25f
+    }
+    if (blocked.none { abs(targetX - it.x) < PhysicsConfig.obstacleCollisionRadius(it.hitRadius) + 0.55f }) {
+        return targetX
+    }
+    return laneCenters
+        .filter { laneX ->
+            blocked.none { obstacle ->
+                abs(laneX - obstacle.x) < PhysicsConfig.obstacleCollisionRadius(obstacle.hitRadius) + 0.55f
+            }
+        }
+        .minByOrNull { abs(it - targetX) }
+        ?: targetX
+}
+
+/** X position of a branch reward along the same fan-out centerline drawn by the renderer. */
+internal fun branchRoutePickupX(targetLaneX: Float, sampleIndex: Int): Float {
+    val sample = sampleIndex.coerceIn(0, 6)
+    // Pickups occupy z=+6..-6 while the rendered route deck spans z=+9..-9.
+    val routeProgress = 1f / 6f + sample / 9f
+    return targetLaneX * 0.88f * routeProgress
+}
+
+/** Smooth, deterministic lateral bend shared by route-deck meshes and their pickups. */
+internal fun branchRouteCenterX(
+    targetLaneX: Float,
+    progress: Float,
+    levelIndex: Int,
+    segmentIndex: Int,
+    routeIndex: Int
+): Float {
+    val t = progress.coerceIn(0f, 1f)
+    val routePhase = Math.floorMod(levelIndex * 7 + segmentIndex / 18 * 3 + routeIndex * 5, 4)
+    val direction = if (routePhase % 2 == 0) 1f else -1f
+    val wave = when (routePhase) {
+        0 -> kotlin.math.sin(t * PI.toFloat())
+        1 -> kotlin.math.sin(t * PI.toFloat()) * kotlin.math.cos(t * PI.toFloat())
+        2 -> kotlin.math.sin(t * 2f * PI.toFloat())
+        else -> kotlin.math.sin(t * 2f * PI.toFloat()) * kotlin.math.cos(t * PI.toFloat())
+    }
+    // The bend eases to zero at both ends, preserving a smooth join with the straight road.
+    return targetLaneX * 0.88f * t + direction * 0.22f * wave
+}
+
+/** A third, theme-specific landmark used to enrich each later illustrated world. */
+/** Signature 3D landmarks for the original worlds, so their scenery is not generic. */
+internal fun classicThemeAccentKind(themeIndex: Int): SceneryKind? = when (themeIndex) {
+    0 -> SceneryKind.CANDY_TREE
+    1 -> SceneryKind.CHERRY_DECOR
+    2 -> SceneryKind.GRAHAM_ROCK
+    3 -> SceneryKind.STAR_PILLAR
+    4 -> SceneryKind.CARNIVAL_LIGHTS
+    5 -> SceneryKind.SWIRL_PUFF
+    6 -> SceneryKind.CUPCAKE
+    7 -> SceneryKind.CRITTER_TREE
+    8 -> SceneryKind.CRYSTAL_CLUSTER
+    9 -> SceneryKind.LOLLIPOP_DECOR
+    10 -> SceneryKind.NEON_CANE
+    11 -> SceneryKind.COTTON_CLOUD
+    12 -> SceneryKind.STAR_SLEEP_CLOUD
+    13 -> SceneryKind.BALLOON
+    14 -> SceneryKind.CLOUD_ISLAND
+    15 -> SceneryKind.DONUT_OVEN
+    16 -> SceneryKind.CUPCAKE_HOUSE
+    17 -> SceneryKind.PASTRY_BUILDING
+    18 -> SceneryKind.COTTON_TREE
+    19 -> SceneryKind.FROST_LANTERN_POST
+    20 -> SceneryKind.CHICK
+    21 -> SceneryKind.GUMMY_BEAR_STATUE
+    22 -> SceneryKind.BEACH_UMBRELLA
+    23 -> SceneryKind.JUNGLE_FALLS
+    24 -> SceneryKind.CUPCAKE_HOUSE
+    25 -> SceneryKind.FAST_FOOD
+    26 -> SceneryKind.STREET_LAMP
+    27 -> SceneryKind.FAST_FOOD
+    28 -> SceneryKind.GOLDEN_EGG
+    29 -> SceneryKind.GUMMY_BEAR_STATUE
+    30 -> SceneryKind.CRYSTAL_CLUSTER
+    31 -> SceneryKind.CANDY_BUILDING
+    32 -> SceneryKind.SKYSCRAPER
+    33 -> SceneryKind.CRITTER_TREE
+    34 -> SceneryKind.ICE_CREAM_SUNDAE
+    35 -> SceneryKind.LANTERN_STRING
+    36 -> SceneryKind.MARSHMALLOW_GEYSER
+    37 -> SceneryKind.CRYSTAL_CAVE_WALL
+    38 -> SceneryKind.GINGER_COTTAGE
+    39 -> SceneryKind.ARCADE_CABINET
+    40 -> SceneryKind.GUMMY_TREE
+    41 -> SceneryKind.CHURRO_CACTUS
+    42 -> SceneryKind.PANCAKE_STACK
+    43 -> SceneryKind.CARNIVAL_TENT
+    44 -> SceneryKind.PALM_TREE
+    45 -> SceneryKind.DONUT_OVEN
+    46 -> SceneryKind.MACARON_TOWER
+    47 -> SceneryKind.FROST_ICE_SPIRE
+    48 -> SceneryKind.CLOUD_PALACE
+    49 -> SceneryKind.MUSHROOM_GIANT
+    50 -> SceneryKind.FALLS_RAINBOW_FALL
+    51 -> SceneryKind.STAR_MOON_ARCH
+    52 -> SceneryKind.TEMPLE_GUARDIAN
+    else -> null
+}
+
+internal fun newSetAccentKind(themeIndex: Int): SceneryKind? = when (themeIndex) {
+    53 -> SceneryKind.DONUT_OVEN
+    54 -> SceneryKind.STAR_SLEEP_CLOUD
+    55 -> SceneryKind.TEMPLE_RUNE_BLOCK
+    56 -> SceneryKind.GUMMY_BEAR_STATUE
+    57 -> SceneryKind.FALLS_CRYSTAL_CLUSTER
+    58 -> SceneryKind.NEON_CANE
+    59 -> SceneryKind.SWIRL_PUFF
+    60 -> SceneryKind.CARNIVAL_LIGHTS
+    61 -> SceneryKind.MARSHMALLOW_GEYSER
+    62 -> SceneryKind.CORAL_ROCK
+    63 -> SceneryKind.JUNGLE_FALLS
+    64 -> SceneryKind.STAR_PILLAR
+    65 -> SceneryKind.CRYSTAL_CLUSTER
+    66 -> SceneryKind.FROST_LANTERN_POST
+    67 -> SceneryKind.TEMPLE_ISLAND
+    68 -> SceneryKind.PEARL_CLUSTER
+    69 -> SceneryKind.TEMPLE_LANTERN
+    70 -> SceneryKind.GRAHAM_ROCK
+    71 -> SceneryKind.TEMPLE_PORTAL
+    72 -> SceneryKind.STAR_HANGING_STAR
+    73 -> SceneryKind.FALLS_ISLAND
+    74 -> SceneryKind.MUSHROOM_LOG
+    75 -> SceneryKind.CLOUD_BALLOON
+    76 -> SceneryKind.CANDY_BUILDING
+    77 -> SceneryKind.GIANT_LOLLIPOP
+    78 -> SceneryKind.TEMPLE_GUARDIAN
+    79 -> SceneryKind.FROST_CRYSTAL_CLUSTER
+    80 -> SceneryKind.STAR_CLOUD_CASTLE
+    else -> null
 }
 
 data class TrailParticle(
@@ -873,8 +1050,15 @@ class CandyRushEngine(
 
         val prevX = ballX
         val airK = min(PhysicsConfig.AIR_TURN_SPEED, PhysicsConfig.TURN_SPEED * PhysicsConfig.AIR_CONTROL_PERCENT)
-        val steerK = (if (ballAir) airK else PhysicsConfig.TURN_SPEED) * 0.108f
-        ballX = damp(ballX, targetX, steerK, dt)
+        val weather = GameCatalog.weatherForLevel(activeLevelIndex)
+        val steerWeather = if (weather == CandyWeather.SNOW || weather == CandyWeather.RAIN) 0.86f else 1f
+        val gust = if (weather == CandyWeather.WIND || weather == CandyWeather.THUNDER) {
+            sin(runT * 1.7f + activeLevelIndex * 0.73f) * if (weather == CandyWeather.THUNDER) 1.35f else 0.85f
+        } else if (weather == CandyWeather.SANDSTORM) {
+            sin(runT * 2.4f + activeLevelIndex) * 0.55f
+        } else 0f
+        val steerK = (if (ballAir) airK else PhysicsConfig.TURN_SPEED) * 0.108f * steerWeather
+        ballX = damp(ballX, (targetX + gust).coerceIn(-PhysicsConfig.STEER_LIMIT, PhysicsConfig.STEER_LIMIT), steerK, dt)
         trailLateralDelta = ballX - prevX
         if (!ballAir) ballY = PhysicsConfig.groundY(ballX) + PhysicsConfig.BALL_R
 
@@ -1401,7 +1585,7 @@ class CandyRushEngine(
 
     private fun spawnCandyRainWave(count: Int, spreadAhead: Float) {
         val targetZStart = ballZ - 14f
-        val lanes = floatArrayOf(-5.0f, -2.5f, 0f, 2.5f, 5.0f)
+        val lanes = PhysicsConfig.RUNNER_LANE_CENTERS
         for (i in 0 until count) {
             val wz = targetZStart - (i.toFloat() / count.coerceAtLeast(1)) * spreadAhead
             val seg = segments.minByOrNull { abs(it.z - wz) } ?: continue
@@ -1411,7 +1595,7 @@ class CandyRushEngine(
             seg.pickups.add(
                 PickupObj(
                     kind = pKind,
-                    x = wx.coerceIn(-6.5f, 6.5f),
+                    x = wx.coerceIn(-PhysicsConfig.SPAWN_MARGIN, PhysicsConfig.SPAWN_MARGIN),
                     y = wy,
                     z = wz - seg.z,
                     variant = Random.nextInt(6)
@@ -2733,6 +2917,37 @@ class CandyRushEngine(
                         addLandmark(SceneryKind.STAR_CLOUD_CASTLE, 11f, 15f, 2f, 0.9f, 1.25f, 3)
                     }
                 }
+
+                // Add one extra signature prop on alternating segments. This raises the
+                // landmark variety without doubling the scenery workload on every segment.
+                val segmentOrdinal = Math.round(-seg.z / PhysicsConfig.SEG_LEN)
+                if (Math.floorMod(segmentOrdinal, 2) == 0) {
+                    newSetAccentKind(lv.themeIndex)?.let { accent ->
+                        addLandmark(accent, 10f, 14f, 0f, 0.85f, 1.1f, 3)
+                    }
+                }
+            }
+        }
+
+        // Original worlds receive a restrained signature landmark every fourth segment.
+        // This gives every older level a recognizable silhouette without crowding the road.
+        if (!newTheme && !GameCatalog.isHalloweenLevel(lv.index) && !GameCatalog.isChristmasLevel(lv.index)) {
+            val segmentOrdinal = Math.round(-seg.z / PhysicsConfig.SEG_LEN)
+            if (Math.floorMod(segmentOrdinal, 4) == 0) {
+                classicThemeAccentKind(lv.themeIndex)?.let { accent ->
+                    val side = sideSign()
+                    seg.scenery.add(
+                        SceneryObj(
+                            accent,
+                            side * rand(18.5f, 22f),
+                            2.4f,
+                            rand(-7f, 7f),
+                            rand(0.78f, 0.98f),
+                            side = side,
+                            variant = Math.floorMod(lv.themeIndex, 4)
+                        )
+                    )
+                }
             }
         }
 
@@ -2962,31 +3177,36 @@ class CandyRushEngine(
             if (!hasGate && (segIndex % 2 == 1 || abs(seg.z + 28f) < 12f)) {
                 seg.scenery.add(SceneryObj(SceneryKind.ARCHWAY, 0f, 0f, 0f))
                 // Decorative / high-jump rainbow jellybeans & center gold coin hovering over arch
-                val arcX = floatArrayOf(-4.2f, -2.1f, 0f, 2.1f, 4.2f)
-                val arcY = floatArrayOf(8.5f, 9.2f, 9.5f, 9.2f, 8.5f)
+                val arcX = floatArrayOf(-8.4f, -5.6f, -2.8f, 0f, 2.8f, 5.6f, 8.4f)
+                val arcY = floatArrayOf(1.2f, 2.1f, 3.1f, 3.8f, 3.1f, 2.1f, 1.2f)
                 for (idx in arcX.indices) {
-                    val pKind = if (idx == 2) PickupKind.COIN else PickupKind.JELLYBEAN
+                    val pKind = if (idx == 3) PickupKind.COIN else PickupKind.JELLYBEAN
                     seg.pickups.add(PickupObj(pKind, arcX[idx], arcY[idx], 0f, variant = idx))
                 }
             }
         }
 
-        // Candy is the main objective: create a clear, readable collectible route
-        // with wider spacing so players can steer between candy and hazards.
-        // Five readable steering lanes create more route choices without pushing runners off the road.
-        val laneOptions = floatArrayOf(-5.7f, -2.85f, 0f, 2.85f, 5.7f)
-        val baseX = laneOptions[Random.nextInt(laneOptions.size)]
-        val startZ = rand(-5f, 5f)
-        val count = rand(5f, 7f).roundToInt()
-        for (i in 0 until count) {
-            val curve = sin(i * 0.55f) * 0.85f
-            val gx = (baseX + curve).coerceIn(-6.8f, 6.8f)
-            val gy = 1.05f + sin(i * 0.7f) * 0.12f
-            if (lv.isRainbow) {
-                seg.pickups.add(PickupObj(PickupKind.JELLYBEAN, gx, gy, startZ - i * 2.3f, variant = i % 6))
-            } else {
-                seg.pickups.add(PickupObj(PickupKind.COIN, gx, gy, startZ - i * 2.3f))
-            }
+        // Seven full-width steering lanes feed varied collectible patterns.
+        // High trails are deliberate jump rewards; zig-zags and forks reward fast lane changes.
+        val laneOptions = PhysicsConfig.RUNNER_LANE_CENTERS
+        val pattern = Math.floorMod(lv.index * 11 + segIndex * 5 + Random.nextInt(7), 7)
+        // Candy density rises with run speed, rewarding confident lane changes late in a run.
+        val trailCount = when {
+            speed >= 44f -> 9
+            speed >= 32f -> 8
+            else -> 7
+        }
+        val trail = buildCoinTrail(laneOptions.toList(), pattern, lv.index * 0.17f, trailCount)
+        trail.forEachIndexed { index, point ->
+            seg.pickups.add(
+                PickupObj(
+                    kind = if (lv.isRainbow) PickupKind.JELLYBEAN else PickupKind.COIN,
+                    x = point.x,
+                    y = point.y,
+                    z = point.z,
+                    variant = index % 6
+                )
+            )
         }
 
         // Bonus-stage collectible formations: each style has a recognizable reward pattern.
@@ -3042,23 +3262,22 @@ class CandyRushEngine(
             )
             val routeXs = branchPlan.openLaneIndices.map { laneOptions[it] }
             val bonusRouteIndex = branchPlan.bonusRouteIndex
-            // Four open routes weave gently across the road: each route bends toward
-            // its neighboring lane, then returns, making the candy trails read like turns.
+            // Reward trails follow the exact fan-out centerlines of the 3D route decks.
+            // This keeps the collectible paths aligned with the visible branches instead of
+            // leaving rewards on the old straight lane centers.
             for (i in 0 until 7) {
                 val routeZ = 6.0f - i * 2.0f
                 routeXs.forEachIndexed { routeIndex, routeX ->
                     val isBonusRoute = routeIndex == bonusRouteIndex
                     val isAirborneRoute = routeIndex == branchPlan.airborneRouteIndex
-                    val neighbor = routeXs[(routeIndex + if (i % 2 == 0) 1 else routeXs.lastIndex) % routeXs.size]
-                    val weave = if (i % 2 == 0) 0.22f else 0.10f
-                    // Interpolate toward the neighboring lane without reversing its direction.
-                    val pathX = (routeX * (1f - weave) + neighbor * weave)
-                        .coerceIn(-6.5f, 6.5f)
+                    val pathProgress = 1f / 6f + i / 9f
+                    val pathX = branchRouteCenterX(routeX, pathProgress, lv.index, segIndex, routeIndex)
+                    val isSecretRoute = routeIndex == branchPlan.secretRouteIndex
                     seg.pickups.add(
                         PickupObj(
-                            if (isBonusRoute) PickupKind.SPARK else PickupKind.COIN,
+                            if (isBonusRoute || isSecretRoute) PickupKind.SPARK else PickupKind.COIN,
                             pathX,
-                            1.2f + if (isBonusRoute) 0.28f else if (isAirborneRoute) 1.25f else 0f,
+                            1.2f + if (isBonusRoute) 0.28f else if (isAirborneRoute) 1.25f else if (isSecretRoute) 0.18f else 0f,
                             routeZ,
                             variant = (i + routeIndex + lv.index) % 6
                         )
@@ -3075,6 +3294,15 @@ class CandyRushEngine(
                     1.0f
                 )
             )
+            // The reward and secret routes have different movement mechanics, not just paint.
+            seg.boosters.add(
+                BoosterObj(BoosterKind.BOUNCY, routeXs[branchPlan.bonusRouteIndex], -1.5f, 1.0f)
+            )
+            if (branchPlan.secretRouteIndex >= 0) {
+                seg.boosters.add(
+                    BoosterObj(BoosterKind.PAD, routeXs[branchPlan.secretRouteIndex], -2.5f, 1.05f)
+                )
+            }
             // A short zig-zag lead-in guides runners toward the route split.
             for (i in 0 until 4) {
                 val leadLane = (blockedLaneIndex + i + 1) % laneOptions.size
@@ -3101,7 +3329,7 @@ class CandyRushEngine(
                     )
                 )
             }
-            // The closed lane is blocked; the other two lanes remain open and collectible.
+            // The closed lane is blocked; six alternate routes remain open and collectible.
             seg.obstacles.add(ObstacleObj(ObstacleKind.BAR, blockedX, 0f, 2.35f, 2.8f, variant = 1))
         }
 
@@ -3244,6 +3472,18 @@ class CandyRushEngine(
             }
             seg.boosters.add(BoosterObj(BoosterKind.BOUNCY, rand(-3f, 3f), rand(-12f, -9f), rand(0.9f, 1.2f)))
         }
+
+        // Keep ordinary coin/candy trails out of low obstacle hitboxes. The branch
+        // junction planner owns its own route-aligned rewards, so those stay on their decks.
+        if (createBranchRoutePlan(lv.index, segIndex, laneOptions.size) == null) {
+            val laneCenters = laneOptions.toList()
+            seg.pickups.filter { it.kind == PickupKind.COIN || it.kind == PickupKind.JELLYBEAN || it.kind == PickupKind.SPARK }
+                .forEach { pickup ->
+                    pickup.x = coinLaneAvoidingObstacles(
+                        pickup.x, pickup.y, pickup.z, laneCenters, seg.obstacles
+                    )
+                }
+        }
     }
 
     private fun addObstacles(seg: TrackSegment, avoidX: Float?, segIndex: Int) {
@@ -3313,6 +3553,12 @@ class CandyRushEngine(
                 ObstacleKind.GUMMY_BEAR,
                 ObstacleKind.DELIVERY_VAN
             )
+            // New exploration worlds each get a distinct obstacle family.
+            62 -> arrayOf(ObstacleKind.CLOUD, ObstacleKind.JAWBREAKER, ObstacleKind.CITRUS, ObstacleKind.PEPPERMINT, ObstacleKind.BAR)
+            63 -> arrayOf(ObstacleKind.FENCE, ObstacleKind.SOUR_WORM, ObstacleKind.GUMMY_BEAR, ObstacleKind.LOLLIPOP, ObstacleKind.BAR)
+            64 -> arrayOf(ObstacleKind.CLOUD, ObstacleKind.PEPPERMINT, ObstacleKind.HARD_CANDY, ObstacleKind.LOLLIPOP, ObstacleKind.BAR)
+            65 -> arrayOf(ObstacleKind.FENCE, ObstacleKind.HARD_CANDY, ObstacleKind.JAWBREAKER, ObstacleKind.CHOCOLATE, ObstacleKind.BAR)
+            66 -> arrayOf(ObstacleKind.PEPPERMINT, ObstacleKind.CLOUD, ObstacleKind.MARSHMALLOW, ObstacleKind.FENCE, ObstacleKind.BAR)
             // Ice Cream Cloudland: ice cream scoops, wafer blocks, rainbow candy gates and cherry lollipops.
             GameCatalog.ICE_CREAM_THEME_INDEX -> arrayOf(
                 ObstacleKind.MACARON,
@@ -3530,9 +3776,20 @@ class CandyRushEngine(
 
         val halloweenStyle = GameCatalog.halloweenStyle(save.currentLevel().index)
         val christmasStyle = GameCatalog.christmasStyle(save.currentLevel().index)
+        val weatherType = GameCatalog.weatherForLevel(save.currentLevel().index)
         val kingdomStyle = GameCatalog.kingdomStyle(save.currentLevel().index)
         val kingdomPool = kingdomObstaclePool(kingdomStyle)
+        val weatherPool = when (weatherType) {
+            CandyWeather.RAIN -> arrayOf(ObstacleKind.CLOUD, ObstacleKind.FENCE, ObstacleKind.SOUR_WORM, ObstacleKind.BAR)
+            CandyWeather.SNOW -> arrayOf(ObstacleKind.MARSHMALLOW, ObstacleKind.PEPPERMINT, ObstacleKind.FENCE, ObstacleKind.CLOUD)
+            CandyWeather.THUNDER -> arrayOf(ObstacleKind.NEON_GATE, ObstacleKind.JAWBREAKER, ObstacleKind.BAR, ObstacleKind.CLOUD)
+            CandyWeather.WIND -> arrayOf(ObstacleKind.PEPPERMINT, ObstacleKind.CLOUD, ObstacleKind.LOLLIPOP, ObstacleKind.BAR)
+            CandyWeather.SANDSTORM -> arrayOf(ObstacleKind.CARAMEL_CUBE, ObstacleKind.CHOCOLATE, ObstacleKind.FENCE, ObstacleKind.JAWBREAKER)
+            CandyWeather.METEOR -> arrayOf(ObstacleKind.JAWBREAKER, ObstacleKind.NEON_GATE, ObstacleKind.BAR, ObstacleKind.CARAMEL_CUBE)
+            CandyWeather.CLEAR -> null
+        }
         val pool = when {
+            weatherPool != null -> weatherPool
             kingdomPool != null -> kingdomPool
             christmasStyle == 0 -> arrayOf(ObstacleKind.PEPPERMINT, ObstacleKind.LOLLIPOP, ObstacleKind.FENCE, ObstacleKind.MARSHMALLOW, ObstacleKind.BAR)
             christmasStyle == 1 -> arrayOf(ObstacleKind.BAR, ObstacleKind.FENCE, ObstacleKind.PEPPERMINT, ObstacleKind.CARAMEL_CUBE, ObstacleKind.NEON_GATE)

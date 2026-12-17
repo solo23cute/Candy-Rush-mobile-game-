@@ -101,7 +101,7 @@ def kotlin_if_conditions(expression):
     return conditions
 
 
-def parse_engine(engine):
+def parse_engine(engine, catalog=""):
     body = slice_between(engine, "private fun addObstacles(", "private fun freeSpot(", "addObstacles")
     spot = slice_between(engine, "private fun freeSpot(", "private fun freeLaneWidth(", "freeSpot")
     lane = engine[engine.find("private fun freeLaneWidth("):]
@@ -156,13 +156,16 @@ def parse_engine(engine):
     )
     trim_floor = int(need(r"while \(seg\.obstacles\.size > (\d+)", body, "the trim floor").group(1))
 
-    lanes = [
-        float(v)
-        for v in need(r"val laneOptions = floatArrayOf\(([^)]+)\)", engine, "the lane options")
-        .group(1)
-        .replace("f", "")
-        .split(",")
-    ]
+    lane_match = re.search(r"val laneOptions = floatArrayOf\(([^)]+)\)", engine)
+    if not lane_match and "val laneOptions = PhysicsConfig.RUNNER_LANE_CENTERS" in engine:
+        lane_match = need(
+            r"val RUNNER_LANE_CENTERS = floatArrayOf\(([^)]+)\)",
+            catalog,
+            "the shared seven-lane center positions",
+        )
+    if not lane_match:
+        fail("the lane options")
+    lanes = [float(v) for v in lane_match.group(1).replace("f", "").split(",")]
     booster_chance = float(
         need(r"if \(Random\.nextFloat\(\) <= ([\d.]+)f\) \{\s*\n\s*val bx", engine, "the booster chance").group(1)
     )
@@ -197,8 +200,9 @@ def parse_engine(engine):
 
 
 def read_spawner(rev):
-    physics = parse_physics(read_rev(rev, CATALOG))
-    engine = parse_engine(read_rev(rev, ENGINE))
+    catalog = read_rev(rev, CATALOG)
+    physics = parse_physics(catalog)
+    engine = parse_engine(read_rev(rev, ENGINE), catalog)
     engine["physics"] = physics
     return engine
 

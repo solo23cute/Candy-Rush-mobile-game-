@@ -527,7 +527,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
         val cur = _uiState.value.save
         val lv = GameCatalog.LEVELS.find { it.id == levelId } ?: return
         val isDailyChallenge = levelId == GameCatalog.dailyChallengeLevel().id
-        if (!cur.isLevelOpen(lv) && !isDailyChallenge) {
+        val isDailyWeatherRun = levelId == GameCatalog.dailyWeatherChallengeLevel().id
+        if (!cur.isLevelOpen(lv) && !isDailyChallenge && !isDailyWeatherRun) {
             showToast("Reach ${lv.goal} to open")
             return
         }
