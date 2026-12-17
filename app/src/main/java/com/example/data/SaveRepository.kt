@@ -75,6 +75,12 @@ data class SaveData(
     }
 
 
+    fun activeCharacterName(): String {
+        customCharacters.find { it.id == skin }?.let { return it.name }
+        return GameCatalog.allSkins(hasCustomSkin).find { it.id == skin }?.name ?: "Puff"
+    }
+}
+
 /** Result of settling one completed run against lifetime progression. */
 data class RunProgressResult(
     val save: SaveData,
@@ -103,12 +109,6 @@ fun SaveData.recordRunProgress(finalScore: Int, comboStreak: Int): RunProgressRe
         level = newlyUnlocked?.id ?: level
     )
     return RunProgressResult(updated, newlyUnlocked)
-}
-
-    fun activeCharacterName(): String {
-        customCharacters.find { it.id == skin }?.let { return it.name }
-        return GameCatalog.allSkins(hasCustomSkin).find { it.id == skin }?.name ?: "Puff"
-    }
 }
 
 class SaveRepository(private val context: Context) {
