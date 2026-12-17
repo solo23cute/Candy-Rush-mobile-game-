@@ -125,6 +125,13 @@ jobs:
           name: CandyRush-v1.4.44-side-by-side-test
           path: app/build/outputs/apk/debug/app-debug.apk
 
+      - name: Verify the side-by-side QA APK signature
+        run: |
+          set -euo pipefail
+          APKSIGNER=$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          "$APKSIGNER" verify --verbose --print-certs app/build/outputs/apk/debug/app-debug.apk | tee qa-signer.txt
+          grep -q "CN=Android Debug" qa-signer.txt
+
       - name: Run gameplay and save smoke test on an Android emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
