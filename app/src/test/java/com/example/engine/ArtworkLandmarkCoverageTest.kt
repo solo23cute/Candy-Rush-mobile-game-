@@ -17,6 +17,16 @@ class ArtworkLandmarkCoverageTest {
     }
 
     @Test
+    fun everyOriginalWorldHasAThemeSpecificThreeDimensionalLandmark() {
+        val accents = (0..52).map { themeIndex ->
+            classicThemeAccentKind(themeIndex).also {
+                assertNotNull("Original theme $themeIndex needs a signature 3D landmark", it)
+            }
+        }
+        assertEquals(53, accents.size)
+    }
+
+    @Test
     fun accentLandmarksDoNotLeakIntoOtherThemeRanges() {
         assertNull(newSetAccentKind(52))
         assertNull(newSetAccentKind(81))
