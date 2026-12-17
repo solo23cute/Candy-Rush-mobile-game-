@@ -2729,7 +2729,8 @@ class CandyRushEngine(
 
         // Candy is the main objective: create a clear, readable collectible route
         // with wider spacing so players can steer between candy and hazards.
-        val laneOptions = floatArrayOf(-5.3f, 0f, 5.3f)
+        // Five readable steering lanes create more route choices without pushing runners off the road.
+        val laneOptions = floatArrayOf(-5.7f, -2.85f, 0f, 2.85f, 5.7f)
         val baseX = laneOptions[Random.nextInt(laneOptions.size)]
         val startZ = rand(-5f, 5f)
         val count = rand(5f, 7f).roundToInt()
@@ -2781,24 +2782,43 @@ class CandyRushEngine(
         // The main road remains continuous, but each branch is a distinct playable lane route.
         val branchRouteSegment = segIndex >= 12 && Math.floorMod(segIndex, 18) == 8
         if (branchRouteSegment) {
-            val blockedLaneIndex = Math.floorMod(lv.index, laneOptions.size)
+            val blockedLaneIndex = Math.floorMod(lv.index + segIndex / 18, laneOptions.size)
             val blockedX = laneOptions[blockedLaneIndex]
             val routeXs = laneOptions.filterIndexed { index, _ -> index != blockedLaneIndex }
-            val bonusRouteIndex = Math.floorMod(segIndex / 18 + lv.index, routeXs.size)
-            for (i in 0 until 6) {
-                val routeZ = 5.4f - i * 2.0f
+            val bonusRouteIndex = Math.floorMod(segIndex / 18 + lv.index * 3, routeXs.size)
+            // Four open routes weave gently across the road: each route bends toward
+            // its neighboring lane, then returns, making the candy trails read like turns.
+            for (i in 0 until 7) {
+                val routeZ = 6.0f - i * 2.0f
                 routeXs.forEachIndexed { routeIndex, routeX ->
                     val isBonusRoute = routeIndex == bonusRouteIndex
+                    val neighbor = routeXs[(routeIndex + if (i % 2 == 0) 1 else routeXs.lastIndex) % routeXs.size]
+                    val weave = if (i % 2 == 0) 0.22f else -0.22f
+                    val pathX = (routeX * (1f - abs(weave)) + neighbor * abs(weave) * (if (weave > 0f) 1f else -1f))
+                        .coerceIn(-6.5f, 6.5f)
                     seg.pickups.add(
                         PickupObj(
                             if (isBonusRoute) PickupKind.SPARK else PickupKind.COIN,
-                            routeX,
-                            1.25f + if (isBonusRoute) 0.18f else 0f,
+                            pathX,
+                            1.2f + if (isBonusRoute) 0.28f else 0f,
                             routeZ,
                             variant = (i + routeIndex + lv.index) % 6
                         )
                     )
                 }
+            }
+            // A short zig-zag lead-in guides runners toward the route split.
+            for (i in 0 until 4) {
+                val leadLane = (blockedLaneIndex + i + 1) % laneOptions.size
+                seg.pickups.add(
+                    PickupObj(
+                        PickupKind.JELLYBEAN,
+                        laneOptions[leadLane],
+                        1.25f,
+                        10f - i * 2.0f,
+                        variant = (i + lv.index) % 6
+                    )
+                )
             }
             // Distinct entry arches make the two available routes obvious from a distance.
             routeXs.forEachIndexed { routeIndex, routeX ->
