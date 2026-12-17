@@ -1808,6 +1808,12 @@ object GameCatalog {
     fun dailyChallengeSeed(utcEpochDay: Long = dailyChallengeDay()): Int =
         (utcEpochDay xor (utcEpochDay ushr 32)).toInt()
 
+    /** A separate weather-run portal rotates through six weather worlds at midnight UTC. */
+    fun dailyWeatherChallengeLevel(utcEpochDay: Long = dailyChallengeDay()): GameLevel {
+        val seed = (utcEpochDay xor (utcEpochDay ushr 32)).toInt()
+        return LEVELS[dailyWeatherLevelIndex(seed)]
+    }
+
     val LEVEL_TREES = listOf(
         TreeKind.MACARON, TreeKind.CANE, TreeKind.GUM, TreeKind.CUPCAKE, TreeKind.LOLLIPOP
     )
