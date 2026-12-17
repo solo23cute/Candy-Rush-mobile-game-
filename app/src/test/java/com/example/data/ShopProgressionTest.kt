@@ -26,6 +26,31 @@ class ShopProgressionTest {
     }
 
     @Test
+    fun dailyRewardClaimLocksForTheSameDayAndResetsAfterTheSeventhDay() {
+        val seventhDayClaim = SaveData(dailyStreak = 7, lastClaimEpochDay = 100L)
+        assertFalse(seventhDayClaim.canClaimDaily(100L))
+        assertEquals(6, seventhDayClaim.nextDailyDayIndex(100L))
+        assertTrue(seventhDayClaim.canClaimDaily(101L))
+        assertEquals(0, seventhDayClaim.nextDailyDayIndex(101L))
+    }
+
+    @Test
+    fun invalidRunScoreNeverReducesCurrencyOrProgressRecords() {
+        val start = SaveData(
+            best = 250,
+            crowns = 40,
+            bestStreak = 12,
+            levelBest = mapOf(GameCatalog.LEVELS.first().id to 250)
+        )
+        val result = start.recordRunProgress(finalScore = -20, comboStreak = -3)
+        assertEquals(250, result.save.best)
+        assertEquals(40, result.save.crowns)
+        assertEquals(12, result.save.bestStreak)
+        assertEquals(250, result.save.levelBest[GameCatalog.LEVELS.first().id])
+        assertEquals(null, result.newlyUnlockedLevel)
+    }
+
+    @Test
     fun shopCatalogHasUniqueIdsAndNonNegativePrices() {
         val catalog = listOf(
             GameCatalog.allSkins(false).map { it.id to it.price },
