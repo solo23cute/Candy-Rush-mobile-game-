@@ -131,6 +131,8 @@ data class CustomCharacterDef(
     val eyeData: List<Float> = emptyList()
 )
 
+enum class CandyWeather { CLEAR, RAIN, SNOW, THUNDER, WIND, SANDSTORM, METEOR }
+
 data class DailyRewardDef(
     val day: Int,
     val title: String,
@@ -140,7 +142,7 @@ data class DailyRewardDef(
 )
 
 object PhysicsConfig {
-    const val ROAD_W = 16f
+    const val ROAD_W = 21f
     const val HALF_W = ROAD_W / 2f
     const val SEG_LEN = 20f
     const val SEG_COUNT = 12
@@ -190,14 +192,14 @@ object PhysicsConfig {
     const val DUCK_TIME = 0.65f
 
     const val SPAWN_SAFE_ZONE = 110f
-    const val SPAWN_MARGIN = 5.7f
+    const val SPAWN_MARGIN = 8.4f
     /**
      * Minimum side-to-side separation between obstacles on the same segment.
      * Kept wide enough to preserve a readable steering corridor.
      */
-    const val SPAWN_GAP = 3.8f
+    const val SPAWN_GAP = 3.1f
     /** Smallest clear width the runners can steer through. */
-    const val SPAWN_LANE = 2.6f
+    const val SPAWN_LANE = 2.35f
     // Keep each obstacle row tightly grouped so successive rows have a predictable approach window.
     const val SPAWN_Z_RANGE = 3f
 
@@ -1481,6 +1483,26 @@ object GameCatalog {
     fun isExplorationLevel(levelIndex: Int): Boolean =
         levelIndex in EXPLORATION_FIRST_INDEX until (EXPLORATION_FIRST_INDEX + EXPLORATION_LEVEL_COUNT)
 
+    /** Weather stages are separate playable worlds with their own movement challenge. */
+    const val WEATHER_LEVEL_FIRST_INDEX = EXPLORATION_FIRST_INDEX + EXPLORATION_LEVEL_COUNT
+    const val WEATHER_LEVEL_COUNT = 6
+    private val WEATHER_LEVEL_TYPES = arrayOf(
+        CandyWeather.RAIN, CandyWeather.SNOW, CandyWeather.THUNDER,
+        CandyWeather.WIND, CandyWeather.SANDSTORM, CandyWeather.METEOR
+    )
+
+    fun weatherForLevel(levelIndex: Int): CandyWeather {
+        val offset = levelIndex - WEATHER_LEVEL_FIRST_INDEX
+        return if (offset in WEATHER_LEVEL_TYPES.indices) WEATHER_LEVEL_TYPES[offset] else CandyWeather.CLEAR
+    }
+
+    /** Stable daily surprise stage: the same day always offers the same weather challenge. */
+    fun dailyWeatherLevelIndex(daySeed: Int): Int =
+        WEATHER_LEVEL_FIRST_INDEX + Math.floorMod(daySeed, WEATHER_LEVEL_COUNT)
+
+    const val RUNNER_LANE_COUNT = 7
+    val RUNNER_LANE_CENTERS = floatArrayOf(-8.4f, -5.6f, -2.8f, 0f, 2.8f, 5.6f, 8.4f)
+
     /** First zero-based level index in the 30-stage bonus set. */
     const val BONUS_LEVEL_FIRST_INDEX = 554
     const val BONUS_LEVEL_COUNT = 30
@@ -1677,7 +1699,13 @@ object GameCatalog {
         "Jungle Temple Switchbacks",
         "Starlit Skyway Loops",
         "Amethyst Crystal Labyrinth",
-        "Frozen Aurora Bridge Run"
+        "Frozen Aurora Bridge Run",
+        "Monsoon Mint Raceway",
+        "Frostbite Blizzard Run",
+        "Thundercloud Turbo Track",
+        "Rainbow Windway Rally",
+        "Sugar Sandstorm Sprint",
+        "Meteor Shower Speedway"
     )
 
     private val LEVEL_TINTS = listOf(
@@ -1706,6 +1734,7 @@ object GameCatalog {
             themeIndex = when {
                 i in KINGDOM_FIRST_INDEX until (KINGDOM_FIRST_INDEX + KINGDOM_LEVEL_COUNT) ->
                     LEVEL_THEMES[((i - KINGDOM_FIRST_INDEX) / 4) % LEVEL_THEMES.size]
+                i >= WEATHER_LEVEL_FIRST_INDEX -> intArrayOf(63, 66, 75, 64, 62, 80)[i - WEATHER_LEVEL_FIRST_INDEX]
                 i >= EXPLORATION_FIRST_INDEX -> EXPLORATION_THEME_INDICES[i - EXPLORATION_FIRST_INDEX]
                 i >= FESTIVAL_FIRST_INDEX -> FESTIVAL_THEME_INDICES[i - FESTIVAL_FIRST_INDEX]
                 i >= CHRISTMAS_FIRST_INDEX -> CHRISTMAS_THEME_INDICES[i - CHRISTMAS_FIRST_INDEX]
