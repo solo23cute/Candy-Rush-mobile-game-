@@ -82,6 +82,39 @@ class BranchRoutePlanTest {
     }
 
     @Test
+    fun everyBranchRewardSampleAdvancesAlongItsDeckAndStaysInsideTheRoad() {
+        val laneX = listOf(-5.7f, -2.85f, 0f, 2.85f, 5.7f)
+        val deckHalfWidth = 1.26f
+        val roadHalfWidth = PhysicsConfig.HALF_W
+        val junctions = listOf(26, 44, 62, 80, 98, 116)
+
+        for (level in 0 until 300) {
+            for (segment in junctions) {
+                val plan = createBranchRoutePlan(level, segment)!!
+                for (laneIndex in plan.openLaneIndices) {
+                    val targetX = laneX[laneIndex]
+                    val samples = (0..6).map { branchRoutePickupX(targetX, it) }
+
+                    for (sample in samples) {
+                        assertTrue(
+                            "Level $level segment $segment reward deck leaves the road",
+                            abs(sample) + deckHalfWidth < roadHalfWidth
+                        )
+                    }
+                    for (i in 1 until samples.size) {
+                        val direction = targetX.compareTo(0f)
+                        assertTrue(
+                            "Level $level segment $segment reward trail reverses direction",
+                            direction * (samples[i] - samples[i - 1]) >= -0.0001f
+                        )
+                    }
+                    assertEquals(targetX * 0.88f * 5f / 6f, samples.last(), 0.0001f)
+                }
+            }
+        }
+    }
+
+    @Test
     fun blockedAndBonusRoutesVaryAcrossLevelsAndJunctions() {
         val first = createBranchRoutePlan(0, 26)!!
         val nextLevel = createBranchRoutePlan(1, 26)!!
