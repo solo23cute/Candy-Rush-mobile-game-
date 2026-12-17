@@ -2,6 +2,21 @@
 
 This is the single master checklist for the Candy Rush project. It preserves the existing game and its working content while tracking every requested gameplay, level-design, progression, visual, stability, testing and release task. Work through the priorities in order, keep unfinished items visible, and do not mark a feature complete until it is implemented and verified.
 
+## Active execution order — all roadmap work is a priority
+
+The full roadmap below is approved as the active Candy Rush priority list. Nothing is being dropped; work is sequenced so foundational bugs are fixed before dependent features are expanded. Keep all sections active until their acceptance checks pass.
+
+1. **P0 — Build and protect the current game:** fix the latest Kotlin compile failure in the responsive UI changes, rerun the full workflow, and keep the branch build green before stacking more changes.
+2. **P1 — Core correctness:** finish shop transactions, save/persistence, unlock progression, run rewards, daily rewards and challenge claim logic. Correct the seventh-day daily jackpot presentation and verify all reward states.
+3. **P2 — Responsive UI and player feedback:** audit every screen, overlay, dialog, button, grid and reward card at small, tall, wide and large-font configurations. Fix clipping, overflow, inconsistent sizing, inaccessible controls and scroll behavior. Verify UI labels and displayed rewards match game state.
+4. **P3 — Movement, trails and character feel:** complete responsive movement and rolling animation variations; make ground trails follow the track, react to rolling/sliding/boosting/steering, and handle jumps, landings, slopes and surfaces correctly.
+5. **P4 — Real level and route mechanics:** build actual branching paths, curves, twisting roads, hills, ramps, gaps, bridges, tunnels, caves, elevated routes, moving platforms, shortcuts and secret routes. Keep obstacles fair and candy collection rewarding on every route.
+6. **P5 — Level identity and audio:** add level-specific environmental animations, unique music, gameplay sound effects, ambient audio, dynamic intensity and persistent independent music/effects settings.
+7. **P6 — Stability and performance:** profile rendering, memory, frame pacing, long sessions, audio transitions and device compatibility; fix crashes, freezes and gameplay/visual regressions.
+8. **P7 — Release readiness:** pass automated tests, install and playtest on Android devices/emulators, verify save/reward behavior and controls, then produce and verify the signed release APK and publish only after approval.
+
+**Execution rule:** each change must be small enough to review and test. Run focused tests after each feature group and the full CI workflow at integration checkpoints. Do not call a feature finished based on code changes alone; require passing automated checks and runtime verification where applicable.
+
 ## 1. Preserve the game and complete the level content
 - Preserve existing levels, mechanics, unlocks, shop items, player data and working assets while adding content.
 - Keep all existing levels 275–294 intact; retain the added themed stages, including Lantern Festival Boulevard and Marigold Sugar Fiesta.
@@ -138,11 +153,13 @@ Make every level feel alive and give each stage its own movement style, environm
 
 ## 9. Rewards, challenges and player feedback
 - Verify reward screens, daily rewards, challenge rewards, level completion rewards and one-claim-per-day protection.
+- Fix and verify the complete daily reward UI, especially the final day/jackpot card, claimable/claimed/locked states, reward labels and small-screen layout.
 - Verify character reactions for purchases, unlocks, pickups, candy bonuses, damage, near misses, power-ups, boss encounters and level completion.
 - Ensure reward totals and UI feedback match the actual gameplay events.
 - Acceptance: rewards are granted once, feedback is clear and no UI state becomes stuck.
 
 ## 10. Graphics, environments and visual polish
+- Audit every UI surface for responsive sizing across screen widths/heights, orientation, display density and larger text; prevent clipped content, off-screen buttons, cramped reward cards and inconsistent spacing.
 - Improve level-specific environments, track materials, lighting, sky/world styles, scenery variety and transitions.
 - Use supplied theme artwork as part of the playable level environment while preserving existing working assets.
 - Make route branches, gaps, ramps, platforms, hazards and collectible trails visually readable.
