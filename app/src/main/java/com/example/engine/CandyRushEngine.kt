@@ -3284,7 +3284,16 @@ class CandyRushEngine(
 
         val halloweenStyle = GameCatalog.halloweenStyle(save.currentLevel().index)
         val christmasStyle = GameCatalog.christmasStyle(save.currentLevel().index)
+        val kingdomStyle = GameCatalog.kingdomStyle(save.currentLevel().index)
         val pool = when {
+            kingdomStyle == 0 -> arrayOf(ObstacleKind.DONUT, ObstacleKind.CITRUS, ObstacleKind.JELLYBEAN_TAXI, ObstacleKind.PEPPERMINT)
+            kingdomStyle == 1 -> arrayOf(ObstacleKind.CHOCOLATE, ObstacleKind.CARAMEL_CUBE, ObstacleKind.MARSHMALLOW, ObstacleKind.DONUT)
+            kingdomStyle == 2 -> arrayOf(ObstacleKind.NEON_GATE, ObstacleKind.CLOUD, ObstacleKind.JAWBREAKER, ObstacleKind.STAR_BARRIER)
+            kingdomStyle == 3 -> arrayOf(ObstacleKind.PEPPERMINT, ObstacleKind.HARD_CANDY, ObstacleKind.CARAMEL_CUBE, ObstacleKind.LOLLIPOP)
+            kingdomStyle == 4 -> arrayOf(ObstacleKind.GUMMY_BEAR, ObstacleKind.JAWBREAKER, ObstacleKind.SOUR_WORM, ObstacleKind.MARSHMALLOW)
+            kingdomStyle == 5 -> arrayOf(ObstacleKind.CUPCAKE, ObstacleKind.DONUT, ObstacleKind.MACARON, ObstacleKind.MARSHMALLOW)
+            kingdomStyle == 6 -> arrayOf(ObstacleKind.LOLLIPOP, ObstacleKind.PEPPERMINT, ObstacleKind.CLOUD, ObstacleKind.CITRUS)
+            kingdomStyle == 7 -> arrayOf(ObstacleKind.MARSHMALLOW, ObstacleKind.CLOUD, ObstacleKind.CARAMEL_CUBE, ObstacleKind.JELLYBEAN_TAXI)
             christmasStyle == 0 -> arrayOf(ObstacleKind.PEPPERMINT, ObstacleKind.LOLLIPOP, ObstacleKind.FENCE, ObstacleKind.MARSHMALLOW, ObstacleKind.BAR)
             christmasStyle == 1 -> arrayOf(ObstacleKind.BAR, ObstacleKind.FENCE, ObstacleKind.PEPPERMINT, ObstacleKind.CARAMEL_CUBE, ObstacleKind.NEON_GATE)
             christmasStyle == 2 -> arrayOf(ObstacleKind.CARAMEL_CUBE, ObstacleKind.JAWBREAKER, ObstacleKind.BAR, ObstacleKind.DONUT, ObstacleKind.HARD_CANDY)
