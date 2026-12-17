@@ -1262,7 +1262,7 @@ class CandyRushGLRenderer(
         val fallsTheme = ti == GameCatalog.RAINBOW_FALLS_THEME_INDEX
         val starlightTheme = ti == GameCatalog.STARLIGHT_DREAMLAND_THEME_INDEX
         val templeTheme = ti == GameCatalog.CELESTIAL_TEMPLE_THEME_INDEX
-        val extendedTheme = ti in 56..80
+        val extendedTheme = ti in GameCatalog.NEW_SETS_THEME_FIRST..80
         val newestTheme = frostTheme || cloudTheme || mushroomTheme || fallsTheme || starlightTheme || templeTheme
         val pictureTheme = iceCreamTheme || bobaTheme || marshTheme || crystalTheme || gingerTheme || neonTheme ||
             jungleTheme || churroTheme || pancakeTheme || carnivalTheme || coveTheme || factoryTheme || patisserieTheme ||
@@ -7182,7 +7182,7 @@ class CandyRushGLRenderer(
                     }
                 }
             }
-            in 56..80 -> {
+            in GameCatalog.NEW_SETS_THEME_FIRST..80 -> {
                 // Each illustrated biome gets subtle ambient sparkles from its own color palette.
                 val palette = GameCatalog.THEMES[ti].sprinkles
                 for (i in 0 until 28) {

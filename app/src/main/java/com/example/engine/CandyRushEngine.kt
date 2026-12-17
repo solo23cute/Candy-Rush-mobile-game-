@@ -2592,6 +2592,150 @@ class CandyRushEngine(
             }
         }
 
+        // The 28 illustrated worlds added in the later level sets need their own 3D landmarks.
+        // Festival routes below have a separate art direction, so they are intentionally excluded.
+        if (lv.themeIndex in GameCatalog.NEW_SETS_THEME_FIRST..80 && !GameCatalog.isFestivalLevel(lv.index)) {
+            for (s in intArrayOf(-1, 1)) {
+                fun addLandmark(
+                    kind: SceneryKind,
+                    near: Float,
+                    far: Float,
+                    y: Float = 0f,
+                    minScale: Float = 0.9f,
+                    maxScale: Float = 1.3f,
+                    variants: Int = 4
+                ) {
+                    seg.scenery.add(
+                        SceneryObj(
+                            kind,
+                            s * rand(near, far),
+                            y,
+                            rand(-7f, 7f),
+                            rand(minScale, maxScale),
+                            variant = Random.nextInt(variants),
+                            side = s
+                        )
+                    )
+                }
+
+                when (lv.themeIndex) {
+                    53 -> { // Chocolate Factory
+                        addLandmark(SceneryKind.FACTORY_GEAR, 17f, 21f, 3f, 1.0f, 1.35f, 3)
+                        addLandmark(SceneryKind.CONVEYOR_BELT, 12f, 15f, 0f, 0.9f, 1.2f, 2)
+                        addLandmark(SceneryKind.ICING_TANK, 22f, 25f, 0f, 0.9f, 1.2f, 2)
+                    }
+                    54 -> { // Gingerbread Galaxy
+                        addLandmark(SceneryKind.GINGER_COTTAGE, 18f, 22f, 0f, 1.0f, 1.35f, 3)
+                        addLandmark(SceneryKind.STAR_HANGING_STAR, 11f, 15f, 6f, 0.9f, 1.2f, 3)
+                    }
+                    55 -> { // Golden Dragon Palace
+                        addLandmark(SceneryKind.TEMPLE_GUARDIAN, 18f, 22f, 0f, 1.0f, 1.3f, 3)
+                        addLandmark(SceneryKind.TEMPLE_ARCH, 11f, 15f, 0f, 1.0f, 1.3f, 2)
+                    }
+                    56 -> { // Gummy Rainbow Road
+                        addLandmark(SceneryKind.GUMMY_TREE, 17f, 21f, 0f, 1.0f, 1.4f, 4)
+                        addLandmark(SceneryKind.CANDY_SWIRL_POST, 11f, 15f, 0f, 0.9f, 1.2f, 2)
+                    }
+                    57 -> { // Crystal Kingdom
+                        addLandmark(SceneryKind.CRYSTAL_CAVE_WALL, 19f, 23f, 0f, 1.0f, 1.35f, 4)
+                        addLandmark(SceneryKind.CRYSTAL_CLUSTER, 12f, 16f, 0f, 1.0f, 1.4f, 4)
+                    }
+                    58 -> { // Neon Star Road
+                        addLandmark(SceneryKind.ARCADE_CABINET, 17f, 21f, 0f, 1.0f, 1.35f, 4)
+                        addLandmark(SceneryKind.NEON_LOLLIPOP, 11f, 15f, 0f, 0.9f, 1.2f, 4)
+                    }
+                    59 -> { // Ice Cream Sundae
+                        addLandmark(SceneryKind.ICE_CREAM_SUNDAE, 18f, 22f, 0f, 1.0f, 1.35f, 3)
+                        addLandmark(SceneryKind.BALLOON, 11f, 15f, 9f, 0.9f, 1.25f, 3)
+                    }
+                    60 -> { // Carnival Pier
+                        addLandmark(SceneryKind.CARNIVAL_TENT, 18f, 22f, 0f, 1.0f, 1.35f, 4)
+                        addLandmark(SceneryKind.CARNIVAL_LIGHTS, 11f, 15f, 5f, 0.9f, 1.25f, 3)
+                    }
+                    61 -> { // Lava Caverns
+                        addLandmark(SceneryKind.VOLCANO, 18f, 22f, 0f, 0.9f, 1.2f, 3)
+                        addLandmark(SceneryKind.GRAHAM_ROCK, 11f, 15f, 0f, 0.9f, 1.2f, 3)
+                    }
+                    62 -> { // Coral Reef Palace
+                        addLandmark(SceneryKind.CORAL_ARCH, 18f, 22f, 0f, 1.0f, 1.35f, 3)
+                        addLandmark(SceneryKind.PEARL_CLUSTER, 11f, 15f, 0f, 0.9f, 1.2f, 3)
+                    }
+                    63 -> { // Jungle Temple
+                        addLandmark(SceneryKind.JUNGLE_MUSHROOM, 17f, 21f, 0f, 0.9f, 1.25f, 3)
+                        addLandmark(SceneryKind.TEMPLE_ARCH, 11f, 15f, 0f, 0.95f, 1.25f, 2)
+                    }
+                    64 -> { // Starlit Sky Islands
+                        addLandmark(SceneryKind.STAR_CLOUD_CASTLE, 18f, 22f, 2f, 1.0f, 1.3f, 3)
+                        addLandmark(SceneryKind.STAR_HANGING_STAR, 11f, 15f, 6f, 0.9f, 1.2f, 3)
+                    }
+                    65 -> { // Amethyst Caverns
+                        addLandmark(SceneryKind.CRYSTAL_CAVE_WALL, 19f, 23f, 0f, 1.0f, 1.4f, 4)
+                        addLandmark(SceneryKind.CRYSTAL_CLUSTER, 12f, 16f, 0f, 1.0f, 1.4f, 4)
+                    }
+                    66 -> { // Frozen Aurora Bridge
+                        addLandmark(SceneryKind.FROST_ICE_SPIRE, 18f, 22f, 0f, 1.0f, 1.4f, 4)
+                        addLandmark(SceneryKind.FROST_ICE_ARCH, 11f, 15f, 0f, 0.9f, 1.25f, 3)
+                    }
+                    67 -> { // Jungle Waterfall Temple
+                        addLandmark(SceneryKind.JUNGLE_FALLS, 19f, 23f, 0f, 1.1f, 1.45f, 2)
+                        addLandmark(SceneryKind.TEMPLE_GUARDIAN, 12f, 16f, 0f, 0.9f, 1.25f, 3)
+                    }
+                    68 -> { // Sunken Pearl Palace
+                        addLandmark(SceneryKind.CORAL_ARCH, 18f, 22f, 0f, 1.0f, 1.35f, 3)
+                        addLandmark(SceneryKind.JELLYFISH, 11f, 15f, 4f, 0.9f, 1.2f, 3)
+                    }
+                    69 -> { // Sakura Shrine Bridge
+                        addLandmark(SceneryKind.CHERRY_DECOR, 14f, 18f, 1f, 1.0f, 1.35f, 4)
+                        addLandmark(SceneryKind.TEMPLE_ARCH, 20f, 23f, 0f, 0.9f, 1.2f, 2)
+                    }
+                    70 -> { // Dragonfire Lava Bridge
+                        addLandmark(SceneryKind.VOLCANO, 18f, 22f, 0f, 0.9f, 1.2f, 3)
+                        addLandmark(SceneryKind.RUN_BRIDGE_SUPPORT, 11f, 15f, 0f, 0.9f, 1.2f, 3)
+                    }
+                    71 -> { // Golden Sky Temple
+                        addLandmark(SceneryKind.TEMPLE_GUARDIAN, 18f, 22f, 0f, 1.0f, 1.35f, 3)
+                        addLandmark(SceneryKind.TEMPLE_PORTAL, 11f, 15f, 2f, 0.9f, 1.25f, 3)
+                    }
+                    72 -> { // Moonlit Star Stairway
+                        addLandmark(SceneryKind.STAR_MOON_ARCH, 18f, 22f, 3f, 1.0f, 1.3f, 3)
+                        addLandmark(SceneryKind.STAR_PILLAR, 11f, 15f, 0f, 0.9f, 1.2f, 2)
+                    }
+                    73 -> { // Rainbow Crystal Falls
+                        addLandmark(SceneryKind.FALLS_CRYSTAL_SPIRE, 18f, 22f, 0f, 1.0f, 1.4f, 4)
+                        addLandmark(SceneryKind.FALLS_RAINBOW_FALL, 11f, 15f, 0f, 1.0f, 1.3f, 2)
+                    }
+                    74 -> { // Glowing Mushroom Grove
+                        addLandmark(SceneryKind.MUSHROOM_GIANT, 17f, 21f, 0f, 1.0f, 1.4f, 4)
+                        addLandmark(SceneryKind.MUSHROOM_WATERFALL, 11f, 15f, 0f, 1.0f, 1.3f, 2)
+                    }
+                    75 -> { // Rainbow Arch Clouds
+                        addLandmark(SceneryKind.CLOUD_RAINBOW_ARCH, 18f, 22f, 3f, 1.0f, 1.3f, 3)
+                        addLandmark(SceneryKind.CLOUD_ISLAND, 11f, 15f, 0f, 1.0f, 1.35f, 3)
+                    }
+                    76 -> { // Pink Crystal Castle
+                        addLandmark(SceneryKind.CRYSTAL_CLUSTER, 17f, 21f, 0f, 1.0f, 1.4f, 4)
+                        addLandmark(SceneryKind.CANDY_BUILDING, 11f, 15f, 0f, 1.0f, 1.35f, 4)
+                    }
+                    77 -> { // Candy Rainbow Road
+                        addLandmark(SceneryKind.GIANT_LOLLIPOP, 17f, 21f, 0f, 1.0f, 1.4f, 3)
+                        addLandmark(SceneryKind.CANDY_SWIRL_POST, 11f, 15f, 0f, 0.9f, 1.2f, 2)
+                    }
+                    78 -> { // Golden Dragon Gate
+                        addLandmark(SceneryKind.TEMPLE_ARCH, 18f, 22f, 0f, 1.0f, 1.3f, 2)
+                        addLandmark(SceneryKind.TEMPLE_PORTAL, 11f, 15f, 2f, 0.9f, 1.25f, 3)
+                    }
+                    79 -> { // Violet Crystal Cavern
+                        addLandmark(SceneryKind.CRYSTAL_CAVE_WALL, 19f, 23f, 0f, 1.0f, 1.4f, 4)
+                        addLandmark(SceneryKind.FROST_CRYSTAL_CLUSTER, 12f, 16f, 0f, 0.95f, 1.35f, 4)
+                    }
+                    80 -> { // Ringed Galaxy Planets
+                        addLandmark(SceneryKind.STAR_MOON_ARCH, 18f, 22f, 3f, 1.0f, 1.3f, 3)
+                        addLandmark(SceneryKind.STAR_CLOUD_CASTLE, 11f, 15f, 2f, 0.9f, 1.25f, 3)
+                    }
+                }
+            }
+        }
+
         // Halloween environments use dedicated renderer-supported 3D props on the route edges.
         // The graveyard has crooked gingerbread mausoleums, fences and moonlit candy trees.
         when (lv.themeIndex) {

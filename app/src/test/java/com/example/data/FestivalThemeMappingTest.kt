@@ -1,9 +1,20 @@
 package com.example.data
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class FestivalThemeMappingTest {
+    @Test
+    fun everyLaterIllustratedThemeUsesPictureRendering() {
+        for (themeIndex in GameCatalog.NEW_SETS_THEME_FIRST..80) {
+            assertTrue(
+                "Theme index $themeIndex should use picture-theme rendering",
+                GameCatalog.isPictureTheme(themeIndex)
+            )
+        }
+    }
+
     @Test
     fun eachNewStageUsesItsMatchingBiomeTheme() {
         val actual = GameCatalog.LEVELS
