@@ -3297,6 +3297,7 @@ class CandyRushEngine(
 
         val halloweenStyle = GameCatalog.halloweenStyle(save.currentLevel().index)
         val christmasStyle = GameCatalog.christmasStyle(save.currentLevel().index)
+        val kingdomStyle = GameCatalog.kingdomStyle(save.currentLevel().index)
         val kingdomPool = kingdomObstaclePool(kingdomStyle)
         val pool = when {
             kingdomPool != null -> kingdomPool
