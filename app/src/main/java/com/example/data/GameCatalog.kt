@@ -147,6 +147,11 @@ object PhysicsConfig {
     const val WORLD_START_Z = 12f
 
     const val BALL_R = 0.9f
+    // Slightly forgiving contact radius: visual edges should touch before a run is ended.
+    const val OBSTACLE_HITBOX_SCALE = 0.88f
+    const val PLAYER_HITBOX_SCALE = 0.72f
+    fun obstacleCollisionRadius(obstacleRadius: Float): Float =
+        obstacleRadius.coerceAtLeast(0f) * OBSTACLE_HITBOX_SCALE + BALL_R * PLAYER_HITBOX_SCALE
     const val STEER_LIMIT = HALF_W + 3.4f
     const val DECK_TOP = 1.1f
     const val DECK_EDGE = HALF_W + 0.4f
