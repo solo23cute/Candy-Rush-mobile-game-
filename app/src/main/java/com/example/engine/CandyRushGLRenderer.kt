@@ -1993,6 +1993,59 @@ class CandyRushGLRenderer(
         }
     }
 
+
+        val segmentIndex = Math.round(-sz / PhysicsConfig.SEG_LEN)
+        if (createBranchRoutePlan(engine.activeLevelIndex, segmentIndex) != null) {
+            drawBranchJunction(sz, engine.activeLevelIndex, segmentIndex)
+        }
+    }
+
+    /**
+     * Surface guides make the route choice readable before the runner reaches a junction.
+     * The lanes remain inside the existing collision-safe road; the route planner owns
+     * which lane is closed and which lane carries the bonus / jump reward.
+     */
+    private fun drawBranchJunction(segmentZ: Float, levelIndex: Int, segmentIndex: Int) {
+        val plan = createBranchRoutePlan(levelIndex, segmentIndex) ?: return
+        val laneX = floatArrayOf(-5.7f, -2.85f, 0f, 2.85f, 5.7f)
+        val startZ = segmentZ + 7.0f
+        val endZ = segmentZ - 6.0f
+        for ((routeIndex, laneIndex) in plan.openLaneIndices.withIndex()) {
+            val endX = laneX[laneIndex] * 0.88f
+            val midX = endX * 0.5f
+            val midZ = (startZ + endZ) * 0.5f
+            val dx = endX
+            val dz = endZ - startZ
+            val length = kotlin.math.sqrt(dx * dx + dz * dz)
+            val angle = Math.toDegrees(Math.atan2(dx.toDouble(), dz.toDouble())).toFloat()
+            val routeColor = when (routeIndex) {
+                plan.bonusRouteIndex -> 0xFFFFD166.toInt()
+                plan.airborneRouteIndex -> 0xFF69E6FF.toInt()
+                else -> 0xFFFFF2D8.toInt()
+            }
+            drawMesh(
+                mBox, tx = midX, ty = 0.145f, tz = midZ, ry = angle,
+                sx = 0.22f, sy = 0.055f, sz = length,
+                colorHex = routeColor, alpha = 0.92f, unlit = true
+            )
+            // Paired chevrons at each route's destination distinguish the four choices.
+            for (side in intArrayOf(-1, 1)) {
+                drawMesh(
+                    mBox, tx = endX + side * 0.34f, ty = 0.16f, tz = endZ + 0.55f,
+                    ry = angle + side * 34f, sx = 0.16f, sy = 0.06f, sz = 0.95f,
+                    colorHex = routeColor, unlit = true
+                )
+            }
+        }
+        // The unavailable lane is marked with a clear red warning stripe.
+        val blockedX = laneX[plan.blockedLaneIndex]
+        drawMesh(
+            mBox, tx = blockedX, ty = 0.16f, tz = segmentZ + 1.9f,
+            sx = 2.25f, sy = 0.08f, sz = 0.24f,
+            colorHex = 0xFFFF5263.toInt(), unlit = true
+        )
+    }
+
     private fun drawScenery(sc: SceneryObj, segZ: Float) {
         val wx = sc.x; val wy = sc.y; val wz = segZ + sc.z
         val s = sc.scale
