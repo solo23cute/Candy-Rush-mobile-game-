@@ -213,7 +213,7 @@ internal fun newSetAccentKind(themeIndex: Int): SceneryKind? = when (themeIndex)
     67 -> SceneryKind.TEMPLE_ISLAND
     68 -> SceneryKind.PEARL_CLUSTER
     69 -> SceneryKind.TEMPLE_LANTERN
-    70 -> SceneryKind.RUN_BRIDGE_SUPPORT
+    70 -> SceneryKind.GRAHAM_ROCK
     71 -> SceneryKind.TEMPLE_PORTAL
     72 -> SceneryKind.STAR_HANGING_STAR
     73 -> SceneryKind.FALLS_ISLAND
