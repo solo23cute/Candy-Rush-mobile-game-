@@ -2558,6 +2558,70 @@ class CandyRushEngine(
             }
         }
 
+        // New themed routes: use renderer-supported landmark meshes and route-side props.
+        when (GameCatalog.festivalStyle(lv.index)) {
+            in 0..19 -> {
+                val style = GameCatalog.festivalStyle(lv.index)
+                for (s in intArrayOf(-1, 1)) {
+                    when (style % 10) {
+                        0 -> {
+                            seg.scenery.add(SceneryObj(SceneryKind.CLOUD_ISLAND, s * rand(17f, 22f), 2f, rand(-7f, 7f), rand(0.9f, 1.25f), variant = Random.nextInt(3), side = s))
+                            seg.scenery.add(SceneryObj(SceneryKind.CLOUD_BALLOON, s * rand(11f, 15f), 3f, rand(-7f, 7f), rand(0.8f, 1.15f), variant = Random.nextInt(3), side = s))
+                        }
+                        1 -> {
+                            seg.scenery.add(SceneryObj(SceneryKind.VOLCANO, s * rand(18f, 22f), 0f, rand(-7f, 7f), rand(0.9f, 1.2f), variant = Random.nextInt(3), side = s))
+                            seg.scenery.add(SceneryObj(SceneryKind.GRAHAM_ROCK, s * rand(11f, 15f), 0f, rand(-7f, 7f), rand(0.9f, 1.2f), variant = Random.nextInt(3), side = s))
+                        }
+                        2 -> {
+                            seg.scenery.add(SceneryObj(SceneryKind.GIANT_LOLLIPOP, s * rand(17f, 21f), 0f, rand(-7f, 7f), rand(1.0f, 1.4f), variant = Random.nextInt(3), side = s))
+                            seg.scenery.add(SceneryObj(SceneryKind.CANDY_TREE, s * rand(11f, 15f), 0f, rand(-7f, 7f), rand(0.9f, 1.2f), variant = Random.nextInt(4), side = s))
+                        }
+                        3 -> {
+                            seg.scenery.add(SceneryObj(SceneryKind.CUPCAKE_HOUSE, s * rand(18f, 22f), 0f, rand(-7f, 7f), rand(1.0f, 1.35f), variant = Random.nextInt(4), side = s))
+                            seg.scenery.add(SceneryObj(SceneryKind.CUPCAKE, s * rand(11f, 15f), 0f, rand(-7f, 7f), rand(0.9f, 1.2f), variant = Random.nextInt(4), side = s))
+                        }
+                        4 -> {
+                            seg.scenery.add(SceneryObj(SceneryKind.CHERRY_DECOR, s * rand(14f, 19f), 1f, rand(-7f, 7f), rand(1.0f, 1.3f), variant = Random.nextInt(4), side = s))
+                            seg.scenery.add(SceneryObj(SceneryKind.JELLO_HILL, s * rand(20f, 23f), 0f, rand(-7f, 7f), rand(0.8f, 1.2f), variant = Random.nextInt(3), side = s))
+                        }
+                        5 -> {
+                            seg.scenery.add(SceneryObj(SceneryKind.CRYSTAL_CLUSTER, s * rand(14f, 18f), 0f, rand(-7f, 7f), rand(1.0f, 1.4f), variant = Random.nextInt(4), side = s))
+                            seg.scenery.add(SceneryObj(SceneryKind.CRYSTAL_CAVE_WALL, s * rand(20f, 23f), 0f, rand(-7f, 7f), rand(0.9f, 1.3f), variant = Random.nextInt(4), side = s))
+                        }
+                        6 -> {
+                            seg.scenery.add(SceneryObj(SceneryKind.SKYSCRAPER, s * rand(19f, 23f), 0f, rand(-7f, 7f), rand(1.0f, 1.35f), variant = Random.nextInt(4), side = s))
+                            seg.scenery.add(SceneryObj(SceneryKind.STREET_LAMP, s * rand(11f, 14f), 0f, rand(-7f, 7f), rand(0.9f, 1.2f), side = s))
+                        }
+                        7 -> {
+                            seg.scenery.add(SceneryObj(SceneryKind.AUTUMN_TREE, s * rand(18f, 22f), 0f, rand(-7f, 7f), rand(1.0f, 1.4f), variant = Random.nextInt(4), side = s))
+                            seg.scenery.add(SceneryObj(SceneryKind.CRITTER, s * rand(11f, 15f), 0f, rand(-7f, 7f), rand(0.9f, 1.2f), variant = Random.nextInt(4), side = s))
+                        }
+                        8 -> {
+                            seg.scenery.add(SceneryObj(SceneryKind.FROST_ICE_SPIRE, s * rand(18f, 22f), 0f, rand(-7f, 7f), rand(1.0f, 1.4f), variant = Random.nextInt(4), side = s))
+                            seg.scenery.add(SceneryObj(SceneryKind.FROST_SNOW_PINE, s * rand(11f, 15f), 0f, rand(-7f, 7f), rand(0.9f, 1.2f), variant = Random.nextInt(3), side = s))
+                        }
+                        else -> {
+                            seg.scenery.add(SceneryObj(SceneryKind.CARNIVAL_TENT, s * rand(18f, 22f), 0f, rand(-7f, 7f), rand(1.0f, 1.3f), variant = Random.nextInt(4), side = s))
+                            seg.scenery.add(SceneryObj(SceneryKind.CARNIVAL_LIGHTS, s * rand(11f, 15f), 4f, rand(-7f, 7f), rand(0.9f, 1.2f), side = s))
+                        }
+                    }
+                }
+            }
+            20 -> for (s in intArrayOf(-1, 1)) {
+                // Lantern festival: red lantern strings, dragon-palace silhouettes and lucky-gold decor.
+                seg.scenery.add(SceneryObj(SceneryKind.LANTERN_STRING, s * 12f, 5f, rand(-7f, 7f), rand(0.9f, 1.2f), side = s))
+                seg.scenery.add(SceneryObj(SceneryKind.CANDY_BUILDING, s * rand(18f, 22f), 0f, rand(-7f, 7f), rand(1.0f, 1.35f), variant = Random.nextInt(4), side = s))
+                seg.scenery.add(SceneryObj(SceneryKind.CHERRY_DECOR, s * rand(11f, 15f), 1f, rand(-7f, 7f), rand(0.9f, 1.2f), variant = Random.nextInt(4), side = s))
+            }
+            21 -> for (s in intArrayOf(-1, 1)) {
+                // Marigold fiesta: papel-picado colour, flower arches and sugar-skull-like candy props.
+                seg.scenery.add(SceneryObj(SceneryKind.CARNIVAL_LIGHTS, s * 12f, 5f, rand(-7f, 7f), rand(0.9f, 1.2f), side = s))
+                seg.scenery.add(SceneryObj(SceneryKind.AUTUMN_TREE, s * rand(18f, 22f), 0f, rand(-7f, 7f), rand(1.0f, 1.4f), variant = 3, side = s))
+                seg.scenery.add(SceneryObj(SceneryKind.CRITTER, s * rand(11f, 15f), 0f, rand(-7f, 7f), rand(0.9f, 1.2f), variant = 2, side = s))
+                if (Random.nextFloat() < 0.65f) seg.scenery.add(SceneryObj(SceneryKind.CARNIVAL_TENT, s * rand(21f, 24f), 0f, rand(-7f, 7f), rand(0.9f, 1.2f), variant = 2, side = s))
+            }
+        }
+
         // Mixed-biome set dressing: each segment can borrow props from a neighboring world.
         // These use existing renderer-supported scenery pieces, so no placeholder art is needed.
         if (Random.nextFloat() < 0.48f) {
