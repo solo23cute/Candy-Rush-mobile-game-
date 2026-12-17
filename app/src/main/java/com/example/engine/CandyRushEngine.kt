@@ -1190,7 +1190,9 @@ class CandyRushEngine(
                 if (hits(p.x, seg.z + p.z, pickTol)) {
                     p.visible = false
                     val isSpark = p.kind == PickupKind.SPARK
-                    val value = (if (isSpark) 2 else 1) * scoreDouble
+                    // Every candy pickup contributes to the run's collectible bonus.
+                    // Sparks are rarer, higher-value candy; coins and jellybeans still count.
+                    val value = (if (isSpark) 3 else 1) * scoreDouble
                     runGems += value
                     val streakInc = if (isSpark) 2 else 1
                     val boostInc = if (isSpark) 0.12f else 0.055f
@@ -1200,7 +1202,11 @@ class CandyRushEngine(
                         streakGain = streakInc,
                         basePoints = pts,
                         boostGain = boostInc,
-                        calloutLabel = if (isSpark && multiplier >= 2) "SPARKLE x${multiplier * scoreDouble}!" else null,
+                        calloutLabel = when {
+                            isSpark -> "SUGAR GEM +$value!"
+                            multiplier >= 3 -> "CANDY +$value! x$multiplier"
+                            else -> "CANDY +$value!"
+                        },
                         spawnBurst = isSpark
                     )
                     save = save.copy(gems = save.gems + value)
@@ -2685,11 +2691,12 @@ class CandyRushEngine(
             }
         }
 
-        // Curved coin line along wafer / center lanes (matching image coin trails)
+        // Candy is the main objective: create a clear, readable collectible route
+        // with wider spacing so players can steer between candy and hazards.
         val laneOptions = floatArrayOf(-5.3f, 0f, 5.3f)
         val baseX = laneOptions[Random.nextInt(laneOptions.size)]
         val startZ = rand(-5f, 5f)
-        val count = rand(4f, 6f).roundToInt()
+        val count = rand(5f, 7f).roundToInt()
         for (i in 0 until count) {
             val curve = sin(i * 0.55f) * 0.85f
             val gx = (baseX + curve).coerceIn(-6.8f, 6.8f)
@@ -2817,14 +2824,15 @@ class CandyRushEngine(
         val bossRun = (GameCatalog.isBonusLevel(save.currentLevel().index) ||
             GameCatalog.isHalloweenLevel(save.currentLevel().index)) &&
             segIndex > 0 && Math.floorMod(segIndex, 28) == 0
-        // Every third segment stays clear, except when it is a scheduled bonus boss encounter.
-        if (segIndex % 3 == 2 && !bossRun) return
-        val diff = (score / 2600f).coerceIn(0f, 1f)
-        // One clear segment in three plus the usual counts and wider spacing leaves about two thirds of
-        // the old obstacle count (simulated: -34% over 3000 segments at low, mid and max difficulty).
+        // Give new runs a gentle opening and preserve a readable rhythm between hazards.
+        // Every third segment is completely clear; the first 6 segments are a tutorial runway.
+        if ((segIndex < 6 || segIndex % 3 == 2) && !bossRun) return
+        val diff = (score / 4200f).coerceIn(0f, 1f)
+        // Start with one obstacle; add a second only occasionally as difficulty rises.
+        // A third obstacle is reserved for later high-score runs and remains lane-separated.
         val count = 1 +
-            (if (Random.nextFloat() < 0.35f + diff * 0.45f) 1 else 0) +
-            (if (Random.nextFloat() < diff * 0.35f) 1 else 0)
+            (if (Random.nextFloat() < 0.12f + diff * 0.28f) 1 else 0) +
+            (if (diff > 0.72f && Random.nextFloat() < 0.08f) 1 else 0)
         val blockers = mutableListOf<Pair<Float, Float>>()
         // Keep this after the baseline count/blocker markers so tools/spawn_sim.py
         // can parse the original count expression independently of bonus-stage rules.
