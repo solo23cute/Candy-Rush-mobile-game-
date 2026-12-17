@@ -184,7 +184,7 @@ internal fun createBranchRoutePlan(
     val open = (0 until laneCount).filter { it != blocked }
     val bonus = Math.floorMod(segmentIndex / 18 + levelIndex * 3, open.size)
     val airborne = (bonus + 1 + Math.floorMod(levelIndex, open.size - 1)) % open.size
-    val secret = (0 until open.size).first { it != bonus && it != airborne }
+    val secret = if (open.size >= 3) (0 until open.size).first { it != bonus && it != airborne } else -1
     return BranchRoutePlan(blocked, open, bonus, airborne, secret)
 }
 
