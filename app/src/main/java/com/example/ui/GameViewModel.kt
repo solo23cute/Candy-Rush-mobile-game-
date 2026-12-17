@@ -275,7 +275,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
         val daily = GameCatalog.dailyChallengeLevel(today)
         val earnedDailyPrize = current.currentLevel().id == daily.id &&
             score >= daily.goal &&
-            current.dailyChallengeClaimEpochDay < today
+            current.canClaimDailyChallenge(today)
         val updated = if (earnedDailyPrize) {
             current.copy(
                 gems = current.gems + 100,
