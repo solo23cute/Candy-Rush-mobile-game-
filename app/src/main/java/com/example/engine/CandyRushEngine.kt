@@ -1,6 +1,7 @@
 package com.example.engine
 
 import com.example.audio.CandyAudio
+import com.example.data.CandyWeather
 import com.example.data.GameCatalog
 import com.example.data.GameMode
 import com.example.data.PhysicsConfig
