@@ -156,10 +156,10 @@ def parse_engine(engine, catalog=""):
     )
     trim_floor = int(need(r"while \(seg\.obstacles\.size > (\d+)", body, "the trim floor").group(1))
 
-    lane_match = re.search(r"val laneOptions = floatArrayOf\\(([^)]+)\\)", engine)
+    lane_match = re.search(r"val laneOptions = floatArrayOf\(([^)]+)\)", engine)
     if not lane_match and "val laneOptions = PhysicsConfig.RUNNER_LANE_CENTERS" in engine:
         lane_match = need(
-            r"val RUNNER_LANE_CENTERS = floatArrayOf\\(([^)]+)\\)",
+            r"val RUNNER_LANE_CENTERS = floatArrayOf\(([^)]+)\)",
             catalog,
             "the shared seven-lane center positions",
         )
