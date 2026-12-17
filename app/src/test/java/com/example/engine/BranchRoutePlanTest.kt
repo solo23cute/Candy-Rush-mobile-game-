@@ -93,7 +93,7 @@ class BranchRoutePlanTest {
 
     @Test
     fun everyBranchRewardSampleAdvancesAlongItsDeckAndStaysInsideTheRoad() {
-        val laneX = listOf(-5.7f, -2.85f, 0f, 2.85f, 5.7f)
+        val laneX = PhysicsConfig.RUNNER_LANE_CENTERS.toList()
         val deckHalfWidth = 1.26f
         val roadHalfWidth = PhysicsConfig.HALF_W
         val junctions = listOf(26, 44, 62, 80, 98, 116)
@@ -132,7 +132,7 @@ class BranchRoutePlanTest {
             for (segment in listOf(26, 44, 62, 80, 98, 116)) {
                 val plan = createBranchRoutePlan(level, segment)!!
                 for ((routeIndex, laneIndex) in plan.openLaneIndices.withIndex()) {
-                    val target = laneX[laneIndex] * 0.88f
+                    val target = laneX[laneIndex]
                     val samples = (0..20).map {
                         branchRouteCenterX(target, it / 20f, level, segment, routeIndex)
                     }
