@@ -1,6 +1,8 @@
 package com.example
 
 import android.os.Bundle
+import android.os.Build
+import android.view.Surface
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -18,6 +20,14 @@ class MainActivity : ComponentActivity() {
     private enum class ImagePickPurpose { ALBEDO, ROUGHNESS, IMAGE_TO_3D }
     private var tilt: TiltController? = null
     private var pickPurpose = ImagePickPurpose.ALBEDO
+
+    private fun currentDisplayRotation(): Int =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            display?.rotation ?: Surface.ROTATION_0
+        } else {
+            @Suppress("DEPRECATION")
+            windowManager.defaultDisplay.rotation
+        }
 
     private val pickMediaLauncher = registerForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) {
@@ -37,7 +47,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        tilt = TiltController(this, windowManager.defaultDisplay.rotation) { viewModel.engine.onTilt(it) }
+        tilt = TiltController(this, currentDisplayRotation()) { viewModel.engine.onTilt(it) }
         enableEdgeToEdge()
         setContent {
             CandyRushTheme {
