@@ -187,7 +187,29 @@ def main() -> int:
 
     python = sys.executable
     all_ok = True
-    for model in built_in_models():
+    models = built_in_models()
+
+    # Keep the original high-resolution GLBs in the repository as source assets,
+    # but do not silently package these duplicates into the Android APK. Validate
+    # every source file so none is lost or corrupted before it is optimized and
+    # intentionally promoted into the runtime assets folder.
+    source_models = sorted(ROOT.glob("*.glb"))
+    source_bytes = sum(path.stat().st_size for path in source_models)
+    for source_model in source_models:
+        valid_source, source_detail = validate_glb(source_model)
+        if not valid_source:
+            print(f"FAIL source model {source_model.name}: {source_detail}")
+            all_ok = False
+        else:
+            print(f"PASS source model {source_model.name}: {source_detail}")
+    if source_models:
+        print(
+            f"INFO: audited {len(source_models)} high-resolution source GLBs "
+            f"({source_bytes / (1024 * 1024):.1f} MiB); they remain outside the APK "
+            "until optimized and registered for gameplay"
+        )
+
+    for model in models:
         model_id = str(model["id"])
         name = str(model["name"])
         glb = ASSETS / str(model["glb"])
