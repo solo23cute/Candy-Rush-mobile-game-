@@ -58,7 +58,11 @@ enum class PowerUpKind(
     CANE_COMBO_LOCK("CANE COMBO LOCK!", "COMBO LOCK", 9.0f, 0xFFFF4D6D, 0xFFFFFFFF),
     TURBO_TAFFY("TAFFY TURBO!", "TURBO", 6.0f, 0xFFFF9A3C, 0xFFFFF0A0),
     CANDY_COMET("CANDY COMET!", "COMET", 5.0f, 0xFF7AF0FF, 0xFFFFFFFF),
-    SUGAR_WINGS("SUGAR WINGS!", "WINGS", 4.0f, 0xFFB8F0FF, 0xFFFFD6F5)
+    SUGAR_WINGS("SUGAR WINGS!", "WINGS", 4.0f, 0xFFB8F0FF, 0xFFFFD6F5),
+    BERRY_BONUS("BERRY BONANZA!", "BERRY 3X", 10.0f, 0xFFFF477E, 0xFFFFB0C8),
+    STAR_STOMP("STAR STOMP!", "STOMP", 7.0f, 0xFF9B7BFF, 0xFFFFF2A6),
+    MARSHMALLOW_FLOAT("MARSHMALLOW FLOAT!", "FLOAT", 9.0f, 0xFFFFDDF2, 0xFFFFFFFF),
+    CARAMEL_TIME("CARAMEL SLOWDOWN!", "SLOW-MO", 7.5f, 0xFFB97842, 0xFFFFD49A)
 }
 
 data class ActivePowerUpHud(
@@ -266,7 +270,8 @@ class CandyRushEngine(
     /** Point multiplier from timed score power-ups: 2x Sugar Fever and 3x Sprinkle Fever stack. */
     private fun scoreMultiplierInt(): Int =
         (if (isPowerUpActive(PowerUpKind.DOUBLE_SCORE)) 2 else 1) *
-            (if (isPowerUpActive(PowerUpKind.TRIPLE_SPRINKLE)) 3 else 1)
+            (if (isPowerUpActive(PowerUpKind.TRIPLE_SPRINKLE)) 3 else 1) *
+            (if (isPowerUpActive(PowerUpKind.BERRY_BONUS)) 3 else 1)
     fun powerUpRatio(kind: PowerUpKind): Float = ((powerUpTimers[kind] ?: 0f) / kind.durationSec).coerceIn(0f, 1f)
     var t = 0f
     var runT = 0f
@@ -740,7 +745,11 @@ class CandyRushEngine(
         }
 
         val onDeck = abs(ballX) > PhysicsConfig.DECK_EDGE
-        val chillScale = if (isPowerUpActive(PowerUpKind.PEPPERMINT_FREEZE)) 0.68f else 1f
+        val chillScale = when {
+            isPowerUpActive(PowerUpKind.PEPPERMINT_FREEZE) -> 0.68f
+            isPowerUpActive(PowerUpKind.CARAMEL_TIME) -> 0.78f
+            else -> 1f
+        }
         val rushActive = boost > 0f || isPowerUpActive(PowerUpKind.SUGAR_RUSH)
         val turboK = when {
             isPowerUpActive(PowerUpKind.TURBO_TAFFY) -> 1.6f
@@ -1036,7 +1045,7 @@ class CandyRushEngine(
             return
         }
         if (!ballAir) return
-        val gliding = isPowerUpActive(PowerUpKind.CARAMEL_GLIDE)
+        val gliding = isPowerUpActive(PowerUpKind.CARAMEL_GLIDE) || isPowerUpActive(PowerUpKind.MARSHMALLOW_FLOAT)
         val effGrav = gravMult *
             (if (isPowerUpActive(PowerUpKind.SUPER_JUMP)) 0.78f else 1f) *
             (if (gliding) 0.42f else 1f)
@@ -1085,7 +1094,7 @@ class CandyRushEngine(
     }
 
     private fun checkHits() {
-        val crushActive = boost > 0.05f || ballSlam || isPowerUpActive(PowerUpKind.SUGAR_RUSH) ||
+        val crushActive = boost > 0.05f || ballSlam || isPowerUpActive(PowerUpKind.STAR_STOMP) || isPowerUpActive(PowerUpKind.SUGAR_RUSH) ||
             isPowerUpActive(PowerUpKind.JAWBREAKER) || isPowerUpActive(PowerUpKind.CANDY_COMET) ||
             isPowerUpActive(PowerUpKind.SUGAR_WINGS)
         val effJump = jumpMult * (if (isPowerUpActive(PowerUpKind.SUPER_JUMP)) 1.38f else 1f)
@@ -1218,7 +1227,8 @@ class CandyRushEngine(
                     val isSpark = p.kind == PickupKind.SPARK
                     // Every candy pickup contributes to the run's collectible bonus.
                     // Sparks are rarer, higher-value candy; coins and jellybeans still count.
-                    val value = (if (isSpark) 3 else 1) * scoreDouble
+                    val berryBonus = if (isPowerUpActive(PowerUpKind.BERRY_BONUS)) 3 else 1
+                    val value = (if (isSpark) 3 else 1) * scoreDouble * berryBonus
                     runGems += value
                     val streakInc = if (isSpark) 2 else 1
                     val boostInc = if (isSpark) 0.12f else 0.055f
@@ -1246,6 +1256,22 @@ class CandyRushEngine(
                     }
                 }
             }
+        }
+    }
+
+    /** Bonus power-ups are selected from the current level's theme so biomes feel distinct. */
+    private fun themedPowerUpsForCurrentLevel(): List<PowerUpKind> {
+        val name = save.currentLevel().name.lowercase()
+        return when {
+            listOf("berry", "strawberry", "garden", "sakura", "fruit").any(name::contains) ->
+                listOf(PowerUpKind.BERRY_BONUS, PowerUpKind.MAGNET)
+            listOf("crystal", "cosmic", "galaxy", "star", "celestial", "nebula").any(name::contains) ->
+                listOf(PowerUpKind.STAR_STOMP, PowerUpKind.TRIPLE_SPRINKLE)
+            listOf("marshmallow", "frost", "ice", "snow", "cloud").any(name::contains) ->
+                listOf(PowerUpKind.MARSHMALLOW_FLOAT, PowerUpKind.PEPPERMINT_FREEZE)
+            listOf("chocolate", "caramel", "volcano", "factory", "waffle").any(name::contains) ->
+                listOf(PowerUpKind.CARAMEL_TIME, PowerUpKind.CARAMEL_GLIDE)
+            else -> emptyList()
         }
     }
 
@@ -2821,8 +2847,11 @@ class CandyRushEngine(
         // Spawn all 7 Candy Power-Ups regularly across segments (guaranteed early Magnet, then cycling through all power-ups)
         if (segIndex == 2 || segIndex % 2 == 0) {
             val allKinds = PowerUpKind.entries
+            val themedKinds = themedPowerUpsForCurrentLevel()
             val pKind = if (powerUpSpawnSeq == 0) {
                 PowerUpKind.MAGNET
+            } else if (themedKinds.isNotEmpty() && Random.nextFloat() < 0.48f) {
+                themedKinds[(powerUpSpawnSeq + Random.nextInt(themedKinds.size)) % themedKinds.size]
             } else {
                 val idx = (powerUpSpawnSeq + Random.nextInt(2)) % allKinds.size
                 allKinds[idx]
