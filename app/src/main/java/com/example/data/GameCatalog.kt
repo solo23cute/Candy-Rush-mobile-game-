@@ -1473,6 +1473,14 @@ object GameCatalog {
     fun festivalStyle(levelIndex: Int): Int =
         if (isFestivalLevel(levelIndex)) levelIndex - FESTIVAL_FIRST_INDEX else -1
 
+    /** Five new exploration stages with distinct winding-route identities. */
+    const val EXPLORATION_FIRST_INDEX = FESTIVAL_FIRST_INDEX + FESTIVAL_LEVEL_COUNT
+    const val EXPLORATION_LEVEL_COUNT = 5
+    private val EXPLORATION_THEME_INDICES = intArrayOf(62, 63, 64, 65, 66)
+
+    fun isExplorationLevel(levelIndex: Int): Boolean =
+        levelIndex in EXPLORATION_FIRST_INDEX until (EXPLORATION_FIRST_INDEX + EXPLORATION_LEVEL_COUNT)
+
     /** First zero-based level index in the 30-stage bonus set. */
     const val BONUS_LEVEL_FIRST_INDEX = 554
     const val BONUS_LEVEL_COUNT = 30
@@ -1664,7 +1672,12 @@ object GameCatalog {
         "Candy Carnival Extreme",
         "Celestial Candy Paradise",
         "Lantern Festival Boulevard",
-        "Marigold Sugar Fiesta"
+        "Marigold Sugar Fiesta",
+        "Coral Reef Secret Tides",
+        "Jungle Temple Switchbacks",
+        "Starlit Skyway Loops",
+        "Amethyst Crystal Labyrinth",
+        "Frozen Aurora Bridge Run"
     )
 
     private val LEVEL_TINTS = listOf(
@@ -1693,6 +1706,7 @@ object GameCatalog {
             themeIndex = when {
                 i in KINGDOM_FIRST_INDEX until (KINGDOM_FIRST_INDEX + KINGDOM_LEVEL_COUNT) ->
                     LEVEL_THEMES[((i - KINGDOM_FIRST_INDEX) / 4) % LEVEL_THEMES.size]
+                i >= EXPLORATION_FIRST_INDEX -> EXPLORATION_THEME_INDICES[i - EXPLORATION_FIRST_INDEX]
                 i >= FESTIVAL_FIRST_INDEX -> FESTIVAL_THEME_INDICES[i - FESTIVAL_FIRST_INDEX]
                 i >= CHRISTMAS_FIRST_INDEX -> CHRISTMAS_THEME_INDICES[i - CHRISTMAS_FIRST_INDEX]
                 i >= HALLOWEEN_FIRST_INDEX -> HALLOWEEN_THEME_INDICES[i - HALLOWEEN_FIRST_INDEX]
