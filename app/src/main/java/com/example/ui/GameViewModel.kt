@@ -280,7 +280,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
 
     override fun onRunEnded(score: Int, runGems: Int, isNewBest: Boolean) {
         val today = GameCatalog.dailyChallengeDay()
-        val current = engine.save
+        // Use the latest UI snapshot: the engine callback may be delivered again before its
+        // queued save synchronization has reached the render thread.
+        val current = _uiState.value.save
         val daily = GameCatalog.dailyChallengeLevel(today)
         val earnedDailyPrize = current.currentLevel().id == daily.id &&
             score >= daily.goal &&
@@ -294,6 +296,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
         } else current
         if (earnedDailyPrize) {
             _uiState.update { it.copy(save = updated) }
+            engine.syncSave(updated)
             showToast("Daily challenge cleared! +100 gems and +5 crowns!")
             audio.sfxDailyReward()
             onVibrate(65L)
