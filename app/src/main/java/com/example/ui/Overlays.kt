@@ -19,6 +19,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
@@ -35,6 +36,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -49,6 +52,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -210,7 +214,9 @@ fun StartOverlay(
                 .align(Alignment.TopCenter)
                 .padding(top = 104.dp)
                 .widthIn(max = 380.dp)
-                .fillMaxWidth(),
+                .fillMaxWidth()
+                .heightIn(max = 680.dp)
+                .verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
@@ -381,15 +387,26 @@ fun CandyCardDialog(
         modifier = Modifier
             .fillMaxSize()
             .background(Color(0x660A1228))
-            .padding(20.dp),
+            .padding(horizontal = 16.dp, vertical = 12.dp),
         contentAlignment = Alignment.Center
     ) {
-        CandyModalFrame(
-            modifier = modifier.widthIn(max = 380.dp),
-            title = title,
-            ribbon = ribbon,
-            content = content
-        )
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+            CandyModalFrame(
+                modifier = modifier
+                    .widthIn(max = 380.dp)
+                    .heightIn(max = maxHeight - 8.dp),
+                title = title,
+                ribbon = ribbon,
+                content = {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .verticalScroll(rememberScrollState()),
+                        content = content
+                    )
+                }
+            )
+        }
     }
 }
 
@@ -419,6 +436,9 @@ fun PauseOverlay(
     characterName: String,
     soundEnabled: Boolean,
     musicEnabled: Boolean,
+    musicVolume: Float,
+    onMusicVolumeChange: (Float) -> Unit,
+    onMusicVolumeChangeFinished: () -> Unit,
     onResume: () -> Unit,
     onToggleSound: () -> Unit,
     onOpenShop: () -> Unit,
@@ -435,6 +455,19 @@ fun PauseOverlay(
         CardStatRow(stringResource(R.string.label_cleared_crushed), "$obstaclesCleared / $candiesCrushed")
         CardStatRow(stringResource(R.string.label_character), characterName)
         Spacer(Modifier.height(4.dp))
+        Text(
+            text = "Music volume · ${(musicVolume * 100f).toInt()}%",
+            style = MaterialTheme.typography.labelLarge,
+            color = Color.White,
+            modifier = Modifier.fillMaxWidth()
+        )
+        Slider(
+            value = musicVolume.coerceIn(0f, 1f),
+            onValueChange = onMusicVolumeChange,
+            onValueChangeFinished = onMusicVolumeChangeFinished,
+            valueRange = 0f..1f,
+            modifier = Modifier.fillMaxWidth().testTag("music_volume_slider")
+        )
         CandyActionButton(
             text = stringResource(R.string.action_resume),
             onClick = onResume,
@@ -478,11 +511,7 @@ fun PauseOverlay(
         Text(
             text = appVersionLabel(),
             style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp),
-            color = Color.White.copy(alpha = 0.55f),
-            textAlign = TextAlign.Center,
-            modifier = Modifier
-                .fillMaxWidth()
-                .testTag("pause_version_label")
+            color = Color.White.copy(alpha = 0.55f)
         )
     }
 }
@@ -498,7 +527,8 @@ fun DailyAwardsOverlay(
 ) {
     BackHandler(onBack = onClose)
     val rewards = GameCatalog.DAILY_REWARDS
-    val claimedUpTo = if (claimable) nextDayIndex else nextDayIndex + 1
+    val safeNextDayIndex = nextDayIndex.coerceIn(0, rewards.lastIndex)
+    val claimedUpTo = if (claimable) safeNextDayIndex else safeNextDayIndex + 1
 
     Box(
         modifier = Modifier
@@ -507,178 +537,244 @@ fun DailyAwardsOverlay(
             .clickable(onClick = onClose)
             .statusBarsPadding()
             .navigationBarsPadding()
-            .padding(16.dp),
+            .padding(horizontal = 12.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center
     ) {
-        CandyModalFrame(
-            modifier = Modifier
-                .widthIn(max = 420.dp)
-                .clickable(enabled = false) {}
-        ) {
-            Column(
-                modifier = Modifier.padding(18.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+            CandyModalFrame(
+                modifier = Modifier
+                    .widthIn(max = 420.dp)
+                    .heightIn(max = maxHeight - 8.dp)
+                    .clickable(enabled = false) {},
+                innerPadding = 10.dp
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 8.dp, vertical = 8.dp)
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Spacer(Modifier.size(48.dp))
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        CandyArcadeWaveText(
-                            text = stringResource(R.string.action_daily_awards),
-                            fontSize = 24.sp,
-                            primaryColors = listOf(Color(0xFFFFF59E), Color(0xFFFFB22E)),
-                            accentColors = listOf(Color.White, Color(0xFFFFB8DE)),
-                            outlineColor = Color(0xFF4D1142),
-                            waveAmplitudeDp = 1.0f,
-                            tiltAmplitudeDeg = 0f,
-                            strokeWidthDp = 3.dp
-                        )
-                        Text(
-                            text = "Streak: $streak ${if (streak == 1) "Day" else "Days"}",
-                            style = MaterialTheme.typography.labelLarge.copy(fontSize = 15.sp),
-                            color = CandyPalette.IceBlue
-                        )
-                    }
-                    IconButton(
-                        onClick = onClose,
-                        modifier = Modifier
-                            .size(48.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(Color(0x24FFFFFF))
-                            .border(2.5.dp, Color.White, RoundedCornerShape(12.dp))
-                            .testTag("daily_close_button")
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.cd_close),
-                            tint = Color.White
-                        )
-                    }
-                }
-
-                // Days 1..6 in 2 rows of 3
-                val firstSix = rewards.take(6)
-                for (row in firstSix.chunked(3)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        for ((offset, def) in row.withIndex()) {
-                            val idx = def.day - 1
-                            val isClaimed = idx < claimedUpTo
-                            val isToday = claimable && idx == nextDayIndex
-                            Surface(
-                                modifier = Modifier.weight(1f),
-                                shape = RoundedCornerShape(16.dp),
-                                color = when {
-                                    isToday -> Color(0xFF47300A)
-                                    isClaimed -> Color(0xFF12453F)
-                                    else -> Color(0x1EFFFFFF)
-                                },
-                                border = BorderStroke(
-                                    width = if (isToday) 3.dp else 2.dp,
+                        Spacer(Modifier.size(42.dp))
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            CandyArcadeWaveText(
+                                text = stringResource(R.string.action_daily_awards),
+                                fontSize = 23.sp,
+                                primaryColors = listOf(Color(0xFFFFF59E), Color(0xFFFFB22E)),
+                                accentColors = listOf(Color.White, Color(0xFFFFB8DE)),
+                                outlineColor = Color(0xFF4D1142),
+                                waveAmplitudeDp = 1.0f,
+                                tiltAmplitudeDeg = 0f,
+                                strokeWidthDp = 3.dp
+                            )
+                            Text(
+                                text = "Streak: $streak ${if (streak == 1) "Day" else "Days"}",
+                                style = MaterialTheme.typography.labelLarge.copy(fontSize = 14.sp),
+                                color = CandyPalette.IceBlue
+                            )
+                        }
+                        IconButton(
+                            onClick = onClose,
+                            modifier = Modifier
+                                .size(42.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(Color(0x24FFFFFF))
+                                .border(2.dp, Color.White, RoundedCornerShape(12.dp))
+                                .testTag("daily_close_button")
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = stringResource(R.string.cd_close),
+                                tint = Color.White
+                            )
+                        }
+                    }
+
+                    // Six regular rewards remain in a compact, even 3-by-2 grid.
+                    rewards.take(6).chunked(3).forEach { rowRewards ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(7.dp)
+                        ) {
+                            rowRewards.forEach { def ->
+                                val idx = def.day - 1
+                                val isClaimed = idx < claimedUpTo
+                                val isToday = claimable && idx == safeNextDayIndex
+                                Surface(
+                                    modifier = Modifier.weight(1f),
+                                    shape = RoundedCornerShape(14.dp),
                                     color = when {
-                                        isToday -> CandyPalette.GoldTop
-                                        isClaimed -> CandyPalette.MintEquipped
-                                        else -> Color(0x52FFFFFF)
-                                    }
-                                )
-                            ) {
-                                Column(
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 10.dp),
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.spacedBy(3.dp)
+                                        isToday -> Color(0xFF47300A)
+                                        isClaimed -> Color(0xFF12453F)
+                                        else -> Color(0x1EFFFFFF)
+                                    },
+                                    border = BorderStroke(
+                                        width = if (isToday) 2.5.dp else 1.5.dp,
+                                        color = when {
+                                            isToday -> CandyPalette.GoldTop
+                                            isClaimed -> CandyPalette.MintEquipped
+                                            else -> Color(0x52FFFFFF)
+                                        }
+                                    )
                                 ) {
-                                    Text(
-                                        text = "DAY ${def.day}",
-                                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 13.sp),
-                                        color = if (isToday) CandyPalette.GoldTop else CandyPalette.IceBlue
-                                    )
-                                    Text(
-                                        text = if (isClaimed) "✓" else "🪙",
-                                        fontSize = 21.sp,
-                                        color = if (isClaimed) CandyPalette.MintEquipped else Color.White
-                                    )
-                                    Text(
-                                        text = "+${def.gems} ◆",
-                                        style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.sp),
-                                        color = Color.White
-                                    )
-                                    Text(
-                                        text = "+${def.crowns} 👑",
-                                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 13.sp),
-                                        color = CandyPalette.GoldTop
-                                    )
+                                    Column(
+                                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp),
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                                    ) {
+                                        Text(
+                                            text = "DAY ${def.day}",
+                                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
+                                            color = if (isToday) CandyPalette.GoldTop else CandyPalette.IceBlue
+                                        )
+                                        Text(
+                                            text = if (isClaimed) "✓" else "🪙",
+                                            fontSize = 19.sp,
+                                            color = if (isClaimed) CandyPalette.MintEquipped else Color.White
+                                        )
+                                        Text(
+                                            text = "+${def.gems} ◆",
+                                            style = MaterialTheme.typography.titleSmall.copy(fontSize = 13.sp),
+                                            color = Color.White,
+                                            maxLines = 1
+                                        )
+                                        Text(
+                                            text = "+${def.crowns} 👑",
+                                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
+                                            color = CandyPalette.GoldTop,
+                                            maxLines = 1
+                                        )
+                                        if (isToday) {
+                                            Text(
+                                                text = "TODAY",
+                                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp, fontWeight = FontWeight.ExtraBold),
+                                                color = CandyPalette.GoldTop
+                                            )
+                                        }
+                                    }
                                 }
                             }
                         }
                     }
-                }
 
-                // Day 7 Jackpot Card
-                val day7 = rewards.last()
-                val day7Claimed = 6 < claimedUpTo
-                val day7Today = claimable && nextDayIndex == 6
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(18.dp),
-                    color = when {
-                        day7Today -> Color(0xFF563208)
-                        day7Claimed -> Color(0xFF12453F)
-                        else -> Color(0x28FF8FC2)
-                    },
-                    border = BorderStroke(
-                        width = if (day7Today) 3.5.dp else 2.5.dp,
-                        color = if (day7Today) CandyPalette.GoldTop else if (day7Claimed) CandyPalette.MintEquipped else CandyPalette.PinkBright
-                    )
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Column {
-                            Text(
-                                text = "DAY 7 · ${day7.title}",
-                                style = MaterialTheme.typography.titleMedium,
-                                color = CandyPalette.GoldTop
-                            )
-                            Text(
-                                text = "+${day7.gems} Gems · +${day7.crowns} Crowns · ${prizeName ?: "Gold Puff"}",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = Color.White
-                            )
-                        }
-                        Text(
-                            text = if (day7Claimed) "✓" else "🏆",
-                            fontSize = 26.sp,
-                            color = if (day7Claimed) CandyPalette.MintEquipped else Color.White
+                    // Day 7 is a separate jackpot panel so its skin and character prizes
+                    // are visible instead of being squeezed into a normal reward tile.
+                    val jackpot = rewards.last()
+                    val jackpotClaimed = jackpot.day - 1 < claimedUpTo
+                    val jackpotToday = claimable && safeNextDayIndex == jackpot.day - 1
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(18.dp),
+                        color = when {
+                            jackpotToday -> Color(0xFF563208)
+                            jackpotClaimed -> Color(0xFF12453F)
+                            else -> Color(0x332D245C)
+                        },
+                        border = BorderStroke(
+                            width = if (jackpotToday) 3.dp else 2.dp,
+                            color = when {
+                                jackpotToday -> CandyPalette.GoldTop
+                                jackpotClaimed -> CandyPalette.MintEquipped
+                                else -> CandyPalette.PinkBright
+                            }
                         )
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                            verticalArrangement = Arrangement.spacedBy(7.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text("🏆", fontSize = 30.sp)
+                                Column(
+                                    modifier = Modifier.weight(1f).padding(start = 9.dp),
+                                    verticalArrangement = Arrangement.spacedBy(1.dp)
+                                ) {
+                                    Text(
+                                        text = "DAY 7 JACKPOT",
+                                        style = MaterialTheme.typography.labelLarge.copy(fontSize = 12.sp, fontWeight = FontWeight.ExtraBold),
+                                        color = CandyPalette.GoldTop
+                                    )
+                                    Text(
+                                        text = jackpot.title,
+                                        style = MaterialTheme.typography.titleMedium.copy(fontSize = 17.sp),
+                                        color = Color.White,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                                if (jackpotClaimed) {
+                                    Text("✓", fontSize = 25.sp, color = CandyPalette.MintEquipped)
+                                } else if (jackpotToday) {
+                                    Text("TODAY", style = MaterialTheme.typography.labelSmall, color = CandyPalette.GoldTop)
+                                }
+                            }
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(7.dp)
+                            ) {
+                                listOf(
+                                    "+${jackpot.gems} Gems",
+                                    "+${jackpot.crowns} Crowns",
+                                    "${jackpot.bonusSkinId?.replaceFirstChar { it.uppercase() } ?: "Bonus skin"} Skin"
+                                ).forEach { rewardLabel ->
+                                    Surface(
+                                        modifier = Modifier.weight(1f),
+                                        color = Color(0x33FFD45A),
+                                        shape = RoundedCornerShape(10.dp)
+                                    ) {
+                                        Text(
+                                            text = rewardLabel,
+                                            modifier = Modifier.padding(horizontal = 5.dp, vertical = 7.dp),
+                                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, fontWeight = FontWeight.Bold),
+                                            color = Color(0xFFFFEAA3),
+                                            textAlign = TextAlign.Center,
+                                            maxLines = 2,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                }
+                            }
+                            if (prizeName != null) {
+                                Text(
+                                    text = "PLUS: Unlock your custom character — $prizeName",
+                                    style = MaterialTheme.typography.labelMedium.copy(fontSize = 11.sp),
+                                    color = CandyPalette.IceBlue,
+                                    textAlign = TextAlign.Center,
+                                    modifier = Modifier.fillMaxWidth(),
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
                     }
-                }
 
-                CandyActionButton(
-                    text = if (claimable) {
-                        stringResource(R.string.action_claim_daily, rewards[nextDayIndex].day)
-                    } else {
-                        stringResource(R.string.label_daily_claimed)
-                    },
-                    onClick = onClaim,
-                    primary = claimable,
-                    enabled = claimable,
-                    modifier = Modifier.testTag("claim_daily_button")
-                )
+                    CandyActionButton(
+                        text = if (claimable) {
+                            stringResource(R.string.action_claim_daily, rewards[safeNextDayIndex].day)
+                        } else {
+                            stringResource(R.string.label_daily_claimed)
+                        },
+                        onClick = onClaim,
+                        primary = claimable,
+                        enabled = claimable,
+                        modifier = Modifier.testTag("claim_daily_button")
+                    )
+                }
             }
         }
     }
 }
-
 @Composable
 fun GameOverOverlay(
     title: String,
@@ -1017,6 +1113,9 @@ fun LevelsOverlay(
                 Image(
                     painter = painterResource(
                         when {
+                            GameCatalog.isFestivalLevel(curLevel.index) -> festivalLevelBanners[
+                                GameCatalog.festivalStyle(curLevel.index).coerceIn(festivalLevelBanners.indices)
+                            ]
                             curLevel.index >= GameCatalog.NEW_SETS3_FIRST_INDEX -> newSetBanners[
                                 GameCatalog.NEW_SETS_COUNT + GameCatalog.NEW_SETS2_COUNT +
                                     ((curLevel.index - GameCatalog.NEW_SETS3_FIRST_INDEX) / 10)
@@ -1277,6 +1376,32 @@ fun StageToastBanner(message: String?) {
         }
     }
 }
+
+/** Banner art ordered to match the 22 art-directed festival stage names. */
+private val festivalLevelBanners = listOf(
+    R.drawable.level_design_ringed_galaxy_planets,
+    R.drawable.level_design_lava_caverns,
+    R.drawable.level_design_donut_factory,
+    R.drawable.level_design_cupcake_house,
+    R.drawable.level_design_garden,
+    R.drawable.level_design_crystal_kingdom,
+    R.drawable.level_design_sugar_metropolis,
+    R.drawable.level_design_moonlit_star_stairway,
+    R.drawable.level_design_marshmallow_meltdown,
+    R.drawable.level_design_rainbow_arch_clouds,
+    R.drawable.level_design_candy_rainbow_road,
+    R.drawable.level_design_gummy_parade,
+    R.drawable.level_design_neon_candy_arcade,
+    R.drawable.level_design_sunken_pearl_palace,
+    R.drawable.level_design_ringed_galaxy_planets,
+    R.drawable.level_design_sakura_shrine_bridge,
+    R.drawable.level_design_dragon_palace,
+    R.drawable.level_design_violet_crystal_cavern,
+    R.drawable.level_design_carnival_pier,
+    R.drawable.level_design_celestial_temple,
+    R.drawable.level_design_golden_dragon_gate,
+    R.drawable.level_design_cotton_candy_carnival
+)
 
 /** Level banner art for the new biome sets, in order: 13, then 10, then 5. */
 private val newSetBanners = listOf(

@@ -44,7 +44,7 @@ class CandyAudio(context: Context? = null) {
     @Volatile
     var enabled: Boolean = true
 
-    /** Background music preference (only heard while sound is on and the app is visible). */
+    /** Background music preference, independent of sound effects. */
     @Volatile
     var musicOn: Boolean = true
 
@@ -60,6 +60,12 @@ class CandyAudio(context: Context? = null) {
         refreshMusic()
     }
 
+    /** Changes the synthesized backing track to match the active level biome. */
+    fun setMusicTheme(themeIndex: Int) = music.setTheme(themeIndex)
+
+    /** Sets background music gain without changing any sound-effect levels. */
+    fun setMusicVolume(volume: Float) = music.setVolume(volume)
+
     /** Called when the app goes to the background or returns, so music never plays off-screen. */
     fun setAppVisible(visible: Boolean) {
         appVisible = visible
@@ -67,7 +73,7 @@ class CandyAudio(context: Context? = null) {
     }
 
     private fun refreshMusic() {
-        if (enabled && musicOn && appVisible) this.music.play() else this.music.pause()
+        if (musicOn && appVisible) this.music.play() else this.music.pause()
     }
 
     init {
@@ -427,6 +433,7 @@ class CandyAudio(context: Context? = null) {
     }
 
     fun shutdown() {
+        music.release()
         runCatching { soundPool?.release() }
         executor.shutdownNow()
     }

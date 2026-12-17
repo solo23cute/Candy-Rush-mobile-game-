@@ -25,6 +25,8 @@ import com.example.data.RecolorMode
 import com.example.data.SkinDef
 import com.example.data.SaveData
 import com.example.data.SaveRepository
+import com.example.data.ShopCategory
+import com.example.data.purchaseShopItem
 import com.example.data.UnlockRuleType
 import com.example.engine.CandyRushEngine
 import com.example.engine.CandyRushGLRenderer
@@ -45,10 +47,13 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileOutputStream
 import java.io.OutputStream
+import java.util.concurrent.atomic.AtomicLong
 
 enum class ShopTab { SKINS, TRAILS, WORLD, MAKER }
 enum class LabSourceMode { PUFF_UV, PATTERN_LAB, MODEL_3D, FROM_IMAGE }
@@ -144,6 +149,10 @@ data class CandyUiState(
 class GameViewModel(application: Application) : AndroidViewModel(application), EngineEventListener {
 
     private val repo = SaveRepository(application)
+    // Serialize asynchronous save requests and discard stale snapshots so a slower older write
+    // can never overwrite a newer purchase, reward, or progression update.
+    private val saveWriteMutex = Mutex()
+    private val saveRevision = AtomicLong(0L)
     val audio = CandyAudio(application)
     val engine = CandyRushEngine(audio, this)
     val glRenderer = CandyRushGLRenderer(application, engine)
@@ -233,6 +242,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
             val canClaim = loadedSave.canClaimDaily(today)
             val nextIdx = loadedSave.nextDailyDayIndex(today)
             audio.setSoundState(loadedSave.soundEnabled, loadedSave.musicEnabled)
+            audio.setMusicVolume(loadedSave.musicVolume)
 
             val patternThumbs = withContext(Dispatchers.Default) {
                 GameCatalog.LAB_PATTERNS.associate { pat ->
@@ -271,7 +281,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
 
     override fun onRunEnded(score: Int, runGems: Int, isNewBest: Boolean) {
         val today = GameCatalog.dailyChallengeDay()
-        val current = engine.save
+        // Use the latest UI snapshot: the engine callback may be delivered again before its
+        // queued save synchronization has reached the render thread.
+        val current = _uiState.value.save
         val daily = GameCatalog.dailyChallengeLevel(today)
         val earnedDailyPrize = current.currentLevel().id == daily.id &&
             score >= daily.goal &&
@@ -285,13 +297,12 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
         } else current
         if (earnedDailyPrize) {
             _uiState.update { it.copy(save = updated) }
+            engine.syncSave(updated)
             showToast("Daily challenge cleared! +100 gems and +5 crowns!")
             audio.sfxDailyReward()
             onVibrate(65L)
         }
-        viewModelScope.launch {
-            repo.save(updated)
-        }
+        persistSave(updated)
     }
 
     override fun onSaveMutated(newSave: SaveData) {
@@ -305,9 +316,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
             audio.sfxUnlock()
             onVibrate(45L)
         }
-        viewModelScope.launch {
-            repo.save(newSave)
-        }
+        persistSave(newSave)
     }
 
     override fun onVibrate(ms: Long) {
@@ -342,18 +351,31 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
         audio.sfxUiClick()
     }
 
-    /** Cycles sound: music + effects -> effects only -> muted -> music + effects. */
+    /** Cycles independent audio states: both -> effects -> music -> muted -> both. */
     fun toggleSound() {
         val cur = _uiState.value.save
         val (effects, music, label) = when {
-            !cur.soundEnabled -> Triple(true, true, "Music + sound effects on")
-            cur.musicEnabled -> Triple(true, false, "Sound effects only")
-            else -> Triple(false, false, "Sound muted")
+            cur.soundEnabled && cur.musicEnabled -> Triple(true, false, "Sound effects only")
+            cur.soundEnabled -> Triple(false, true, "Music only")
+            cur.musicEnabled -> Triple(false, false, "All sound muted")
+            else -> Triple(true, true, "Music + sound effects on")
         }
         audio.setSoundState(effects, music)
         updateSaveAndSync(cur.copy(soundEnabled = effects, musicEnabled = music))
         if (effects) audio.sfxUiClick()
         showToast(label)
+    }
+
+    fun previewMusicVolume(volume: Float) {
+        val safe = volume.coerceIn(0f, 1f)
+        audio.setMusicVolume(safe)
+        val updated = _uiState.value.save.copy(musicVolume = safe)
+        _uiState.update { it.copy(save = updated) }
+        engine.syncSave(updated)
+    }
+
+    fun commitMusicVolume() {
+        persistSave(_uiState.value.save)
     }
 
     /** Music pauses while the app is in the background. */
@@ -483,7 +505,11 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
         engine.pauseIfPlaying()
         _uiState.update { it.copy(quitMenuOpen = false, levelsOpen = false, levelsFromQuit = false) }
         viewModelScope.launch {
-            repo.save(engine.save)
+            saveWriteMutex.withLock {
+                // Read the latest UI snapshot after earlier queued writes have drained.
+                saveRevision.incrementAndGet()
+                repo.save(_uiState.value.save)
+            }
             onSaved()
         }
     }
@@ -604,31 +630,24 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
         } else {
             GameCatalog.TRAILS.find { it.id == id }?.price ?: return
         }
-        val owned = if (isSkin) cur.skins else cur.trails
-        var gems = cur.gems
-        var newOwned = owned
-        val purchased = id !in owned
-        if (purchased) {
-            if (gems < price) {
-                _uiState.update { it.copy(walletShakeTick = it.walletShakeTick + 1) }
-                showToast("Not enough gems. Need $price ◆, you have $gems.")
-                return
-            }
-            gems -= price
-            newOwned = (owned + id).distinct()
+        val transaction = cur.purchaseShopItem(
+            category = if (isSkin) ShopCategory.SKIN else ShopCategory.TRAIL,
+            id = id,
+            price = price
+        )
+        if (!transaction.success) {
+            _uiState.update { it.copy(walletShakeTick = it.walletShakeTick + 1) }
+            showToast("Not enough gems. Need $price ◆, you have ${cur.gems}.")
+            return
         }
-        if (purchased) audio.sfxUnlock() else audio.sfxUiClick()
+        if (transaction.purchased) audio.sfxUnlock() else audio.sfxUiClick()
         // This list is the Puff ball only. A custom model takes its skins from its own list.
-        val updated = if (isSkin) {
-            cur.copy(gems = gems, skins = newOwned, skin = id, maker = "")
-        } else {
-            cur.copy(gems = gems, trails = newOwned, trail = id)
-        }
+        val updated = transaction.save
         updateSaveAndSync(updated)
         applyHeroSkin(updated)
         val itemName = if (isSkin) GameCatalog.allSkins(cur.hasCustomSkin).first { it.id == id }.name
             else GameCatalog.TRAILS.first { it.id == id }.name
-        showToast(if (purchased) "$itemName purchased and equipped!" else "$itemName equipped.")
+        showToast(if (transaction.purchased) "$itemName purchased and equipped!" else "$itemName equipped.")
     }
 
     /** Opens or closes the skin list of one custom model. */
@@ -1275,28 +1294,22 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
             "gem" -> GameCatalog.WORLD_GEM.find { it.id == id }
             else -> null
         } ?: return
-        val tag = "$key:$id"
-        var gems = cur.gems
-        var worldList = cur.world
-        val purchased = tag !in worldList
-        if (purchased) {
-            if (gems < item.price) {
-                _uiState.update { it.copy(walletShakeTick = it.walletShakeTick + 1) }
-                showToast("Not enough gems. Need ${item.price} ◆, you have $gems.")
-                return
-            }
-            gems -= item.price
-            worldList = (worldList + tag).distinct()
+        val category = when (key) {
+            "sky" -> ShopCategory.SKY
+            "coin" -> ShopCategory.COIN
+            else -> ShopCategory.GEM
         }
-        if (purchased) audio.sfxUnlock() else audio.sfxUiClick()
-        val updated = when (key) {
-            "sky" -> cur.copy(gems = gems, world = worldList, sky = id)
-            "coin" -> cur.copy(gems = gems, world = worldList, coin = id)
-            else -> cur.copy(gems = gems, world = worldList, gem = id)
+        val transaction = cur.purchaseShopItem(category, id, item.price)
+        if (!transaction.success) {
+            _uiState.update { it.copy(walletShakeTick = it.walletShakeTick + 1) }
+            showToast("Not enough gems. Need ${item.price} ◆, you have ${cur.gems}.")
+            return
         }
+        if (transaction.purchased) audio.sfxUnlock() else audio.sfxUiClick()
+        val updated = transaction.save
         updateSaveAndSync(updated)
         glRenderer.updatePickupStyles(updated.coin, updated.gem)
-        showToast(if (purchased) "${item.name} purchased and equipped!" else "${item.name} equipped.")
+        showToast(if (transaction.purchased) "${item.name} purchased and equipped!" else "${item.name} equipped.")
     }
 
     // ------------------------------------------------------------------
@@ -2499,12 +2512,19 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
         }
     }.getOrNull() ?: uri.lastPathSegment
 
+    private fun persistSave(data: SaveData) {
+        val revision = saveRevision.incrementAndGet()
+        viewModelScope.launch {
+            saveWriteMutex.withLock {
+                if (revision == saveRevision.get()) repo.save(data)
+            }
+        }
+    }
+
     private fun updateSaveAndSync(updated: SaveData, resetTheme: Boolean = false) {
         _uiState.update { it.copy(save = updated) }
         engine.syncSave(updated, resetTheme = resetTheme)
-        viewModelScope.launch {
-            repo.save(updated)
-        }
+        persistSave(updated)
     }
 
     override fun onCleared() {

@@ -147,6 +147,11 @@ object PhysicsConfig {
     const val WORLD_START_Z = 12f
 
     const val BALL_R = 0.9f
+    // Slightly forgiving contact radius: visual edges should touch before a run is ended.
+    const val OBSTACLE_HITBOX_SCALE = 0.88f
+    const val PLAYER_HITBOX_SCALE = 0.72f
+    fun obstacleCollisionRadius(obstacleRadius: Float): Float =
+        obstacleRadius.coerceAtLeast(0f) * OBSTACLE_HITBOX_SCALE + BALL_R * PLAYER_HITBOX_SCALE
     const val STEER_LIMIT = HALF_W + 3.4f
     const val DECK_TOP = 1.1f
     const val DECK_EDGE = HALF_W + 0.4f
@@ -157,9 +162,10 @@ object PhysicsConfig {
     const val MAX_SPEED = 58f
     const val ACCELERATION = 30f
     const val DECELERATION = 9f
-    const val TURN_SPEED = 135f
-    const val AIR_TURN_SPEED = 45f
-    const val AIR_CONTROL_PERCENT = 0.38f
+    // Responsive ground steering with enough air authority to correct a jump trajectory.
+    const val TURN_SPEED = 145f
+    const val AIR_TURN_SPEED = 60f
+    const val AIR_CONTROL_PERCENT = 0.52f
     const val SPEED_INCREASE_RATE = 0.60f
     const val ANGULAR_SPEED_MULT = 1.0f
     const val VISUAL_SPIN_MULT = 1.75f
@@ -186,13 +192,14 @@ object PhysicsConfig {
     const val SPAWN_SAFE_ZONE = 110f
     const val SPAWN_MARGIN = 5.7f
     /**
-     * Smallest distance between two obstacles side by side. A wider gap also removes obstacles,
-     * so tools/spawn_sim.py was used to keep the total drop near one third.
+     * Minimum side-to-side separation between obstacles on the same segment.
+     * Kept wide enough to preserve a readable steering corridor.
      */
     const val SPAWN_GAP = 3.8f
     /** Smallest clear width the runners can steer through. */
     const val SPAWN_LANE = 2.6f
-    const val SPAWN_Z_RANGE = 7f
+    // Keep each obstacle row tightly grouped so successive rows have a predictable approach window.
+    const val SPAWN_Z_RANGE = 3f
 
     const val INTRO_LOOK = 0.9f
     const val INTRO_TURN = 0.6f
@@ -1275,13 +1282,17 @@ object GameCatalog {
     const val NEW_SETS3_THEME_FIRST = 76
 
     /** True for the picture levels: Ice Cream, Boba, Marshmallow, Crystal Cave, Gingerbread Aurora, Neon Candy Arcade, Gummy Jungle, Churro Canyon, Pancake Hills, Cotton Candy Carnival, Candy Cove Boardwalk, Donut Factory, Patisserie City, Frost Crystal Grotto, Cloud Kingdom, Glowing Mushroom Grove, Rainbow Crystal Falls, Starlight Dreamland and Celestial Guardian Temple. */
-    fun isPictureTheme(index: Int): Boolean = index in ICE_CREAM_THEME_INDEX..CELESTIAL_TEMPLE_THEME_INDEX || index in GRAVEYARD_THEME_INDEX..CRYSTAL_CRYPT_THEME_INDEX
+    fun isPictureTheme(index: Int): Boolean = index in ICE_CREAM_THEME_INDEX..CELESTIAL_TEMPLE_THEME_INDEX || index in NEW_SETS_THEME_FIRST..80 || index in GRAVEYARD_THEME_INDEX..CRYSTAL_CRYPT_THEME_INDEX
 
     /** True for the fixed-night picture levels. */
     fun isFixedNightTheme(index: Int): Boolean =
         isNightTheme(index) || index == BOBA_THEME_INDEX || index == CRYSTAL_CAVE_THEME_INDEX ||
             index == GINGERBREAD_THEME_INDEX || index == NEON_ARCADE_THEME_INDEX ||
             index == FROST_GROTTO_THEME_INDEX || index == STARLIGHT_DREAMLAND_THEME_INDEX ||
+            // Artwork-led night worlds: neon, starlit islands, aurora, moonlit stairways,
+            // glowing mushroom groves, lantern gates, crystal caverns and ringed planets.
+            index == 58 || index == 64 || index == 65 || index == 66 || index == 72 ||
+            index == 74 || index == 78 || index == 79 || index == 80 ||
             index in GRAVEYARD_THEME_INDEX..CRYSTAL_CRYPT_THEME_INDEX
 
     /** Theme index of the Candy Critter Kingdom city level. */
@@ -1444,6 +1455,24 @@ object GameCatalog {
     fun christmasStyle(levelIndex: Int): Int =
         if (isChristmasLevel(levelIndex)) levelIndex - CHRISTMAS_FIRST_INDEX else -1
 
+    
+    /** Twenty themed stages plus two cultural festival routes appended after the Christmas set. */
+    const val FESTIVAL_FIRST_INDEX = CHRISTMAS_FIRST_INDEX + CHRISTMAS_LEVEL_COUNT
+    const val FESTIVAL_LEVEL_COUNT = 22
+    // Keep each added stage's biome palette aligned with its actual level artwork/name.
+    // The last two are the Lantern Festival and Marigold Fiesta custom routes.
+    private val FESTIVAL_THEME_INDICES = intArrayOf(
+        80, 61, 45, 24, 1, 57, 32, 81, 36, 75,
+        9, 29, 39, 68, 80, 69, 55, 79, 60, 52,
+        78, 43
+    )
+
+    fun isFestivalLevel(levelIndex: Int): Boolean =
+        levelIndex in FESTIVAL_FIRST_INDEX until (FESTIVAL_FIRST_INDEX + FESTIVAL_LEVEL_COUNT)
+
+    fun festivalStyle(levelIndex: Int): Int =
+        if (isFestivalLevel(levelIndex)) levelIndex - FESTIVAL_FIRST_INDEX else -1
+
     /** First zero-based level index in the 30-stage bonus set. */
     const val BONUS_LEVEL_FIRST_INDEX = 554
     const val BONUS_LEVEL_COUNT = 30
@@ -1469,13 +1498,13 @@ object GameCatalog {
         "Buttercream Bay","Vanilla Vale","Sugar Moon","Gumdrop Gap","Taffy Tunnel","Candy Cloud",
         "Sweet Spot","Candy Creek","Candy Cane","Candy Cave","Candy Castle","Candy Circus",
         "Candy Canyon","Candy Coast","Candy Cove","Candy Cross","Candy Chase","Candy Circuit",
-        "Candy Kingdom","Candy Kingdom 2","Candy Kingdom 3","Candy Kingdom 4","Candy Kingdom 5",
-        "Candy Kingdom 6","Candy Kingdom 7","Candy Kingdom 8","Candy Kingdom 9","Candy Kingdom 10",
-        "Candy Kingdom 11","Candy Kingdom 12","Candy Kingdom 13","Candy Kingdom 14","Candy Kingdom 15",
-        "Candy Kingdom 16","Candy Kingdom 17","Candy Kingdom 18","Candy Kingdom 19","Candy Kingdom 20",
-        "Candy Kingdom 21","Candy Kingdom 22","Candy Kingdom 23","Candy Kingdom 24","Candy Kingdom 25",
-        "Candy Kingdom 26","Candy Kingdom 27","Candy Kingdom 28","Candy Kingdom 29","Candy Kingdom 30",
-        "Candy Kingdom 31","Candy Kingdom 32",
+        "Cloudberry Bridge Run","Berry Blush Switchback","Raspberry Ribbon Road","Strawberry Swirl Sprint","Chocolate Fondant Falls",
+        "Cocoa Crumble Crossing","Fudge River Rush","Truffle Tunnel Dash","Starlight Sprinkle Speedway","Moonbeam Macaron Run",
+        "Comet Candy Causeway","Galaxy Gumdrop Gauntlet","Candy Corn Carousel","Pumpkin Sugar Switchbacks","Harvest Honey Hop",
+        "Golden Toffee Trail","Gumdrop Grove Dash","Jellybean Jungle Run","Sour Swirl Slalom","Gummy Bear Bridgeway",
+        "Cupcake Castle Climb","Buttercream Balcony Run","Frosting Fountain Flight","Cherry Icing Circuit","Lollipop Lagoon Leap",
+        "Peppermint Pier Run","Taffy Tideway Dash","Sugar Shell Shoreline","Marshmallow Cloud Crossing","Vanilla Vapor Valley",
+        "Cotton Candy Skyway","Rainbow Fluff Finale",
         "Lilac Puff Parade","Plush Cloud Climb","Purple Fur Falls","Violet Velvet Way","Lavender Lullaby",
         "Soft Puff Summit","Fuzzy Fur Forest","Cuddle Cloud Cove","Lilac Lollipop Loop","Plush Peppermint Pass",
         "Purple Sprinkle Slide","Velvet Violet Valley","Fluffy Frost Field","Lilac Licorice Lane","Puff Pastel Plaza",
@@ -1613,7 +1642,29 @@ object GameCatalog {
         "Candy Cane Village",
         "North Pole Express",
         "Santa's Toy Workshop",
-        "Frost Castle Run"
+        "Frost Castle Run",
+        "Rainbow Gummy Galaxy",
+        "Chocolate Volcano",
+        "Donut Dreamland",
+        "Cupcake Castle",
+        "Strawberry Paradise",
+        "Crystal Candy Kingdom",
+        "Midnight Candy City",
+        "Haunted Pumpkin Valley",
+        "Frozen Marshmallow Mountain",
+        "Rainbow Sky Highway",
+        "Lollipop Wonderland",
+        "Gummy Bear Kingdom",
+        "Radioactive Candy Wasteland",
+        "Pirate Candy Islands",
+        "Cosmic Sugar Nebula",
+        "Sakura Candy Garden",
+        "Royal Sugar Palace",
+        "Frozen Crystal Labyrinth",
+        "Candy Carnival Extreme",
+        "Celestial Candy Paradise",
+        "Lantern Festival Boulevard",
+        "Marigold Sugar Fiesta"
     )
 
     private val LEVEL_TINTS = listOf(
@@ -1622,6 +1673,14 @@ object GameCatalog {
     )
 
     private val LEVEL_THEMES = listOf(0, 1, 2, 3, 4, 6, 7, 8)
+    /** The former generic "Candy Kingdom" block is now eight four-level themed routes. */
+    const val KINGDOM_FIRST_INDEX = 68
+    const val KINGDOM_LEVEL_COUNT = 32
+
+    /** Returns the four-level gameplay family for the rebuilt Kingdom route set, or -1 elsewhere. */
+    fun kingdomStyle(levelIndex: Int): Int =
+        if (levelIndex in KINGDOM_FIRST_INDEX until (KINGDOM_FIRST_INDEX + KINGDOM_LEVEL_COUNT))
+            (levelIndex - KINGDOM_FIRST_INDEX) / 4 else -1
 
     val LEVELS: List<GameLevel> = LEVEL_NAMES.mapIndexed { i, name ->
         // The eleven night picture levels (241-251) and the three city levels keep their own look,
@@ -1632,6 +1691,9 @@ object GameCatalog {
             index = i,
             name = if (rainbow) "Rainbow $name" else name,
             themeIndex = when {
+                i in KINGDOM_FIRST_INDEX until (KINGDOM_FIRST_INDEX + KINGDOM_LEVEL_COUNT) ->
+                    LEVEL_THEMES[((i - KINGDOM_FIRST_INDEX) / 4) % LEVEL_THEMES.size]
+                i >= FESTIVAL_FIRST_INDEX -> FESTIVAL_THEME_INDICES[i - FESTIVAL_FIRST_INDEX]
                 i >= CHRISTMAS_FIRST_INDEX -> CHRISTMAS_THEME_INDICES[i - CHRISTMAS_FIRST_INDEX]
                 i >= HALLOWEEN_FIRST_INDEX -> HALLOWEEN_THEME_INDICES[i - HALLOWEEN_FIRST_INDEX]
                 i >= BONUS_LEVEL_FIRST_INDEX -> BONUS_LEVEL_THEME_INDICES[(i - BONUS_LEVEL_FIRST_INDEX) % BONUS_LEVEL_THEME_INDICES.size]

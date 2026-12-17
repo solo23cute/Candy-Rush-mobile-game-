@@ -5,6 +5,7 @@ import com.example.data.GameCatalog
 import com.example.data.GameMode
 import com.example.data.PhysicsConfig
 import com.example.data.SaveData
+import com.example.data.recordRunProgress
 import com.example.data.TrailKind
 import com.example.data.TreeKind
 import com.example.data.UnlockRuleType
@@ -28,6 +29,19 @@ enum class ObstacleKind {
     // Candy city obstacles from Candy City Dash: barriers, delivery vans, jellybean taxis,
     // chocolate turtles, overhead neon sign gates and rolling jawbreakers.
     TRAFFIC_BARRIER, DELIVERY_VAN, JELLYBEAN_TAXI, CHOCO_TURTLE, NEON_GATE, JAWBREAKER, CANDY_BOSS
+}
+
+/** Distinct obstacle families for the eight rebuilt Candy Kingdom level groups. */
+internal fun kingdomObstaclePool(style: Int): Array<ObstacleKind>? = when (style) {
+    0 -> arrayOf(ObstacleKind.DONUT, ObstacleKind.CITRUS, ObstacleKind.JELLYBEAN_TAXI, ObstacleKind.PEPPERMINT)
+    1 -> arrayOf(ObstacleKind.CHOCOLATE, ObstacleKind.CARAMEL_CUBE, ObstacleKind.MARSHMALLOW, ObstacleKind.DONUT)
+    2 -> arrayOf(ObstacleKind.NEON_GATE, ObstacleKind.CLOUD, ObstacleKind.JAWBREAKER)
+    3 -> arrayOf(ObstacleKind.PEPPERMINT, ObstacleKind.HARD_CANDY, ObstacleKind.CARAMEL_CUBE, ObstacleKind.LOLLIPOP)
+    4 -> arrayOf(ObstacleKind.GUMMY_BEAR, ObstacleKind.JAWBREAKER, ObstacleKind.SOUR_WORM, ObstacleKind.MARSHMALLOW)
+    5 -> arrayOf(ObstacleKind.MACARON, ObstacleKind.DONUT, ObstacleKind.MARSHMALLOW)
+    6 -> arrayOf(ObstacleKind.LOLLIPOP, ObstacleKind.PEPPERMINT, ObstacleKind.CLOUD, ObstacleKind.CITRUS)
+    7 -> arrayOf(ObstacleKind.MARSHMALLOW, ObstacleKind.CLOUD, ObstacleKind.CARAMEL_CUBE, ObstacleKind.JELLYBEAN_TAXI)
+    else -> null
 }
 
 /** Candies that reward a random power-up when crushed during candy crush. */
@@ -57,7 +71,11 @@ enum class PowerUpKind(
     CANE_COMBO_LOCK("CANE COMBO LOCK!", "COMBO LOCK", 9.0f, 0xFFFF4D6D, 0xFFFFFFFF),
     TURBO_TAFFY("TAFFY TURBO!", "TURBO", 6.0f, 0xFFFF9A3C, 0xFFFFF0A0),
     CANDY_COMET("CANDY COMET!", "COMET", 5.0f, 0xFF7AF0FF, 0xFFFFFFFF),
-    SUGAR_WINGS("SUGAR WINGS!", "WINGS", 4.0f, 0xFFB8F0FF, 0xFFFFD6F5)
+    SUGAR_WINGS("SUGAR WINGS!", "WINGS", 4.0f, 0xFFB8F0FF, 0xFFFFD6F5),
+    BERRY_BONUS("BERRY BONANZA!", "BERRY 3X", 10.0f, 0xFFFF477E, 0xFFFFB0C8),
+    STAR_STOMP("STAR STOMP!", "STOMP", 7.0f, 0xFF9B7BFF, 0xFFFFF2A6),
+    MARSHMALLOW_FLOAT("MARSHMALLOW FLOAT!", "FLOAT", 9.0f, 0xFFFFDDF2, 0xFFFFFFFF),
+    CARAMEL_TIME("CARAMEL SLOWDOWN!", "SLOW-MO", 7.5f, 0xFFB97842, 0xFFFFD49A)
 }
 
 data class ActivePowerUpHud(
@@ -92,7 +110,8 @@ enum class SceneryKind {
     MUSHROOM_GIANT, MUSHROOM_LANTERN, MUSHROOM_LOG, MUSHROOM_WATERFALL, MUSHROOM_TREE,
     FALLS_CRYSTAL_SPIRE, FALLS_RAINBOW_FALL, FALLS_CRYSTAL_CLUSTER, FALLS_BRIDGE, FALLS_ISLAND,
     STAR_CLOUD_CASTLE, STAR_MOON_ARCH, STAR_PILLAR, STAR_SLEEP_CLOUD, STAR_HANGING_STAR,
-    TEMPLE_GUARDIAN, TEMPLE_ARCH, TEMPLE_RUNE_BLOCK, TEMPLE_LANTERN, TEMPLE_ISLAND, TEMPLE_PORTAL
+    TEMPLE_GUARDIAN, TEMPLE_ARCH, TEMPLE_RUNE_BLOCK, TEMPLE_LANTERN, TEMPLE_ISLAND, TEMPLE_PORTAL,
+    RUN_TUNNEL_FRAME, RUN_CAVE_ROCK, RUN_BRIDGE_SUPPORT
 }
 
 data class ObstacleObj(
@@ -146,6 +165,27 @@ class TrackSegment(var z: Float) {
     val scenery = mutableListOf<SceneryObj>()
 }
 
+/** Deterministic branch junction plan shared by obstacle, reward, and renderer logic. */
+internal data class BranchRoutePlan(
+    val blockedLaneIndex: Int,
+    val openLaneIndices: List<Int>,
+    val bonusRouteIndex: Int,
+    val airborneRouteIndex: Int
+)
+
+internal fun createBranchRoutePlan(
+    levelIndex: Int,
+    segmentIndex: Int,
+    laneCount: Int = 5
+): BranchRoutePlan? {
+    if (laneCount < 3 || segmentIndex < 12 || Math.floorMod(segmentIndex, 18) != 8) return null
+    val blocked = Math.floorMod(levelIndex + segmentIndex / 18, laneCount)
+    val open = (0 until laneCount).filter { it != blocked }
+    val bonus = Math.floorMod(segmentIndex / 18 + levelIndex * 3, open.size)
+    val airborne = (bonus + 1 + Math.floorMod(levelIndex, open.size - 1)) % open.size
+    return BranchRoutePlan(blocked, open, bonus, airborne)
+}
+
 data class TrailParticle(
     var active: Boolean = false,
     var kind: TrailKind = TrailKind.DOT,
@@ -158,7 +198,23 @@ data class TrailParticle(
     var rotZ: Float = 0f,
     var life: Float = 0f,
     var maxLife: Float = 0.7f,
-    var rise: Float = 0.35f
+    var rise: Float = 0.35f,
+    /** Ground-following cosmetic particles stay just above the local track surface. */
+    var groundLocked: Boolean = false,
+    /** Small world-space drift makes particles flow backward with runner momentum. */
+    var driftX: Float = 0f,
+    var driftZ: Float = 0f,
+    /** Per-particle phase prevents synchronized pulsing. */
+    var pulsePhase: Float = 0f,
+    /** Surface contact offset is re-sampled against the track every frame. */
+    var groundOffset: Float = 0.075f,
+    /** Width and length of the visible ground stamp, scaled by contact pressure. */
+    var contactWidth: Float = 1f,
+    var contactLength: Float = 1f,
+    /** Direction of the skid/glide mark in the ground plane, in radians. */
+    var contactAngle: Float = 0f,
+    /** 0..1 pressure controls the extra surface imprint/glow. */
+    var contactPressure: Float = 0f
 )
 
 data class PlinkoPeg(val x: Float, val y: Float, val z: Float)
@@ -256,7 +312,8 @@ class CandyRushEngine(
     /** Point multiplier from timed score power-ups: 2x Sugar Fever and 3x Sprinkle Fever stack. */
     private fun scoreMultiplierInt(): Int =
         (if (isPowerUpActive(PowerUpKind.DOUBLE_SCORE)) 2 else 1) *
-            (if (isPowerUpActive(PowerUpKind.TRIPLE_SPRINKLE)) 3 else 1)
+            (if (isPowerUpActive(PowerUpKind.TRIPLE_SPRINKLE)) 3 else 1) *
+            (if (isPowerUpActive(PowerUpKind.BERRY_BONUS)) 3 else 1)
     fun powerUpRatio(kind: PowerUpKind): Float = ((powerUpTimers[kind] ?: 0f) / kind.durationSec).coerceIn(0f, 1f)
     var t = 0f
     var runT = 0f
@@ -337,6 +394,8 @@ class CandyRushEngine(
     private val worldSkyRgb = floatArrayOf(1f, 1f, 1f)
 
     var activeThemeIndex = 0
+    var activeLevelIndex = 0
+        private set
     private var lastBonusEnvironmentBand = -1
 
     /**
@@ -352,6 +411,8 @@ class CandyRushEngine(
     val trailPool = Array(64) { TrailParticle() }
     private var trailTimer = 0f
     private var trailIndex = 0
+    // Lateral movement since the previous simulation tick, used to angle ground trails.
+    private var trailLateralDelta = 0f
 
     // Plinko state
     var plinkoPending = false
@@ -728,7 +789,11 @@ class CandyRushEngine(
         }
 
         val onDeck = abs(ballX) > PhysicsConfig.DECK_EDGE
-        val chillScale = if (isPowerUpActive(PowerUpKind.PEPPERMINT_FREEZE)) 0.68f else 1f
+        val chillScale = when {
+            isPowerUpActive(PowerUpKind.PEPPERMINT_FREEZE) -> 0.68f
+            isPowerUpActive(PowerUpKind.CARAMEL_TIME) -> 0.78f
+            else -> 1f
+        }
         val rushActive = boost > 0f || isPowerUpActive(PowerUpKind.SUGAR_RUSH)
         val turboK = when {
             isPowerUpActive(PowerUpKind.TURBO_TAFFY) -> 1.6f
@@ -784,10 +849,33 @@ class CandyRushEngine(
             applyTheme(currentTier, silent = false)
         }
 
+        // Read tilt before integrating movement so steering responds on this simulation tick.
+        if (!fingerOn && mode == GameMode.PLAYING) {
+            val tilt = if (abs(tiltX) < 0.035f) 0f else tiltX
+            targetX = (tilt * PhysicsConfig.STEER_LIMIT).coerceIn(-PhysicsConfig.STEER_LIMIT, PhysicsConfig.STEER_LIMIT)
+        }
+
+        // When the runner is already heading toward a nearby ramp or pad, gently guide
+        // them onto its centre. This is assistive, not an automatic lane change.
+        if (!ballAir && mode == GameMode.PLAYING) {
+            for (seg in segments) {
+                for (booster in seg.boosters) {
+                    if (booster.kind == BoosterKind.BOUNCY) continue
+                    val ahead = seg.z + booster.z - ballZ
+                    val lateralGap = abs(booster.x - ballX)
+                    if (ahead in 1f..10f && lateralGap < 4.2f &&
+                        abs(targetX - booster.x) < 3.8f) {
+                        targetX = damp(targetX, booster.x, 3.2f, dt)
+                    }
+                }
+            }
+        }
+
         val prevX = ballX
         val airK = min(PhysicsConfig.AIR_TURN_SPEED, PhysicsConfig.TURN_SPEED * PhysicsConfig.AIR_CONTROL_PERCENT)
         val steerK = (if (ballAir) airK else PhysicsConfig.TURN_SPEED) * 0.108f
         ballX = damp(ballX, targetX, steerK, dt)
+        trailLateralDelta = ballX - prevX
         if (!ballAir) ballY = PhysicsConfig.groundY(ballX) + PhysicsConfig.BALL_R
 
         slamCooldown = max(0f, slamCooldown - dt)
@@ -797,10 +885,8 @@ class CandyRushEngine(
         if (jumpBufT > 0f) jumpBufT = max(0f, jumpBufT - dt)
 
         checkBoosters()
-        // Tilting the phone steers the character when no finger is on the screen
-        if (!fingerOn && mode == GameMode.PLAYING) {
-            targetX = (tiltX * PhysicsConfig.STEER_LIMIT).coerceIn(-PhysicsConfig.STEER_LIMIT, PhysicsConfig.STEER_LIMIT)
-        }
+        // A held touch can deliberately line up with a boost pad; normal steering
+        // remains fully available when the player is not aiming at one.
         if (fingerOn && !ballAir && mode == GameMode.PLAYING) {
             val pad = padUnderFinger(lastPointerX, lastPointerY)
             if (pad != null) {
@@ -870,7 +956,8 @@ class CandyRushEngine(
         ballDuck = damp(ballDuck, if (duckTimer > 0f) 1f else 0f, 16f, dt)
 
         val pop = if (ballSquash > 0f) sin((ballSquash / 0.2f) * PI.toFloat()) * 0.22f else 0f
-        val stretch = if (ballAir) 0.07f else 0f
+        // Stretch follows vertical speed for clearer take-off and landing motion.
+        val stretch = if (ballAir) (0.05f + abs(ballVy) * 0.006f).coerceIn(0.05f, 0.16f) else 0f
         val low = 1f - 0.45f * ballDuck
         heroScaleX = 1f + pop * 0.6f + ballDuck * 0.18f
         heroScaleY = (1f - pop + stretch) * low
@@ -884,7 +971,8 @@ class CandyRushEngine(
         }
         heroRotX = rolloSpin
         heroRotZ = -dx / PhysicsConfig.BALL_R
-        heroRotY = damp(heroRotY, 0f, 10f, dt)
+        val turnLean = ((-dx / max(dt, 0.001f)) * 0.008f).coerceIn(-0.22f, 0.22f)
+        heroRotY = damp(heroRotY, turnLean, 7f, dt)
         heroBobY = abs(sin(t * 10f)) * 0.035f
 
         val lean = ((-dx / max(dt, 0.001f)) * 0.012f).coerceIn(-0.4f, 0.4f)
@@ -1001,7 +1089,7 @@ class CandyRushEngine(
             return
         }
         if (!ballAir) return
-        val gliding = isPowerUpActive(PowerUpKind.CARAMEL_GLIDE)
+        val gliding = isPowerUpActive(PowerUpKind.CARAMEL_GLIDE) || isPowerUpActive(PowerUpKind.MARSHMALLOW_FLOAT)
         val effGrav = gravMult *
             (if (isPowerUpActive(PowerUpKind.SUPER_JUMP)) 0.78f else 1f) *
             (if (gliding) 0.42f else 1f)
@@ -1050,7 +1138,7 @@ class CandyRushEngine(
     }
 
     private fun checkHits() {
-        val crushActive = boost > 0.05f || ballSlam || isPowerUpActive(PowerUpKind.SUGAR_RUSH) ||
+        val crushActive = boost > 0.05f || ballSlam || isPowerUpActive(PowerUpKind.STAR_STOMP) || isPowerUpActive(PowerUpKind.SUGAR_RUSH) ||
             isPowerUpActive(PowerUpKind.JAWBREAKER) || isPowerUpActive(PowerUpKind.CANDY_COMET) ||
             isPowerUpActive(PowerUpKind.SUGAR_WINGS)
         val effJump = jumpMult * (if (isPowerUpActive(PowerUpKind.SUPER_JUMP)) 1.38f else 1f)
@@ -1088,7 +1176,7 @@ class CandyRushEngine(
                 // so a jump never clears them: steer around the van and slide under the gate.
                 val cannotJump = o.kind == ObstacleKind.DELIVERY_VAN || o.kind == ObstacleKind.NEON_GATE
                 val verticalOverlap = !(isSlideGate && duckTimer > 0f) && (cannotJump || ballY - PhysicsConfig.BALL_R <= o.top)
-                if (verticalOverlap && hits(o.x, oz, o.hitRadius + PhysicsConfig.BALL_R * 0.9f)) {
+                if (verticalOverlap && hits(o.x, oz, PhysicsConfig.obstacleCollisionRadius(o.hitRadius))) {
                     if (crushActive) {
                         obsIter.remove()
                         candiesCrushed += 1
@@ -1181,7 +1269,10 @@ class CandyRushEngine(
                 if (hits(p.x, seg.z + p.z, pickTol)) {
                     p.visible = false
                     val isSpark = p.kind == PickupKind.SPARK
-                    val value = (if (isSpark) 2 else 1) * scoreDouble
+                    // Every candy pickup contributes to the run's collectible bonus.
+                    // Sparks are rarer, higher-value candy; coins and jellybeans still count.
+                    val berryBonus = if (isPowerUpActive(PowerUpKind.BERRY_BONUS)) 3 else 1
+                    val value = (if (isSpark) 3 else 1) * scoreDouble * berryBonus
                     runGems += value
                     val streakInc = if (isSpark) 2 else 1
                     val boostInc = if (isSpark) 0.12f else 0.055f
@@ -1191,7 +1282,11 @@ class CandyRushEngine(
                         streakGain = streakInc,
                         basePoints = pts,
                         boostGain = boostInc,
-                        calloutLabel = if (isSpark && multiplier >= 2) "SPARKLE x${multiplier * scoreDouble}!" else null,
+                        calloutLabel = when {
+                            isSpark -> "SUGAR GEM +$value!"
+                            multiplier >= 3 -> "CANDY +$value! x$multiplier"
+                            else -> "CANDY +$value!"
+                        },
                         spawnBurst = isSpark
                     )
                     save = save.copy(gems = save.gems + value)
@@ -1205,6 +1300,22 @@ class CandyRushEngine(
                     }
                 }
             }
+        }
+    }
+
+    /** Bonus power-ups are selected from the current level's theme so biomes feel distinct. */
+    private fun themedPowerUpsForCurrentLevel(): List<PowerUpKind> {
+        val name = save.currentLevel().name.lowercase()
+        return when {
+            listOf("berry", "strawberry", "garden", "sakura", "fruit").any(name::contains) ->
+                listOf(PowerUpKind.BERRY_BONUS, PowerUpKind.MAGNET)
+            listOf("crystal", "cosmic", "galaxy", "star", "celestial", "nebula").any(name::contains) ->
+                listOf(PowerUpKind.STAR_STOMP, PowerUpKind.TRIPLE_SPRINKLE)
+            listOf("marshmallow", "frost", "ice", "snow", "cloud").any(name::contains) ->
+                listOf(PowerUpKind.MARSHMALLOW_FLOAT, PowerUpKind.PEPPERMINT_FREEZE)
+            listOf("chocolate", "caramel", "volcano", "factory", "waffle").any(name::contains) ->
+                listOf(PowerUpKind.CARAMEL_TIME, PowerUpKind.CARAMEL_GLIDE)
+            else -> emptyList()
         }
     }
 
@@ -1378,6 +1489,7 @@ class CandyRushEngine(
             dot.life = 0.55f
             dot.maxLife = 0.55f
             dot.rise = rand(1.1f, 2.4f)
+            dot.groundLocked = false
             dot.active = true
         }
     }
@@ -1403,28 +1515,12 @@ class CandyRushEngine(
     private fun endRun() {
         mode = GameMode.OVER
         val finalScore = score.toInt()
-        val oldBest = save.best
-        val isBest = finalScore > oldBest
-        val newCrowns = save.crowns + (finalScore / 10)
-        val newBest = if (isBest) finalScore else oldBest
-        val newBestStreak = max(save.bestStreak, maxComboStreak)
-        val lvBestMap = save.levelBest.toMutableMap()
-        if (finalScore > (lvBestMap[save.level] ?: 0)) {
-            lvBestMap[save.level] = finalScore
-        }
-        // The new best opens every level up to its goal. Move the player to the best level
-        // that this run opened, so "Roll again" and the title menu continue with the new level.
-        val opened = GameCatalog.LEVELS.lastOrNull {
-            it.goal > oldBest && it.goal <= newBest && it.index > save.currentLevel().index
-        }
-        unlockedLevelName = opened?.name ?: ""
-        save = save.copy(
-            best = newBest,
-            crowns = newCrowns,
-            levelBest = lvBestMap,
-            bestStreak = newBestStreak,
-            level = opened?.id ?: save.level
-        )
+        val isBest = finalScore > save.best
+        // Settle records and unlocks in one pure progression operation. This keeps
+        // replaying a previously selected level from ever reducing lifetime progress.
+        val progress = save.recordRunProgress(finalScore, maxComboStreak)
+        unlockedLevelName = progress.newlyUnlockedLevel?.name ?: ""
+        save = progress.save
         overTitle = if (isBest) "New best!" else "Crash!"
         if (isBest) {
             emoteName = "celebrate"
@@ -1506,18 +1602,37 @@ class CandyRushEngine(
             TrailKind.FIREWORK -> rand(0f, (2.0 * PI).toFloat())
             else -> rand(0f, PI.toFloat())
         }
-        dot.x = ballX + rand(-0.9f, 0.9f)
-        dot.y = ballY + rand(-0.95f, -0.45f)
-        dot.z = ballZ + rand(0.5f, 1.1f)
-        dot.size = def.size * rand(0.75f, 1.25f)
+        dot.x = ballX + rand(-0.48f, 0.48f)
+        dot.z = ballZ + rand(0.72f, 1.22f)
+        // Ground marks are only stamped while the runner is physically in contact with the track.
+        // Bubbles, hearts, fireworks and airborne movement keep their particles above the surface.
+        val floatingKind = kind == TrailKind.BUBBLE || kind == TrailKind.HEART || kind == TrailKind.FIREWORK
+        val groundContact = !ballAir && ballY <= PhysicsConfig.groundY(ballX) + PhysicsConfig.BALL_R + 0.28f
+        dot.groundLocked = groundContact && !floatingKind
+        dot.groundOffset = if (kind == TrailKind.DRIZZLE) 0.095f else 0.045f
+        dot.y = if (dot.groundLocked) PhysicsConfig.groundY(dot.x) + dot.groundOffset else ballY + rand(-0.55f, -0.2f)
+        dot.size = def.size * rand(0.82f, 1.12f)
         dot.life = def.life
         dot.maxLife = def.life
+        dot.pulsePhase = rand(0f, (2f * PI).toFloat())
+        // The mark is laid along the runner's real steering vector. Sliding/rolling presses
+        // a wider stamp into the road; boost increases the length and brightness.
+        val slidePressure = duckTimer.coerceIn(0f, 1f)
+        val rollPressure = rolloCurl.coerceIn(0f, 1f)
+        val speedPressure = (speed / max(PhysicsConfig.BASE_SPEED, 1f)).coerceIn(0.65f, 1.8f)
+        dot.contactPressure = if (dot.groundLocked) max(slidePressure, rollPressure * 0.82f).coerceIn(0f, 1f) else 0f
+        dot.contactWidth = 0.72f + dot.contactPressure * 1.15f
+        dot.contactLength = (0.9f + abs(trailLateralDelta) * 1.8f + dot.contactPressure * 1.1f) * speedPressure * (if (boost > 0f) 1.35f else 1f)
+        dot.contactAngle = (-trailLateralDelta * 0.22f).coerceIn(-0.7f, 0.7f)
+        // Momentum carries the mark backward and bends it with lane changes.
+        dot.driftX = trailLateralDelta * -0.65f + rand(-0.035f, 0.035f)
+        dot.driftZ = if (dot.groundLocked) rand(0.18f, 0.38f) else rand(0.05f, 0.2f)
         dot.rise = when (kind) {
             TrailKind.BUBBLE -> 0.6f
             TrailKind.FIREWORK -> 0.7f
             TrailKind.HEART -> 0.45f
-            TrailKind.DRIZZLE -> 0.2f
-            else -> 0.35f
+            TrailKind.DRIZZLE -> 0.015f
+            else -> 0.01f
         }
         dot.active = true
     }
@@ -1530,7 +1645,16 @@ class CandyRushEngine(
                 dot.active = false
                 continue
             }
-            dot.y += dt * dot.rise
+            dot.x += dot.driftX * dt
+            dot.z += dot.driftZ * dt
+            dot.pulsePhase = (dot.pulsePhase + dt * 5.2f) % (2f * PI.toFloat())
+            if (dot.groundLocked) {
+                // Keep the visible imprint glued to the local ground profile as it fades.
+                dot.y = PhysicsConfig.groundY(dot.x) + dot.groundOffset
+                dot.contactPressure = max(0f, dot.contactPressure - dt * 0.42f)
+            } else {
+                dot.y += dt * dot.rise
+            }
         }
     }
 
@@ -1614,6 +1738,8 @@ class CandyRushEngine(
     private fun applyTheme(index: Int, silent: Boolean, toast: String? = null) {
         val safeIdx = ((index % GameCatalog.THEMES.size) + GameCatalog.THEMES.size) % GameCatalog.THEMES.size
         activeThemeIndex = safeIdx
+        activeLevelIndex = save.currentLevel().index
+        audio.setMusicTheme(save.currentLevel().index)
         val th = GameCatalog.THEMES[safeIdx]
         hexToRgb(th.fogColor, fogTargetRgb)
         hexToRgb(th.waterColor, waterTargetRgb)
@@ -1668,7 +1794,7 @@ class CandyRushEngine(
         // Sugar Boulevard, Sugar Metropolis and Candy Critter Kingdom are daytime candy cities.
         // Their own props replace the river village scenery, so the skyline and the street stay clean.
         val cityTheme = GameCatalog.isCityTheme(lv.themeIndex)
-        val newTheme = GameCatalog.isPictureTheme(lv.themeIndex)
+        val newTheme = GameCatalog.isPictureTheme(lv.themeIndex) || GameCatalog.isFestivalLevel(lv.index)
 
         // Raised pink-frosted riverbanks + chocolate waterfalls + marshmallows in the river
         for (s in intArrayOf(-1, 1)) {
@@ -2466,6 +2592,150 @@ class CandyRushEngine(
             }
         }
 
+        // The 28 illustrated worlds added in the later level sets need their own 3D landmarks.
+        // Festival routes below have a separate art direction, so they are intentionally excluded.
+        if (lv.themeIndex in GameCatalog.NEW_SETS_THEME_FIRST..80 && !GameCatalog.isFestivalLevel(lv.index)) {
+            for (s in intArrayOf(-1, 1)) {
+                fun addLandmark(
+                    kind: SceneryKind,
+                    near: Float,
+                    far: Float,
+                    y: Float = 0f,
+                    minScale: Float = 0.9f,
+                    maxScale: Float = 1.3f,
+                    variants: Int = 4
+                ) {
+                    seg.scenery.add(
+                        SceneryObj(
+                            kind,
+                            s * rand(near, far),
+                            y,
+                            rand(-7f, 7f),
+                            rand(minScale, maxScale),
+                            variant = Random.nextInt(variants),
+                            side = s
+                        )
+                    )
+                }
+
+                when (lv.themeIndex) {
+                    53 -> { // Chocolate Factory
+                        addLandmark(SceneryKind.FACTORY_GEAR, 17f, 21f, 3f, 1.0f, 1.35f, 3)
+                        addLandmark(SceneryKind.CONVEYOR_BELT, 12f, 15f, 0f, 0.9f, 1.2f, 2)
+                        addLandmark(SceneryKind.ICING_TANK, 22f, 25f, 0f, 0.9f, 1.2f, 2)
+                    }
+                    54 -> { // Gingerbread Galaxy
+                        addLandmark(SceneryKind.GINGER_COTTAGE, 18f, 22f, 0f, 1.0f, 1.35f, 3)
+                        addLandmark(SceneryKind.STAR_HANGING_STAR, 11f, 15f, 6f, 0.9f, 1.2f, 3)
+                    }
+                    55 -> { // Golden Dragon Palace
+                        addLandmark(SceneryKind.TEMPLE_GUARDIAN, 18f, 22f, 0f, 1.0f, 1.3f, 3)
+                        addLandmark(SceneryKind.TEMPLE_ARCH, 11f, 15f, 0f, 1.0f, 1.3f, 2)
+                    }
+                    56 -> { // Gummy Rainbow Road
+                        addLandmark(SceneryKind.GUMMY_TREE, 17f, 21f, 0f, 1.0f, 1.4f, 4)
+                        addLandmark(SceneryKind.CANDY_SWIRL_POST, 11f, 15f, 0f, 0.9f, 1.2f, 2)
+                    }
+                    57 -> { // Crystal Kingdom
+                        addLandmark(SceneryKind.CRYSTAL_CAVE_WALL, 19f, 23f, 0f, 1.0f, 1.35f, 4)
+                        addLandmark(SceneryKind.CRYSTAL_CLUSTER, 12f, 16f, 0f, 1.0f, 1.4f, 4)
+                    }
+                    58 -> { // Neon Star Road
+                        addLandmark(SceneryKind.ARCADE_CABINET, 17f, 21f, 0f, 1.0f, 1.35f, 4)
+                        addLandmark(SceneryKind.NEON_LOLLIPOP, 11f, 15f, 0f, 0.9f, 1.2f, 4)
+                    }
+                    59 -> { // Ice Cream Sundae
+                        addLandmark(SceneryKind.ICE_CREAM_SUNDAE, 18f, 22f, 0f, 1.0f, 1.35f, 3)
+                        addLandmark(SceneryKind.BALLOON, 11f, 15f, 9f, 0.9f, 1.25f, 3)
+                    }
+                    60 -> { // Carnival Pier
+                        addLandmark(SceneryKind.CARNIVAL_TENT, 18f, 22f, 0f, 1.0f, 1.35f, 4)
+                        addLandmark(SceneryKind.CARNIVAL_LIGHTS, 11f, 15f, 5f, 0.9f, 1.25f, 3)
+                    }
+                    61 -> { // Lava Caverns
+                        addLandmark(SceneryKind.VOLCANO, 18f, 22f, 0f, 0.9f, 1.2f, 3)
+                        addLandmark(SceneryKind.GRAHAM_ROCK, 11f, 15f, 0f, 0.9f, 1.2f, 3)
+                    }
+                    62 -> { // Coral Reef Palace
+                        addLandmark(SceneryKind.CORAL_ARCH, 18f, 22f, 0f, 1.0f, 1.35f, 3)
+                        addLandmark(SceneryKind.PEARL_CLUSTER, 11f, 15f, 0f, 0.9f, 1.2f, 3)
+                    }
+                    63 -> { // Jungle Temple
+                        addLandmark(SceneryKind.JUNGLE_MUSHROOM, 17f, 21f, 0f, 0.9f, 1.25f, 3)
+                        addLandmark(SceneryKind.TEMPLE_ARCH, 11f, 15f, 0f, 0.95f, 1.25f, 2)
+                    }
+                    64 -> { // Starlit Sky Islands
+                        addLandmark(SceneryKind.STAR_CLOUD_CASTLE, 18f, 22f, 2f, 1.0f, 1.3f, 3)
+                        addLandmark(SceneryKind.STAR_HANGING_STAR, 11f, 15f, 6f, 0.9f, 1.2f, 3)
+                    }
+                    65 -> { // Amethyst Caverns
+                        addLandmark(SceneryKind.CRYSTAL_CAVE_WALL, 19f, 23f, 0f, 1.0f, 1.4f, 4)
+                        addLandmark(SceneryKind.CRYSTAL_CLUSTER, 12f, 16f, 0f, 1.0f, 1.4f, 4)
+                    }
+                    66 -> { // Frozen Aurora Bridge
+                        addLandmark(SceneryKind.FROST_ICE_SPIRE, 18f, 22f, 0f, 1.0f, 1.4f, 4)
+                        addLandmark(SceneryKind.FROST_ICE_ARCH, 11f, 15f, 0f, 0.9f, 1.25f, 3)
+                    }
+                    67 -> { // Jungle Waterfall Temple
+                        addLandmark(SceneryKind.JUNGLE_FALLS, 19f, 23f, 0f, 1.1f, 1.45f, 2)
+                        addLandmark(SceneryKind.TEMPLE_GUARDIAN, 12f, 16f, 0f, 0.9f, 1.25f, 3)
+                    }
+                    68 -> { // Sunken Pearl Palace
+                        addLandmark(SceneryKind.CORAL_ARCH, 18f, 22f, 0f, 1.0f, 1.35f, 3)
+                        addLandmark(SceneryKind.JELLYFISH, 11f, 15f, 4f, 0.9f, 1.2f, 3)
+                    }
+                    69 -> { // Sakura Shrine Bridge
+                        addLandmark(SceneryKind.CHERRY_DECOR, 14f, 18f, 1f, 1.0f, 1.35f, 4)
+                        addLandmark(SceneryKind.TEMPLE_ARCH, 20f, 23f, 0f, 0.9f, 1.2f, 2)
+                    }
+                    70 -> { // Dragonfire Lava Bridge
+                        addLandmark(SceneryKind.VOLCANO, 18f, 22f, 0f, 0.9f, 1.2f, 3)
+                        addLandmark(SceneryKind.RUN_BRIDGE_SUPPORT, 11f, 15f, 0f, 0.9f, 1.2f, 3)
+                    }
+                    71 -> { // Golden Sky Temple
+                        addLandmark(SceneryKind.TEMPLE_GUARDIAN, 18f, 22f, 0f, 1.0f, 1.35f, 3)
+                        addLandmark(SceneryKind.TEMPLE_PORTAL, 11f, 15f, 2f, 0.9f, 1.25f, 3)
+                    }
+                    72 -> { // Moonlit Star Stairway
+                        addLandmark(SceneryKind.STAR_MOON_ARCH, 18f, 22f, 3f, 1.0f, 1.3f, 3)
+                        addLandmark(SceneryKind.STAR_PILLAR, 11f, 15f, 0f, 0.9f, 1.2f, 2)
+                    }
+                    73 -> { // Rainbow Crystal Falls
+                        addLandmark(SceneryKind.FALLS_CRYSTAL_SPIRE, 18f, 22f, 0f, 1.0f, 1.4f, 4)
+                        addLandmark(SceneryKind.FALLS_RAINBOW_FALL, 11f, 15f, 0f, 1.0f, 1.3f, 2)
+                    }
+                    74 -> { // Glowing Mushroom Grove
+                        addLandmark(SceneryKind.MUSHROOM_GIANT, 17f, 21f, 0f, 1.0f, 1.4f, 4)
+                        addLandmark(SceneryKind.MUSHROOM_WATERFALL, 11f, 15f, 0f, 1.0f, 1.3f, 2)
+                    }
+                    75 -> { // Rainbow Arch Clouds
+                        addLandmark(SceneryKind.CLOUD_RAINBOW_ARCH, 18f, 22f, 3f, 1.0f, 1.3f, 3)
+                        addLandmark(SceneryKind.CLOUD_ISLAND, 11f, 15f, 0f, 1.0f, 1.35f, 3)
+                    }
+                    76 -> { // Pink Crystal Castle
+                        addLandmark(SceneryKind.CRYSTAL_CLUSTER, 17f, 21f, 0f, 1.0f, 1.4f, 4)
+                        addLandmark(SceneryKind.CANDY_BUILDING, 11f, 15f, 0f, 1.0f, 1.35f, 4)
+                    }
+                    77 -> { // Candy Rainbow Road
+                        addLandmark(SceneryKind.GIANT_LOLLIPOP, 17f, 21f, 0f, 1.0f, 1.4f, 3)
+                        addLandmark(SceneryKind.CANDY_SWIRL_POST, 11f, 15f, 0f, 0.9f, 1.2f, 2)
+                    }
+                    78 -> { // Golden Dragon Gate
+                        addLandmark(SceneryKind.TEMPLE_ARCH, 18f, 22f, 0f, 1.0f, 1.3f, 2)
+                        addLandmark(SceneryKind.TEMPLE_PORTAL, 11f, 15f, 2f, 0.9f, 1.25f, 3)
+                    }
+                    79 -> { // Violet Crystal Cavern
+                        addLandmark(SceneryKind.CRYSTAL_CAVE_WALL, 19f, 23f, 0f, 1.0f, 1.4f, 4)
+                        addLandmark(SceneryKind.FROST_CRYSTAL_CLUSTER, 12f, 16f, 0f, 0.95f, 1.35f, 4)
+                    }
+                    80 -> { // Ringed Galaxy Planets
+                        addLandmark(SceneryKind.STAR_MOON_ARCH, 18f, 22f, 3f, 1.0f, 1.3f, 3)
+                        addLandmark(SceneryKind.STAR_CLOUD_CASTLE, 11f, 15f, 2f, 0.9f, 1.25f, 3)
+                    }
+                }
+            }
+        }
+
         // Halloween environments use dedicated renderer-supported 3D props on the route edges.
         // The graveyard has crooked gingerbread mausoleums, fences and moonlit candy trees.
         when (lv.themeIndex) {
@@ -2558,9 +2828,114 @@ class CandyRushEngine(
             }
         }
 
+        // New themed routes: use renderer-supported landmark meshes and route-side props.
+        when (GameCatalog.festivalStyle(lv.index)) {
+            in 0..19 -> {
+                val style = GameCatalog.festivalStyle(lv.index)
+                for (s in intArrayOf(-1, 1)) {
+                    when (style) {
+                        0 -> { // Rainbow Gummy Galaxy
+                            seg.scenery.add(SceneryObj(SceneryKind.STAR_CLOUD_CASTLE, s * rand(18f, 22f), 2f, rand(-7f, 7f), rand(0.9f, 1.2f), variant = Random.nextInt(3), side = s))
+                            seg.scenery.add(SceneryObj(SceneryKind.STAR_HANGING_STAR, s * rand(11f, 15f), 4f, rand(-7f, 7f), rand(0.9f, 1.2f), variant = Random.nextInt(3), side = s))
+                        }
+                        1 -> { // Chocolate Volcano
+                            seg.scenery.add(SceneryObj(SceneryKind.VOLCANO, s * rand(18f, 22f), 0f, rand(-7f, 7f), rand(0.9f, 1.2f), variant = Random.nextInt(3), side = s))
+                            seg.scenery.add(SceneryObj(SceneryKind.GRAHAM_ROCK, s * rand(11f, 15f), 0f, rand(-7f, 7f), rand(0.9f, 1.2f), variant = Random.nextInt(3), side = s))
+                        }
+                        2 -> { // Donut Dreamland
+                            seg.scenery.add(SceneryObj(SceneryKind.DONUT_OVEN, s * rand(18f, 22f), 0f, rand(-7f, 7f), rand(1.0f, 1.3f), variant = Random.nextInt(3), side = s))
+                            seg.scenery.add(SceneryObj(SceneryKind.DONUT_PILE, s * rand(11f, 15f), 0f, rand(-7f, 7f), rand(0.9f, 1.2f), variant = Random.nextInt(3), side = s))
+                        }
+                        3 -> { // Cupcake Castle
+                            seg.scenery.add(SceneryObj(SceneryKind.CUPCAKE_HOUSE, s * rand(18f, 22f), 0f, rand(-7f, 7f), rand(1.0f, 1.35f), variant = Random.nextInt(4), side = s))
+                            seg.scenery.add(SceneryObj(SceneryKind.CUPCAKE, s * rand(11f, 15f), 0f, rand(-7f, 7f), rand(0.9f, 1.2f), variant = Random.nextInt(4), side = s))
+                        }
+                        4 -> { // Strawberry Paradise
+                            seg.scenery.add(SceneryObj(SceneryKind.CHERRY_DECOR, s * rand(14f, 19f), 1f, rand(-7f, 7f), rand(1.0f, 1.3f), variant = Random.nextInt(4), side = s))
+                            seg.scenery.add(SceneryObj(SceneryKind.JELLO_HILL, s * rand(20f, 23f), 0f, rand(-7f, 7f), rand(0.8f, 1.2f), variant = Random.nextInt(3), side = s))
+                        }
+                        5 -> { // Crystal Candy Kingdom
+                            seg.scenery.add(SceneryObj(SceneryKind.CRYSTAL_CLUSTER, s * rand(14f, 18f), 0f, rand(-7f, 7f), rand(1.0f, 1.4f), variant = Random.nextInt(4), side = s))
+                            seg.scenery.add(SceneryObj(SceneryKind.CRYSTAL_CAVE_WALL, s * rand(20f, 23f), 0f, rand(-7f, 7f), rand(0.9f, 1.3f), variant = Random.nextInt(4), side = s))
+                        }
+                        6 -> { // Midnight Candy City
+                            seg.scenery.add(SceneryObj(SceneryKind.SKYSCRAPER, s * rand(19f, 23f), 0f, rand(-7f, 7f), rand(1.0f, 1.35f), variant = Random.nextInt(4), side = s))
+                            seg.scenery.add(SceneryObj(SceneryKind.STREET_LAMP, s * rand(11f, 14f), 0f, rand(-7f, 7f), rand(0.9f, 1.2f), side = s))
+                        }
+                        7 -> { // Haunted Pumpkin Valley
+                            seg.scenery.add(SceneryObj(SceneryKind.AUTUMN_TREE, s * rand(18f, 22f), 0f, rand(-7f, 7f), rand(1.0f, 1.4f), variant = Random.nextInt(4), side = s))
+                            seg.scenery.add(SceneryObj(SceneryKind.CRITTER, s * rand(11f, 15f), 0f, rand(-7f, 7f), rand(0.9f, 1.2f), variant = Random.nextInt(4), side = s))
+                        }
+                        8 -> { // Frozen Marshmallow Mountain
+                            seg.scenery.add(SceneryObj(SceneryKind.MARSHMALLOW_GEYSER, s * rand(18f, 22f), 0f, rand(-7f, 7f), rand(1.0f, 1.3f), variant = Random.nextInt(3), side = s))
+                            seg.scenery.add(SceneryObj(SceneryKind.FROST_SNOW_PINE, s * rand(11f, 15f), 0f, rand(-7f, 7f), rand(0.9f, 1.2f), variant = Random.nextInt(3), side = s))
+                        }
+                        9 -> { // Rainbow Sky Highway
+                            seg.scenery.add(SceneryObj(SceneryKind.CLOUD_RAINBOW_ARCH, s * rand(18f, 22f), 3f, rand(-7f, 7f), rand(1.0f, 1.3f), variant = Random.nextInt(3), side = s))
+                            seg.scenery.add(SceneryObj(SceneryKind.CLOUD_BALLOON, s * rand(11f, 15f), 3f, rand(-7f, 7f), rand(0.9f, 1.2f), variant = Random.nextInt(3), side = s))
+                        }
+                        10 -> { // Lollipop Wonderland
+                            seg.scenery.add(SceneryObj(SceneryKind.GIANT_LOLLIPOP, s * rand(17f, 21f), 0f, rand(-7f, 7f), rand(1.0f, 1.4f), variant = Random.nextInt(3), side = s))
+                            seg.scenery.add(SceneryObj(SceneryKind.LOLLIPOP_TREE, s * rand(11f, 15f), 0f, rand(-7f, 7f), rand(0.9f, 1.2f), variant = Random.nextInt(4), side = s))
+                        }
+                        11 -> { // Gummy Bear Kingdom
+                            seg.scenery.add(SceneryObj(SceneryKind.GUMMY_BEAR_STATUE, s * rand(18f, 22f), 0f, rand(-7f, 7f), rand(1.0f, 1.3f), variant = Random.nextInt(3), side = s))
+                            seg.scenery.add(SceneryObj(SceneryKind.GUMMY_TREE, s * rand(11f, 15f), 0f, rand(-7f, 7f), rand(0.9f, 1.2f), variant = Random.nextInt(4), side = s))
+                        }
+                        12 -> { // Radioactive Candy Wasteland
+                            seg.scenery.add(SceneryObj(SceneryKind.WIRE_MOUNTAIN, s * rand(18f, 22f), 0f, rand(-7f, 7f), rand(1.0f, 1.3f), variant = Random.nextInt(3), side = s))
+                            seg.scenery.add(SceneryObj(SceneryKind.NEON_CANE, s * rand(11f, 15f), 0f, rand(-7f, 7f), rand(0.9f, 1.2f), variant = Random.nextInt(3), side = s))
+                        }
+                        13 -> { // Pirate Candy Islands
+                            seg.scenery.add(SceneryObj(SceneryKind.SEA_ISLAND, s * rand(18f, 22f), 0f, rand(-7f, 7f), rand(1.0f, 1.3f), variant = Random.nextInt(3), side = s))
+                            seg.scenery.add(SceneryObj(SceneryKind.PALM_TREE, s * rand(11f, 15f), 0f, rand(-7f, 7f), rand(0.9f, 1.2f), variant = Random.nextInt(3), side = s))
+                        }
+                        14 -> { // Cosmic Sugar Nebula
+                            seg.scenery.add(SceneryObj(SceneryKind.STAR_MOON_ARCH, s * rand(18f, 22f), 3f, rand(-7f, 7f), rand(1.0f, 1.3f), variant = Random.nextInt(3), side = s))
+                            seg.scenery.add(SceneryObj(SceneryKind.STAR_HANGING_STAR, s * rand(11f, 15f), 4f, rand(-7f, 7f), rand(0.9f, 1.2f), variant = Random.nextInt(3), side = s))
+                        }
+                        15 -> { // Sakura Candy Garden
+                            seg.scenery.add(SceneryObj(SceneryKind.CHERRY_DECOR, s * rand(14f, 19f), 1f, rand(-7f, 7f), rand(1.0f, 1.3f), variant = Random.nextInt(4), side = s))
+                            seg.scenery.add(SceneryObj(SceneryKind.AUTUMN_TREE, s * rand(20f, 23f), 0f, rand(-7f, 7f), rand(0.9f, 1.2f), variant = 1, side = s))
+                        }
+                        16 -> { // Royal Sugar Palace
+                            seg.scenery.add(SceneryObj(SceneryKind.CANDY_BUILDING, s * rand(18f, 22f), 0f, rand(-7f, 7f), rand(1.0f, 1.35f), variant = Random.nextInt(4), side = s))
+                            seg.scenery.add(SceneryObj(SceneryKind.GATE, s * rand(11f, 15f), 0f, rand(-7f, 7f), rand(0.9f, 1.2f), variant = 78, side = s))
+                        }
+                        17 -> { // Frozen Crystal Labyrinth
+                            seg.scenery.add(SceneryObj(SceneryKind.FROST_CRYSTAL_CLUSTER, s * rand(18f, 22f), 0f, rand(-7f, 7f), rand(1.0f, 1.4f), variant = Random.nextInt(4), side = s))
+                            seg.scenery.add(SceneryObj(SceneryKind.FROST_ICE_ARCH, s * rand(11f, 15f), 0f, rand(-7f, 7f), rand(0.9f, 1.2f), variant = Random.nextInt(3), side = s))
+                        }
+                        18 -> { // Candy Carnival Extreme
+                            seg.scenery.add(SceneryObj(SceneryKind.CARNIVAL_TENT, s * rand(18f, 22f), 0f, rand(-7f, 7f), rand(1.0f, 1.3f), variant = Random.nextInt(4), side = s))
+                            seg.scenery.add(SceneryObj(SceneryKind.CARNIVAL_LIGHTS, s * rand(11f, 15f), 4f, rand(-7f, 7f), rand(0.9f, 1.2f), side = s))
+                        }
+                        else -> { // Celestial Candy Paradise
+                            seg.scenery.add(SceneryObj(SceneryKind.TEMPLE_GUARDIAN, s * rand(18f, 22f), 0f, rand(-7f, 7f), rand(1.0f, 1.3f), variant = Random.nextInt(3), side = s))
+                            seg.scenery.add(SceneryObj(SceneryKind.TEMPLE_PORTAL, s * rand(11f, 15f), 2f, rand(-7f, 7f), rand(0.9f, 1.2f), variant = Random.nextInt(3), side = s))
+                        }
+                    }
+                }
+            }
+            20 -> for (s in intArrayOf(-1, 1)) {
+                // Lantern festival: red lantern strings, dragon-palace silhouettes and lucky-gold decor.
+                seg.scenery.add(SceneryObj(SceneryKind.LANTERN_STRING, s * 12f, 5f, rand(-7f, 7f), rand(0.9f, 1.2f), side = s))
+                seg.scenery.add(SceneryObj(SceneryKind.CANDY_BUILDING, s * rand(18f, 22f), 0f, rand(-7f, 7f), rand(1.0f, 1.35f), variant = Random.nextInt(4), side = s))
+                seg.scenery.add(SceneryObj(SceneryKind.CHERRY_DECOR, s * rand(11f, 15f), 1f, rand(-7f, 7f), rand(0.9f, 1.2f), variant = Random.nextInt(4), side = s))
+            }
+            21 -> for (s in intArrayOf(-1, 1)) {
+                // Marigold fiesta: papel-picado colour, flower arches and sugar-skull-like candy props.
+                seg.scenery.add(SceneryObj(SceneryKind.CARNIVAL_LIGHTS, s * 12f, 5f, rand(-7f, 7f), rand(0.9f, 1.2f), side = s))
+                seg.scenery.add(SceneryObj(SceneryKind.AUTUMN_TREE, s * rand(18f, 22f), 0f, rand(-7f, 7f), rand(1.0f, 1.4f), variant = 3, side = s))
+                seg.scenery.add(SceneryObj(SceneryKind.CRITTER, s * rand(11f, 15f), 0f, rand(-7f, 7f), rand(0.9f, 1.2f), variant = 2, side = s))
+                if (Random.nextFloat() < 0.65f) seg.scenery.add(SceneryObj(SceneryKind.CARNIVAL_TENT, s * rand(21f, 24f), 0f, rand(-7f, 7f), rand(0.9f, 1.2f), variant = 2, side = s))
+            }
+        }
+
         // Mixed-biome set dressing: each segment can borrow props from a neighboring world.
         // These use existing renderer-supported scenery pieces, so no placeholder art is needed.
-        if (Random.nextFloat() < 0.48f) {
+        // The 22 art-directed stages keep their own scenery set; do not inject unrelated biome props.
+        if (!GameCatalog.isFestivalLevel(lv.index) && Random.nextFloat() < 0.48f) {
             when (Random.nextInt(6)) {
                 0 -> seg.scenery.add(SceneryObj(SceneryKind.VOLCANO, sideSign() * rand(17f, 22f), 0f, rand(-7f, 7f), rand(0.75f, 1.15f), variant = Random.nextInt(3)))
                 1 -> seg.scenery.add(SceneryObj(SceneryKind.JUNGLE_MUSHROOM, sideSign() * rand(13f, 18f), 0f, rand(-7f, 7f), rand(0.8f, 1.2f), variant = Random.nextInt(3)))
@@ -2596,11 +2971,13 @@ class CandyRushEngine(
             }
         }
 
-        // Curved coin line along wafer / center lanes (matching image coin trails)
-        val laneOptions = floatArrayOf(-5.3f, 0f, 5.3f)
+        // Candy is the main objective: create a clear, readable collectible route
+        // with wider spacing so players can steer between candy and hazards.
+        // Five readable steering lanes create more route choices without pushing runners off the road.
+        val laneOptions = floatArrayOf(-5.7f, -2.85f, 0f, 2.85f, 5.7f)
         val baseX = laneOptions[Random.nextInt(laneOptions.size)]
         val startZ = rand(-5f, 5f)
-        val count = rand(4f, 6f).roundToInt()
+        val count = rand(5f, 7f).roundToInt()
         for (i in 0 until count) {
             val curve = sin(i * 0.55f) * 0.85f
             val gx = (baseX + curve).coerceIn(-6.8f, 6.8f)
@@ -2644,15 +3021,88 @@ class CandyRushEngine(
             }
         }
 
-        // Secret side-route: a deliberately offset gem trail rewards players who explore the edge lane.
-        val secretRouteSegment = Math.floorMod(segIndex, 11) == 7
-        if (secretRouteSegment) {
-            val routeSide = if (Random.nextBoolean()) -1f else 1f
-            for (i in 0 until 5) {
-                seg.pickups.add(PickupObj(PickupKind.SPARK, routeSide * 6.2f, 1.25f, 5.2f - i * 2.15f))
+        // Every world gets recurring branching choices. The blocked lane rotates by level,
+        // so the open paths and the safer / higher-reward side vary as players progress.
+        // The main road remains continuous, but each branch is a distinct playable lane route.
+        val branchPlan = createBranchRoutePlan(lv.index, segIndex, laneOptions.size)
+        if (branchPlan != null) {
+            val blockedLaneIndex = branchPlan.blockedLaneIndex
+            val blockedX = laneOptions[blockedLaneIndex]
+            // The red-marked lane is a real blocked route, not just a painted warning stripe.
+            // Its compact hitbox leaves the neighboring route lanes clear.
+            seg.obstacles.add(
+                ObstacleObj(
+                    kind = ObstacleKind.FENCE,
+                    x = blockedX,
+                    z = 0f,
+                    hitRadius = 1.05f,
+                    top = 2.0f,
+                    variant = 2
+                )
+            )
+            val routeXs = branchPlan.openLaneIndices.map { laneOptions[it] }
+            val bonusRouteIndex = branchPlan.bonusRouteIndex
+            // Four open routes weave gently across the road: each route bends toward
+            // its neighboring lane, then returns, making the candy trails read like turns.
+            for (i in 0 until 7) {
+                val routeZ = 6.0f - i * 2.0f
+                routeXs.forEachIndexed { routeIndex, routeX ->
+                    val isBonusRoute = routeIndex == bonusRouteIndex
+                    val isAirborneRoute = routeIndex == branchPlan.airborneRouteIndex
+                    val neighbor = routeXs[(routeIndex + if (i % 2 == 0) 1 else routeXs.lastIndex) % routeXs.size]
+                    val weave = if (i % 2 == 0) 0.22f else 0.10f
+                    // Interpolate toward the neighboring lane without reversing its direction.
+                    val pathX = (routeX * (1f - weave) + neighbor * weave)
+                        .coerceIn(-6.5f, 6.5f)
+                    seg.pickups.add(
+                        PickupObj(
+                            if (isBonusRoute) PickupKind.SPARK else PickupKind.COIN,
+                            pathX,
+                            1.2f + if (isBonusRoute) 0.28f else if (isAirborneRoute) 1.25f else 0f,
+                            routeZ,
+                            variant = (i + routeIndex + lv.index) % 6
+                        )
+                    )
+                }
             }
-            // A short arch marker makes the optional side route easier to spot.
-            seg.scenery.add(SceneryObj(SceneryKind.ARCHWAY, routeSide * 7.6f, 0f, 0f, 0.72f, variant = 1))
+            // The airborne route has its own launch ramp, so its elevated reward trail
+            // is a deliberate jump choice rather than an unreachable decoration.
+            seg.boosters.add(
+                BoosterObj(
+                    BoosterKind.RAMP,
+                    routeXs[branchPlan.airborneRouteIndex],
+                    -1.5f,
+                    1.0f
+                )
+            )
+            // A short zig-zag lead-in guides runners toward the route split.
+            for (i in 0 until 4) {
+                val leadLane = (blockedLaneIndex + i + 1) % laneOptions.size
+                seg.pickups.add(
+                    PickupObj(
+                        PickupKind.JELLYBEAN,
+                        laneOptions[leadLane],
+                        1.25f,
+                        10f - i * 2.0f,
+                        variant = (i + lv.index) % 6
+                    )
+                )
+            }
+            // Distinct entry arches make the two available routes obvious from a distance.
+            routeXs.forEachIndexed { routeIndex, routeX ->
+                seg.scenery.add(
+                    SceneryObj(
+                        SceneryKind.ARCHWAY,
+                        routeX * 1.43f,
+                        0f,
+                        0f,
+                        0.72f,
+                        variant = routeIndex + 1
+                    )
+                )
+            }
+            // The closed lane is blocked; the other two lanes remain open and collectible.
+            seg.obstacles.add(ObstacleObj(ObstacleKind.BAR, blockedX, 0f, 2.35f, 2.8f, variant = 1))
         }
 
         // Center lollipop coin / collectible
@@ -2685,8 +3135,11 @@ class CandyRushEngine(
         // Spawn all 7 Candy Power-Ups regularly across segments (guaranteed early Magnet, then cycling through all power-ups)
         if (segIndex == 2 || segIndex % 2 == 0) {
             val allKinds = PowerUpKind.entries
+            val themedKinds = themedPowerUpsForCurrentLevel()
             val pKind = if (powerUpSpawnSeq == 0) {
                 PowerUpKind.MAGNET
+            } else if (themedKinds.isNotEmpty() && Random.nextFloat() < 0.48f) {
+                themedKinds[(powerUpSpawnSeq + Random.nextInt(themedKinds.size)) % themedKinds.size]
             } else {
                 val idx = (powerUpSpawnSeq + Random.nextInt(2)) % allKinds.size
                 allKinds[idx]
@@ -2710,8 +3163,78 @@ class CandyRushEngine(
             if (avoidX == null) avoidX = px
         }
 
-        // Obstacles
+        // Endless-runner set pieces: tunnel frames, cave ribs and elevated bridge supports.
+        // These are spaced independently of hazards so they change the route's atmosphere
+        // without making the opening unfair or narrowing the playable road.
+        val routeBeat = Math.floorMod(segIndex + lv.index * 3, 12)
+        val caveLevel = lv.name.contains("Cave", true) || lv.name.contains("Cavern", true) ||
+            lv.name.contains("Crypt", true) || lv.name.contains("Mine", true) ||
+            lv.themeIndex == GameCatalog.CRYSTAL_CAVE_THEME_INDEX ||
+            lv.themeIndex == GameCatalog.FROST_GROTTO_THEME_INDEX
+        if (segIndex > 5 && routeBeat == 4) {
+            seg.scenery.add(
+                SceneryObj(
+                    if (caveLevel) SceneryKind.RUN_CAVE_ROCK else SceneryKind.RUN_TUNNEL_FRAME,
+                    0f, 0f, 0f, scale = if (caveLevel) 1.0f else 0.92f,
+                    variant = Math.floorMod(lv.themeIndex + segIndex / 12, 4)
+                )
+            )
+        } else if (segIndex > 8 && routeBeat == 9) {
+            seg.scenery.add(SceneryObj(SceneryKind.RUN_BRIDGE_SUPPORT, 0f, 0f, 0f, variant = Math.floorMod(lv.index, 3)))
+        }
+
+        // Obstacles. Branch segments already contain a deliberate center divider.
         addObstacles(seg, avoidX, segIndex)
+
+        // Make the set pieces playable: tunnel ceilings require a slide, cave rubble
+        // closes selected lanes, and bridge approaches offer a real launch ramp.
+        val runnerSetPieceBeat = Math.floorMod(segIndex + lv.index * 3, 12)
+        if (segIndex > 8 && runnerSetPieceBeat == 4) {
+            if (caveLevel) {
+                val firstBlocked = Math.floorMod(lv.index + segIndex / 12, laneOptions.size)
+                val secondBlocked = Math.floorMod(firstBlocked + 1, laneOptions.size)
+                for (blocked in intArrayOf(firstBlocked, secondBlocked)) {
+                    seg.obstacles.add(
+                        ObstacleObj(
+                            ObstacleKind.FENCE,
+                            laneOptions[blocked],
+                            rand(-1.2f, 1.2f),
+                            2.0f,
+                            1.75f,
+                            variant = 2
+                        )
+                    )
+                }
+                // A bright center trail marks the safest passage through the cave.
+                for (i in 0 until 5) {
+                    seg.pickups.add(PickupObj(PickupKind.SPARK, 0f, 1.25f, 5f - i * 2.2f))
+                }
+            } else {
+                val gateLane = laneOptions[Math.floorMod(segIndex / 12 + lv.index, laneOptions.size)]
+                seg.obstacles.add(
+                    ObstacleObj(ObstacleKind.BAR, gateLane, 0f, 2.25f, 2.2f, variant = 2)
+                )
+                val safeLane = laneOptions[(Math.floorMod(segIndex / 12 + lv.index, laneOptions.size) + 2) % laneOptions.size]
+                for (i in 0 until 4) {
+                    seg.pickups.add(PickupObj(PickupKind.COIN, safeLane, 1.15f, 4f - i * 2.1f))
+                }
+            }
+        } else if (segIndex > 8 && runnerSetPieceBeat == 9) {
+            val rampLane = laneOptions[Math.floorMod(segIndex / 12 + lv.index * 2, laneOptions.size)]
+            seg.boosters.add(BoosterObj(BoosterKind.RAMP, rampLane, -1.5f, 1.15f))
+            for (i in 0 until 6) {
+                val u = i / 5f
+                seg.pickups.add(
+                    PickupObj(
+                        PickupKind.SPARK,
+                        rampLane,
+                        1.25f + sin(u * PI.toFloat()) * 2.6f,
+                        5f - i * 1.8f,
+                        variant = i % 6
+                    )
+                )
+            }
+        }
 
         // Entry bouncy cupcakes
         if (seg.z > -PhysicsConfig.SPAWN_SAFE_ZONE - 40f && seg.z < -PhysicsConfig.SPAWN_SAFE_ZONE + 40f) {
@@ -2728,14 +3251,16 @@ class CandyRushEngine(
         val bossRun = (GameCatalog.isBonusLevel(save.currentLevel().index) ||
             GameCatalog.isHalloweenLevel(save.currentLevel().index)) &&
             segIndex > 0 && Math.floorMod(segIndex, 28) == 0
-        // Every third segment stays clear, except when it is a scheduled bonus boss encounter.
-        if (segIndex % 3 == 2 && !bossRun) return
-        val diff = (score / 2600f).coerceIn(0f, 1f)
-        // One clear segment in three plus the usual counts and wider spacing leaves about two thirds of
-        // the old obstacle count (simulated: -34% over 3000 segments at low, mid and max difficulty).
+        // Give new runs a gentle opening and preserve a readable reaction window between hazards.
+        // Alternate obstacle rows with clear rows; the first 6 segments remain a tutorial runway.
+        val branchRouteSegment = createBranchRoutePlan(save.currentLevel().index, segIndex) != null
+        if ((segIndex < 6 || segIndex % 2 == 1 || branchRouteSegment) && !bossRun) return
+        val diff = (score / 4200f).coerceIn(0f, 1f)
+        // Start with one obstacle; add a second only occasionally as difficulty rises.
+        // A third obstacle is reserved for later high-score runs and remains lane-separated.
         val count = 1 +
-            (if (Random.nextFloat() < 0.35f + diff * 0.45f) 1 else 0) +
-            (if (Random.nextFloat() < diff * 0.35f) 1 else 0)
+            (if (Random.nextFloat() < 0.12f + diff * 0.28f) 1 else 0) +
+            (if (diff > 0.72f && Random.nextFloat() < 0.08f) 1 else 0)
         val blockers = mutableListOf<Pair<Float, Float>>()
         // Keep this after the baseline count/blocker markers so tools/spawn_sim.py
         // can parse the original count expression independently of bonus-stage rules.
@@ -3005,7 +3530,10 @@ class CandyRushEngine(
 
         val halloweenStyle = GameCatalog.halloweenStyle(save.currentLevel().index)
         val christmasStyle = GameCatalog.christmasStyle(save.currentLevel().index)
+        val kingdomStyle = GameCatalog.kingdomStyle(save.currentLevel().index)
+        val kingdomPool = kingdomObstaclePool(kingdomStyle)
         val pool = when {
+            kingdomPool != null -> kingdomPool
             christmasStyle == 0 -> arrayOf(ObstacleKind.PEPPERMINT, ObstacleKind.LOLLIPOP, ObstacleKind.FENCE, ObstacleKind.MARSHMALLOW, ObstacleKind.BAR)
             christmasStyle == 1 -> arrayOf(ObstacleKind.BAR, ObstacleKind.FENCE, ObstacleKind.PEPPERMINT, ObstacleKind.CARAMEL_CUBE, ObstacleKind.NEON_GATE)
             christmasStyle == 2 -> arrayOf(ObstacleKind.CARAMEL_CUBE, ObstacleKind.JAWBREAKER, ObstacleKind.BAR, ObstacleKind.DONUT, ObstacleKind.HARD_CANDY)

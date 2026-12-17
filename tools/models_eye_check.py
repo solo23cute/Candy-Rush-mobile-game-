@@ -22,7 +22,9 @@ Needs Pillow: pip install pillow
 from __future__ import annotations
 
 import argparse
+import json
 import re
+import struct
 import subprocess
 import sys
 from pathlib import Path
@@ -73,7 +75,76 @@ def built_in_models() -> list[dict[str, object]]:
         })
     if not models:
         sys.exit("models_eye_check: cannot read builtInCharacters in GameViewModel.kt.")
+    ids = [str(model["id"]) for model in models]
+    if len(ids) != len(set(ids)):
+        duplicates = sorted({model_id for model_id in ids if ids.count(model_id) > 1})
+        sys.exit(f"models_eye_check: duplicate built-in character ids: {', '.join(duplicates)}")
+    if len(models) < 24:
+        sys.exit(f"models_eye_check: expected at least 24 built-in 3D characters, found {len(models)}")
     return models
+
+
+def validate_glb(path: Path) -> tuple[bool, str]:
+    """Validate the GLB container and the mesh attributes needed by the game loader."""
+    try:
+        data = path.read_bytes()
+        if len(data) < 20:
+            return False, "file is too small to contain a GLB header and JSON chunk"
+        magic, version, declared_length = struct.unpack_from("<4sII", data, 0)
+        if magic != b"glTF":
+            return False, "missing glTF magic header"
+        if version != 2:
+            return False, f"unsupported GLB version {version} (expected 2)"
+        if declared_length != len(data):
+            return False, f"header length {declared_length} does not match file size {len(data)}"
+
+        offset = 12
+        document = None
+        binary_chunks = 0
+        while offset + 8 <= len(data):
+            chunk_length, chunk_type = struct.unpack_from("<II", data, offset)
+            offset += 8
+            end = offset + chunk_length
+            if end > len(data):
+                return False, "chunk extends beyond end of file"
+            chunk = data[offset:end]
+            if chunk_type == 0x4E4F534A:
+                if document is not None:
+                    return False, "contains more than one JSON chunk"
+                document = json.loads(chunk.rstrip(b"\\x00 \\t\\r\\n").decode("utf-8"))
+            elif chunk_type == 0x004E4942:
+                binary_chunks += 1
+            offset = end
+        if offset != len(data):
+            return False, "trailing bytes after final GLB chunk"
+        if not isinstance(document, dict):
+            return False, "missing JSON document"
+        meshes = document.get("meshes")
+        if not isinstance(meshes, list) or not meshes:
+            return False, "contains no meshes"
+        accessors = document.get("accessors", [])
+        primitive_count = 0
+        for mesh_index, mesh in enumerate(meshes):
+            primitives = mesh.get("primitives", []) if isinstance(mesh, dict) else []
+            if not primitives:
+                return False, f"mesh {mesh_index} contains no primitives"
+            for primitive_index, primitive in enumerate(primitives):
+                attrs = primitive.get("attributes", {})
+                position = attrs.get("POSITION") if isinstance(attrs, dict) else None
+                if not isinstance(position, int) or position < 0 or position >= len(accessors):
+                    return False, f"mesh {mesh_index} primitive {primitive_index} has no valid POSITION accessor"
+                accessor = accessors[position]
+                if accessor.get("count", 0) <= 0 or accessor.get("type") != "VEC3":
+                    return False, f"mesh {mesh_index} primitive {primitive_index} has an invalid POSITION accessor"
+                indices = primitive.get("indices")
+                if indices is not None and (not isinstance(indices, int) or indices < 0 or indices >= len(accessors)):
+                    return False, f"mesh {mesh_index} primitive {primitive_index} has an invalid index accessor"
+                primitive_count += 1
+        if binary_chunks == 0 and document.get("buffers"):
+            return False, "declares binary buffers but contains no BIN chunk"
+        return True, f"{len(meshes)} mesh(es), {primitive_count} primitive(s)"
+    except (OSError, ValueError, UnicodeDecodeError, struct.error, json.JSONDecodeError) as exc:
+        return False, f"could not parse GLB: {exc}"
 
 
 def run(title: str, cmd: list[str]) -> bool:
@@ -103,14 +174,26 @@ def main() -> int:
     for model in built_in_models():
         model_id = str(model["id"])
         name = str(model["name"])
+        glb = ASSETS / str(model["glb"])
+        if not glb.is_file():
+            print(f"FAIL {name}: missing model asset {glb.relative_to(ROOT)}")
+            all_ok = False
+            continue
+        valid_glb, glb_detail = validate_glb(glb)
+        if not valid_glb:
+            print(f"FAIL {name}: invalid {glb.relative_to(ROOT)}: {glb_detail}")
+            all_ok = False
+            continue
+        print(f"PASS {name}: GLB loads structurally ({glb_detail})")
+
         if model["face_eyes"] and not model["tex"]:
-            # The eyes are real eye balls added by GltfMeshLoader.faceEyes, and the model's own
-            # texture is a plain fur color drawn by the game. No skin can paint these eyes.
-            print(f"SKIP {name}: face eye balls on the model (faceEyes), no texture eyes to keep")
+            # The eyes are real eye balls added by GltfMeshLoader.faceEyes. The GLB has already
+            # been checked above; only the separate texture-eye recolor tests do not apply.
+            print(f"SKIP {name}: face eye balls are generated by the game; no texture-eye test needed")
             continue
         asset = ASSETS / (str(model["tex"]) if model["tex"] else str(model["glb"]))
         if not asset.is_file():
-            print(f"FAIL {name}: cannot read {asset.relative_to(ROOT)}")
+            print(f"FAIL {name}: missing texture asset {asset.relative_to(ROOT)}")
             all_ok = False
             continue
         eye_cmd = [

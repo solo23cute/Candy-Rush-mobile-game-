@@ -574,7 +574,7 @@ class CandyRushGLRenderer(
             if (GameCatalog.isNightTheme(engine.activeThemeIndex)) drawNightLife()
             if (engine.activeThemeIndex == GameCatalog.RAINY_THEME_INDEX) drawRain()
             if (GameCatalog.isCityTheme(engine.activeThemeIndex)) drawCityLife()
-            if (GameCatalog.isPictureTheme(engine.activeThemeIndex)) drawNewThemeLife()
+            if (GameCatalog.isPictureTheme(engine.activeThemeIndex) || GameCatalog.isFestivalLevel(engine.activeLevelIndex)) drawNewThemeLife()
             if (cycleActive && cycleNight > 0.25f) drawCycleNightLife()
             if (cycleNight > 0.05f) drawCycleNightLights()
             drawHero()
@@ -1242,6 +1242,7 @@ class CandyRushGLRenderer(
         // Left & Right lanes = warm diagonal striped wafer planks (metropolis: all chocolate road)
         // Center lane = segmented beveled chocolate slabs
         val laneW = PhysicsConfig.ROAD_W / 3f
+        val artDirectedFestival = GameCatalog.isFestivalLevel(engine.activeLevelIndex)
         val iceCreamTheme = ti == GameCatalog.ICE_CREAM_THEME_INDEX
         val bobaTheme = ti == GameCatalog.BOBA_THEME_INDEX
         val marshTheme = ti == GameCatalog.MARSHMALLOW_THEME_INDEX
@@ -1261,9 +1262,11 @@ class CandyRushGLRenderer(
         val fallsTheme = ti == GameCatalog.RAINBOW_FALLS_THEME_INDEX
         val starlightTheme = ti == GameCatalog.STARLIGHT_DREAMLAND_THEME_INDEX
         val templeTheme = ti == GameCatalog.CELESTIAL_TEMPLE_THEME_INDEX
+        val extendedTheme = ti in GameCatalog.NEW_SETS_THEME_FIRST..80
         val newestTheme = frostTheme || cloudTheme || mushroomTheme || fallsTheme || starlightTheme || templeTheme
         val pictureTheme = iceCreamTheme || bobaTheme || marshTheme || crystalTheme || gingerTheme || neonTheme ||
-            jungleTheme || churroTheme || pancakeTheme || carnivalTheme || coveTheme || factoryTheme || patisserieTheme || newestTheme
+            jungleTheme || churroTheme || pancakeTheme || carnivalTheme || coveTheme || factoryTheme || patisserieTheme ||
+            newestTheme || extendedTheme || artDirectedFestival
         val metropolisRoad = ti == GameCatalog.SUGAR_METROPOLIS_THEME_INDEX || ti == GameCatalog.CRITTER_KINGDOM_THEME_INDEX
         val outerLaneTex = if (metropolisRoad) texChocoRoad else texWafer
         val outerRepX = if (metropolisRoad) 1f else 1.6f
@@ -1289,6 +1292,7 @@ class CandyRushGLRenderer(
                 fallsTheme -> 0xFFB8F0D0.toInt()
                 starlightTheme -> 0xFFC8B8F0.toInt()
                 templeTheme -> 0xFFD8B88A.toInt()
+                extendedTheme || artDirectedFestival -> GameCatalog.THEMES[ti].sponge
                 else -> 0xFF9FD8FF.toInt()
             }
             val centerCol = when {
@@ -1310,9 +1314,10 @@ class CandyRushGLRenderer(
                 fallsTheme -> 0xFF8FE8C8.toInt()
                 starlightTheme -> 0xFFA898E8.toInt()
                 templeTheme -> 0xFFF0D8B0.toInt()
+                extendedTheme || artDirectedFestival -> GameCatalog.THEMES[ti].spongeLight
                 else -> 0xFFC8B0FF.toInt()
             }
-            if (gingerTheme || jungleTheme || churroTheme || pancakeTheme || carnivalTheme || coveTheme || factoryTheme || patisserieTheme || newestTheme) {
+            if (gingerTheme || jungleTheme || churroTheme || pancakeTheme || carnivalTheme || coveTheme || factoryTheme || patisserieTheme || newestTheme || extendedTheme || artDirectedFestival) {
                 // Flat jelly, churro, pancake or carnival plank lanes.
                 drawMesh(mBox, tx = -laneW, ty = -0.02f, tz = sz, sx = laneW, sy = 0.16f, sz = PhysicsConfig.SEG_LEN, colorHex = outerCol, unlit = true)
                 drawMesh(mBox, tx = 0f, ty = -0.01f, tz = sz, sx = laneW, sy = 0.18f, sz = PhysicsConfig.SEG_LEN, colorHex = centerCol, unlit = true)
@@ -1961,6 +1966,29 @@ class CandyRushGLRenderer(
                             drawMesh(mTorusFull, tx = wx, ty = wy + bob, tz = wz, rx = 90f, ry = spin, sx = 0.52f, sy = 0.52f, sz = 0.52f, colorHex = 0xFFFFFF, unlit = true)
                             drawMesh(mBox, tx = wx, ty = wy + bob + 0.05f, tz = wz, ry = spin, sx = 0.22f, sy = 0.22f, sz = 0.22f, colorHex = 0xFF4D6D)
                         }
+                        PowerUpKind.BERRY_BONUS -> {
+                            // Berry trio marks the three-times candy reward.
+                            drawMesh(mSphere, tx = wx - 0.28f, ty = wy + bob, tz = wz, sx = 0.34f, sy = 0.42f, sz = 0.34f, colorHex = 0xFF477E)
+                            drawMesh(mSphere, tx = wx + 0.28f, ty = wy + bob, tz = wz, sx = 0.34f, sy = 0.42f, sz = 0.34f, colorHex = 0xFF6A9A)
+                            drawMesh(mBox, tx = wx, ty = wy + bob + 0.42f, tz = wz, rz = -18f, sx = 0.12f, sy = 0.30f, sz = 0.10f, colorHex = 0x62C96B, unlit = true)
+                        }
+                        PowerUpKind.STAR_STOMP -> {
+                            // Bright star core with a rotating golden impact ring.
+                            drawMesh(mSphere, tx = wx, ty = wy + bob, tz = wz, sx = 0.52f, sy = 0.52f, sz = 0.52f, colorHex = 0x9B7BFF, unlit = true)
+                            drawMesh(mTorusFull, tx = wx, ty = wy + bob, tz = wz, rx = 90f, ry = spin, sx = 0.82f, sy = 0.82f, sz = 0.82f, colorHex = 0xFFF2A6, unlit = true)
+                        }
+                        PowerUpKind.MARSHMALLOW_FLOAT -> {
+                            // Soft floating marshmallow with a pair of pastel puffs.
+                            drawMesh(mBox, tx = wx, ty = wy + bob, tz = wz, ry = spin * 0.35f, sx = 0.62f, sy = 0.46f, sz = 0.42f, colorHex = 0xFFFFDDF2.toInt())
+                            drawMesh(mSphere, tx = wx - 0.42f, ty = wy + bob + 0.34f, tz = wz, sx = 0.22f, sy = 0.22f, sz = 0.22f, colorHex = 0xFFFFFF, unlit = true)
+                            drawMesh(mSphere, tx = wx + 0.42f, ty = wy + bob + 0.34f, tz = wz, sx = 0.22f, sy = 0.22f, sz = 0.22f, colorHex = 0xFFFFFF, unlit = true)
+                        }
+                        PowerUpKind.CARAMEL_TIME -> {
+                            // Caramel clock face communicates the slowdown effect.
+                            drawMesh(mCylinder, tx = wx, ty = wy + bob, tz = wz, rx = 90f, ry = spin * 0.45f, sx = 0.66f, sy = 0.18f, sz = 0.66f, colorHex = 0xB97842)
+                            drawMesh(mBox, tx = wx, ty = wy + bob + 0.12f, tz = wz, rz = 35f, sx = 0.08f, sy = 0.42f, sz = 0.10f, colorHex = 0xFFFFD49A.toInt(), unlit = true)
+                        }
+
                     }
                     if (p.magnetized) {
                         drawMesh(mSphere, tx = wx, ty = wy + bob, tz = wz, sx = 1.0f, sy = 1.0f, sz = 1.0f, colorHex = primaryRgb, alpha = 0.25f, unlit = true)
@@ -1968,6 +1996,119 @@ class CandyRushGLRenderer(
                 }
             }
         }
+
+        val segmentIndex = Math.round(-sz / PhysicsConfig.SEG_LEN)
+        if (createBranchRoutePlan(engine.activeLevelIndex, segmentIndex) != null) {
+            drawBranchJunction(sz, engine.activeLevelIndex, segmentIndex)
+        }
+    }
+
+    /**
+     * Surface guides make the route choice readable before the runner reaches a junction.
+     * The lanes remain inside the existing collision-safe road; the route planner owns
+     * which lane is closed and which lane carries the bonus / jump reward.
+     */
+    private fun drawBranchJunction(segmentZ: Float, levelIndex: Int, segmentIndex: Int) {
+        val plan = createBranchRoutePlan(levelIndex, segmentIndex) ?: return
+        val laneX = floatArrayOf(-5.7f, -2.85f, 0f, 2.85f, 5.7f)
+        val startZ = segmentZ + 9.0f
+        val endZ = segmentZ - 9.0f
+
+        // Dark junction bed masks the ordinary straight road for this segment. The four
+        // raised ribbons fan outward from a shared entry, making the route split visible.
+        drawMesh(
+            mBox, tx = 0f, ty = 0.16f, tz = segmentZ,
+            sx = PhysicsConfig.ROAD_W - 0.15f, sy = 0.18f, sz = PhysicsConfig.SEG_LEN,
+            colorHex = 0xFF38263B.toInt(), unlit = true
+        )
+        // A tall, high-contrast entrance gantry makes the split readable from a distance.
+        val gateZ = startZ + 1.2f
+        for (side in intArrayOf(-1, 1)) {
+            drawMesh(
+                mBox, tx = side * 8.7f, ty = 2.0f, tz = gateZ,
+                sx = 0.34f, sy = 3.8f, sz = 0.42f,
+                colorHex = 0xFFFFD166.toInt(), unlit = true
+            )
+            drawMesh(
+                mBox, tx = side * 8.7f, ty = 3.95f, tz = gateZ,
+                sx = 0.62f, sy = 0.18f, sz = 0.58f,
+                colorHex = 0xFFFFF4E8.toInt(), unlit = true
+            )
+        }
+        drawMesh(
+            mBox, tx = 0f, ty = 3.85f, tz = gateZ,
+            sx = 8.9f, sy = 0.48f, sz = 0.48f,
+            colorHex = 0xFF8A3FC7.toInt(), unlit = true
+        )
+        drawMesh(
+            mBox, tx = 0f, ty = 4.13f, tz = gateZ,
+            sx = 8.9f, sy = 0.12f, sz = 0.52f,
+            colorHex = 0xFFFFD166.toInt(), unlit = true
+        )
+
+        for ((routeIndex, laneIndex) in plan.openLaneIndices.withIndex()) {
+            val endX = laneX[laneIndex] * 0.88f
+            val midX = endX * 0.5f
+            val midZ = (startZ + endZ) * 0.5f
+            val dx = endX
+            val dz = endZ - startZ
+            val length = kotlin.math.sqrt(dx * dx + dz * dz)
+            val angle = Math.toDegrees(Math.atan2(dx.toDouble(), dz.toDouble())).toFloat()
+            val routeColor = when (routeIndex) {
+                plan.bonusRouteIndex -> 0xFFFFC928.toInt()
+                plan.airborneRouteIndex -> 0xFF22DFFF.toInt()
+                else -> 0xFFFFFFFF.toInt()
+            }
+            // Wider, brighter route decks with luminous side rails.
+            drawMesh(
+                mBox, tx = midX, ty = 0.34f, tz = midZ, ry = angle,
+                sx = 2.52f, sy = 0.24f, sz = length,
+                colorHex = routeColor, unlit = true
+            )
+            val angleRadians = Math.toRadians(angle.toDouble())
+            for (side in intArrayOf(-1, 1)) {
+                val edgeX = midX + side * 1.28f * Math.cos(angleRadians).toFloat()
+                val edgeZ = midZ - side * 1.28f * Math.sin(angleRadians).toFloat()
+                drawMesh(
+                    mBox, tx = edgeX, ty = 0.50f, tz = edgeZ, ry = angle,
+                    sx = 0.16f, sy = 0.28f, sz = length,
+                    colorHex = 0xFFFFFFFF.toInt(), alpha = 1f, unlit = true
+                )
+            }
+            // Three large V-shaped arrows point down each route deck.
+            for (marker in 1..3) {
+                val t = marker / 4f
+                val markX = endX * t
+                val markZ = startZ + (endZ - startZ) * t
+                for (side in intArrayOf(-1, 1)) {
+                    val armX = markX + side * 0.28f * Math.cos(angleRadians).toFloat()
+                    val armZ = markZ - side * 0.28f * Math.sin(angleRadians).toFloat()
+                    drawMesh(
+                        mBox, tx = armX, ty = 0.51f, tz = armZ, ry = angle + side * 32f,
+                        sx = 0.18f, sy = 0.08f, sz = 0.78f,
+                        colorHex = 0xFF4B245F.toInt(), unlit = true
+                    )
+                }
+            }
+            // Route identity beacon: gold = bonus, cyan = jump, white = standard route.
+            drawMesh(
+                mBox, tx = endX, ty = 1.45f, tz = endZ,
+                sx = 0.34f, sy = 1.9f, sz = 0.34f,
+                colorHex = routeColor, unlit = true
+            )
+            drawMesh(
+                mBox, tx = endX, ty = 2.48f, tz = endZ,
+                sx = 0.92f, sy = 0.18f, sz = 0.52f,
+                colorHex = routeColor, unlit = true
+            )
+        }
+        // The unavailable lane is marked with a red stop bar at the route entrance.
+        val blockedX = laneX[plan.blockedLaneIndex]
+        drawMesh(
+            mBox, tx = blockedX, ty = 0.39f, tz = segmentZ + 7.0f,
+            sx = 2.25f, sy = 0.08f, sz = 0.24f,
+            colorHex = 0xFFFF5263.toInt(), unlit = true
+        )
     }
 
     private fun drawScenery(sc: SceneryObj, segZ: Float) {
@@ -2008,6 +2149,32 @@ class CandyRushGLRenderer(
                 if (sc.variant >= 1) {
                     drawMesh(mBox, tx = wx - 0.5f * s, ty = wy + 0.55f * s + bob, tz = wz - 0.3f * s, ry = 35f, sx = 0.75f * s, sy = 0.68f * s, sz = 0.75f * s, colorHex = 0xFFFFFF)
                 }
+            }
+            SceneryKind.RUN_TUNNEL_FRAME -> {
+                val tint = intArrayOf(0xFF8E5BB8.toInt(), 0xFF5AAFC4.toInt(), 0xFFE39A56.toInt(), 0xFFDC78A8.toInt())[sc.variant % 4]
+                // Repeating portal ribs frame the road like a colorful high-speed tunnel.
+                for (side in intArrayOf(-1, 1)) {
+                    drawMesh(mCylinder, tx = side * 8.1f, ty = 3.0f * s, tz = wz, sx = 0.48f * s, sy = 6.0f * s, sz = 0.48f * s, colorHex = tint)
+                    drawMesh(mSphere, tx = side * 8.1f, ty = 5.95f * s, tz = wz, sx = 0.68f * s, sy = 0.68f * s, sz = 0.68f * s, colorHex = 0xFFFFFFFF.toInt(), alpha = 0.72f, unlit = true)
+                }
+                drawMesh(mTorusHalf, tx = 0f, ty = 5.9f * s, tz = wz, sx = 8.1f * s, sy = 3.0f * s, sz = 0.62f * s, colorHex = tint)
+                drawMesh(mTorusHalf, tx = 0f, ty = 5.9f * s, tz = wz - 0.35f, sx = 7.5f * s, sy = 2.75f * s, sz = 0.28f * s, colorHex = 0xFFFFFFFF.toInt(), alpha = 0.28f, unlit = true)
+            }
+            SceneryKind.RUN_CAVE_ROCK -> {
+                val rock = intArrayOf(0xFF47365F.toInt(), 0xFF31536B.toInt(), 0xFF53627A.toInt(), 0xFF694C70.toInt())[sc.variant % 4]
+                for (side in intArrayOf(-1, 1)) {
+                    drawMesh(mSphere, tx = side * 9.5f, ty = 2.0f * s, tz = wz, sx = 3.2f * s, sy = 4.0f * s, sz = 8.5f * s, colorHex = rock)
+                    drawMesh(mCrystal, tx = side * 7.7f, ty = 3.4f * s, tz = wz - 1.2f, sx = 0.8f * s, sy = 1.8f * s, sz = 0.8f * s, colorHex = 0x76E8FF, alpha = 0.82f, unlit = true)
+                }
+                drawMesh(mTorusHalf, tx = 0f, ty = 5.5f * s, tz = wz, sx = 8.2f * s, sy = 3.3f * s, sz = 1.1f * s, colorHex = rock)
+            }
+            SceneryKind.RUN_BRIDGE_SUPPORT -> {
+                val bridge = intArrayOf(0xFF9B6B48.toInt(), 0xFF6B91A8.toInt(), 0xFF9D79B8.toInt())[sc.variant % 3]
+                for (side in intArrayOf(-1, 1)) {
+                    drawMesh(mCylinder, tx = side * 7.7f, ty = -1.2f * s, tz = wz, sx = 0.55f * s, sy = 4.2f * s, sz = 0.55f * s, colorHex = bridge)
+                    drawMesh(mBox, tx = side * 7.7f, ty = 0.75f * s, tz = wz, sx = 0.95f * s, sy = 0.28f * s, sz = 2.1f * s, colorHex = 0xFFFFE5B8.toInt())
+                }
+                drawMesh(mBox, tx = 0f, ty = 2.25f * s, tz = wz, sx = 8.2f * s, sy = 0.22f * s, sz = 1.0f * s, colorHex = bridge)
             }
             SceneryKind.ARCHWAY -> {
                 // Iconic Rounded Red-and-White Candy Cane Archway spanning across the 3 lanes
@@ -2147,7 +2314,8 @@ class CandyRushGLRenderer(
             SceneryKind.CHERRY_DECOR -> drawCherryDecor(wx, wy, wz, s, sc.variant)
             SceneryKind.BOBA_STALL -> drawBobaStall(wx, wy, wz, s, sc.rotY * 57.3f, sc.variant)
             SceneryKind.BOBA_CUP -> drawBobaCupBig(wx, wy, wz, s, sc.variant)
-            SceneryKind.LANTERN_STRING -> drawLanternString(segZ)
+            // Festival stages add this canopy once per side; the mesh spans both sides, so draw it once. Boba's centered entry is kept.
+            SceneryKind.LANTERN_STRING -> if (sc.x == 0f || sc.side < 0) drawLanternString(segZ)
             SceneryKind.MARSHMALLOW_GEYSER -> drawMarshmallowGeyser(wx, wy, wz, s, sc.variant)
             SceneryKind.GRAHAM_ROCK -> drawGrahamRock(wx, wy, wz, s, sc.variant)
             SceneryKind.VOLCANO -> drawVolcano(engine.camPos[0], engine.camPos[2])
@@ -3359,8 +3527,10 @@ class CandyRushGLRenderer(
 
     private fun drawLanternString(segZ: Float) {
         val g = nightGlow()
+        // Dark lacquered support poles frame the lantern canopy.
         for (side in intArrayOf(-1, 1)) {
             drawMesh(mCylinder, tx = side * 8.9f, ty = 4.6f, tz = segZ, sx = 0.22f, sy = 9.2f, sz = 0.22f, colorHex = 0xFF4A2E1E.toInt())
+            drawMesh(mSphere, tx = side * 8.9f, ty = 9.15f, tz = segZ, sx = 0.34f, sy = 0.24f, sz = 0.34f, colorHex = 0xFFFFD166.toInt(), unlit = true)
         }
         for (i in 0 until 7) {
             val u = i / 6f
@@ -3368,10 +3538,15 @@ class CandyRushGLRenderer(
             val sag = 1.6f * sin(u * PI.toFloat())
             val y = 8.9f - sag
             val ly = y - 0.55f
-            val lcol = if (i % 2 == 0) 0xFFFF6A4A.toInt() else 0xFFFFB347.toInt()
-            drawGlow(mSphere, x, ly, segZ, (0.55f + 0.25f * g), (0.65f + 0.25f * g), (0.55f + 0.25f * g), 0xFFFFD166.toInt(), 0.28f + 0.24f * g)
-            drawMesh(mSphere, tx = x, ty = ly, tz = segZ, sx = (0.42f + 0.08f * g), sy = (0.52f + 0.08f * g), sz = (0.42f + 0.08f * g), colorHex = lcol, unlit = true)
-            drawGlow(mSphere, x, ly, segZ, (1.1f + 0.7f * g), (1.1f + 0.7f * g), (1.1f + 0.7f * g), 0xFFFF8A3A.toInt(), 0.18f * g)
+            val lcol = if (i % 2 == 0) 0xFFFF5548.toInt() else 0xFFFFA52F.toInt()
+            val pulse = 0.82f + 0.18f * sin(engine.t * 2.2f + i * 0.9f)
+            drawGlow(mSphere, x, ly, segZ, (0.55f + 0.25f * g) * pulse, (0.65f + 0.25f * g) * pulse, (0.55f + 0.25f * g) * pulse, 0xFFFFD166.toInt(), 0.28f + 0.24f * g)
+            // A softly rounded cylindrical silk lantern reads as a hanging paper lantern,
+            // rather than a floating orb; the gold fittings and tassel finish its silhouette.
+            drawMesh(mCylinder, tx = x, ty = ly, tz = segZ, sx = 0.34f, sy = 0.54f, sz = 0.34f, colorHex = lcol, unlit = true)
+            drawMesh(mCylinder, tx = x, ty = ly + 0.31f, tz = segZ, sx = 0.30f, sy = 0.10f, sz = 0.30f, colorHex = 0xFFFFD166.toInt(), unlit = true)
+            drawMesh(mCylinder, tx = x, ty = ly - 0.43f, tz = segZ, sx = 0.045f, sy = 0.30f, sz = 0.045f, colorHex = 0xFFFFD166.toInt(), unlit = true)
+            drawGlow(mSphere, x, ly, segZ, (1.1f + 0.7f * g) * pulse, (1.1f + 0.7f * g) * pulse, (1.1f + 0.7f * g) * pulse, 0xFFFF8A3A.toInt(), 0.18f * g)
             drawMesh(mBox, tx = x, ty = y - 0.08f, tz = segZ, sx = 0.22f, sy = 0.08f, sz = 0.22f, colorHex = 0xFFFFD166.toInt(), unlit = true)
             drawMesh(mBox, tx = x, ty = y - 1.05f, tz = segZ, sx = 0.08f, sy = 0.28f, sz = 0.08f, colorHex = 0xFFFFD166.toInt(), unlit = true)
             drawLightPool(x * 0.78f, segZ - 0.25f, 2.6f, 2.8f, 0.20f * g, 0xFFFFC66E.toInt())
@@ -7007,6 +7182,25 @@ class CandyRushGLRenderer(
                     }
                 }
             }
+            in GameCatalog.NEW_SETS_THEME_FIRST..80 -> {
+                // Each illustrated biome gets subtle ambient sparkles from its own color palette.
+                val palette = GameCatalog.THEMES[ti].sprinkles
+                for (i in 0 until 28) {
+                    val rise = (t * (0.55f + (i % 4) * 0.12f) + i * 0.73f) % 8f
+                    val x = cx + (((i * 43) % 48) - 24) * 1.0f + sin(t * 0.65f + i) * 0.9f
+                    val z = cz - 4f - ((i * 19) % 52)
+                    val y = 0.8f + rise
+                    val twinkle = 0.45f + 0.55f * sin(t * 2.1f + i * 1.4f)
+                    val size = 0.09f + 0.07f * twinkle
+                    drawMesh(
+                        mSphere, tx = x, ty = y, tz = z,
+                        sx = size, sy = size, sz = size,
+                        colorHex = palette[i % palette.size],
+                        alpha = 0.28f + 0.42f * twinkle,
+                        unlit = true
+                    )
+                }
+            }
             GameCatalog.CELESTIAL_TEMPLE_THEME_INDEX -> {
                 // Rising cyan rune motes and golden dust.
                 val cols = intArrayOf(0xFF58E0FF.toInt(), 0xFFFFE08A.toInt(), 0xFFFFF3C0.toInt(), 0xFFC48CFF.toInt())
@@ -7205,7 +7399,49 @@ class CandyRushGLRenderer(
             val sc = dot.size * (0.3f + 0.7f * k)
             val alpha = dot.opacity * (k * 1.4f).coerceAtMost(1f)
             val tex = texTrails[dot.kind] ?: 0
-            drawMesh(mPlane, tex = tex, tx = dot.x, ty = dot.y, tz = dot.z, rz = dot.rotZ * 57.2958f, sx = sc, sy = sc, sz = 1f, colorHex = dot.color, alpha = alpha, unlit = true)
+            if (dot.groundLocked) {
+                val theme = GameCatalog.THEMES.getOrElse(engine.activeThemeIndex) { GameCatalog.THEMES.first() }
+                val pulse = 0.88f + 0.12f * sin(dot.pulsePhase)
+                // Theme-coloured contact glow and a short rearward smear make the trail feel
+                // painted onto the track, rather than like a sprite hovering in the air.
+                drawMesh(
+                    mPlane, tx = dot.x, ty = dot.y - 0.025f, tz = dot.z + 0.04f,
+                    rx = 90f, sx = sc * 1.55f, sy = sc * 1.05f, sz = 1f,
+                    colorHex = theme.rail, alpha = alpha * 0.20f * pulse, unlit = true
+                )
+                drawMesh(
+                    mPlane, tx = dot.x, ty = dot.y - 0.012f, tz = dot.z + 0.18f,
+                    rx = 90f, sx = sc * 0.42f, sy = sc * 1.45f, sz = 1f,
+                    colorHex = dot.color, alpha = alpha * 0.14f * pulse, unlit = true
+                )
+                // A flattened, directional contact stamp makes the trail visibly touch the road.
+                // Its width/length respond to steering, speed, gliding and rolling pressure.
+                if (dot.contactPressure > 0.02f) {
+                    val pressure = dot.contactPressure.coerceIn(0f, 1f)
+                    drawMesh(
+                        mPlane, tx = dot.x, ty = dot.y - 0.032f, tz = dot.z + 0.08f,
+                        rx = 90f, rz = dot.contactAngle * 57.2958f,
+                        sx = sc * dot.contactWidth * (0.85f + pressure * 0.35f),
+                        sy = sc * dot.contactLength * 1.65f, sz = 1f,
+                        colorHex = dot.color, alpha = alpha * (0.18f + pressure * 0.24f), unlit = true
+                    )
+                    drawMesh(
+                        mPlane, tx = dot.x, ty = dot.y - 0.024f, tz = dot.z + 0.1f,
+                        rx = 90f, rz = dot.contactAngle * 57.2958f,
+                        sx = sc * dot.contactWidth * 0.28f,
+                        sy = sc * dot.contactLength * 1.9f, sz = 1f,
+                        colorHex = theme.rail, alpha = alpha * (0.12f + pressure * 0.12f), unlit = true
+                    )
+                }
+                drawMesh(
+                    mPlane, tex = tex, tx = dot.x, ty = dot.y + 0.012f, tz = dot.z,
+                    rx = 90f, rz = dot.rotZ * 57.2958f,
+                    sx = sc * pulse, sy = sc * pulse, sz = 1f,
+                    colorHex = dot.color, alpha = alpha, unlit = true
+                )
+            } else {
+                drawMesh(mPlane, tex = tex, tx = dot.x, ty = dot.y, tz = dot.z, rz = dot.rotZ * 57.2958f, sx = sc, sy = sc, sz = 1f, colorHex = dot.color, alpha = alpha, unlit = true)
+            }
         }
         GLES30.glDepthMask(true)
     }

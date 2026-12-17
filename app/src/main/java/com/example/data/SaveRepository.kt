@@ -47,6 +47,7 @@ data class SaveData(
     val customCharacters: List<CustomCharacterDef> = emptyList(),
     val soundEnabled: Boolean = true,
     val musicEnabled: Boolean = true,
+    val musicVolume: Float = 0.65f,
     val dailyStreak: Int = 0,
     val lastClaimEpochDay: Long = -1L,
     val bestStreak: Int = 0,
@@ -74,14 +75,46 @@ data class SaveData(
         }
     }
 
+
     fun activeCharacterName(): String {
         customCharacters.find { it.id == skin }?.let { return it.name }
         return GameCatalog.allSkins(hasCustomSkin).find { it.id == skin }?.name ?: "Puff"
     }
 }
 
+/** Result of settling one completed run against lifetime progression. */
+data class RunProgressResult(
+    val save: SaveData,
+    val newlyUnlockedLevel: GameLevel?
+)
+
+/**
+ * Applies a completed run without ever reducing lifetime or per-level records.
+ * Unlocks are based on the previous and new lifetime best, not the currently
+ * selected level, so replaying an earlier stage cannot close later stages.
+ */
+fun SaveData.recordRunProgress(finalScore: Int, comboStreak: Int): RunProgressResult {
+    val safeScore = finalScore.coerceAtLeast(0)
+    val newBest = maxOf(best, safeScore)
+    val currentIndex = currentLevel().index
+    val newlyUnlocked = GameCatalog.LEVELS.lastOrNull { level ->
+        level.goal > best && level.goal <= newBest && level.index > currentIndex
+    }
+    val nextLevelBest = levelBest.toMutableMap()
+    if (safeScore > (nextLevelBest[level] ?: 0)) nextLevelBest[level] = safeScore
+    val updated = copy(
+        best = newBest,
+        crowns = crowns + safeScore / 10,
+        levelBest = nextLevelBest,
+        bestStreak = maxOf(bestStreak, comboStreak.coerceAtLeast(0)),
+        level = newlyUnlocked?.id ?: level
+    )
+    return RunProgressResult(updated, newlyUnlocked)
+}
+
 class SaveRepository(private val context: Context) {
     private val saveKey = stringPreferencesKey("save_json_v2")
+    private val backupSaveKey = stringPreferencesKey("save_json_backup_v2")
     private val customSkinFile: File get() = File(context.filesDir, "custom_uv_skin.png")
     private val charsDir: File
         get() = File(context.filesDir, "custom_chars").apply { if (!exists()) mkdirs() }
@@ -89,14 +122,31 @@ class SaveRepository(private val context: Context) {
     suspend fun load(): SaveData = withContext(Dispatchers.IO) {
         val prefs = context.candyDataStore.data.first()
         val raw = prefs[saveKey]
-        val parsed = if (raw.isNullOrBlank()) SaveData() else parseJson(raw)
-        sanitize(parsed)
+        val backupRaw = prefs[backupSaveKey]
+        val primary = raw?.takeIf { it.isNotBlank() }?.let(::parseJson)
+        val backup = backupRaw?.takeIf { it.isNotBlank() }?.let(::parseJson)
+        val recovered = primary ?: backup ?: SaveData()
+
+        // If the latest snapshot is malformed, restore the last known-good snapshot instead
+        // of silently treating the player as a brand-new account.
+        if (primary == null && backup != null) {
+            context.candyDataStore.edit { stored -> stored[saveKey] = backupRaw!! }
+        }
+        sanitize(recovered)
     }
 
     suspend fun save(data: SaveData) = withContext(Dispatchers.IO) {
         val clean = sanitize(data)
         val json = toJson(clean)
         context.candyDataStore.edit { prefs ->
+            val previous = prefs[saveKey]
+            val previousIsValid = previous?.takeIf { it.isNotBlank() }?.let(::parseJson) != null
+            if (previousIsValid) {
+                prefs[backupSaveKey] = previous!!
+            } else if (prefs[backupSaveKey].isNullOrBlank()) {
+                // Seed a recovery point on the first successful save.
+                prefs[backupSaveKey] = json
+            }
             prefs[saveKey] = json
         }
     }
@@ -257,11 +307,12 @@ class SaveRepository(private val context: Context) {
             coin = coin,
             gem = gem,
             level = validLevel.id,
+            musicVolume = input.musicVolume.coerceIn(0f, 1f),
             customCharacters = validChars
         )
     }
 
-    private fun parseJson(raw: String): SaveData = runCatching {
+    private fun parseJson(raw: String): SaveData? = runCatching {
         val obj = JSONObject(raw)
         val skins = obj.optJSONArray("skins").toStringList()
         val trails = obj.optJSONArray("trails").toStringList()
@@ -323,12 +374,13 @@ class SaveRepository(private val context: Context) {
             customCharacters = chars,
             soundEnabled = obj.optBoolean("soundEnabled", true),
             musicEnabled = obj.optBoolean("musicEnabled", true),
+            musicVolume = obj.optDouble("musicVolume", 0.65).toFloat().coerceIn(0f, 1f),
             dailyStreak = obj.optInt("dailyStreak", 0),
             lastClaimEpochDay = obj.optLong("lastClaimEpochDay", -1L),
             bestStreak = obj.optInt("bestStreak", 0),
             dailyChallengeClaimEpochDay = obj.optLong("dailyChallengeClaimEpochDay", -1L)
         )
-    }.getOrDefault(SaveData())
+    }.getOrNull()
 
     private fun toJson(data: SaveData): String {
         val obj = JSONObject()
@@ -350,6 +402,7 @@ class SaveRepository(private val context: Context) {
         obj.put("level", data.level)
         obj.put("soundEnabled", data.soundEnabled)
         obj.put("musicEnabled", data.musicEnabled)
+        obj.put("musicVolume", data.musicVolume.coerceIn(0f, 1f).toDouble())
         obj.put("dailyStreak", data.dailyStreak)
         obj.put("lastClaimEpochDay", data.lastClaimEpochDay)
         obj.put("bestStreak", data.bestStreak)
