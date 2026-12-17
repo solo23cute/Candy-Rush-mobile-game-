@@ -54,7 +54,7 @@ jobs:
           } | tee maker_skin_report.txt
 
       - name: Upload the spawner, eye and made-skin reports
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v6
         with:
           name: spawn-report
           path: |
@@ -137,7 +137,7 @@ jobs:
           echo "safe_ref=${SAFE_REF}" >> "$GITHUB_OUTPUT"
 
       - name: Upload the APK as a workflow artifact
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v6
         with:
           name: CandyRush-v${{ steps.apk.outputs.version }}-${{ steps.apk.outputs.safe_ref }}
           path: ${{ steps.apk.outputs.file }}
