@@ -2009,6 +2009,32 @@ class CandyRushGLRenderer(
                     drawMesh(mBox, tx = wx - 0.5f * s, ty = wy + 0.55f * s + bob, tz = wz - 0.3f * s, ry = 35f, sx = 0.75f * s, sy = 0.68f * s, sz = 0.75f * s, colorHex = 0xFFFFFF)
                 }
             }
+            SceneryKind.RUN_TUNNEL_FRAME -> {
+                val tint = intArrayOf(0xFF8E5BB8.toInt(), 0xFF5AAFC4.toInt(), 0xFFE39A56.toInt(), 0xFFDC78A8.toInt())[sc.variant % 4]
+                // Repeating portal ribs frame the road like a colorful high-speed tunnel.
+                for (side in intArrayOf(-1, 1)) {
+                    drawMesh(mCylinder, tx = side * 8.1f, ty = 3.0f * s, tz = wz, sx = 0.48f * s, sy = 6.0f * s, sz = 0.48f * s, colorHex = tint)
+                    drawMesh(mSphere, tx = side * 8.1f, ty = 5.95f * s, tz = wz, sx = 0.68f * s, sy = 0.68f * s, sz = 0.68f * s, colorHex = 0xFFFFFFFF.toInt(), alpha = 0.72f, unlit = true)
+                }
+                drawMesh(mTorusHalf, tx = 0f, ty = 5.9f * s, tz = wz, sx = 8.1f * s, sy = 3.0f * s, sz = 0.62f * s, colorHex = tint)
+                drawMesh(mTorusHalf, tx = 0f, ty = 5.9f * s, tz = wz - 0.35f, sx = 7.5f * s, sy = 2.75f * s, sz = 0.28f * s, colorHex = 0xFFFFFFFF.toInt(), alpha = 0.28f, unlit = true)
+            }
+            SceneryKind.RUN_CAVE_ROCK -> {
+                val rock = intArrayOf(0xFF47365F.toInt(), 0xFF31536B.toInt(), 0xFF53627A.toInt(), 0xFF694C70.toInt())[sc.variant % 4]
+                for (side in intArrayOf(-1, 1)) {
+                    drawMesh(mSphere, tx = side * 9.5f, ty = 2.0f * s, tz = wz, sx = 3.2f * s, sy = 4.0f * s, sz = 8.5f * s, colorHex = rock)
+                    drawMesh(mCrystal, tx = side * 7.7f, ty = 3.4f * s, tz = wz - 1.2f, sx = 0.8f * s, sy = 1.8f * s, sz = 0.8f * s, colorHex = 0x76E8FF, alpha = 0.82f, unlit = true)
+                }
+                drawMesh(mTorusHalf, tx = 0f, ty = 5.5f * s, tz = wz, sx = 8.2f * s, sy = 3.3f * s, sz = 1.1f * s, colorHex = rock)
+            }
+            SceneryKind.RUN_BRIDGE_SUPPORT -> {
+                val bridge = intArrayOf(0xFF9B6B48.toInt(), 0xFF6B91A8.toInt(), 0xFF9D79B8.toInt())[sc.variant % 3]
+                for (side in intArrayOf(-1, 1)) {
+                    drawMesh(mCylinder, tx = side * 7.7f, ty = -1.2f * s, tz = wz, sx = 0.55f * s, sy = 4.2f * s, sz = 0.55f * s, colorHex = bridge)
+                    drawMesh(mBox, tx = side * 7.7f, ty = 0.75f * s, tz = wz, sx = 0.95f * s, sy = 0.28f * s, sz = 2.1f * s, colorHex = 0xFFFFE5B8.toInt())
+                }
+                drawMesh(mBox, tx = 0f, ty = 2.25f * s, tz = wz, sx = 8.2f * s, sy = 0.22f * s, sz = 1.0f * s, colorHex = bridge)
+            }
             SceneryKind.ARCHWAY -> {
                 // Iconic Rounded Red-and-White Candy Cane Archway spanning across the 3 lanes
                 for (side in intArrayOf(-1, 1)) {
