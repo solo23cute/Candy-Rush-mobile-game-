@@ -1974,14 +1974,14 @@ class CandyRushGLRenderer(
                         }
                         PowerUpKind.MARSHMALLOW_FLOAT -> {
                             // Soft floating marshmallow with a pair of pastel puffs.
-                            drawMesh(mBox, tx = wx, ty = wy + bob, tz = wz, ry = spin * 0.35f, sx = 0.62f, sy = 0.46f, sz = 0.42f, colorHex = 0xFFFFDDF2)
+                            drawMesh(mBox, tx = wx, ty = wy + bob, tz = wz, ry = spin * 0.35f, sx = 0.62f, sy = 0.46f, sz = 0.42f, colorHex = 0xFFFFDDF2.toInt())
                             drawMesh(mSphere, tx = wx - 0.42f, ty = wy + bob + 0.34f, tz = wz, sx = 0.22f, sy = 0.22f, sz = 0.22f, colorHex = 0xFFFFFF, unlit = true)
                             drawMesh(mSphere, tx = wx + 0.42f, ty = wy + bob + 0.34f, tz = wz, sx = 0.22f, sy = 0.22f, sz = 0.22f, colorHex = 0xFFFFFF, unlit = true)
                         }
                         PowerUpKind.CARAMEL_TIME -> {
                             // Caramel clock face communicates the slowdown effect.
                             drawMesh(mCylinder, tx = wx, ty = wy + bob, tz = wz, rx = 90f, ry = spin * 0.45f, sx = 0.66f, sy = 0.18f, sz = 0.66f, colorHex = 0xB97842)
-                            drawMesh(mBox, tx = wx, ty = wy + bob + 0.12f, tz = wz, rz = 35f, sx = 0.08f, sy = 0.42f, sz = 0.10f, colorHex = 0xFFFFD49A, unlit = true)
+                            drawMesh(mBox, tx = wx, ty = wy + bob + 0.12f, tz = wz, rz = 35f, sx = 0.08f, sy = 0.42f, sz = 0.10f, colorHex = 0xFFFFD49A.toInt(), unlit = true)
                         }
 
                     }
