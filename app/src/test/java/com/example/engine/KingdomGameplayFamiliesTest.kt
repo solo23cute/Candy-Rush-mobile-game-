@@ -79,7 +79,7 @@ class KingdomGameplayFamiliesTest {
     @Test
     fun familyEightMarshmallowSkyRouteHasItsOwnThemeAndObstacles() = assertFamily(
         7, 8,
-        listOf("Marshmallow Cloud Crossing", "Vanilla Vapor Valley", "Cotton Candy Skyway", "Rainbow Fluff Finale"),
+        listOf("Marshmallow Cloud Crossing", "Vanilla Vapor Valley", "Cotton Candy Skyway", "Fluff Finale"),
         setOf(ObstacleKind.MARSHMALLOW, ObstacleKind.CLOUD, ObstacleKind.CARAMEL_CUBE, ObstacleKind.JELLYBEAN_TAXI)
     )
 }
