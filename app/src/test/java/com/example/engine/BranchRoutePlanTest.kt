@@ -167,6 +167,15 @@ class BranchRoutePlanTest {
     }
 
     @Test
+    fun lowCoinTrailsMoveToClearLanesButHighJumpRewardsStayPut() {
+        val lanes = PhysicsConfig.RUNNER_LANE_CENTERS.toList()
+        val fence = ObstacleObj(ObstacleKind.FENCE, 0f, 0f, 1.05f, 2.0f)
+        val safeLane = coinLaneAvoidingObstacles(0f, 1.1f, 0f, lanes, listOf(fence))
+        assertTrue(abs(safeLane) >= 2.8f)
+        assertEquals(0f, coinLaneAvoidingObstacles(0f, 3.8f, 0f, lanes, listOf(fence)), 0.0001f)
+    }
+
+    @Test
     fun blockedAndBonusRoutesVaryAcrossLevelsAndJunctions() {
         val first = createBranchRoutePlan(0, 26)!!
         val nextLevel = createBranchRoutePlan(1, 26)!!
