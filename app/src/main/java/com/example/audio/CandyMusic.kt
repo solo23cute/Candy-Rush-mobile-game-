@@ -81,7 +81,7 @@ class CandyMusic {
     /** Switches to a distinct theme arrangement without leaving an old music stream running. */
     @Synchronized
     fun setTheme(index: Int) {
-        val next = Math.floorMod(index, 8)
+        val next = Math.floorMod(index, 256)
         if (next == themeIndex) return
         val resume = wantsPlayback
         release()
@@ -121,20 +121,22 @@ class CandyMusic {
         )
         val roots = doubleArrayOf(523.25, 587.33, 493.88, 659.25, 440.0, 554.37, 622.25, 466.16)
         val selected = Math.floorMod(theme, phrases.size)
-        val root = roots[selected]
+        val variation = Math.floorDiv(theme, phrases.size)
+        val semitoneShift = (variation % 12) - 6
+        val root = roots[selected] * Math.pow(2.0, semitoneShift / 12.0)
         val scale = doubleArrayOf(
             root, root * 1.125, root * 1.25, root * 1.5,
             root * 1.667, root * 2.0, root * 2.25, root * 2.5
         )
         val bass = doubleArrayOf(root * 0.25, root * 0.1875, root * 0.21875, root * 0.1875)
-        val stepSec = 0.17f + (selected % 4) * 0.015f
+        val stepSec = 0.16f + (selected % 4) * 0.014f + (variation % 5) * 0.006f
         val stepSamples = (stepSec * sampleRate).toInt()
         val out = ShortArray(32 * stepSamples)
         for (step in 0 until 32) {
-            val phraseOffset = if (step < 16) 0 else 4
+            val phraseOffset = (if (step < 16) 0 else 4) + (variation % 8) * 2
             val degree = phrases[selected][(step + phraseOffset) % 16]
             val freq = if (degree < 0) 0.0 else scale[degree]
-            val bassFreq = bass[(step / 8) % bass.size]
+            val bassFreq = bass[((step / 8) + variation) % bass.size]
             val base = step * stepSamples
             for (i in 0 until stepSamples) {
                 val t = i / sampleRate.toFloat()
