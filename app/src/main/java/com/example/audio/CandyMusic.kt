@@ -14,17 +14,18 @@ import kotlin.math.sin
  */
 class CandyMusic {
     private val sampleRate = 22050
-    private val stepSec = 0.2f
+    @Volatile private var themeIndex = 0
+    @Volatile private var wantsPlayback = false
 
     private var track: AudioTrack? = null
     private var worker: Thread? = null
     @Volatile private var running = false
 
-    private val loop: ShortArray by lazy { buildLoop() }
 
     /** Starts the loop, or resumes it if it is already playing. */
     @Synchronized
     fun play() {
+        wantsPlayback = true
         val existing = track
         if (running && existing != null) {
             runCatching { existing.play() }
@@ -57,7 +58,7 @@ class CandyMusic {
         track = t
         running = true
         runCatching { t.play() }
-        val pcm = loop
+        val pcm = buildLoop(themeIndex)
         worker = Thread({
             while (running && track === t) {
                 val n = runCatching { t.write(pcm, 0, pcm.size, AudioTrack.WRITE_BLOCKING) }
@@ -73,14 +74,30 @@ class CandyMusic {
     /** Pauses playback without losing the position in the loop. */
     @Synchronized
     fun pause() {
+        wantsPlayback = false
         if (running) runCatching { track?.pause() }
+    }
+
+    /** Switches to a distinct theme arrangement without leaving an old music stream running. */
+    @Synchronized
+    fun setTheme(index: Int) {
+        val next = Math.floorMod(index, 8)
+        if (next == themeIndex) return
+        val resume = wantsPlayback
+        release()
+        themeIndex = next
+        if (resume) play()
     }
 
     @Synchronized
     fun release() {
         running = false
+        wantsPlayback = false
+        val oldWorker = worker
+        worker = null
         val t = track
         track = null
+        oldWorker?.interrupt()
         runCatching {
             t?.pause()
             t?.flush()
@@ -89,23 +106,36 @@ class CandyMusic {
         }
     }
 
-    private fun buildLoop(): ShortArray {
-        // Melody steps (Hz, 0 = rest). C major pentatonic with a little lift at the top.
-        val melody = doubleArrayOf(
-            523.25, 659.25, 783.99, 1046.5, 880.0, 783.99, 659.25, 0.0,
-            587.33, 783.99, 880.0, 1174.66, 880.0, 783.99, 587.33, 0.0,
-            523.25, 659.25, 783.99, 1046.5, 1318.5, 1046.5, 880.0, 783.99,
-            659.25, 587.33, 523.25, 0.0, 587.33, 659.25, 783.99, 0.0
+    private fun buildLoop(theme: Int): ShortArray {
+        // Eight original pentatonic motifs, with their own root, rhythm and bass movement.
+        // Levels sharing a biome share its identity; different biome groups sound distinct.
+        val phrases = arrayOf(
+            intArrayOf(0, 2, 4, 7, 4, 2, 1, -1, 2, 4, 5, 7, 5, 4, 2, -1),
+            intArrayOf(2, 3, 5, 7, 5, 3, 2, -1, 1, 3, 5, 6, 5, 3, 1, -1),
+            intArrayOf(0, 3, 5, 7, 6, 5, 3, 0, 2, 5, 6, 7, 5, 3, 2, -1),
+            intArrayOf(4, 5, 7, 6, 4, 2, 0, -1, 2, 4, 6, 7, 6, 4, 2, -1),
+            intArrayOf(0, 2, 3, 5, 7, 5, 3, 2, 0, 3, 5, 6, 7, 6, 5, -1),
+            intArrayOf(5, 4, 2, 0, 2, 4, 5, 7, 5, 2, 0, 2, 4, 5, 4, -1),
+            intArrayOf(0, 4, 2, 5, 3, 6, 4, 7, 6, 4, 2, 5, 3, 1, 0, -1),
+            intArrayOf(7, 6, 5, 4, 2, 0, 2, 4, 5, 7, 5, 4, 2, 1, 0, -1)
         )
-        // One bass note per 8 steps: C3, G2, A2, G2
-        val bass = doubleArrayOf(130.81, 98.0, 110.0, 98.0)
-
+        val roots = doubleArrayOf(523.25, 587.33, 493.88, 659.25, 440.0, 554.37, 622.25, 466.16)
+        val selected = Math.floorMod(theme, phrases.size)
+        val root = roots[selected]
+        val scale = doubleArrayOf(
+            root, root * 1.125, root * 1.25, root * 1.5,
+            root * 1.667, root * 2.0, root * 2.25, root * 2.5
+        )
+        val bass = doubleArrayOf(root * 0.25, root * 0.1875, root * 0.21875, root * 0.1875)
+        val stepSec = 0.17f + (selected % 4) * 0.015f
         val stepSamples = (stepSec * sampleRate).toInt()
-        val out = ShortArray(melody.size * stepSamples)
-        for (step in melody.indices) {
-            val base = step * stepSamples
-            val freq = melody[step]
+        val out = ShortArray(32 * stepSamples)
+        for (step in 0 until 32) {
+            val phraseOffset = if (step < 16) 0 else 4
+            val degree = phrases[selected][(step + phraseOffset) % 16]
+            val freq = if (degree < 0) 0.0 else scale[degree]
             val bassFreq = bass[(step / 8) % bass.size]
+            val base = step * stepSamples
             for (i in 0 until stepSamples) {
                 val t = i / sampleRate.toFloat()
                 var v = 0.0
@@ -114,13 +144,11 @@ class CandyMusic {
                     val ph = 2 * PI * freq * t
                     v += 0.20 * env * (sin(ph) + 0.30 * sin(3 * ph))
                 }
-                // Bass pulses on every other step
                 if (step % 2 == 0) {
                     val bEnv = exp(-t * 4.0)
                     v += 0.16 * bEnv * sin(2 * PI * bassFreq * t)
                 }
-                val idx = base + i
-                out[idx] = (v * Short.MAX_VALUE).toInt().coerceIn(-32768, 32767).toShort()
+                out[base + i] = (v * Short.MAX_VALUE).toInt().coerceIn(-32768, 32767).toShort()
             }
         }
         return out
