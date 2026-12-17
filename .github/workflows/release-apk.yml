@@ -145,7 +145,7 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/') || github.ref == 'refs/heads/main'
         run: |
           set -euo pipefail
-          RELEASE_TAG="v$(grep -oP 'versionName = "\\K[^" ]+' app/build.gradle.kts)"
+          RELEASE_TAG="v${{ steps.apk.outputs.version }}"
           python3 tools/release_notes.py --tag "${RELEASE_TAG}" --out release_notes.md
 
       - name: Publish the GitHub Release
