@@ -1450,9 +1450,12 @@ object GameCatalog {
     /** Twenty themed stages plus two cultural festival routes appended after the Christmas set. */
     const val FESTIVAL_FIRST_INDEX = CHRISTMAS_FIRST_INDEX + CHRISTMAS_LEVEL_COUNT
     const val FESTIVAL_LEVEL_COUNT = 22
+    // Keep each added stage's biome palette aligned with its actual level artwork/name.
+    // The last two are the Lantern Festival and Marigold Fiesta custom routes.
     private val FESTIVAL_THEME_INDICES = intArrayOf(
-        56, 61, 59, 18, 1, 57, 58, 81, 66, 75, 6,
-        56, 61, 62, 80, 69, 55, 65, 60, 71, 55, 83
+        80, 61, 45, 16, 23, 57, 32, 81, 36, 75,
+        9, 29, 10, 68, 80, 69, 55, 79, 60, 52,
+        78, 60
     )
 
     fun isFestivalLevel(levelIndex: Int): Boolean =
