@@ -40,7 +40,7 @@ jobs:
       - name: Check that every built-in 3D model keeps its eyes under a skin
         run: |
           set -euo pipefail
-          python3 tools/models_eye_check.py | tee models_eye_report.txt
+          python3 tools/models_eye_check.py --size 256 | tee models_eye_report.txt
 
       - name: Check that My UV Skin keeps the model eyes and paints in the model UV
         run: |
