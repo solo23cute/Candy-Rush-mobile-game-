@@ -2070,16 +2070,20 @@ class CandyRushGLRenderer(
                     colorHex = 0xFFFFFFFF.toInt(), alpha = 1f, unlit = true
                 )
             }
-            // Three large directional chevrons are painted onto each route deck.
+            // Three large V-shaped arrows point down each route deck.
             for (marker in 1..3) {
                 val t = marker / 4f
                 val markX = endX * t
                 val markZ = startZ + (endZ - startZ) * t
-                drawMesh(
-                    mBox, tx = markX, ty = 0.51f, tz = markZ, ry = angle,
-                    sx = 0.22f, sy = 0.08f, sz = 1.05f,
-                    colorHex = 0xFF4B245F.toInt(), unlit = true
-                )
+                for (side in intArrayOf(-1, 1)) {
+                    val armX = markX + side * 0.28f * Math.cos(angleRadians).toFloat()
+                    val armZ = markZ - side * 0.28f * Math.sin(angleRadians).toFloat()
+                    drawMesh(
+                        mBox, tx = armX, ty = 0.51f, tz = armZ, ry = angle + side * 32f,
+                        sx = 0.18f, sy = 0.08f, sz = 0.78f,
+                        colorHex = 0xFF4B245F.toInt(), unlit = true
+                    )
+                }
             }
             // Route identity beacon: gold = bonus, cyan = jump, white = standard route.
             drawMesh(
