@@ -2794,8 +2794,9 @@ class CandyRushEngine(
                 routeXs.forEachIndexed { routeIndex, routeX ->
                     val isBonusRoute = routeIndex == bonusRouteIndex
                     val neighbor = routeXs[(routeIndex + if (i % 2 == 0) 1 else routeXs.lastIndex) % routeXs.size]
-                    val weave = if (i % 2 == 0) 0.22f else -0.22f
-                    val pathX = (routeX * (1f - abs(weave)) + neighbor * abs(weave) * (if (weave > 0f) 1f else -1f))
+                    val weave = if (i % 2 == 0) 0.22f else 0.10f
+                    // Interpolate toward the neighboring lane without reversing its direction.
+                    val pathX = (routeX * (1f - weave) + neighbor * weave)
                         .coerceIn(-6.5f, 6.5f)
                     seg.pickups.add(
                         PickupObj(
@@ -2918,6 +2919,56 @@ class CandyRushEngine(
 
         // Obstacles. Branch segments already contain a deliberate center divider.
         addObstacles(seg, avoidX, segIndex)
+
+        // Make the set pieces playable: tunnel ceilings require a slide, cave rubble
+        // closes selected lanes, and bridge approaches offer a real launch ramp.
+        val runnerSetPieceBeat = Math.floorMod(segIndex + lv.index * 3, 12)
+        if (segIndex > 8 && runnerSetPieceBeat == 4) {
+            if (caveLevel) {
+                val firstBlocked = Math.floorMod(lv.index + segIndex / 12, laneOptions.size)
+                val secondBlocked = Math.floorMod(firstBlocked + 1, laneOptions.size)
+                for (blocked in intArrayOf(firstBlocked, secondBlocked)) {
+                    seg.obstacles.add(
+                        ObstacleObj(
+                            ObstacleKind.FENCE,
+                            laneOptions[blocked],
+                            rand(-1.2f, 1.2f),
+                            2.0f,
+                            1.75f,
+                            variant = 2
+                        )
+                    )
+                }
+                // A bright center trail marks the safest passage through the cave.
+                for (i in 0 until 5) {
+                    seg.pickups.add(PickupObj(PickupKind.SPARK, 0f, 1.25f, 5f - i * 2.2f))
+                }
+            } else {
+                val gateLane = laneOptions[Math.floorMod(segIndex / 12 + lv.index, laneOptions.size)]
+                seg.obstacles.add(
+                    ObstacleObj(ObstacleKind.BAR, gateLane, 0f, 2.25f, 2.2f, variant = 2)
+                )
+                val safeLane = laneOptions[(Math.floorMod(segIndex / 12 + lv.index, laneOptions.size) + 2) % laneOptions.size]
+                for (i in 0 until 4) {
+                    seg.pickups.add(PickupObj(PickupKind.COIN, safeLane, 1.15f, 4f - i * 2.1f))
+                }
+            }
+        } else if (segIndex > 8 && runnerSetPieceBeat == 9) {
+            val rampLane = laneOptions[Math.floorMod(segIndex / 12 + lv.index * 2, laneOptions.size)]
+            seg.boosters.add(BoosterObj(BoosterKind.RAMP, rampLane, -1.5f, 1.15f))
+            for (i in 0 until 6) {
+                val u = i / 5f
+                seg.pickups.add(
+                    PickupObj(
+                        PickupKind.SPARK,
+                        rampLane,
+                        1.25f + sin(u * PI.toFloat()) * 2.6f,
+                        5f - i * 1.8f,
+                        variant = i % 6
+                    )
+                )
+            }
+        }
 
         // Entry bouncy cupcakes
         if (seg.z > -PhysicsConfig.SPAWN_SAFE_ZONE - 40f && seg.z < -PhysicsConfig.SPAWN_SAFE_ZONE + 40f) {
