@@ -165,7 +165,7 @@ class TrackSegment(var z: Float) {
     val scenery = mutableListOf<SceneryObj>()
 }
 
-/** Deterministic lane plan for a branch junction; geometry can consume the same plan later. */
+/** Deterministic branch junction plan shared by obstacle, reward, and renderer logic. */
 internal data class BranchRoutePlan(
     val blockedLaneIndex: Int,
     val openLaneIndices: List<Int>,
