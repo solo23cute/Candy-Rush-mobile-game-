@@ -7269,6 +7269,25 @@ class CandyRushGLRenderer(
                     rx = 90f, sx = sc * 0.42f, sy = sc * 1.45f, sz = 1f,
                     colorHex = dot.color, alpha = alpha * 0.14f * pulse, unlit = true
                 )
+                // A flattened, directional contact stamp makes the trail visibly touch the road.
+                // Its width/length respond to steering, speed, gliding and rolling pressure.
+                if (dot.contactPressure > 0.02f) {
+                    val pressure = dot.contactPressure.coerceIn(0f, 1f)
+                    drawMesh(
+                        mPlane, tx = dot.x, ty = dot.y - 0.032f, tz = dot.z + 0.08f,
+                        rx = 90f, rz = dot.contactAngle * 57.2958f,
+                        sx = sc * dot.contactWidth * (0.85f + pressure * 0.35f),
+                        sy = sc * dot.contactLength * 1.65f, sz = 1f,
+                        colorHex = dot.color, alpha = alpha * (0.18f + pressure * 0.24f), unlit = true
+                    )
+                    drawMesh(
+                        mPlane, tx = dot.x, ty = dot.y - 0.024f, tz = dot.z + 0.1f,
+                        rx = 90f, rz = dot.contactAngle * 57.2958f,
+                        sx = sc * dot.contactWidth * 0.28f,
+                        sy = sc * dot.contactLength * 1.9f, sz = 1f,
+                        colorHex = theme.rail, alpha = alpha * (0.12f + pressure * 0.12f), unlit = true
+                    )
+                }
                 drawMesh(
                     mPlane, tex = tex, tx = dot.x, ty = dot.y + 0.012f, tz = dot.z,
                     rx = 90f, rz = dot.rotZ * 57.2958f,
