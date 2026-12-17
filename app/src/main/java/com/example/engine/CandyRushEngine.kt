@@ -3018,10 +3018,10 @@ class CandyRushEngine(
         val bossRun = (GameCatalog.isBonusLevel(save.currentLevel().index) ||
             GameCatalog.isHalloweenLevel(save.currentLevel().index)) &&
             segIndex > 0 && Math.floorMod(segIndex, 28) == 0
-        // Give new runs a gentle opening and preserve a readable rhythm between hazards.
-        // Every third segment is completely clear; the first 6 segments are a tutorial runway.
+        // Give new runs a gentle opening and preserve a readable reaction window between hazards.
+        // Alternate obstacle rows with clear rows; the first 6 segments remain a tutorial runway.
         val branchRouteSegment = segIndex >= 12 && Math.floorMod(segIndex, 18) == 8
-        if ((segIndex < 6 || segIndex % 3 == 2 || branchRouteSegment) && !bossRun) return
+        if ((segIndex < 6 || segIndex % 2 == 1 || branchRouteSegment) && !bossRun) return
         val diff = (score / 4200f).coerceIn(0f, 1f)
         // Start with one obstacle; add a second only occasionally as difficulty rises.
         // A third obstacle is reserved for later high-score runs and remains lane-separated.
