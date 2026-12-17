@@ -28,6 +28,9 @@ jobs:
           set -euo pipefail
           python3 tools/spawn_sim.py | tee spawn_report.txt
 
+      - name: Check that illustrated 3D accents have renderer implementations
+        run: python3 tools/scenery_renderer_check.py
+
       - name: Check that a shop skin keeps the model eyes
         run: |
           set -euo pipefail
