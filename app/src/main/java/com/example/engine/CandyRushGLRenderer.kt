@@ -1991,8 +1991,6 @@ class CandyRushGLRenderer(
                 }
             }
         }
-    }
-
 
         val segmentIndex = Math.round(-sz / PhysicsConfig.SEG_LEN)
         if (createBranchRoutePlan(engine.activeLevelIndex, segmentIndex) != null) {
