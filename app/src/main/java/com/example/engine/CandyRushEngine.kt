@@ -1715,7 +1715,7 @@ class CandyRushEngine(
     private fun applyTheme(index: Int, silent: Boolean, toast: String? = null) {
         val safeIdx = ((index % GameCatalog.THEMES.size) + GameCatalog.THEMES.size) % GameCatalog.THEMES.size
         activeThemeIndex = safeIdx
-        audio.setMusicTheme(safeIdx)
+        audio.setMusicTheme(save.currentLevel().index)
         val th = GameCatalog.THEMES[safeIdx]
         hexToRgb(th.fogColor, fogTargetRgb)
         hexToRgb(th.waterColor, waterTargetRgb)
