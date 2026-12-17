@@ -711,6 +711,54 @@ private fun GameHud(
                         }
                     }
                 }
+
+                // Keep the Candy Crush banner inside the left HUD stack, below the
+                // multiplier and rewards. It no longer floats across the top-center
+                // where it could cover the multiplier or the pause/sound controls.
+                AnimatedVisibility(
+                    visible = hud.candyCrushActive,
+                    enter = fadeIn(tween(180)) + scaleIn(initialScale = 0.85f),
+                    exit = fadeOut(tween(220)) + scaleOut(targetScale = 0.9f),
+                    modifier = Modifier.testTag("candy_crush_active_banner")
+                ) {
+                    val pulse = rememberInfiniteTransition(label = "crushPulse")
+                    val alphaPulse by pulse.animateFloat(
+                        initialValue = 0.86f,
+                        targetValue = 1f,
+                        animationSpec = infiniteRepeatable(tween(420, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+                        label = "crushAlpha"
+                    )
+                    Surface(
+                        shape = RoundedCornerShape(999.dp),
+                        color = Color.Transparent,
+                        border = BorderStroke(2.dp, Color.White),
+                        shadowElevation = 6.dp
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .background(
+                                    Brush.horizontalGradient(
+                                        listOf(
+                                            Color(0xFFFF4D9E).copy(alpha = alphaPulse),
+                                            Color(0xFFFFB830).copy(alpha = alphaPulse),
+                                            Color(0xFF4BE0FF).copy(alpha = alphaPulse)
+                                        )
+                                    )
+                                )
+                                .padding(horizontal = 14.dp, vertical = 4.dp)
+                        ) {
+                            CandyBouncingText(
+                                text = stringResource(R.string.label_candy_crush_active),
+                                fontSize = 24.sp,
+                                outlineColor = Color(0xFF4D093A),
+                                bounceDp = 4f,
+                                tiltDeg = 8f,
+                                rainbow = true,
+                                strokeWidthDp = 3.dp
+                            )
+                        }
+                    }
+                }
             }
 
             // Place-your-finger prompt: shown only inside the run, before it starts
@@ -831,60 +879,6 @@ private fun GameHud(
                     }
                 }
                 }
-            }
-
-            // Top-Center Candy Crush Active Banner & Floating Combo Callouts
-            Column(
-                modifier = Modifier
-                    .align(Alignment.TopCenter)
-                    .padding(top = 66.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                AnimatedVisibility(
-                    visible = hud.candyCrushActive,
-                    enter = fadeIn(tween(180)) + scaleIn(initialScale = 0.85f),
-                    exit = fadeOut(tween(220)) + scaleOut(targetScale = 0.9f)
-                ) {
-                    val pulse = rememberInfiniteTransition(label = "crushPulse")
-                    val alphaPulse by pulse.animateFloat(
-                        initialValue = 0.86f,
-                        targetValue = 1f,
-                        animationSpec = infiniteRepeatable(tween(420, easing = FastOutSlowInEasing), RepeatMode.Reverse),
-                        label = "crushAlpha"
-                    )
-                    Surface(
-                        shape = RoundedCornerShape(999.dp),
-                        color = Color.Transparent,
-                        border = BorderStroke(2.dp, Color.White),
-                        shadowElevation = 6.dp
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .background(
-                                    Brush.horizontalGradient(
-                                        listOf(
-                                            Color(0xFFFF4D9E).copy(alpha = alphaPulse),
-                                            Color(0xFFFFB830).copy(alpha = alphaPulse),
-                                            Color(0xFF4BE0FF).copy(alpha = alphaPulse)
-                                        )
-                                    )
-                                )
-                                .padding(horizontal = 14.dp, vertical = 4.dp)
-                        ) {
-                            CandyBouncingText(
-                                text = stringResource(R.string.label_candy_crush_active),
-                                fontSize = 24.sp,
-                                outlineColor = Color(0xFF4D093A),
-                                bounceDp = 4f,
-                                tiltDeg = 8f,
-                                rainbow = true,
-                                strokeWidthDp = 3.dp
-                            )
-                        }
-                    }
-                }
-
             }
 
             // Bonus feedback appears near the lower play area as candy is collected.
