@@ -177,7 +177,7 @@ internal data class BranchRoutePlan(
 internal fun createBranchRoutePlan(
     levelIndex: Int,
     segmentIndex: Int,
-    laneCount: Int = 5
+    laneCount: Int = PhysicsConfig.RUNNER_LANE_COUNT
 ): BranchRoutePlan? {
     if (laneCount < 3 || segmentIndex < 12 || Math.floorMod(segmentIndex, 18) != 8) return null
     val blocked = Math.floorMod(levelIndex + segmentIndex / 18, laneCount)
@@ -186,6 +186,35 @@ internal fun createBranchRoutePlan(
     val airborne = (bonus + 1 + Math.floorMod(levelIndex, open.size - 1)) % open.size
     val secret = if (open.size >= 3) (0 until open.size).first { it != bonus && it != airborne } else -1
     return BranchRoutePlan(blocked, open, bonus, airborne, secret)
+}
+
+data class CoinTrailPoint(val x: Float, val y: Float, val z: Float)
+
+/** Skill-based collectible patterns: ground slaloms, lane changes, and jump-height arcs. */
+internal fun buildCoinTrail(laneCenters: List<Float>, pattern: Int, phase: Float = 0f, count: Int = 8): List<CoinTrailPoint> {
+    require(laneCenters.size >= 3)
+    val lanes = laneCenters.size
+    val mid = lanes / 2
+    return (0 until count.coerceAtLeast(1)).map { index ->
+        val t = index / (count - 1f).coerceAtLeast(1f)
+        val lane = when (Math.floorMod(pattern, 7)) {
+            0 -> Math.floorMod(mid + if (index % 2 == 0) -(index + 1) / 2 else (index + 1) / 2, lanes)
+            1 -> Math.floorMod(mid + index, lanes)
+            2 -> Math.floorMod((t * (lanes - 1)).toInt(), lanes)
+            3 -> if (index % 2 == 0) 1 else lanes - 2
+            4 -> (mid + kotlin.math.round(kotlin.math.sin(index * 0.78f + phase) * (mid - 1)).toInt()).coerceIn(0, lanes - 1)
+            5 -> if (index < count / 2) 1 else lanes - 2
+            else -> mid
+        }
+        val jumpArc = kotlin.math.sin(t * PI.toFloat())
+        val height = when (Math.floorMod(pattern, 7)) {
+            1, 5 -> 1.15f + jumpArc * 2.55f
+            2 -> 1.05f + (index % 4) * 0.55f
+            4 -> 1.2f + jumpArc * 1.25f
+            else -> 1.08f + (index % 2) * 0.16f
+        }
+        CoinTrailPoint(laneCenters[lane], height, 7f - index * (14f / (count - 1f).coerceAtLeast(1f)))
+    }
 }
 
 /** X position of a branch reward along the same fan-out centerline drawn by the renderer. */
@@ -995,8 +1024,15 @@ class CandyRushEngine(
 
         val prevX = ballX
         val airK = min(PhysicsConfig.AIR_TURN_SPEED, PhysicsConfig.TURN_SPEED * PhysicsConfig.AIR_CONTROL_PERCENT)
-        val steerK = (if (ballAir) airK else PhysicsConfig.TURN_SPEED) * 0.108f
-        ballX = damp(ballX, targetX, steerK, dt)
+        val weather = GameCatalog.weatherForLevel(activeLevelIndex)
+        val steerWeather = if (weather == CandyWeather.SNOW || weather == CandyWeather.RAIN) 0.86f else 1f
+        val gust = if (weather == CandyWeather.WIND || weather == CandyWeather.THUNDER) {
+            sin(runT * 1.7f + activeLevelIndex * 0.73f) * if (weather == CandyWeather.THUNDER) 1.35f else 0.85f
+        } else if (weather == CandyWeather.SANDSTORM) {
+            sin(runT * 2.4f + activeLevelIndex) * 0.55f
+        } else 0f
+        val steerK = (if (ballAir) airK else PhysicsConfig.TURN_SPEED) * 0.108f * steerWeather
+        ballX = damp(ballX, (targetX + gust).coerceIn(-PhysicsConfig.STEER_LIMIT, PhysicsConfig.STEER_LIMIT), steerK, dt)
         trailLateralDelta = ballX - prevX
         if (!ballAir) ballY = PhysicsConfig.groundY(ballX) + PhysicsConfig.BALL_R
 
@@ -1523,7 +1559,7 @@ class CandyRushEngine(
 
     private fun spawnCandyRainWave(count: Int, spreadAhead: Float) {
         val targetZStart = ballZ - 14f
-        val lanes = floatArrayOf(-5.0f, -2.5f, 0f, 2.5f, 5.0f)
+        val lanes = PhysicsConfig.RUNNER_LANE_CENTERS
         for (i in 0 until count) {
             val wz = targetZStart - (i.toFloat() / count.coerceAtLeast(1)) * spreadAhead
             val seg = segments.minByOrNull { abs(it.z - wz) } ?: continue
@@ -3115,31 +3151,30 @@ class CandyRushEngine(
             if (!hasGate && (segIndex % 2 == 1 || abs(seg.z + 28f) < 12f)) {
                 seg.scenery.add(SceneryObj(SceneryKind.ARCHWAY, 0f, 0f, 0f))
                 // Decorative / high-jump rainbow jellybeans & center gold coin hovering over arch
-                val arcX = floatArrayOf(-4.2f, -2.1f, 0f, 2.1f, 4.2f)
-                val arcY = floatArrayOf(8.5f, 9.2f, 9.5f, 9.2f, 8.5f)
+                val arcX = floatArrayOf(-8.4f, -5.6f, -2.8f, 0f, 2.8f, 5.6f, 8.4f)
+                val arcY = floatArrayOf(1.2f, 2.1f, 3.1f, 3.8f, 3.1f, 2.1f, 1.2f)
                 for (idx in arcX.indices) {
-                    val pKind = if (idx == 2) PickupKind.COIN else PickupKind.JELLYBEAN
+                    val pKind = if (idx == 3) PickupKind.COIN else PickupKind.JELLYBEAN
                     seg.pickups.add(PickupObj(pKind, arcX[idx], arcY[idx], 0f, variant = idx))
                 }
             }
         }
 
-        // Candy is the main objective: create a clear, readable collectible route
-        // with wider spacing so players can steer between candy and hazards.
-        // Five readable steering lanes create more route choices without pushing runners off the road.
-        val laneOptions = floatArrayOf(-5.7f, -2.85f, 0f, 2.85f, 5.7f)
-        val baseX = laneOptions[Random.nextInt(laneOptions.size)]
-        val startZ = rand(-5f, 5f)
-        val count = rand(5f, 7f).roundToInt()
-        for (i in 0 until count) {
-            val curve = sin(i * 0.55f) * 0.85f
-            val gx = (baseX + curve).coerceIn(-6.8f, 6.8f)
-            val gy = 1.05f + sin(i * 0.7f) * 0.12f
-            if (lv.isRainbow) {
-                seg.pickups.add(PickupObj(PickupKind.JELLYBEAN, gx, gy, startZ - i * 2.3f, variant = i % 6))
-            } else {
-                seg.pickups.add(PickupObj(PickupKind.COIN, gx, gy, startZ - i * 2.3f))
-            }
+        // Seven full-width steering lanes feed varied collectible patterns.
+        // High trails are deliberate jump rewards; zig-zags and forks reward fast lane changes.
+        val laneOptions = PhysicsConfig.RUNNER_LANE_CENTERS
+        val pattern = Math.floorMod(lv.index * 11 + segIndex * 5 + Random.nextInt(7), 7)
+        val trail = buildCoinTrail(laneOptions.toList(), pattern, lv.index * 0.17f)
+        trail.forEachIndexed { index, point ->
+            seg.pickups.add(
+                PickupObj(
+                    kind = if (lv.isRainbow) PickupKind.JELLYBEAN else PickupKind.COIN,
+                    x = point.x,
+                    y = point.y,
+                    z = point.z,
+                    variant = index % 6
+                )
+            )
         }
 
         // Bonus-stage collectible formations: each style has a recognizable reward pattern.
