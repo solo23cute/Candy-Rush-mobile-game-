@@ -218,6 +218,31 @@ internal fun buildCoinTrail(laneCenters: List<Float>, pattern: Int, phase: Float
     }
 }
 
+/** Move low collectible trails out of obstacle hit zones while preserving high jump rewards. */
+internal fun coinLaneAvoidingObstacles(
+    targetX: Float,
+    coinY: Float,
+    coinZ: Float,
+    laneCenters: List<Float>,
+    obstacles: List<ObstacleObj>
+): Float {
+    val blocked = obstacles.filter { obstacle ->
+        abs(coinZ - obstacle.z) < 1.8f &&
+            coinY - PhysicsConfig.BALL_R <= obstacle.top + 0.25f
+    }
+    if (blocked.none { abs(targetX - it.x) < PhysicsConfig.obstacleCollisionRadius(it.hitRadius) + 0.55f }) {
+        return targetX
+    }
+    return laneCenters
+        .filter { laneX ->
+            blocked.none { obstacle ->
+                abs(laneX - obstacle.x) < PhysicsConfig.obstacleCollisionRadius(obstacle.hitRadius) + 0.55f
+            }
+        }
+        .minByOrNull { abs(it - targetX) }
+        ?: targetX
+}
+
 /** X position of a branch reward along the same fan-out centerline drawn by the renderer. */
 internal fun branchRoutePickupX(targetLaneX: Float, sampleIndex: Int): Float {
     val sample = sampleIndex.coerceIn(0, 6)
@@ -3431,6 +3456,18 @@ class CandyRushEngine(
                 seg.boosters.add(BoosterObj(BoosterKind.PAD, 0f, rand(-9f, -6f)))
             }
             seg.boosters.add(BoosterObj(BoosterKind.BOUNCY, rand(-3f, 3f), rand(-12f, -9f), rand(0.9f, 1.2f)))
+        }
+
+        // Keep ordinary coin/candy trails out of low obstacle hitboxes. The branch
+        // junction planner owns its own route-aligned rewards, so those stay on their decks.
+        if (createBranchRoutePlan(lv.index, segIndex, laneOptions.size) == null) {
+            val laneCenters = laneOptions.toList()
+            seg.pickups.filter { it.kind == PickupKind.COIN || it.kind == PickupKind.JELLYBEAN || it.kind == PickupKind.SPARK }
+                .forEach { pickup ->
+                    pickup.x = coinLaneAvoidingObstacles(
+                        pickup.x, pickup.y, pickup.z, laneCenters, seg.obstacles
+                    )
+                }
         }
     }
 
