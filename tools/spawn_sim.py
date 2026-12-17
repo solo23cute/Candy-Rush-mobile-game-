@@ -89,7 +89,7 @@ def parse_engine(engine):
     rest_off = int(rest.group(2)) if rest else -1
 
     count_text = slice_between(body, "val count =", "val blockers", "the obstacle count")
-    count_terms = re.findall(r"if \(Random\.nextFloat\(\) < ([^)]+)\) 1 else 0", count_text)
+    count_terms = re.findall(r"if \((.*?)\) 1 else 0", count_text)
     if not count_terms:
         fail("the obstacle count terms")
 
@@ -190,22 +190,18 @@ def free_lane_width(blockers, physics, factor):
 
 
 def count_for(seg, diff):
-    """Evaluate the real count expression with the real random draws."""
+    """Evaluate the Kotlin count expression, including difficulty-gated draws."""
     def draw(match):
-        bound = re.sub(r"(\d)f\b", r"\1", match.group(1))
-        chance = eval(bound, {"__builtins__": {}}, {"diff": diff})
-        return "(1 if random.random() < %r else 0)" % chance
+        condition = match.group(1)
+        condition = re.sub(r"Random\.nextFloat\(\)\s*<\s*([^)&]+)", r"(random.random() < (\1))", condition)
+        condition = re.sub(r"\b(\d+(?:\.\d+)?)f\b", r"\1", condition)
+        condition = condition.replace("&&", "and").replace("||", "or")
+        return "(1 if (" + condition + ") else 0)"
 
     body = seg["count_text"].split("=", 1)[1]
-    text = re.sub(r"if \(Random\.nextFloat\(\) < ([^)]+)\) 1 else 0", draw, body)
+    text = re.sub(r"if \((.*?)\) 1 else 0", draw, body)
     text = re.sub(r"\b(\d+(?:\.\d+)?)f\b", r"\1", text)
-    return int(
-        eval(
-            "(" + text.replace("\n", " ") + ")",
-            {"__builtins__": {}, "random": random},
-            {},
-        )
-    )
+    return int(eval("(" + text.replace("\n", " ") + ")", {"__builtins__": {}, "random": random}, {"diff": diff}))
 
 
 def simulate(seg, diff, segments=SEGMENTS, seed=0):
