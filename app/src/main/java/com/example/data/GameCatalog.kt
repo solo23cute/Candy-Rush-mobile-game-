@@ -1664,6 +1664,11 @@ object GameCatalog {
     const val KINGDOM_FIRST_INDEX = 68
     const val KINGDOM_LEVEL_COUNT = 32
 
+    /** Returns the four-level gameplay family for the rebuilt Kingdom route set, or -1 elsewhere. */
+    fun kingdomStyle(levelIndex: Int): Int =
+        if (levelIndex in KINGDOM_FIRST_INDEX until (KINGDOM_FIRST_INDEX + KINGDOM_LEVEL_COUNT))
+            (levelIndex - KINGDOM_FIRST_INDEX) / 4 else -1
+
     val LEVELS: List<GameLevel> = LEVEL_NAMES.mapIndexed { i, name ->
         // The eleven night picture levels (241-251) and the three city levels keep their own look,
         // so they are not rainbow levels.
