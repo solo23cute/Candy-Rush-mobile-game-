@@ -17,6 +17,8 @@ class BranchRoutePlanTest {
                 assertEquals(5, (plan.openLaneIndices + plan.blockedLaneIndex).distinct().size)
                 assertTrue(plan.blockedLaneIndex in 0 until 5)
                 assertTrue(plan.bonusRouteIndex in plan.openLaneIndices.indices)
+                assertTrue(plan.airborneRouteIndex in plan.openLaneIndices.indices)
+                assertNotEquals(plan.bonusRouteIndex, plan.airborneRouteIndex)
                 assertTrue(plan.blockedLaneIndex !in plan.openLaneIndices)
             }
         }
