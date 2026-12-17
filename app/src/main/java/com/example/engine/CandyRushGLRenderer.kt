@@ -6,6 +6,7 @@ import android.opengl.GLES30
 import android.opengl.GLSurfaceView
 import android.opengl.GLUtils
 import android.opengl.Matrix
+import com.example.data.CandyWeather
 import com.example.data.GameCatalog
 import com.example.data.GameMode
 import com.example.data.PhysicsConfig
