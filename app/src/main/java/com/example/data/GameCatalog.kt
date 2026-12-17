@@ -157,9 +157,10 @@ object PhysicsConfig {
     const val MAX_SPEED = 58f
     const val ACCELERATION = 30f
     const val DECELERATION = 9f
-    const val TURN_SPEED = 135f
-    const val AIR_TURN_SPEED = 45f
-    const val AIR_CONTROL_PERCENT = 0.38f
+    // Responsive ground steering with enough air authority to correct a jump trajectory.
+    const val TURN_SPEED = 145f
+    const val AIR_TURN_SPEED = 60f
+    const val AIR_CONTROL_PERCENT = 0.52f
     const val SPEED_INCREASE_RATE = 0.60f
     const val ANGULAR_SPEED_MULT = 1.0f
     const val VISUAL_SPIN_MULT = 1.75f
