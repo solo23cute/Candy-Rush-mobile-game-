@@ -1176,7 +1176,7 @@ class CandyRushEngine(
                 // so a jump never clears them: steer around the van and slide under the gate.
                 val cannotJump = o.kind == ObstacleKind.DELIVERY_VAN || o.kind == ObstacleKind.NEON_GATE
                 val verticalOverlap = !(isSlideGate && duckTimer > 0f) && (cannotJump || ballY - PhysicsConfig.BALL_R <= o.top)
-                if (verticalOverlap && hits(o.x, oz, o.hitRadius + PhysicsConfig.BALL_R * 0.9f)) {
+                if (verticalOverlap && hits(o.x, oz, PhysicsConfig.obstacleCollisionRadius(o.hitRadius))) {
                     if (crushActive) {
                         obsIter.remove()
                         candiesCrushed += 1
@@ -3482,7 +3482,7 @@ class CandyRushEngine(
 
     private fun freeLaneWidth(blockers: List<Pair<Float, Float>>): Float {
         val blocked = blockers.map { (bx, br) ->
-            (bx - (br + PhysicsConfig.BALL_R * 0.9f)) to (bx + (br + PhysicsConfig.BALL_R * 0.9f))
+            (bx - PhysicsConfig.obstacleCollisionRadius(br)) to (bx + PhysicsConfig.obstacleCollisionRadius(br))
         }.sortedBy { it.first }
         var cursor = -PhysicsConfig.HALF_W
         var best = 0f
