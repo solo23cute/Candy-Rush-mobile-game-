@@ -1,58 +1,141 @@
-# Candy Rush — Next Priority Roadmap
+# Candy Rush — Master Development Priority Roadmap
 
-This roadmap is ordered to protect the playable build first, then improve game feel and content.
+This is the single master checklist for the Candy Rush project. It preserves the existing game and its working content while tracking every requested gameplay, level-design, progression, visual, stability, testing and release task. Work through the priorities in order, keep unfinished items visible, and do not mark a feature complete until it is implemented and verified.
 
-## 1. Trail and movement feel
-- Keep ground-based trail marks aligned to the local track height, including raised edges.
-- Add speed- and steering-aware particle drift, soft contact glow, short surface streaks, and subtle pulse.
-- Tint ground contact effects with the active biome while preserving each trail's purchased palette.
-- Keep bubbles, hearts, and fireworks airborne; do not flatten floating cosmetics onto the road.
-- Acceptance: trails remain attached to the road during steering, lane changes, jumps and theme transitions; no visible z-fighting or excessive particle buildup.
+## 1. Preserve the game and complete the level content
+- Preserve existing levels, mechanics, unlocks, shop items, player data and working assets while adding content.
+- Keep all existing levels 275–294 intact; retain the added themed stages, including Lantern Festival Boulevard and Marigold Sugar Fiesta.
+- Continue completing and checking the expanded level catalog so every listed level launches and has its intended design, objectives, hazards, pickups and rewards.
+- Integrate the supplied Steam/theme-world artwork into actual level environments and level designs, not merely world banners or menu decoration.
+- Give levels distinct combinations of environments, track layouts, hazards, collectible formations, set pieces and difficulty.
+- Continue themed environments such as Rainbow Gummy Galaxy, Chocolate Volcano, Donut Dreamland, Cupcake Castle, Strawberry Paradise, Crystal Candy Kingdom, Midnight Candy City, Haunted Pumpkin Valley, Frozen Marshmallow Mountain, Rainbow Sky Highway, Lollipop Wonderland, Gummy Bear Kingdom, Radioactive Candy Wasteland, Pirate Candy Islands, Cosmic Sugar Nebula, Sakura Candy Garden, Royal Sugar Palace, Frozen Crystal Labyrinth, Candy Carnival Extreme and Celestial Candy Paradise.
+- Keep festival-themed stages and their visual identity playable in the level itself.
+- Acceptance: existing content remains intact; every new stage is selectable, playable, distinct and correctly themed.
 
-## 2. Shop purchase and equip verification
+## 2. Build the full playable track and route system
+This is a major gameplay priority. These must be real track layouts and playable mechanics, not scenery-only effects.
+
+### 2.1 Five-lane movement and route choices
+- Keep at least five playable lanes and make steering and lane changes responsive.
+- Build genuine route splits where the track branches into different paths and rejoins or continues into different areas.
+- Let the player choose a path through readable junctions, with enough time and space to react.
+- Give alternate paths different hazards, candy formations, risk/reward, shortcuts and destinations.
+- Make route transitions affect the player's actual track position, collision checks, pickups and camera/rendering—not just the appearance of lane obstacles.
+- Add secret paths and hidden collectible routes that can be discovered and reached through gameplay.
+- Acceptance: both branches are traversable, choices are clear, and the player remains correctly aligned with the selected route.
+
+### 2.2 Curved, twisting and multi-directional tracks
+- Implement real curved track geometry, including left and right bends, winding sections, S-curves and twisting paths.
+- Make player movement, camera framing, lane positions, obstacles and candy follow the track's local direction.
+- Support transitions between straight and curved track sections without snapping or losing collision alignment.
+- Acceptance: curves change the actual running path and all gameplay objects remain aligned with it.
+
+### 2.3 Slopes, ramps, jumps and gaps
+- Implement real uphill and downhill track geometry with player movement and camera response.
+- Add ramps, launch points and jumps that follow the track surface.
+- Add gaps in the track that require correctly timed jumps, with clear take-off and landing areas.
+- Implement landing, fall/failure and recovery behavior consistently with the existing jump controls and collision system.
+- Make elevated candy trails and airborne pickups reachable through the intended jump or ramp.
+- Acceptance: slopes and gaps affect movement and collision; jumping at the right time succeeds and mistimed jumps have a clear gameplay result.
+
+### 2.4 Bridges, tunnels, caves and elevated routes
+- Build playable bridges, raised paths, underpasses, tunnels and cave routes.
+- Make tunnel obstacles require the correct slide or lane choice; make cave sections have their own hazards and alternate paths.
+- Add transitions between ground-level and elevated track sections while preserving player alignment and collision behavior.
+- Ensure overhead clearance, bridge edges and cave hazards are represented in gameplay, not just scenery.
+- Acceptance: each set piece changes what the player must do to survive and collect rewards.
+
+### 2.5 Moving platforms and shortcuts
+- Add moving platforms with predictable motion, safe landing windows and collision support.
+- Allow players to jump onto, ride and leave platforms as part of a route.
+- Add shortcuts, side paths and secret passages with intentional risk/reward.
+- Acceptance: platforms can be reached and traversed using player controls, and shortcuts lead to real alternate track sections.
+
+## 3. Improve obstacle spacing, candy collection and core runner feel
+- Keep obstacles from appearing too close together, especially at the start of a level or immediately after a route transition.
+- Preserve fair reaction time and safe lanes while increasing difficulty gradually.
+- Make collecting candy a central objective: place meaningful candy trails and formations along the route, including branch paths and bonus routes.
+- Ensure collected candy increases the active run bonus/reward totals correctly and produces clear feedback.
+- Balance obstacles against collectible placement so the player is not forced into unavoidable collisions to collect candy.
+- Use varied obstacle patterns and combinations rather than repeating the same arrangement.
+- Connect collision, steering, jump, slide, boost and collectible behavior to the same track coordinate/path system.
+- Acceptance: the opening is fair, candy collection is rewarding, collision outcomes are consistent and difficulty ramps smoothly.
+
+## 4. Expand themed gameplay, power-ups and special encounters
+- Finish and verify biome-themed power-ups and their actual gameplay effects, including Berry Bonus, Star Stomp, Marshmallow Float and Caramel Time.
+- Ensure each power-up has clear activation, duration, feedback, interaction with hazards and correct reward behavior.
+- Expand boss encounters, challenge sections, daily challenges, secret gem routes and special level objectives.
+- Use distinct mechanics and combinations across themed levels so every level does not play the same.
+- Add meaningful biome transitions and themed hazards, collectibles and set pieces.
+- Acceptance: special encounters and power-ups are playable, balanced and tested rather than visual-only.
+
+## 5. Trail, movement and animation feel
+- Keep ground-based trail marks attached to the local track surface, including curves, slopes, raised edges, bridges and route transitions.
+- Add speed- and steering-aware particle drift, ground contact glow, surface streaks and subtle pulse.
+- Tint ground effects with the active biome while preserving each trail's purchased palette.
+- Keep bubbles, hearts and fireworks airborne rather than flattening them onto the road.
+- Improve runner anticipation, steering/turning, jump take-off and landing, slide transitions, squash-and-stretch, boost effects and cosmetic animation timing.
+- Ensure animations and effects do not obscure hazards, routes or pickups.
+- Acceptance: trails and animations remain aligned and smooth across different track shapes and gameplay states.
+
+## 6. Shop purchase, cosmetics and equip verification
 - Test every shop category: character skins, trails, sky/world styles, coin styles and gem styles.
-- Verify purchase cost is deducted exactly once, insufficient currency blocks purchase, and already-owned items are not charged again.
+- Verify the purchase cost is deducted exactly once; insufficient currency blocks a purchase; already-owned items are not charged again.
 - Verify equipping an owned item updates the live game immediately.
-- Acceptance: all categories pass purchase, equip, insufficient-funds and duplicate-purchase tests.
+- Check that skins preserve the character model's eyes and that custom/UV skins render correctly.
+- Acceptance: every category passes purchase, equip, insufficient-funds and duplicate-purchase tests.
 
-## 3. Save and restart persistence
-- Restart the app after buying and equipping items.
-- Verify owned items, selected cosmetics, currency, best score, unlocked levels and daily claim state persist.
-- Acceptance: no purchased item or progression is lost after a cold restart.
-
-## 4. Level unlock progression
+## 7. Save data, restart persistence and progression
+- Verify owned items, equipped cosmetics, currency, best score, per-level records, unlocked levels and daily claim state persist after a cold restart.
 - Verify score thresholds, lifetime-best behavior, multiple unlocks and level selection.
-- Verify replaying an earlier level does not erase later unlocks.
-- Acceptance: unlocks are deterministic and persist after restart.
+- Verify replaying an earlier level never removes later unlocks or overwrites better records incorrectly.
+- Verify run rewards settle once and are not duplicated or lost.
+- Acceptance: purchases, records, rewards and unlocks remain correct after closing and reopening the app.
 
-## 5. Rewards and game responses
-- Verify reward screens, daily rewards, challenge rewards and one-claim-per-day protection.
-- Verify character reactions for purchases, unlocks, pickups, damage, near misses and level completion.
-- Acceptance: rewards are granted once, feedback matches the event, and no UI state becomes stuck.
+## 8. Rewards, challenges and player feedback
+- Verify reward screens, daily rewards, challenge rewards, level completion rewards and one-claim-per-day protection.
+- Verify character reactions for purchases, unlocks, pickups, candy bonuses, damage, near misses, power-ups, boss encounters and level completion.
+- Ensure reward totals and UI feedback match the actual gameplay events.
+- Acceptance: rewards are granted once, feedback is clear and no UI state becomes stuck.
 
-## 6. Branching level routes and mechanics
-- Add clear left/right route choices with distinct reward risk, readable route markers and safe spacing.
-- Alternate bonus-heavy and safer collectible paths so choices remain meaningful.
-- Expand themed stages with route-specific hazards, moving patterns, shortcut rewards and boss set pieces.
-- Build the Wonderland, Clockwork Maze, Dragon Chase and Christmas stages as playable routes, not menu-only art.
-- Acceptance: each branch is visually readable, both routes remain traversable, and the reward difference is intentional.
+## 9. Graphics, environments and visual polish
+- Improve level-specific environments, track materials, lighting, sky/world styles, scenery variety and transitions.
+- Use supplied theme artwork as part of the playable level environment while preserving existing working assets.
+- Make route branches, gaps, ramps, platforms, hazards and collectible trails visually readable.
+- Keep visual effects performant and ensure important gameplay objects remain visible.
+- Acceptance: each environment supports gameplay readability and looks distinct without replacing functional mechanics with decoration.
 
-## 6. Animation polish
-- Improve runner anticipation, jump take-off/landing, squash-and-stretch, turns, boost transitions and cosmetic animation timing.
-- Keep effects readable without obscuring hazards or pickups.
-- Acceptance: animations remain smooth and consistent at normal and reduced frame rates.
+## 10. Performance, compatibility and stability
+- Profile frame time, memory, texture uploads, particle counts, long-run stability and OpenGL errors.
+- Reuse particle objects and avoid unnecessary per-frame allocations in hot update/render loops.
+- Test transitions between themes, track shapes, branches, set pieces and long runs.
+- Fix crashes, freezes, visual glitches, collision bugs and build errors.
+- Acceptance: no recurring frame spikes, leaks, crashes or GL errors during extended play.
 
-## 7. Performance and stability
-- Profile frame time, memory, texture uploads, particle counts and long-run stability.
-- Reuse particle objects and avoid per-frame allocations in hot render/update loops.
-- Acceptance: no recurring frame spikes, leaks, crashes or GL errors during an extended run.
+## 11. Automated tests and Android device testing
+- Run unit tests and static gameplay checks after each significant change.
+- Add/maintain tests for lane changes, branch selection, track curves, slopes, jumps, gap timing, landings, moving platforms, collisions, candy collection, power-up effects, shop transactions, persistence and progression.
+- Build and install the APK on Android devices/emulators.
+- Physically test controls, readability, route choices, collision fairness, shop flows, restart persistence, rewards, frame rate and long-run stability.
+- Record and fix issues found during hands-on playtesting.
+- Acceptance: automated checks pass and the game has been exercised in a real Android runtime; do not call a CI-only build a device playtest.
 
-## 8. Release verification
-- Run unit tests and static gameplay checks.
-- Build the signed release APK, verify its signature and versioned filename, upload the artifact and publish the GitHub Release.
-- Acceptance: CI is green and the release asset is downloadable. Follow with a physical-device playtest before calling the game fully device-verified.
+## 12. GitHub integration and signed APK release
+- Keep implementation changes committed to the development branch and review the resulting diff.
+- Run the complete GitHub Actions workflow and resolve any failing tests or build steps.
+- Build the signed release APK, verify the release key/signature and versioned filename.
+- Upload the APK artifact, prepare accurate release notes and publish the GitHub Release when the release workflow is approved and green.
+- Merge/fast-forward the intended release commit to main only after the release checks pass.
+- Acceptance: CI is green, the signed APK artifact is verified and downloadable, and the release commit is correctly published.
 
-## Current work
-- Trail surface attachment, movement drift, contact glow and biome-coloured trail accents are being implemented first.
-- Shop transaction tests exist. Run progression settlement is now isolated and covered for lifetime records, per-level records, multi-level unlocks, and replaying earlier stages. Cold-restart verification still requires an Android device/emulator.
-- A successful CI build is not a substitute for a physical-device playtest.
+## Current implementation status and next actions
+- Five-lane movement, branch-style lane patterns and collectible weaving have been added; genuine separate branch-road geometry and route transitions remain to be implemented and tested.
+- Tunnel slide hazards, cave lane blockers/alternate pickup trails and bridge ramp/elevated pickup set pieces have been added to the engine; their runtime behavior and collision integration still need verification.
+- Obstacle spacing and candy reward collection have been adjusted; verify the full reward settlement and persistence flow.
+- Themed power-up code has been added; verify its build and gameplay behavior.
+- The expanded themed stage content has been added on the development branch; verify every stage and preserve all previous levels.
+- True curved/twisting track geometry, physical slopes, timed gaps, complete jump/landing behavior, moving platforms and fully traversable branch routes remain outstanding.
+- Trail rendering and movement polish remain on the roadmap and must be checked across the expanded track geometry.
+- The current development branch is `feature/lantern-marigold-levels`. Track commits and CI runs against the exact commit being tested.
+- Latest known gameplay expansion commit: `40a7360bd36af9966a7aa3b4ff30ec2f2012f90b` (tunnel slides, cave lane hazards, bridge launch ramps).
+- Do not mark any item complete solely because code was committed. Require successful tests/build and, for gameplay behavior, Android runtime verification.
