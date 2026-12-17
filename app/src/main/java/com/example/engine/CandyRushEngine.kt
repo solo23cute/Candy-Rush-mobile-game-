@@ -3190,7 +3190,13 @@ class CandyRushEngine(
         // High trails are deliberate jump rewards; zig-zags and forks reward fast lane changes.
         val laneOptions = PhysicsConfig.RUNNER_LANE_CENTERS
         val pattern = Math.floorMod(lv.index * 11 + segIndex * 5 + Random.nextInt(7), 7)
-        val trail = buildCoinTrail(laneOptions.toList(), pattern, lv.index * 0.17f)
+        // Candy density rises with run speed, rewarding confident lane changes late in a run.
+        val trailCount = when {
+            speed >= 44f -> 9
+            speed >= 32f -> 8
+            else -> 7
+        }
+        val trail = buildCoinTrail(laneOptions.toList(), pattern, lv.index * 0.17f, trailCount)
         trail.forEachIndexed { index, point ->
             seg.pickups.add(
                 PickupObj(
