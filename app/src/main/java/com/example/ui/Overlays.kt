@@ -754,15 +754,6 @@ fun DailyAwardsOverlay(
         }
     }
 }
-ble,
-                    enabled = claimable,
-                    modifier = Modifier.testTag("claim_daily_button")
-                )
-            }
-        }
-    }
-}
-
 @Composable
 fun GameOverOverlay(
     title: String,
