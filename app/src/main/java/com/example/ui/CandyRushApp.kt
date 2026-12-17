@@ -976,6 +976,17 @@ private fun GameHud(
                     ),
                     color = Color.White
                 )
+                if (boostPercent >= 85) {
+                    Text(
+                        text = "READY!",
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Black
+                        ),
+                        color = Color(0xFFFFE58A),
+                        modifier = Modifier.testTag("candy_boost_ready_label")
+                    )
+                }
                 Box(modifier = Modifier.width(38.dp).height(176.dp)) {
                     Box(
                         modifier = Modifier
