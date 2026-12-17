@@ -34,6 +34,10 @@ class ExplorationLevelCatalogTest {
             GameCatalog.dailyWeatherLevelIndex(2),
             GameCatalog.dailyWeatherLevelIndex(2 + GameCatalog.WEATHER_LEVEL_COUNT)
         )
+        assertEquals(
+            GameCatalog.WEATHER_LEVEL_FIRST_INDEX + 2,
+            GameCatalog.dailyWeatherChallengeLevel(2).index
+        )
         assertEquals(CandyWeather.CLEAR, GameCatalog.weatherForLevel(0))
     }
 
