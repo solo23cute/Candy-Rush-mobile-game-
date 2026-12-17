@@ -1983,6 +1983,24 @@ class CandyRushGLRenderer(
                             drawMesh(mCylinder, tx = wx, ty = wy + bob, tz = wz, rx = 90f, ry = spin * 0.45f, sx = 0.66f, sy = 0.18f, sz = 0.66f, colorHex = 0xB97842)
                             drawMesh(mBox, tx = wx, ty = wy + bob + 0.12f, tz = wz, rz = 35f, sx = 0.08f, sy = 0.42f, sz = 0.10f, colorHex = 0xFFFFD49A, unlit = true)
                         }
+                        PowerUpKind.BERRY_BONUS -> {
+                            drawMesh(mSphere, tx = wx - 0.25f, ty = wy + bob, tz = wz, sx = 0.32f, sy = 0.40f, sz = 0.32f, colorHex = 0xFF477E)
+                            drawMesh(mSphere, tx = wx + 0.25f, ty = wy + bob, tz = wz, sx = 0.32f, sy = 0.40f, sz = 0.32f, colorHex = 0xFF6A9A)
+                            drawMesh(mBox, tx = wx, ty = wy + bob + 0.38f, tz = wz, rz = -18f, sx = 0.12f, sy = 0.28f, sz = 0.10f, colorHex = 0x62C96B, unlit = true)
+                        }
+                        PowerUpKind.STAR_STOMP -> {
+                            drawMesh(mSphere, tx = wx, ty = wy + bob, tz = wz, sx = 0.50f, sy = 0.50f, sz = 0.50f, colorHex = 0x9B7BFF, unlit = true)
+                            drawMesh(mTorusFull, tx = wx, ty = wy + bob, tz = wz, rx = 90f, ry = spin, sx = 0.80f, sy = 0.80f, sz = 0.80f, colorHex = 0xFFF2A6, unlit = true)
+                        }
+                        PowerUpKind.MARSHMALLOW_FLOAT -> {
+                            drawMesh(mBox, tx = wx, ty = wy + bob, tz = wz, ry = spin * 0.35f, sx = 0.60f, sy = 0.44f, sz = 0.42f, colorHex = 0xFFFFDDF2)
+                            drawMesh(mSphere, tx = wx - 0.40f, ty = wy + bob + 0.30f, tz = wz, sx = 0.20f, sy = 0.20f, sz = 0.20f, colorHex = 0xFFFFFF, unlit = true)
+                            drawMesh(mSphere, tx = wx + 0.40f, ty = wy + bob + 0.30f, tz = wz, sx = 0.20f, sy = 0.20f, sz = 0.20f, colorHex = 0xFFFFFF, unlit = true)
+                        }
+                        PowerUpKind.CARAMEL_TIME -> {
+                            drawMesh(mCylinder, tx = wx, ty = wy + bob, tz = wz, rx = 90f, ry = spin * 0.45f, sx = 0.62f, sy = 0.18f, sz = 0.62f, colorHex = 0xB97842)
+                            drawMesh(mBox, tx = wx, ty = wy + bob + 0.12f, tz = wz, rz = 35f, sx = 0.08f, sy = 0.40f, sz = 0.10f, colorHex = 0xFFFFD49A, unlit = true)
+                        }
                     }
                     if (p.magnetized) {
                         drawMesh(mSphere, tx = wx, ty = wy + bob, tz = wz, sx = 1.0f, sy = 1.0f, sz = 1.0f, colorHex = primaryRgb, alpha = 0.25f, unlit = true)
