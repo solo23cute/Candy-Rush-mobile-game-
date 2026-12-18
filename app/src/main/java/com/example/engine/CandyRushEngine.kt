@@ -1182,7 +1182,7 @@ class CandyRushEngine(
         ballX = damp(
             ballX,
             steeringTargetX.coerceIn(-PhysicsConfig.STEER_LIMIT, PhysicsConfig.STEER_LIMIT),
-            if (branchTargetX != null) max(steerK, 4.8f * dt) else steerK,
+            if (branchTargetX != null) max(steerK, 4.8f) else steerK,
             dt
         )
         trailLateralDelta = ballX - prevX
