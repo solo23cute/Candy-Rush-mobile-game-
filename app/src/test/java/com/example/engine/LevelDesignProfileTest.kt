@@ -1,0 +1,80 @@
+package com.example.engine
+
+import com.example.data.PhysicsConfig
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class LevelDesignProfileTest {
+    @Test
+    fun everyRunnerArchetypeAppearsAcrossAFullLevelCycle() {
+        val profiles = (0 until 28).map { segment -> levelDesignProfile(0, segment * 4) }
+        assertEquals(LevelDesignArchetype.entries.toSet(), profiles.map { it.archetype }.toSet())
+    }
+
+    @Test
+    fun levelDesignIsDeterministicButChangesWithLevelAndSegment() {
+        for (level in 0 until 300) {
+            for (segment in 0 until 120 step 4) {
+                assertEquals(levelDesignProfile(level, segment), levelDesignProfile(level, segment))
+            }
+        }
+        val sequence = (0 until 28).map { levelDesignProfile(7, it * 4).archetype }
+        assertTrue("A level should cycle through several runner patterns", sequence.distinct().size >= 6)
+    }
+
+    @Test
+    fun eachArchetypeBuildsAValidRewardTrailWithinTheRoadAndHeightRange() {
+        val lanes = PhysicsConfig.RUNNER_LANE_CENTERS.toList()
+        for (level in 0 until 300) {
+            for (segment in 0 until 120 step 4) {
+                val profile = levelDesignProfile(level, segment)
+                val points = buildCoinTrail(
+                    lanes,
+                    profile.coinPattern,
+                    phase = level * 0.17f,
+                    count = 7 + profile.trailCountBonus,
+                    jumpHeightScale = profile.jumpHeightScale
+                )
+                assertTrue(points.size in 7..8)
+                assertTrue(points.all { it.x in -PhysicsConfig.HALF_W..PhysicsConfig.HALF_W })
+                assertTrue(points.all { it.y in 0.9f..4.3f })
+                assertTrue(points.all { it.z in -7f..7f })
+            }
+        }
+    }
+
+    @Test
+    fun obstacleLanePreferencesUseDistinctReadableFormations() {
+        val laneCount = PhysicsConfig.RUNNER_LANE_CENTERS.size
+        for (archetype in LevelDesignArchetype.entries) {
+            for (level in 0 until 300) {
+                for (segment in 0 until 120 step 4) {
+                    for (obstacle in 0..2) {
+                        val lane = preferredObstacleLaneIndex(archetype, level, segment, obstacle, laneCount)
+                        assertTrue(lane in 0 until laneCount)
+                    }
+                }
+            }
+        }
+
+        val sideSwitch = (0..3).map {
+            preferredObstacleLaneIndex(LevelDesignArchetype.SIDE_SWITCH, 0, 0, it, laneCount)
+        }
+        assertEquals(listOf(0, laneCount - 1, 0, laneCount - 1), sideSwitch)
+        val centerReward = (0..3).map {
+            preferredObstacleLaneIndex(LevelDesignArchetype.CENTER_REWARD, 0, 0, it, laneCount)
+        }
+        assertEquals(listOf(0, laneCount - 1, 0, laneCount - 1), centerReward)
+    }
+
+    @Test
+    fun jumpArcAndSideSwitchProfilesCreateMeaningfullyDifferentPatterns() {
+        val lanes = PhysicsConfig.RUNNER_LANE_CENTERS.toList()
+        val jump = buildCoinTrail(lanes, 1, count = 8, jumpHeightScale = 1.08f)
+        val side = buildCoinTrail(lanes, 3, count = 8)
+        assertTrue(jump.maxOf { it.y } > side.maxOf { it.y })
+        assertTrue(jump.map { it.x }.distinct().size > 2)
+        assertTrue(side.map { it.x }.distinct().size >= 2)
+    }
+}

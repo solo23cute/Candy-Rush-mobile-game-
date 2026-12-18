@@ -78,6 +78,41 @@ class BranchRoutePlanTest {
     }
 
     @Test
+    fun branchChoiceSelectsTheNearestOpenLaneAndNeverTheBlockedLane() {
+        val lanes = PhysicsConfig.RUNNER_LANE_CENTERS.toList()
+        for (level in 0 until 120) {
+            val plan = createBranchRoutePlan(level, 26)!!
+            for (desiredLane in plan.openLaneIndices) {
+                val chosen = chooseBranchRouteIndex(lanes[desiredLane], plan, PhysicsConfig.RUNNER_LANE_CENTERS)
+                assertEquals(desiredLane, plan.openLaneIndices[chosen])
+                assertTrue(plan.openLaneIndices[chosen] != plan.blockedLaneIndex)
+            }
+        }
+    }
+
+    @Test
+    fun playerWorldPositionFollowsSelectedCurvedDeckAndAllowsSmallLocalSteering() {
+        val lanes = PhysicsConfig.RUNNER_LANE_CENTERS.toList()
+        for (level in 0 until 80) {
+            val plan = createBranchRoutePlan(level, 26)!!
+            for ((routeIndex, laneIndex) in plan.openLaneIndices.withIndex()) {
+                val laneX = lanes[laneIndex]
+                val start = branchRoutePlayerX(laneX, 0f, 0f, level, 26, routeIndex)
+                val middle = branchRoutePlayerX(laneX, 0f, 0.5f, level, 26, routeIndex)
+                val end = branchRoutePlayerX(laneX, 0f, 1f, level, 26, routeIndex)
+                assertEquals(0f, start, 0.0001f)
+                assertEquals(branchRouteCenterX(laneX, 0.5f, level, 26, routeIndex), middle, 0.0001f)
+                assertEquals(laneX * 0.88f, end, 0.0001f)
+                assertEquals(
+                    branchRouteCenterX(laneX, 0.5f, level, 26, routeIndex) + 0.9f,
+                    branchRoutePlayerX(laneX, 0.9f, 0.5f, level, 26, routeIndex),
+                    0.0001f
+                )
+            }
+        }
+    }
+
+    @Test
     fun branchRewardTrailsStayOnTheRenderedFanOutDecks() {
         for (targetX in PhysicsConfig.RUNNER_LANE_CENTERS.toList()) {
             val first = branchRoutePickupX(targetX, 0)

@@ -166,6 +166,60 @@ class TrackSegment(var z: Float) {
     val scenery = mutableListOf<SceneryObj>()
 }
 
+/** Reusable gameplay archetypes keep long level runs varied without changing the core controls. */
+internal enum class LevelDesignArchetype {
+    SLALOM, JUMP_ARC, FULL_LANE_SWEEP, SIDE_SWITCH, CURVED_WEAVE, DOUBLE_DASH, CENTER_REWARD
+}
+
+internal fun preferredObstacleLaneIndex(
+    archetype: LevelDesignArchetype,
+    levelIndex: Int,
+    segmentIndex: Int,
+    obstacleIndex: Int,
+    laneCount: Int
+): Int {
+    require(laneCount >= 3)
+    val mid = laneCount / 2
+    return when (archetype) {
+        LevelDesignArchetype.SLALOM ->
+            Math.floorMod(mid + if (obstacleIndex % 2 == 0) -1 else 1, laneCount)
+        LevelDesignArchetype.JUMP_ARC ->
+            Math.floorMod(levelIndex + segmentIndex / 4 + obstacleIndex * 2, laneCount)
+        LevelDesignArchetype.FULL_LANE_SWEEP ->
+            Math.floorMod(segmentIndex / 4 + obstacleIndex * 2, laneCount)
+        LevelDesignArchetype.SIDE_SWITCH ->
+            if (obstacleIndex % 2 == 0) 0 else laneCount - 1
+        LevelDesignArchetype.CURVED_WEAVE ->
+            (mid + kotlin.math.round(kotlin.math.sin((segmentIndex + obstacleIndex * 3) * 0.42f) * (mid - 1)).toInt())
+                .coerceIn(0, laneCount - 1)
+        LevelDesignArchetype.DOUBLE_DASH ->
+            if (obstacleIndex % 2 == 0) 1 else laneCount - 2
+        LevelDesignArchetype.CENTER_REWARD ->
+            if (obstacleIndex % 2 == 0) 0 else laneCount - 1
+    }
+}
+
+internal data class LevelDesignProfile(
+    val archetype: LevelDesignArchetype,
+    val coinPattern: Int,
+    val jumpHeightScale: Float,
+    val trailCountBonus: Int
+)
+
+/** Stable by level and segment: the same stage has a readable authored rhythm on every run. */
+internal fun levelDesignProfile(levelIndex: Int, segmentIndex: Int): LevelDesignProfile {
+    val style = Math.floorMod(levelIndex * 3 + segmentIndex / 4, LevelDesignArchetype.entries.size)
+    return when (LevelDesignArchetype.entries[style]) {
+        LevelDesignArchetype.SLALOM -> LevelDesignProfile(LevelDesignArchetype.SLALOM, 0, 1f, 0)
+        LevelDesignArchetype.JUMP_ARC -> LevelDesignProfile(LevelDesignArchetype.JUMP_ARC, 1, 1.08f, 1)
+        LevelDesignArchetype.FULL_LANE_SWEEP -> LevelDesignProfile(LevelDesignArchetype.FULL_LANE_SWEEP, 2, 0.96f, 0)
+        LevelDesignArchetype.SIDE_SWITCH -> LevelDesignProfile(LevelDesignArchetype.SIDE_SWITCH, 3, 1f, 0)
+        LevelDesignArchetype.CURVED_WEAVE -> LevelDesignProfile(LevelDesignArchetype.CURVED_WEAVE, 4, 1.02f, 1)
+        LevelDesignArchetype.DOUBLE_DASH -> LevelDesignProfile(LevelDesignArchetype.DOUBLE_DASH, 5, 1.04f, 1)
+        LevelDesignArchetype.CENTER_REWARD -> LevelDesignProfile(LevelDesignArchetype.CENTER_REWARD, 6, 0.92f, 0)
+    }
+}
+
 /** Deterministic branch junction plan shared by obstacle, reward, and renderer logic. */
 internal data class BranchRoutePlan(
     val blockedLaneIndex: Int,
@@ -192,7 +246,7 @@ internal fun createBranchRoutePlan(
 data class CoinTrailPoint(val x: Float, val y: Float, val z: Float)
 
 /** Skill-based collectible patterns: ground slaloms, lane changes, and jump-height arcs. */
-internal fun buildCoinTrail(laneCenters: List<Float>, pattern: Int, phase: Float = 0f, count: Int = 8): List<CoinTrailPoint> {
+internal fun buildCoinTrail(laneCenters: List<Float>, pattern: Int, phase: Float = 0f, count: Int = 8, jumpHeightScale: Float = 1f): List<CoinTrailPoint> {
     require(laneCenters.size >= 3)
     val lanes = laneCenters.size
     val mid = lanes / 2
@@ -214,7 +268,7 @@ internal fun buildCoinTrail(laneCenters: List<Float>, pattern: Int, phase: Float
             4 -> 1.2f + jumpArc * 1.25f
             else -> 1.08f + (index % 2) * 0.16f
         }
-        CoinTrailPoint(laneCenters[lane], height, 7f - index * (14f / (count - 1f).coerceAtLeast(1f)))
+        CoinTrailPoint(laneCenters[lane], height * jumpHeightScale.coerceIn(0.9f, 1.12f), 7f - index * (14f / (count - 1f).coerceAtLeast(1f)))
     }
 }
 
@@ -244,6 +298,32 @@ internal fun coinLaneAvoidingObstacles(
 }
 
 /** X position of a branch reward along the same fan-out centerline drawn by the renderer. */
+/** Pick a playable branch by the lane the runner is aiming for at the junction. */
+internal fun chooseBranchRouteIndex(
+    desiredX: Float,
+    plan: BranchRoutePlan,
+    laneCenters: FloatArray
+): Int {
+    require(laneCenters.size > plan.blockedLaneIndex)
+    return plan.openLaneIndices.indices.minByOrNull { routeIndex ->
+        abs(laneCenters[plan.openLaneIndices[routeIndex]] - desiredX)
+    } ?: 0
+}
+
+/** World-space player target on a curved branch, with a small local steering allowance. */
+internal fun branchRoutePlayerX(
+    targetLaneX: Float,
+    steeringOffset: Float,
+    progress: Float,
+    levelIndex: Int,
+    segmentIndex: Int,
+    routeIndex: Int
+): Float {
+    val center = branchRouteCenterX(targetLaneX, progress, levelIndex, segmentIndex, routeIndex)
+    return (center + steeringOffset.coerceIn(-1.15f, 1.15f))
+        .coerceIn(-PhysicsConfig.STEER_LIMIT, PhysicsConfig.STEER_LIMIT)
+}
+
 internal fun branchRoutePickupX(targetLaneX: Float, sampleIndex: Int): Float {
     val sample = sampleIndex.coerceIn(0, 6)
     // Pickups occupy z=+6..-6 while the rendered route deck spans z=+9..-9.
@@ -394,6 +474,37 @@ data class TrailParticle(
     var contactPressure: Float = 0f
 )
 
+internal data class TrailContactShape(
+    val pressure: Float,
+    val width: Float,
+    val length: Float,
+    val angle: Float,
+    val lateralDriftX: Float
+)
+
+/** Pure contact-stamp sizing so ground, slide, roll, steering and boost behavior can be regression-tested. */
+internal fun buildTrailContactShape(
+    groundLocked: Boolean,
+    slidePressure: Float,
+    rollPressure: Float,
+    speedRatio: Float,
+    boostActive: Boolean,
+    lateralDelta: Float
+): TrailContactShape {
+    val pressure = if (groundLocked) {
+        max(slidePressure.coerceIn(0f, 1f), rollPressure.coerceIn(0f, 1f) * 0.82f)
+    } else 0f
+    val speedPressure = speedRatio.coerceIn(0.65f, 1.8f)
+    return TrailContactShape(
+        pressure = pressure,
+        width = 0.72f + pressure * 1.15f,
+        length = (0.9f + abs(lateralDelta) * 1.8f + pressure * 1.1f) *
+            speedPressure * (if (boostActive) 1.35f else 1f),
+        angle = (-lateralDelta * 0.22f).coerceIn(-0.7f, 0.7f),
+        lateralDriftX = lateralDelta * -0.65f
+    )
+}
+
 data class PlinkoPeg(val x: Float, val y: Float, val z: Float)
 data class PlinkoSlot(val x: Float, val y: Float, val z: Float, val rotZ: Float)
 
@@ -527,6 +638,12 @@ class CandyRushEngine(
 
     // Input & timers
     private var targetX = 0f
+    // Active branch state is shared by player steering, collision coordinates and camera follow.
+    private var activeBranchSegmentZ: Float? = null
+    private var activeBranchRouteIndex = -1
+    private var activeBranchLaneX = 0f
+    private var activeBranchLevelIndex = -1
+    private var activeBranchSegmentIndex = -1
     /** Phone tilt from the TiltController: -1 full left, 1 full right. */
     private var tiltX = 0f
     private var rearZ = 0f
@@ -766,6 +883,7 @@ class CandyRushEngine(
         boost = 0f
         ballX = 0f; ballY = PhysicsConfig.BALL_R; ballZ = 0f
         ballVy = 0f; ballAir = false; ballSlam = false
+        clearBranchRouteState()
         heroGroupRotY = 0f; heroGroupRotZ = 0f
         heroRotX = 0f; heroRotY = 0f; heroRotZ = 0f
         applyTheme(save.currentLevel().themeIndex, silent = true)
@@ -818,6 +936,7 @@ class CandyRushEngine(
         ballVy = 0f; ballAir = false; ballSlam = false; ballSquash = 0f; ballDuck = 0f
         slamCooldown = 0f; hopCooldown = 0f; duckTimer = 0f; coyoteT = 0f; jumpBufT = 0f
         targetX = 0f
+        clearBranchRouteState()
         heroGroupRotY = 0f; heroGroupRotZ = 0f
         heroRotX = 0f; heroRotY = 0f; heroRotZ = 0f
         rolloSpin = 0f; rolloCurl = 0f; emoteT = 0f
@@ -1058,7 +1177,14 @@ class CandyRushEngine(
             sin(runT * 2.4f + activeLevelIndex) * 0.55f
         } else 0f
         val steerK = (if (ballAir) airK else PhysicsConfig.TURN_SPEED) * 0.108f * steerWeather
-        ballX = damp(ballX, (targetX + gust).coerceIn(-PhysicsConfig.STEER_LIMIT, PhysicsConfig.STEER_LIMIT), steerK, dt)
+        val branchTargetX = branchPathSteeringTarget(targetX)
+        val steeringTargetX = (branchTargetX ?: targetX) + gust
+        ballX = damp(
+            ballX,
+            steeringTargetX.coerceIn(-PhysicsConfig.STEER_LIMIT, PhysicsConfig.STEER_LIMIT),
+            if (branchTargetX != null) max(steerK, 4.8f) else steerK,
+            dt
+        )
         trailLateralDelta = ballX - prevX
         if (!ballAir) ballY = PhysicsConfig.groundY(ballX) + PhysicsConfig.BALL_R
 
@@ -1261,6 +1387,72 @@ class CandyRushEngine(
         dustBurst()
         audio.sfxSmash()
         listener.onVibrate(30L)
+    }
+
+    private fun clearBranchRouteState() {
+        activeBranchSegmentZ = null
+        activeBranchRouteIndex = -1
+        activeBranchLaneX = 0f
+        activeBranchLevelIndex = -1
+        activeBranchSegmentIndex = -1
+    }
+
+    /**
+     * Convert ordinary steering into a route-local target while the runner is on a branch.
+     * The returned X is world-space, so the existing obstacle/pickup hit tests, renderer and
+     * camera all consume the same curved-path coordinate without separate correction offsets.
+     */
+    private fun branchPathSteeringTarget(rawTargetX: Float): Float? {
+        val levelIndex = save.currentLevel().index
+        val laneCenters = PhysicsConfig.RUNNER_LANE_CENTERS
+        var branchSegment: TrackSegment? = null
+        var branchSegmentIndex = -1
+        var branchPlan: BranchRoutePlan? = null
+        for (seg in segments) {
+            val segmentIndex = ((-seg.z) / PhysicsConfig.SEG_LEN).roundToInt()
+            val plan = createBranchRoutePlan(levelIndex, segmentIndex, laneCenters.size) ?: continue
+            val progress = (seg.z + 9f - ballZ) / 18f
+            if (progress in 0f..1f) {
+                branchSegment = seg
+                branchSegmentIndex = segmentIndex
+                branchPlan = plan
+                break
+            }
+        }
+
+        if (branchSegment == null || branchPlan == null) {
+            if (activeBranchSegmentZ != null) {
+                // Rebase normal steering at the branch exit to avoid a lateral snap.
+                targetX = if (fingerOn) ballX else (ballX + tiltX * PhysicsConfig.STEER_LIMIT)
+                    .coerceIn(-PhysicsConfig.STEER_LIMIT, PhysicsConfig.STEER_LIMIT)
+                clearBranchRouteState()
+            }
+            return null
+        }
+
+        val segment = branchSegment ?: return null
+        val segmentIndex = branchSegmentIndex
+        val plan = branchPlan ?: return null
+        if (activeBranchSegmentZ != segment.z || activeBranchLevelIndex != levelIndex ||
+            activeBranchSegmentIndex != segmentIndex) {
+            activeBranchSegmentZ = segment.z
+            activeBranchLevelIndex = levelIndex
+            activeBranchSegmentIndex = segmentIndex
+            activeBranchRouteIndex = chooseBranchRouteIndex(rawTargetX, plan, laneCenters)
+            activeBranchLaneX = laneCenters[plan.openLaneIndices[activeBranchRouteIndex]]
+        }
+
+        val progress = ((segment.z + 9f - ballZ) / 18f).coerceIn(0f, 1f)
+        // Touch steering is relative to the camera/player center; tilt is already a local offset.
+        val steeringOffset = if (fingerOn) rawTargetX - ballX * 0.85f else rawTargetX
+        return branchRoutePlayerX(
+            activeBranchLaneX,
+            steeringOffset,
+            progress,
+            levelIndex,
+            segmentIndex,
+            activeBranchRouteIndex
+        )
     }
 
     private fun updateVertical(dt: Float) {
@@ -1801,15 +1993,20 @@ class CandyRushEngine(
         dot.pulsePhase = rand(0f, (2f * PI).toFloat())
         // The mark is laid along the runner's real steering vector. Sliding/rolling presses
         // a wider stamp into the road; boost increases the length and brightness.
-        val slidePressure = duckTimer.coerceIn(0f, 1f)
-        val rollPressure = rolloCurl.coerceIn(0f, 1f)
-        val speedPressure = (speed / max(PhysicsConfig.BASE_SPEED, 1f)).coerceIn(0.65f, 1.8f)
-        dot.contactPressure = if (dot.groundLocked) max(slidePressure, rollPressure * 0.82f).coerceIn(0f, 1f) else 0f
-        dot.contactWidth = 0.72f + dot.contactPressure * 1.15f
-        dot.contactLength = (0.9f + abs(trailLateralDelta) * 1.8f + dot.contactPressure * 1.1f) * speedPressure * (if (boost > 0f) 1.35f else 1f)
-        dot.contactAngle = (-trailLateralDelta * 0.22f).coerceIn(-0.7f, 0.7f)
+        val contact = buildTrailContactShape(
+            groundLocked = dot.groundLocked,
+            slidePressure = duckTimer,
+            rollPressure = rolloCurl,
+            speedRatio = speed / max(PhysicsConfig.BASE_SPEED, 1f),
+            boostActive = boost > 0f,
+            lateralDelta = trailLateralDelta
+        )
+        dot.contactPressure = contact.pressure
+        dot.contactWidth = contact.width
+        dot.contactLength = contact.length
+        dot.contactAngle = contact.angle
         // Momentum carries the mark backward and bends it with lane changes.
-        dot.driftX = trailLateralDelta * -0.65f + rand(-0.035f, 0.035f)
+        dot.driftX = contact.lateralDriftX + rand(-0.035f, 0.035f)
         dot.driftZ = if (dot.groundLocked) rand(0.18f, 0.38f) else rand(0.05f, 0.2f)
         dot.rise = when (kind) {
             TrailKind.BUBBLE -> 0.6f
@@ -3189,14 +3386,21 @@ class CandyRushEngine(
         // Seven full-width steering lanes feed varied collectible patterns.
         // High trails are deliberate jump rewards; zig-zags and forks reward fast lane changes.
         val laneOptions = PhysicsConfig.RUNNER_LANE_CENTERS
-        val pattern = Math.floorMod(lv.index * 11 + segIndex * 5 + Random.nextInt(7), 7)
-        // Candy density rises with run speed, rewarding confident lane changes late in a run.
-        val trailCount = when {
+        val design = levelDesignProfile(lv.index, segIndex)
+        val pattern = design.coinPattern
+        // Candy density rises with speed and selected level archetype, but remains bounded.
+        val trailCount = (when {
             speed >= 44f -> 9
             speed >= 32f -> 8
             else -> 7
-        }
-        val trail = buildCoinTrail(laneOptions.toList(), pattern, lv.index * 0.17f, trailCount)
+        } + design.trailCountBonus).coerceAtMost(10)
+        val trail = buildCoinTrail(
+            laneOptions.toList(),
+            pattern,
+            lv.index * 0.17f,
+            trailCount,
+            design.jumpHeightScale
+        )
         trail.forEachIndexed { index, point ->
             seg.pickups.add(
                 PickupObj(
@@ -3487,6 +3691,9 @@ class CandyRushEngine(
     }
 
     private fun addObstacles(seg: TrackSegment, avoidX: Float?, segIndex: Int) {
+        val lv = save.currentLevel()
+        val design = levelDesignProfile(lv.index, segIndex)
+        val laneOptions = PhysicsConfig.RUNNER_LANE_CENTERS
         // Boss encounter segments must still reach the obstacle setup below.
         val bossRun = (GameCatalog.isBonusLevel(save.currentLevel().index) ||
             GameCatalog.isHalloweenLevel(save.currentLevel().index)) &&
@@ -3827,7 +4034,10 @@ class CandyRushEngine(
         }
 
         for (i in 0 until obstacleCount) {
-            val x = freeSpot(blockers, avoidX) ?: break
+            val preferredLane = preferredObstacleLaneIndex(
+                design.archetype, lv.index, segIndex, i, laneOptions.size
+            )
+            val x = freeSpot(blockers, avoidX, laneOptions[preferredLane]) ?: break
             val kind = pool[Random.nextInt(pool.size)]
             val (hitR, top) = when (kind) {
                 ObstacleKind.FENCE -> 1.72f to 1.9f
@@ -3883,7 +4093,21 @@ class CandyRushEngine(
         }
     }
 
-    private fun freeSpot(blockers: List<Pair<Float, Float>>, avoidX: Float?): Float? {
+    private fun freeSpot(
+        blockers: List<Pair<Float, Float>>,
+        avoidX: Float?,
+        preferredX: Float? = null
+    ): Float? {
+        if (preferredX != null) {
+            val offsets = floatArrayOf(0f, -0.45f, 0.45f, -0.9f, 0.9f)
+            for (offset in offsets) {
+                val candidate = preferredX + offset
+                if (abs(candidate) > PhysicsConfig.SPAWN_MARGIN) continue
+                if (blockers.any { abs(it.first - candidate) <= PhysicsConfig.SPAWN_GAP }) continue
+                if (avoidX != null && abs(avoidX - candidate) <= 3f) continue
+                return candidate
+            }
+        }
         for (i in 0 until 14) {
             val x = rand(-PhysicsConfig.SPAWN_MARGIN, PhysicsConfig.SPAWN_MARGIN)
             if (blockers.any { abs(it.first - x) <= PhysicsConfig.SPAWN_GAP }) continue

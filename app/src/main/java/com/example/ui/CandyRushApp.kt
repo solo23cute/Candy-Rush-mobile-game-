@@ -543,7 +543,10 @@ private fun GameHud(
                     shape = RoundedCornerShape(24.dp),
                     color = Color(0xF51B0F3A),
                     border = BorderStroke(3.5.dp, Color(0xFFFFE98A)),
-                    shadowElevation = 8.dp
+                    shadowElevation = 8.dp,
+                    modifier = Modifier.semantics {
+                        contentDescription = "Score ${nf.format(hud.score)}"
+                    }
                 ) {
                     CandyPopScoreText(
                         score = hud.score,
@@ -570,6 +573,9 @@ private fun GameHud(
                     border = BorderStroke(3.dp, multBorderColor),
                     shadowElevation = 5.dp,
                     modifier = Modifier
+                        .semantics {
+                            contentDescription = "Multiplier ${hud.multiplier} times, ${hud.comboStreak} combo streak"
+                        }
                         .testTag("combo_multiplier_card")
                         .graphicsLayer {
                             scaleX = multScale
@@ -840,13 +846,13 @@ private fun GameHud(
                     soundEnabled = uiState.save.soundEnabled,
                     musicEnabled = uiState.save.musicEnabled,
                     onClick = onToggleSound,
-                    modifier = Modifier.size(if (compactHud) 38.dp else 44.dp)
+                    modifier = Modifier.size(48.dp)
                 )
 
                 Surface(
                     onClick = onPauseClick,
                     modifier = Modifier
-                        .size(if (compactHud) 44.dp else 52.dp)
+                        .size(48.dp)
                         .semantics { contentDescription = "Pause game" }
                         .testTag("pause_button"),
                     shape = CircleShape,
@@ -1066,6 +1072,9 @@ private fun SoundCircleButton(
         onClick = onClick,
         modifier = modifier
             .size(48.dp)
+            .semantics(mergeDescendants = true) {
+                contentDescription = "Sound effects ${if (soundEnabled) "on" else "off"}, music ${if (musicEnabled) "on" else "off"}"
+            }
             .testTag("sound_toggle_button"),
         shape = CircleShape,
         color = Color(0x8835466B),

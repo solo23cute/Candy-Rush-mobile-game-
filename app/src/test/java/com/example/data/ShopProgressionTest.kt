@@ -64,6 +64,64 @@ class ShopProgressionTest {
     }
 
     @Test
+    fun dailyRewardClaimGrantsDaySevenJackpotAndGoldSkinOnce() {
+        val start = SaveData(
+            gems = 10,
+            crowns = 2,
+            dailyStreak = 6,
+            lastClaimEpochDay = 99L
+        )
+
+        val first = start.claimDailyReward(todayEpochDay = 100L)
+        assertTrue(first.claimed)
+        assertEquals(7, first.reward?.day)
+        assertEquals("Grand Sugar Jackpot", first.reward?.title)
+        assertEquals(1010, first.save.gems)
+        assertEquals(32, first.save.crowns)
+        assertTrue("gold" in first.save.skins)
+        assertEquals(7, first.save.dailyStreak)
+        assertEquals(100L, first.save.lastClaimEpochDay)
+
+        val repeated = first.save.claimDailyReward(todayEpochDay = 100L)
+        assertFalse(repeated.claimed)
+        assertEquals(first.save, repeated.save)
+    }
+
+    @Test
+    fun daySevenDailyRewardUnlocksTheCustomPrizeCharacter() {
+        val prizeCharacter = CustomCharacterDef(
+            id = "daily_prize",
+            name = "Sugar Star",
+            modelKind = CustomModelKind.PUFF_BASE,
+            unlocked = false,
+            asPrize = true
+        )
+        val start = SaveData(
+            dailyStreak = 6,
+            lastClaimEpochDay = 199L,
+            customCharacters = listOf(prizeCharacter)
+        )
+
+        val result = start.claimDailyReward(todayEpochDay = 200L)
+
+        assertTrue(result.claimed)
+        assertEquals("Sugar Star", result.prizeCharacterName)
+        assertTrue(result.save.customCharacters.single().unlocked)
+        assertTrue("gold" in result.save.skins)
+    }
+
+    @Test
+    fun missedDailyRewardResetsStreakToDayOne() {
+        val start = SaveData(dailyStreak = 4, lastClaimEpochDay = 90L)
+
+        val result = start.claimDailyReward(todayEpochDay = 92L)
+
+        assertTrue(result.claimed)
+        assertEquals(1, result.save.dailyStreak)
+        assertEquals(0, result.reward?.day?.minus(1))
+    }
+
+    @Test
     fun invalidRunScoreNeverReducesCurrencyOrProgressRecords() {
         val start = SaveData(
             best = 250,
@@ -106,11 +164,11 @@ class ShopProgressionTest {
     @Test
     fun shopPurchasesDeductOnceAcrossEveryCategoryAndEquipImmediately() {
         val categories = listOf(
-            ShopCategory.SKIN to "mint_skin",
-            ShopCategory.TRAIL to "rainbow_trail",
-            ShopCategory.SKY to "sunset_sky",
-            ShopCategory.COIN to "jelly_coin",
-            ShopCategory.GEM to "crystal_gem"
+            ShopCategory.SKIN to "cotton",
+            ShopCategory.TRAIL to "sprinkle",
+            ShopCategory.SKY to "sunset",
+            ShopCategory.COIN to "heart",
+            ShopCategory.GEM to "diamond"
         )
         categories.forEach { (category, id) ->
             val start = SaveData(gems = 100)
@@ -135,6 +193,17 @@ class ShopProgressionTest {
     }
 
     @Test
+    fun unknownCatalogIdsCannotChargeGemsOrEquipItems() {
+        val start = SaveData(gems = 500)
+        ShopCategory.entries.forEach { category ->
+            val result = start.purchaseShopItem(category, "not_a_catalog_item", 1)
+            assertFalse("$category should reject an unknown item", result.success)
+            assertFalse("$category should not report a purchase", result.purchased)
+            assertEquals("$category should preserve the full save", start, result.save)
+        }
+    }
+
+    @Test
     fun insufficientGemsDoNotChangeCurrencyOwnershipOrEquippedItem() {
         val start = SaveData(gems = 4, skin = "puff", trail = "none", sky = "pastel", coin = "star", gem = "spark")
         val categories = listOf(
@@ -145,7 +214,7 @@ class ShopProgressionTest {
             ShopCategory.GEM
         )
         categories.forEachIndexed { index, category ->
-            val result = start.purchaseShopItem(category, "locked_$index", 5)
+            val result = start.purchaseShopItem(category, listOf("galaxy", "sprinkle", "sunset", "heart", "diamond")[index], 5)
             assertFalse("$category should reject an unaffordable purchase", result.success)
             assertFalse("$category should not report a purchase", result.purchased)
             assertEquals("$category should preserve the original save", start, result.save)
@@ -156,16 +225,16 @@ class ShopProgressionTest {
     fun ownedItemsCanBeEquippedWithoutChargingAgain() {
         val start = SaveData(
             gems = 23,
-            skins = listOf("puff", "mint_skin"),
-            trails = listOf("none", "rainbow_trail"),
-            world = listOf("sky:sunset_sky", "coin:jelly_coin", "gem:crystal_gem")
+            skins = listOf("puff", "cotton"),
+            trails = listOf("none", "sprinkle"),
+            world = listOf("sky:sunset", "coin:heart", "gem:diamond")
         )
         val items = listOf(
-            ShopCategory.SKIN to "mint_skin",
-            ShopCategory.TRAIL to "rainbow_trail",
-            ShopCategory.SKY to "sunset_sky",
-            ShopCategory.COIN to "jelly_coin",
-            ShopCategory.GEM to "crystal_gem"
+            ShopCategory.SKIN to "cotton",
+            ShopCategory.TRAIL to "sprinkle",
+            ShopCategory.SKY to "sunset",
+            ShopCategory.COIN to "heart",
+            ShopCategory.GEM to "diamond"
         )
         items.forEach { (category, id) ->
             val result = start.purchaseShopItem(category, id, 999)

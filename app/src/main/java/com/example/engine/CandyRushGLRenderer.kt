@@ -2142,7 +2142,7 @@ class CandyRushGLRenderer(
             // Three arrows sit on the curved centerline rather than on a straight chord.
             for (marker in 1..3) {
                 val t = marker / 4f
-                val markX = branchRouteCenterX(endX, t, levelIndex, segmentIndex, routeIndex)
+                val markX = branchRouteCenterX(laneX[laneIndex], t, levelIndex, segmentIndex, routeIndex)
                 val markZ = startZ + (endZ - startZ) * t
                 val aheadX = branchRouteCenterX(laneX[laneIndex], (t + 0.04f).coerceAtMost(1f), levelIndex, segmentIndex, routeIndex)
                 val angle = Math.toDegrees(Math.atan2((aheadX - markX).toDouble(), (endZ - startZ).toDouble())).toFloat()

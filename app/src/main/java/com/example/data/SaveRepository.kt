@@ -82,6 +82,52 @@ data class SaveData(
     }
 }
 
+/**
+ * Result of settling one daily reward claim. A rejected claim returns the original save
+ * unchanged, making the once-per-day rule easy to verify independently of UI timing.
+ */
+data class DailyRewardClaimResult(
+    val save: SaveData,
+    val claimed: Boolean,
+    val reward: DailyRewardDef? = null,
+    val prizeCharacterName: String? = null
+)
+
+/** Applies the current streak reward exactly once for the supplied local epoch day. */
+fun SaveData.claimDailyReward(todayEpochDay: Long): DailyRewardClaimResult {
+    if (!canClaimDaily(todayEpochDay)) {
+        return DailyRewardClaimResult(save = this, claimed = false)
+    }
+
+    val dayIndex = nextDailyDayIndex(todayEpochDay).coerceIn(0, GameCatalog.DAILY_REWARDS.lastIndex)
+    val reward = GameCatalog.DAILY_REWARDS[dayIndex]
+    val nextStreak = if (lastClaimEpochDay >= 0L && todayEpochDay - lastClaimEpochDay == 1L) {
+        dailyStreak + 1
+    } else {
+        1
+    }
+    val prize = if (reward.day == 7) {
+        customCharacters.firstOrNull { it.asPrize && !it.unlocked }
+    } else null
+    // The jackpot card advertises both the Gold skin and the optional custom-character prize.
+    // Grant both so the displayed reward never promises an item the claim silently omits.
+    val nextSkins = reward.bonusSkinId?.let { id -> if (id !in skins) skins + id else skins } ?: skins
+    val nextCharacters = if (prize == null) customCharacters else {
+        customCharacters.map { character ->
+            if (character.id == prize.id) character.copy(unlocked = true) else character
+        }
+    }
+    val updated = copy(
+        gems = gems + reward.gems,
+        crowns = crowns + reward.crowns,
+        skins = nextSkins,
+        customCharacters = nextCharacters,
+        dailyStreak = nextStreak,
+        lastClaimEpochDay = todayEpochDay
+    )
+    return DailyRewardClaimResult(updated, claimed = true, reward = reward, prizeCharacterName = prize?.name)
+}
+
 /** Result of settling one completed run against lifetime progression. */
 data class RunProgressResult(
     val save: SaveData,
