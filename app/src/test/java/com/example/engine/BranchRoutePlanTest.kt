@@ -128,9 +128,13 @@ class BranchRoutePlanTest {
                             0.0001f
                         )
                     }
-                    assertEquals(0f, branchRoutePickupX(targetX, -10, level, segment, routeIndex), 0.0001f)
                     assertEquals(
-                        targetX * 0.88f,
+                        branchRouteCenterX(targetX, 1f / 6f, level, segment, routeIndex),
+                        branchRoutePickupX(targetX, -10, level, segment, routeIndex),
+                        0.0001f
+                    )
+                    assertEquals(
+                        branchRouteCenterX(targetX, 5f / 6f, level, segment, routeIndex),
                         branchRoutePickupX(targetX, 99, level, segment, routeIndex),
                         0.0001f
                     )
