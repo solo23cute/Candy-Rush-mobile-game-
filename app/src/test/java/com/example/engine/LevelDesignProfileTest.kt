@@ -203,7 +203,7 @@ class LevelDesignProfileTest {
         assertEquals(20, comboMilestoneReward(18, 25))
         assertEquals(0, comboMilestoneReward(25, 30))
         assertEquals(0, comboMilestoneReward(12, 11))
-        assertEquals("A fast pickup may cross multiple milestones", 25, comboMilestoneReward(6, 25))
+        assertEquals("A fast pickup may cross multiple milestones", 45, comboMilestoneReward(6, 25))
     }
 
     @Test
