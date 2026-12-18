@@ -179,7 +179,7 @@ object PhysicsConfig {
     const val RAMP_VY = 10f
     const val SLAM_VY = 26f
     const val COYOTE_TIME = 0.15f
-    const val JUMP_BUFFER = 0.10f
+    const val JUMP_BUFFER = 0.16f
     const val BOUNCE_MULTIPLIER = 0.3f
 
     const val CAM_FOLLOW_DISTANCE = 8.0f
@@ -189,7 +189,7 @@ object PhysicsConfig {
 
     const val TIER_DIST = 300f
     const val PICK_R = 1.5f
-    const val DUCK_TIME = 0.65f
+    const val DUCK_TIME = 0.75f
 
     const val SPAWN_SAFE_ZONE = 110f
     const val SPAWN_MARGIN = 8.4f
