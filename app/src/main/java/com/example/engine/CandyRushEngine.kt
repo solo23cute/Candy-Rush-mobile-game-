@@ -298,6 +298,32 @@ internal fun coinLaneAvoidingObstacles(
 }
 
 /** X position of a branch reward along the same fan-out centerline drawn by the renderer. */
+/** Pick a playable branch by the lane the runner is aiming for at the junction. */
+internal fun chooseBranchRouteIndex(
+    desiredX: Float,
+    plan: BranchRoutePlan,
+    laneCenters: List<Float>
+): Int {
+    require(laneCenters.size > plan.blockedLaneIndex)
+    return plan.openLaneIndices.indices.minByOrNull { routeIndex ->
+        abs(laneCenters[plan.openLaneIndices[routeIndex]] - desiredX)
+    } ?: 0
+}
+
+/** World-space player target on a curved branch, with a small local steering allowance. */
+internal fun branchRoutePlayerX(
+    targetLaneX: Float,
+    steeringOffset: Float,
+    progress: Float,
+    levelIndex: Int,
+    segmentIndex: Int,
+    routeIndex: Int
+): Float {
+    val center = branchRouteCenterX(targetLaneX, progress, levelIndex, segmentIndex, routeIndex)
+    return (center + steeringOffset.coerceIn(-1.15f, 1.15f))
+        .coerceIn(-PhysicsConfig.STEER_LIMIT, PhysicsConfig.STEER_LIMIT)
+}
+
 internal fun branchRoutePickupX(targetLaneX: Float, sampleIndex: Int): Float {
     val sample = sampleIndex.coerceIn(0, 6)
     // Pickups occupy z=+6..-6 while the rendered route deck spans z=+9..-9.
@@ -612,6 +638,12 @@ class CandyRushEngine(
 
     // Input & timers
     private var targetX = 0f
+    // Active branch state is shared by player steering, collision coordinates and camera follow.
+    private var activeBranchSegmentZ: Float? = null
+    private var activeBranchRouteIndex = -1
+    private var activeBranchLaneX = 0f
+    private var activeBranchLevelIndex = -1
+    private var activeBranchSegmentIndex = -1
     /** Phone tilt from the TiltController: -1 full left, 1 full right. */
     private var tiltX = 0f
     private var rearZ = 0f
@@ -851,6 +883,7 @@ class CandyRushEngine(
         boost = 0f
         ballX = 0f; ballY = PhysicsConfig.BALL_R; ballZ = 0f
         ballVy = 0f; ballAir = false; ballSlam = false
+        clearBranchRouteState()
         heroGroupRotY = 0f; heroGroupRotZ = 0f
         heroRotX = 0f; heroRotY = 0f; heroRotZ = 0f
         applyTheme(save.currentLevel().themeIndex, silent = true)
@@ -903,6 +936,7 @@ class CandyRushEngine(
         ballVy = 0f; ballAir = false; ballSlam = false; ballSquash = 0f; ballDuck = 0f
         slamCooldown = 0f; hopCooldown = 0f; duckTimer = 0f; coyoteT = 0f; jumpBufT = 0f
         targetX = 0f
+        clearBranchRouteState()
         heroGroupRotY = 0f; heroGroupRotZ = 0f
         heroRotX = 0f; heroRotY = 0f; heroRotZ = 0f
         rolloSpin = 0f; rolloCurl = 0f; emoteT = 0f
@@ -1143,7 +1177,14 @@ class CandyRushEngine(
             sin(runT * 2.4f + activeLevelIndex) * 0.55f
         } else 0f
         val steerK = (if (ballAir) airK else PhysicsConfig.TURN_SPEED) * 0.108f * steerWeather
-        ballX = damp(ballX, (targetX + gust).coerceIn(-PhysicsConfig.STEER_LIMIT, PhysicsConfig.STEER_LIMIT), steerK, dt)
+        val branchTargetX = branchPathSteeringTarget(targetX)
+        val steeringTargetX = (branchTargetX ?: targetX) + gust
+        ballX = damp(
+            ballX,
+            steeringTargetX.coerceIn(-PhysicsConfig.STEER_LIMIT, PhysicsConfig.STEER_LIMIT),
+            if (branchTargetX != null) max(steerK, 4.8f * dt) else steerK,
+            dt
+        )
         trailLateralDelta = ballX - prevX
         if (!ballAir) ballY = PhysicsConfig.groundY(ballX) + PhysicsConfig.BALL_R
 
@@ -1346,6 +1387,64 @@ class CandyRushEngine(
         dustBurst()
         audio.sfxSmash()
         listener.onVibrate(30L)
+    }
+
+    private fun clearBranchRouteState() {
+        activeBranchSegmentZ = null
+        activeBranchRouteIndex = -1
+        activeBranchLaneX = 0f
+        activeBranchLevelIndex = -1
+        activeBranchSegmentIndex = -1
+    }
+
+    /**
+     * Convert ordinary steering into a route-local target while the runner is on a branch.
+     * The returned X is world-space, so the existing obstacle/pickup hit tests, renderer and
+     * camera all consume the same curved-path coordinate without separate correction offsets.
+     */
+    private fun branchPathSteeringTarget(rawTargetX: Float): Float? {
+        val levelIndex = save.currentLevel().index
+        val laneCenters = PhysicsConfig.RUNNER_LANE_CENTERS
+        val branch = segments.asSequence().mapNotNull { seg ->
+            val segmentIndex = ((-seg.z) / PhysicsConfig.SEG_LEN).roundToInt()
+            val plan = createBranchRoutePlan(levelIndex, segmentIndex, laneCenters.size)
+                ?: return@mapNotNull null
+            val progress = ((seg.z + 9f - ballZ) / 18f)
+            if (progress !in 0f..1f) return@mapNotNull null
+            Triple(seg, segmentIndex, plan)
+        }.firstOrNull()
+
+        if (branch == null) {
+            if (activeBranchSegmentZ != null) {
+                // Rebase normal steering at the branch exit to avoid a lateral snap.
+                targetX = if (fingerOn) ballX else (ballX + tiltX * PhysicsConfig.STEER_LIMIT)
+                    .coerceIn(-PhysicsConfig.STEER_LIMIT, PhysicsConfig.STEER_LIMIT)
+                clearBranchRouteState()
+            }
+            return null
+        }
+
+        val (segment, segmentIndex, plan) = branch
+        if (activeBranchSegmentZ != segment.z || activeBranchLevelIndex != levelIndex ||
+            activeBranchSegmentIndex != segmentIndex) {
+            activeBranchSegmentZ = segment.z
+            activeBranchLevelIndex = levelIndex
+            activeBranchSegmentIndex = segmentIndex
+            activeBranchRouteIndex = chooseBranchRouteIndex(rawTargetX, plan, laneCenters)
+            activeBranchLaneX = laneCenters[plan.openLaneIndices[activeBranchRouteIndex]]
+        }
+
+        val progress = ((segment.z + 9f - ballZ) / 18f).coerceIn(0f, 1f)
+        // Touch steering is relative to the camera/player center; tilt is already a local offset.
+        val steeringOffset = if (fingerOn) rawTargetX - ballX * 0.85f else rawTargetX
+        return branchRoutePlayerX(
+            activeBranchLaneX,
+            steeringOffset,
+            progress,
+            levelIndex,
+            segmentIndex,
+            activeBranchRouteIndex
+        )
     }
 
     private fun updateVertical(dt: Float) {
