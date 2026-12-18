@@ -45,12 +45,50 @@ internal fun kingdomObstaclePool(style: Int): Array<ObstacleKind>? = when (style
     else -> null
 }
 
+/** Each new Prism Route stage has its own hazard family, not just a palette swap. */
+internal fun expansionObstaclePool(style: Int): Array<ObstacleKind>? = when (style) {
+    0 -> arrayOf(ObstacleKind.NEON_GATE, ObstacleKind.HARD_CANDY, ObstacleKind.JAWBREAKER)
+    1 -> arrayOf(ObstacleKind.CLOUD, ObstacleKind.CITRUS, ObstacleKind.DONUT)
+    2 -> arrayOf(ObstacleKind.GUMMY_BEAR, ObstacleKind.SOUR_WORM, ObstacleKind.MARSHMALLOW)
+    3 -> arrayOf(ObstacleKind.JELLYBEAN_TAXI, ObstacleKind.TRAFFIC_BARRIER, ObstacleKind.DELIVERY_VAN)
+    4 -> arrayOf(ObstacleKind.LOLLIPOP, ObstacleKind.JAWBREAKER, ObstacleKind.PEPPERMINT)
+    5 -> arrayOf(ObstacleKind.FENCE, ObstacleKind.CARAMEL_CUBE, ObstacleKind.DONUT)
+    6 -> arrayOf(ObstacleKind.CHOCO_TURTLE, ObstacleKind.JAWBREAKER, ObstacleKind.SOUR_WORM)
+    7 -> arrayOf(ObstacleKind.CLOUD, ObstacleKind.NEON_GATE, ObstacleKind.PEPPERMINT)
+    8 -> arrayOf(ObstacleKind.DELIVERY_VAN, ObstacleKind.NEON_GATE, ObstacleKind.JELLYBEAN_TAXI)
+    9 -> arrayOf(ObstacleKind.GUMMY_BEAR, ObstacleKind.CITRUS, ObstacleKind.LOLLIPOP)
+    10 -> arrayOf(ObstacleKind.JAWBREAKER, ObstacleKind.HARD_CANDY, ObstacleKind.CARAMEL_CUBE)
+    11 -> arrayOf(ObstacleKind.MACARON, ObstacleKind.CLOUD, ObstacleKind.MARSHMALLOW)
+    12 -> arrayOf(ObstacleKind.PEPPERMINT, ObstacleKind.FENCE, ObstacleKind.NEON_GATE)
+    13 -> arrayOf(ObstacleKind.CITRUS, ObstacleKind.SOUR_WORM, ObstacleKind.JELLYBEAN_TAXI)
+    14 -> arrayOf(ObstacleKind.PEPPERMINT, ObstacleKind.JAWBREAKER, ObstacleKind.HARD_CANDY)
+    15 -> arrayOf(ObstacleKind.GUMMY_BEAR, ObstacleKind.LOLLIPOP, ObstacleKind.CARAMEL_CUBE)
+    16 -> arrayOf(ObstacleKind.CLOUD, ObstacleKind.JAWBREAKER, ObstacleKind.DONUT)
+    17 -> arrayOf(ObstacleKind.CANDY_BOSS, ObstacleKind.NEON_GATE, ObstacleKind.PEPPERMINT)
+    else -> null
+}
+
 /** Candies that reward a random power-up when crushed during candy crush. */
 val CRUSH_POWER_CANDIES = setOf(
     ObstacleKind.CARAMEL_CUBE, ObstacleKind.MARSHMALLOW, ObstacleKind.SOUR_WORM, ObstacleKind.HARD_CANDY
 )
-enum class BoosterKind { PAD, RAMP, BOUNCY }
+enum class BoosterKind { PAD, RAMP, BOUNCY, SUGAR_RAIL, SPRING_COIL }
 enum class PickupKind { COIN, SPARK, JELLYBEAN, POWERUP, BOOSTER }
+
+/** Base wallet payout by collectible type, before temporary score/reward multipliers. */
+internal fun collectibleCurrencyValue(kind: PickupKind): Int = when (kind) {
+    PickupKind.COIN -> 3
+    PickupKind.SPARK -> 6
+    PickupKind.JELLYBEAN -> 1
+    PickupKind.POWERUP, PickupKind.BOOSTER -> 0
+}
+
+internal fun collectibleScoreValue(kind: PickupKind): Int = when (kind) {
+    PickupKind.COIN -> 15
+    PickupKind.SPARK -> 30
+    PickupKind.JELLYBEAN -> 8
+    PickupKind.POWERUP, PickupKind.BOOSTER -> 0
+}
 
 enum class PowerUpKind(
     val label: String,
@@ -112,7 +150,8 @@ enum class SceneryKind {
     FALLS_CRYSTAL_SPIRE, FALLS_RAINBOW_FALL, FALLS_CRYSTAL_CLUSTER, FALLS_BRIDGE, FALLS_ISLAND,
     STAR_CLOUD_CASTLE, STAR_MOON_ARCH, STAR_PILLAR, STAR_SLEEP_CLOUD, STAR_HANGING_STAR,
     TEMPLE_GUARDIAN, TEMPLE_ARCH, TEMPLE_RUNE_BLOCK, TEMPLE_LANTERN, TEMPLE_ISLAND, TEMPLE_PORTAL,
-    RUN_TUNNEL_FRAME, RUN_CAVE_ROCK, RUN_BRIDGE_SUPPORT
+    RUN_TUNNEL_FRAME, RUN_CAVE_ROCK, RUN_BRIDGE_SUPPORT,
+    PRISM_CRYSTAL_TOWER, GUMMY_GEAR_ORBIT, RAINBOW_FOUNTAIN
 }
 
 data class ObstacleObj(
@@ -687,6 +726,7 @@ class CandyRushEngine(
     private var coyoteT = 0f
     private var jumpBufT = 0f
     private var hopCooldown = 0f
+    private var sugarRailTimer = 0f
     private var duckTimer = 0f
 
     private var pointerDown = false
@@ -916,6 +956,7 @@ class CandyRushEngine(
         mode = GameMode.MENU
         dragging = false
         speed = PhysicsConfig.BASE_SPEED
+        sugarRailTimer = 0f
         boost = 0f
         ballX = 0f; ballY = PhysicsConfig.BALL_R; ballZ = 0f
         ballVy = 0f; ballAir = false; ballSlam = false
@@ -942,6 +983,7 @@ class CandyRushEngine(
         val startSpeed = PhysicsConfig.BASE_SPEED + (lv.index * 0.45f).coerceAtMost(8f)
         speed = startSpeed
         activeForwardSpeed = startSpeed
+        sugarRailTimer = 0f
         boost = 0f
         boostMeter = 0f
         multiplier = 1
@@ -1079,10 +1121,11 @@ class CandyRushEngine(
                 lastBonusEnvironmentBand = environmentBand
             }
         }
+        sugarRailTimer = max(0f, sugarRailTimer - dt)
         val goalSpeed = min(
             PhysicsConfig.MAX_SPEED + levelBonus * 0.5f,
             PhysicsConfig.BASE_SPEED + levelBonus + tierBonus + comboBonus + runT * PhysicsConfig.SPEED_INCREASE_RATE
-        )
+        ) * (if (sugarRailTimer > 0f) 1.28f else 1f)
         val rate = if (goalSpeed > speed) PhysicsConfig.ACCELERATION else PhysicsConfig.DECELERATION
         speed = if (goalSpeed > speed) min(goalSpeed, speed + rate * dt) else max(goalSpeed, speed - rate * dt)
 
@@ -1362,7 +1405,11 @@ class CandyRushEngine(
         val effJump = jumpMult * (if (isPowerUpActive(PowerUpKind.SUPER_JUMP)) 1.38f else 1f)
         ballAir = true
         ballSlam = false
-        ballVy = (if (kind == BoosterKind.PAD) PhysicsConfig.PAD_VY else PhysicsConfig.RAMP_VY) * effJump
+        ballVy = when (kind) {
+            BoosterKind.PAD -> PhysicsConfig.PAD_VY * effJump
+            BoosterKind.SPRING_COIL -> PhysicsConfig.PAD_VY * 1.62f * effJump
+            else -> PhysicsConfig.RAMP_VY * effJump
+        }
         ballSquash = 0f
         if (kind == BoosterKind.PAD) {
             activateCandyCrushBoost(full = true)
@@ -1373,6 +1420,9 @@ class CandyRushEngine(
                 calloutLabel = "BOOST PAD! +${50 * multiplier}",
                 spawnBurst = true
             )
+        } else if (kind == BoosterKind.SPRING_COIL) {
+            registerComboAction(2, 70, 0.12f, "SPRING COIL! MEGA BOUNCE!", true)
+            spawnComboBurst(8)
         } else {
             registerComboAction(
                 streakGain = 1,
@@ -1542,7 +1592,15 @@ class CandyRushEngine(
             for (b in seg.boosters) {
                 if (b.kind == BoosterKind.BOUNCY) continue
                 if (hits(b.x, seg.z + b.z, 1.5f)) {
-                    launch(b.kind)
+                    when (b.kind) {
+                        BoosterKind.SUGAR_RAIL -> {
+                            sugarRailTimer = 3.8f
+                            registerComboAction(2, 90, 0.14f, "SUGAR RAIL! SPEED UP!", true)
+                            spawnComboBurst(10)
+                            audio.sfxBoostFull()
+                        }
+                        else -> launch(b.kind)
+                    }
                     return
                 }
             }
@@ -1681,14 +1739,18 @@ class CandyRushEngine(
                 if (hits(p.x, seg.z + p.z, pickTol)) {
                     p.visible = false
                     val isSpark = p.kind == PickupKind.SPARK
-                    // Every candy pickup contributes to the run's collectible bonus.
-                    // Sparks are rarer, higher-value candy; coins and jellybeans still count.
+                    // Coins now feel like the primary wallet collectible; jellybeans remain
+                    // common combo fuel while rare sparks deliver a premium payout.
                     val berryBonus = if (isPowerUpActive(PowerUpKind.BERRY_BONUS)) 3 else 1
-                    val value = (if (isSpark) 3 else 1) * scoreDouble * berryBonus
+                    val value = collectibleCurrencyValue(p.kind) * scoreDouble * berryBonus
                     runGems += value
                     val streakInc = if (isSpark) 2 else 1
-                    val boostInc = if (isSpark) 0.12f else 0.055f
-                    val pts = if (isSpark) 20 else 10
+                    val boostInc = when (p.kind) {
+                        PickupKind.SPARK -> 0.14f
+                        PickupKind.COIN -> 0.085f
+                        else -> 0.045f
+                    }
+                    val pts = collectibleScoreValue(p.kind)
                     val prevMult = multiplier
                     registerComboAction(
                         streakGain = streakInc,
@@ -1696,6 +1758,7 @@ class CandyRushEngine(
                         boostGain = boostInc,
                         calloutLabel = when {
                             isSpark -> "SUGAR GEM +$value!"
+                            p.kind == PickupKind.COIN -> "COIN +$value!"
                             multiplier >= 3 -> "CANDY +$value! x$multiplier"
                             else -> "CANDY +$value!"
                         },
@@ -2212,6 +2275,28 @@ class CandyRushEngine(
         // Their own props replace the river village scenery, so the skyline and the street stay clean.
         val cityTheme = GameCatalog.isCityTheme(lv.themeIndex)
         val newTheme = GameCatalog.isPictureTheme(lv.themeIndex) || GameCatalog.isFestivalLevel(lv.index)
+
+        // New sculpted 3D landmark set is mixed into every biome, with silhouettes chosen per route.
+        if (Math.floorMod(seg.z.toInt() / PhysicsConfig.SEG_LEN.toInt(), 2) == 0) {
+            val landmark = when (Math.floorMod(lv.index + (seg.z.toInt() / PhysicsConfig.SEG_LEN.toInt()), 3)) {
+                0 -> SceneryKind.PRISM_CRYSTAL_TOWER
+                1 -> SceneryKind.GUMMY_GEAR_ORBIT
+                else -> SceneryKind.RAINBOW_FOUNTAIN
+            }
+            for (side in intArrayOf(-1, 1)) {
+                seg.scenery.add(SceneryObj(landmark, side * rand(16f, 21f), 0f, rand(-7f, 7f), rand(0.82f, 1.18f), variant = Math.floorMod(lv.index + side, 4), side = side))
+            }
+        }
+
+        // New traversal mechanics appear in later level bands and rotate by biome.
+        if (lv.index >= 12 && Math.floorMod(seg.z.toInt() / PhysicsConfig.SEG_LEN.toInt(), 5) == 2) {
+            val railX = PhysicsConfig.RUNNER_LANE_CENTERS.random()
+            seg.boosters.add(BoosterObj(BoosterKind.SUGAR_RAIL, railX, -4.5f, 1.0f))
+        }
+        if (lv.index >= 24 && Math.floorMod(seg.z.toInt() / PhysicsConfig.SEG_LEN.toInt(), 7) == 4) {
+            val springX = PhysicsConfig.RUNNER_LANE_CENTERS.random()
+            seg.boosters.add(BoosterObj(BoosterKind.SPRING_COIL, springX, -3.5f, 1.05f))
+        }
 
         // Raised pink-frosted riverbanks + chocolate waterfalls + marshmallows in the river
         for (s in intArrayOf(-1, 1)) {
@@ -4022,6 +4107,8 @@ class CandyRushEngine(
         val weatherType = GameCatalog.weatherForLevel(save.currentLevel().index)
         val kingdomStyle = GameCatalog.kingdomStyle(save.currentLevel().index)
         val kingdomPool = kingdomObstaclePool(kingdomStyle)
+        val expansionStyle = GameCatalog.expansionStyle(save.currentLevel().index)
+        val expansionPool = expansionObstaclePool(expansionStyle)
         val weatherPool = when (weatherType) {
             CandyWeather.RAIN -> arrayOf(ObstacleKind.CLOUD, ObstacleKind.FENCE, ObstacleKind.SOUR_WORM, ObstacleKind.BAR)
             CandyWeather.SNOW -> arrayOf(ObstacleKind.MARSHMALLOW, ObstacleKind.PEPPERMINT, ObstacleKind.FENCE, ObstacleKind.CLOUD)
@@ -4034,6 +4121,7 @@ class CandyRushEngine(
         val pool = when {
             weatherPool != null -> weatherPool
             kingdomPool != null -> kingdomPool
+            expansionPool != null -> expansionPool
             christmasStyle == 0 -> arrayOf(ObstacleKind.PEPPERMINT, ObstacleKind.LOLLIPOP, ObstacleKind.FENCE, ObstacleKind.MARSHMALLOW, ObstacleKind.BAR)
             christmasStyle == 1 -> arrayOf(ObstacleKind.BAR, ObstacleKind.FENCE, ObstacleKind.PEPPERMINT, ObstacleKind.CARAMEL_CUBE, ObstacleKind.NEON_GATE)
             christmasStyle == 2 -> arrayOf(ObstacleKind.CARAMEL_CUBE, ObstacleKind.JAWBREAKER, ObstacleKind.BAR, ObstacleKind.DONUT, ObstacleKind.HARD_CANDY)
@@ -4057,12 +4145,13 @@ class CandyRushEngine(
         // Bonus stages use four distinct obstacle-density tiers without changing the
         // baseline count expression consumed by the spawn-safety simulation.
         val difficultyTier = when {
+            expansionStyle >= 0 -> (expansionStyle / 5).coerceAtMost(3)
             christmasStyle >= 0 -> christmasStyle
             halloweenStyle >= 0 -> halloweenStyle
             else -> Math.floorMod(save.currentLevel().index - GameCatalog.BONUS_LEVEL_FIRST_INDEX, 4)
         }
         val obstacleCount = when {
-            bonusStyle < 0 && halloweenStyle < 0 && christmasStyle < 0 -> count
+            bonusStyle < 0 && halloweenStyle < 0 && christmasStyle < 0 && expansionStyle < 0 -> count
             difficultyTier == 0 -> 1
             difficultyTier == 1 -> count.coerceAtMost(2)
             difficultyTier == 2 -> (count + 1).coerceAtMost(3)

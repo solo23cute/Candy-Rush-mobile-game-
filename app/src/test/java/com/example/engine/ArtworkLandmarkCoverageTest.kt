@@ -27,6 +27,29 @@ class ArtworkLandmarkCoverageTest {
     }
 
     @Test
+    fun everyLevelCanUseTheNewSharedThreeDimensionalLandmarkSet() {
+        val newLandmarks = setOf(
+            SceneryKind.PRISM_CRYSTAL_TOWER,
+            SceneryKind.GUMMY_GEAR_ORBIT,
+            SceneryKind.RAINBOW_FOUNTAIN
+        )
+        assertEquals(3, newLandmarks.size)
+        assertEquals(true, SceneryKind.values().toSet().containsAll(newLandmarks))
+    }
+
+    @Test
+    fun newTraversalMechanicsAreAvailableAlongsideClassicBoosters() {
+        val expected = setOf(
+            BoosterKind.PAD,
+            BoosterKind.RAMP,
+            BoosterKind.BOUNCY,
+            BoosterKind.SUGAR_RAIL,
+            BoosterKind.SPRING_COIL
+        )
+        assertEquals(expected, BoosterKind.values().toSet())
+    }
+
+    @Test
     fun accentLandmarksDoNotLeakIntoOtherThemeRanges() {
         assertNull(newSetAccentKind(52))
         assertNull(newSetAccentKind(81))

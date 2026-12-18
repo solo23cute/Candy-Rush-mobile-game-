@@ -1489,6 +1489,14 @@ object GameCatalog {
     /** Weather stages are separate playable worlds with their own movement challenge. */
     const val WEATHER_LEVEL_FIRST_INDEX = EXPLORATION_FIRST_INDEX + EXPLORATION_LEVEL_COUNT
     const val WEATHER_LEVEL_COUNT = 6
+
+    /** Fresh post-weather routes; appended so all previously saved level IDs stay stable. */
+    const val EXPANSION_FIRST_INDEX = WEATHER_LEVEL_FIRST_INDEX + WEATHER_LEVEL_COUNT
+    const val EXPANSION_LEVEL_COUNT = 18
+    private val EXPANSION_THEME_INDICES = intArrayOf(
+        12, 14, 17, 19, 22, 24, 27, 29, 32,
+        34, 36, 39, 43, 45, 50, 52, 57, 61
+    )
     private val WEATHER_LEVEL_TYPES = arrayOf(
         CandyWeather.RAIN, CandyWeather.SNOW, CandyWeather.THUNDER,
         CandyWeather.WIND, CandyWeather.SANDSTORM, CandyWeather.METEOR
@@ -1508,6 +1516,10 @@ object GameCatalog {
     const val BONUS_LEVEL_FIRST_INDEX = 554
     const val BONUS_LEVEL_COUNT = 30
     private val BONUS_LEVEL_THEME_INDICES = intArrayOf(3, 2, 6, 19, 52, 34, 50, 37, 38, 39, 40, 41, 45, 43, 44, 45, 46, 47, 48, 49, 6, 38, 34, 45, 37, 3, 50, 52, 34, 38)
+
+    fun expansionStyle(levelIndex: Int): Int =
+        if (levelIndex in EXPANSION_FIRST_INDEX until (EXPANSION_FIRST_INDEX + EXPANSION_LEVEL_COUNT))
+            levelIndex - EXPANSION_FIRST_INDEX else -1
 
     fun isBonusLevel(levelIndex: Int): Boolean =
         levelIndex in BONUS_LEVEL_FIRST_INDEX until (BONUS_LEVEL_FIRST_INDEX + BONUS_LEVEL_COUNT)
@@ -1706,7 +1718,25 @@ object GameCatalog {
         "Thundercloud Turbo Track",
         "Rainbow Windway Rally",
         "Sugar Sandstorm Sprint",
-        "Meteor Shower Speedway"
+        "Meteor Shower Speedway",
+        "Prism Pop Boulevard",
+        "Soda Pop Speedway",
+        "Velvet Truffle Gardens",
+        "Bubblegum Boardwalk",
+        "Dragonfruit Sky Temple",
+        "Golden Waffle Citadel",
+        "Moon Jelly Lagoon",
+        "Rainbow Sherbet Summit",
+        "Cocoa Clockwork City",
+        "Blueberry Moon Orchard",
+        "Starlight Sugar Ruins",
+        "Peach Blossom Cloud Run",
+        "Peppermint Aurora Express",
+        "Lemon Drop Lighthouse",
+        "Ruby Candy Caverns",
+        "Pistachio Palace Gardens",
+        "Cotton Candy Comet Trail",
+        "Grand Sugar Prism Finale"
     )
 
     private val LEVEL_TINTS = listOf(
@@ -1735,7 +1765,8 @@ object GameCatalog {
             themeIndex = when {
                 i in KINGDOM_FIRST_INDEX until (KINGDOM_FIRST_INDEX + KINGDOM_LEVEL_COUNT) ->
                     LEVEL_THEMES[((i - KINGDOM_FIRST_INDEX) / 4) % LEVEL_THEMES.size]
-                i >= WEATHER_LEVEL_FIRST_INDEX -> intArrayOf(63, 66, 75, 64, 62, 80)[i - WEATHER_LEVEL_FIRST_INDEX]
+                i >= EXPANSION_FIRST_INDEX -> EXPANSION_THEME_INDICES[i - EXPANSION_FIRST_INDEX]
+                i >= WEATHER_LEVEL_FIRST_INDEX && i < EXPANSION_FIRST_INDEX -> intArrayOf(63, 66, 75, 64, 62, 80)[i - WEATHER_LEVEL_FIRST_INDEX]
                 i >= EXPLORATION_FIRST_INDEX -> EXPLORATION_THEME_INDICES[i - EXPLORATION_FIRST_INDEX]
                 i >= FESTIVAL_FIRST_INDEX -> FESTIVAL_THEME_INDICES[i - FESTIVAL_FIRST_INDEX]
                 i >= CHRISTMAS_FIRST_INDEX -> CHRISTMAS_THEME_INDICES[i - CHRISTMAS_FIRST_INDEX]

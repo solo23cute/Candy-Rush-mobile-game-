@@ -1809,6 +1809,17 @@ class CandyRushGLRenderer(
                 BoosterKind.RAMP -> {
                     drawMesh(mRamp, tex = texWafer, tx = wx, ty = 0f, tz = wz)
                 }
+                BoosterKind.SUGAR_RAIL -> {
+                    val pulse = 0.75f + abs(sin(engine.t * 5f)) * 0.25f
+                    drawMesh(mBox, tx = wx, ty = 0.12f, tz = wz, sx = 2.7f, sy = 0.16f, sz = 3.4f, colorHex = 0xFF754BDB.toInt(), unlit = true)
+                    for (k in -1..1) drawMesh(mBox, tx = wx + k * 0.72f, ty = 0.24f, tz = wz, rz = 0f, sx = 0.18f, sy = 0.12f, sz = 2.8f, colorHex = if (k == 0) 0xFFFFFFFF.toInt() else 0xFF75F0FF.toInt(), alpha = pulse, unlit = true)
+                }
+                BoosterKind.SPRING_COIL -> {
+                    val pulse = 1f + abs(sin(engine.t * 6f)) * 0.12f
+                    drawMesh(mCylinder, tx = wx, ty = 0.25f, tz = wz, sx = 1.0f * pulse, sy = 0.35f, sz = 1.0f * pulse, colorHex = 0xFFFF8AC6.toInt())
+                    for (k in 0 until 4) drawMesh(mTorusFull, tx = wx, ty = 0.42f + k * 0.28f, tz = wz, rx = 90f, sx = 0.7f, sy = 0.7f, sz = 0.16f, colorHex = 0xFFFFE66D.toInt(), unlit = true)
+                    drawMesh(mSphere, tx = wx, ty = 1.55f, tz = wz, sx = 0.38f, sy = 0.38f, sz = 0.38f, colorHex = 0xFFFFFFFF.toInt(), unlit = true)
+                }
                 BoosterKind.BOUNCY -> {
                     val s = b.scale
                     val tiBoost = engine.activeThemeIndex
@@ -2478,6 +2489,35 @@ class CandyRushGLRenderer(
             SceneryKind.TEMPLE_LANTERN -> drawTempleLantern(wx, wy, wz, s, sc.side)
             SceneryKind.TEMPLE_ISLAND -> drawTempleIsland(wx, wy, wz, s, sc.variant, sc.side)
             SceneryKind.TEMPLE_PORTAL -> drawTemplePortal(wx, wy, wz, s, sc.rotY)
+            SceneryKind.PRISM_CRYSTAL_TOWER -> {
+                val cols = intArrayOf(0xFF73E8FF.toInt(), 0xFFFF8DCE.toInt(), 0xFFB69BFF.toInt(), 0xFFFFD66E.toInt())
+                val c = cols[Math.floorMod(sc.variant, cols.size)]
+                drawMesh(mCylinder, tx = wx, ty = wy + 0.7f * s, tz = wz, sx = 1.05f * s, sy = 1.4f * s, sz = 1.05f * s, colorHex = 0xFF655B91.toInt())
+                for (k in 0 until 5) {
+                    val a = k * (2f * PI.toFloat() / 5f)
+                    drawMesh(mCrystal, tx = wx + cos(a) * 0.78f * s, ty = wy + (2.4f + (k % 2) * 0.5f) * s, tz = wz + sin(a) * 0.78f * s, ry = engine.t * 18f + k * 72f, sx = 0.48f * s, sy = (1.8f + (k % 2) * 0.35f) * s, sz = 0.48f * s, colorHex = c, alpha = 0.92f, unlit = true)
+                }
+                drawMesh(mSphere, tx = wx, ty = wy + 2.2f * s, tz = wz, sx = 0.55f * s, sy = 0.55f * s, sz = 0.55f * s, colorHex = 0xFFFFFFFF.toInt(), alpha = 0.55f, unlit = true)
+            }
+            SceneryKind.GUMMY_GEAR_ORBIT -> {
+                val c = intArrayOf(0xFFFF75B7.toInt(), 0xFF75E7D2.toInt(), 0xFFFFD36E.toInt())[Math.floorMod(sc.variant, 3)]
+                drawMesh(mCylinder, tx = wx, ty = wy + 0.35f * s, tz = wz, sx = 1.5f * s, sy = 0.7f * s, sz = 1.5f * s, colorHex = 0xFF76508C.toInt())
+                drawMesh(mTorusFull, tx = wx, ty = wy + 2.0f * s, tz = wz, rx = 90f, ry = engine.t * 30f, sx = 1.8f * s, sy = 1.8f * s, sz = 0.3f * s, colorHex = c, unlit = true)
+                for (k in 0 until 4) {
+                    val a = engine.t * 1.2f + k * 1.5708f
+                    drawMesh(mSphere, tx = wx + cos(a) * 1.8f * s, ty = wy + 2.0f * s + sin(a) * 0.8f * s, tz = wz + sin(a) * 1.8f * s, sx = 0.52f * s, sy = 0.52f * s, sz = 0.52f * s, colorHex = c, unlit = true)
+                }
+            }
+            SceneryKind.RAINBOW_FOUNTAIN -> {
+                val cols = intArrayOf(0xFFFF5F9E.toInt(), 0xFFFFC857.toInt(), 0xFF7BE0A3.toInt(), 0xFF64CFFF.toInt(), 0xFFAE8CFF.toInt())
+                drawMesh(mCylinder, tx = wx, ty = wy + 0.22f * s, tz = wz, sx = 2.1f * s, sy = 0.44f * s, sz = 2.1f * s, colorHex = 0xFF8D6AB8.toInt())
+                drawMesh(mSphere, tx = wx, ty = wy + 0.72f * s, tz = wz, sx = 1.2f * s, sy = 0.62f * s, sz = 1.2f * s, colorHex = 0xFFB8F5FF.toInt(), alpha = 0.72f, unlit = true)
+                for (k in 0 until 5) {
+                    val a = k * (2f * PI.toFloat() / 5f) + engine.t * 0.35f
+                    val h = 1.3f + abs(sin(engine.t * 2.1f + k)) * 1.3f
+                    drawMesh(mSphere, tx = wx + cos(a) * 0.8f * s, ty = wy + h * s, tz = wz + sin(a) * 0.8f * s, sx = 0.24f * s, sy = 0.48f * s, sz = 0.24f * s, colorHex = cols[k], alpha = 0.82f, unlit = true)
+                }
+            }
             else -> {}
         }
     }
