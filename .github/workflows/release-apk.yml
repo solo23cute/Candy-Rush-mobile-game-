@@ -146,7 +146,7 @@ jobs:
             -file "$RUNNER_TEMP/release-cert.pem"
           EXPECTED=$(openssl x509 -in "$RUNNER_TEMP/release-cert.pem" -noout -fingerprint -sha256 | cut -d= -f2 | tr -d ':' | tr '[:lower:]' '[:upper:]')
           "$APKSIGNER" verify --verbose --print-certs app/build/outputs/apk/release/app-release.apk | tee signer.txt
-          ACTUAL=$(sed -n 's/.*Signer #1 certificate SHA-256 digest: //p' signer.txt | head -1 | tr -d ':' | tr '[:lower:]' '[:upper:]')
+          ACTUAL=$(sed -nE 's/.*certificate SHA-256 digest: ([[:xdigit:]]+).*/\1/p' signer.txt | head -1 | tr -d ':' | tr '[:lower:]' '[:upper:]')
           if [ -z "$EXPECTED" ] || [ -z "$ACTUAL" ] || [ "$EXPECTED" != "$ACTUAL" ]; then
             echo "::error::Release APK certificate fingerprint does not match the decrypted release keystore."
             exit 1
