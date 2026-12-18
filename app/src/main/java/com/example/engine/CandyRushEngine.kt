@@ -275,6 +275,18 @@ internal fun preferredObstacleLaneIndex(
  * Depth choreography for multi-obstacle formations. Each archetype gets a distinct
  * approach rhythm while keeping every obstacle inside the segment's spawn window.
  */
+
+/** Returns a refreshed jump buffer only for a valid airborne jump input. */
+internal fun queuedJumpBuffer(
+    isPlaying: Boolean,
+    isAirborne: Boolean,
+    currentBuffer: Float,
+    bufferDuration: Float
+): Float? {
+    if (!isPlaying || !isAirborne) return null
+    return max(currentBuffer, bufferDuration.coerceAtLeast(0f))
+}
+
 internal fun obstacleFormationDepthOffset(
     archetype: LevelDesignArchetype,
     obstacleIndex: Int,
@@ -1486,11 +1498,17 @@ class CandyRushEngine(
     }
 
     private fun hop() {
-        if (mode != GameMode.PLAYING || hopCooldown > 0f) return
-        if (ballAir) {
-            jumpBufT = PhysicsConfig.JUMP_BUFFER
+        if (mode != GameMode.PLAYING) return
+        queuedJumpBuffer(
+            isPlaying = mode == GameMode.PLAYING,
+            isAirborne = ballAir,
+            currentBuffer = jumpBufT,
+            bufferDuration = PhysicsConfig.JUMP_BUFFER
+        )?.let { buffered ->
+            jumpBufT = buffered
             return
         }
+        if (hopCooldown > 0f) return
         hopCooldown = 0.22f
         val effJump = jumpMult * (if (isPowerUpActive(PowerUpKind.SUPER_JUMP)) 1.38f else 1f)
         ballAir = true
