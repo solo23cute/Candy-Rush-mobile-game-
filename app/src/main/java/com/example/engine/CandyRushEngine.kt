@@ -223,6 +223,40 @@ internal fun levelTraversalBoosterKind(archetype: LevelDesignArchetype): Booster
     else -> null
 }
 
+internal data class LandmarkSetPiecePlan(
+    val kind: SceneryKind,
+    val xPositions: List<Float>,
+    val zOffsets: List<Float>,
+    val scale: Float,
+    val variant: Int
+)
+
+/**
+ * Authored landmark beats give each world a recognizable skyline rhythm.
+ * A beat appears every third segment and alternates paired, staggered, and solo silhouettes.
+ */
+internal fun landmarkSetPiecePlan(levelIndex: Int, segmentIndex: Int): LandmarkSetPiecePlan? {
+    if (segmentIndex < 0 || Math.floorMod(segmentIndex, 3) != 1) return null
+    val beat = Math.floorMod(levelIndex + Math.floorDiv(segmentIndex, 3), 6)
+    val kind = when (beat / 2) {
+        0 -> SceneryKind.PRISM_CRYSTAL_TOWER
+        1 -> SceneryKind.GUMMY_GEAR_ORBIT
+        else -> SceneryKind.RAINBOW_FOUNTAIN
+    }
+    val layout = when (beat % 3) {
+        0 -> listOf(-18f, 18f) to listOf(-2f, 2f)
+        1 -> listOf(-21f, 16f) to listOf(2.5f, -2.5f)
+        else -> listOf(if (levelIndex % 2 == 0) -19f else 19f) to listOf(0f)
+    }
+    return LandmarkSetPiecePlan(
+        kind = kind,
+        xPositions = layout.first,
+        zOffsets = layout.second,
+        scale = when (beat % 3) { 0 -> 1.12f; 1 -> 0.96f; else -> 1.28f },
+        variant = Math.floorMod(levelIndex * 2 + segmentIndex / 3, 4)
+    )
+}
+
 internal fun movingObstacleX(baseX: Float, phase: Float, amplitude: Float): Float {
     require(amplitude >= 0f)
     return baseX + kotlin.math.sin(phase) * amplitude
@@ -2410,15 +2444,22 @@ class CandyRushEngine(
         val cityTheme = GameCatalog.isCityTheme(lv.themeIndex)
         val newTheme = GameCatalog.isPictureTheme(lv.themeIndex) || GameCatalog.isFestivalLevel(lv.index)
 
-        // New sculpted 3D landmark set is mixed into every biome, with silhouettes chosen per route.
-        if (Math.floorMod(seg.z.toInt() / PhysicsConfig.SEG_LEN.toInt(), 2) == 0) {
-            val landmark = when (Math.floorMod(lv.index + (seg.z.toInt() / PhysicsConfig.SEG_LEN.toInt()), 3)) {
-                0 -> SceneryKind.PRISM_CRYSTAL_TOWER
-                1 -> SceneryKind.GUMMY_GEAR_ORBIT
-                else -> SceneryKind.RAINBOW_FOUNTAIN
-            }
-            for (side in intArrayOf(-1, 1)) {
-                seg.scenery.add(SceneryObj(landmark, side * rand(16f, 21f), 0f, rand(-7f, 7f), rand(0.82f, 1.18f), variant = Math.floorMod(lv.index + side, 4), side = side))
+        // Authored 3D landmark set pieces create paired, staggered, and solo skyline beats.
+        val segmentBeat = Math.floorDiv(seg.z.toInt(), PhysicsConfig.SEG_LEN.toInt())
+        landmarkSetPiecePlan(lv.index, Math.abs(segmentBeat))?.let { setPiece ->
+            setPiece.xPositions.forEachIndexed { index, x ->
+                val side = if (x < 0f) -1 else 1
+                seg.scenery.add(
+                    SceneryObj(
+                        setPiece.kind,
+                        x,
+                        0f,
+                        setPiece.zOffsets[index],
+                        setPiece.scale,
+                        variant = Math.floorMod(setPiece.variant + index, 4),
+                        side = side
+                    )
+                )
             }
         }
 
