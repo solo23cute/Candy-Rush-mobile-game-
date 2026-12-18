@@ -112,6 +112,23 @@ fun SaveData.recordRunProgress(finalScore: Int, comboStreak: Int): RunProgressRe
     return RunProgressResult(updated, newlyUnlocked)
 }
 
+/**
+ * Chooses the newest valid save snapshot and records whether the backup must
+ * be copied back into the primary slot. Kept pure so recovery policy is tested
+ * without requiring an Android DataStore instance.
+ */
+internal data class SaveRecoveryDecision(
+    val data: SaveData,
+    val restoreBackup: Boolean
+)
+
+internal fun chooseSaveRecovery(primary: SaveData?, backup: SaveData?): SaveRecoveryDecision =
+    when {
+        primary != null -> SaveRecoveryDecision(primary, restoreBackup = false)
+        backup != null -> SaveRecoveryDecision(backup, restoreBackup = true)
+        else -> SaveRecoveryDecision(SaveData(), restoreBackup = false)
+    }
+
 class SaveRepository(private val context: Context) {
     private val saveKey = stringPreferencesKey("save_json_v2")
     private val backupSaveKey = stringPreferencesKey("save_json_backup_v2")
@@ -125,14 +142,14 @@ class SaveRepository(private val context: Context) {
         val backupRaw = prefs[backupSaveKey]
         val primary = raw?.takeIf { it.isNotBlank() }?.let(::parseJson)
         val backup = backupRaw?.takeIf { it.isNotBlank() }?.let(::parseJson)
-        val recovered = primary ?: backup ?: SaveData()
+        val recovery = chooseSaveRecovery(primary, backup)
 
         // If the latest snapshot is malformed, restore the last known-good snapshot instead
         // of silently treating the player as a brand-new account.
-        if (primary == null && backup != null) {
-            context.candyDataStore.edit { stored -> stored[saveKey] = backupRaw!! }
+        if (recovery.restoreBackup && backupRaw != null) {
+            context.candyDataStore.edit { stored -> stored[saveKey] = backupRaw }
         }
-        sanitize(recovered)
+        sanitize(recovery.data)
     }
 
     suspend fun save(data: SaveData) = withContext(Dispatchers.IO) {
