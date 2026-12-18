@@ -75,6 +75,22 @@ This is a major gameplay priority. These must be real track layouts and playable
 - Add shortcuts, side paths and secret passages with intentional risk/reward.
 - Acceptance: platforms can be reached and traversed using player controls, and shortcuts lead to real alternate track sections.
 
+## 3.1 Procedural endless-runner level archetypes — active implementation
+
+Build each stage from a rotating, deterministic mix of gameplay patterns so the level changes how the player steers, jumps, reads hazards and chooses rewards. These are original Candy Rush patterns inspired by broad endless-runner design conventions, not copies of another game's art or exact layouts.
+
+- **Slalom runs:** alternating lane hazards with a readable zig-zag candy line.
+- **Jump-arc runs:** low hazard lanes paired with elevated candy arcs and deliberate ramp opportunities.
+- **Full-lane sweeps:** reward trails travel across the playable width and encourage planned lane changes.
+- **Side-switch runs:** left/right hazard pressure alternates so players must read the next safe side.
+- **Curved-weave runs:** candy and obstacle preferences shift through a controlled weaving sequence.
+- **Double-dash runs:** alternating outer-lane pressure creates quick but readable route changes.
+- **Center-reward runs:** central candy rewards are framed by outer-lane hazard pressure, preserving a meaningful risk/reward decision.
+
+Implementation now includes a deterministic per-level/per-segment archetype profile, archetype-driven candy patterns and jump reward scaling, and preferred obstacle lanes with collision-safe fallback placement. Automated tests cover archetype variety, determinism, reward bounds and lane preference. These tests do not prove runtime fairness; actual playtesting must still confirm reaction windows, camera readability, collision alignment and reward reachability.
+
+Acceptance: every archetype is represented across the level cycle; no archetype creates an unavoidable obstacle wall; all reward paths remain reachable with intended controls; and each level's sequence feels varied without losing a learnable rhythm.
+
 ## 3. Improve obstacle spacing, candy collection and core runner feel
 - Keep obstacles from appearing too close together, especially at the start of a level or immediately after a route transition.
 - Preserve fair reaction time and safe lanes while increasing difficulty gradually.
