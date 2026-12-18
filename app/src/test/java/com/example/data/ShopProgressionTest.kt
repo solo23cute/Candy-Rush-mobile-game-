@@ -135,6 +135,17 @@ class ShopProgressionTest {
     }
 
     @Test
+    fun unknownCatalogIdsCannotChargeGemsOrEquipItems() {
+        val start = SaveData(gems = 500)
+        ShopCategory.entries.forEach { category ->
+            val result = start.purchaseShopItem(category, "not_a_catalog_item", 1)
+            assertFalse("$category should reject an unknown item", result.success)
+            assertFalse("$category should not report a purchase", result.purchased)
+            assertEquals("$category should preserve the full save", start, result.save)
+        }
+    }
+
+    @Test
     fun insufficientGemsDoNotChangeCurrencyOwnershipOrEquippedItem() {
         val start = SaveData(gems = 4, skin = "puff", trail = "none", sky = "pastel", coin = "star", gem = "spark")
         val categories = listOf(
