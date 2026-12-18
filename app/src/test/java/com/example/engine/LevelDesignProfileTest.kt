@@ -115,6 +115,16 @@ class LevelDesignProfileTest {
     }
 
     @Test
+    fun newCollectiblePatternIdsDoNotWrapIntoTheOriginalTenPatterns() {
+        val lanes = PhysicsConfig.RUNNER_LANE_CENTERS.toList()
+        for (pattern in 10..13) {
+            val expanded = buildCoinTrail(lanes, pattern, phase = 0.73f, count = 9)
+            val wrapped = buildCoinTrail(lanes, pattern - 10, phase = 0.73f, count = 9)
+            assertTrue("Pattern $pattern must have its own lane formation", expanded.map { it.x } != wrapped.map { it.x })
+        }
+    }
+
+    @Test
     fun newGatePlatformWindingAndSecretPatternsStayPlayableAndDistinct() {
         val lanes = PhysicsConfig.RUNNER_LANE_CENTERS.toList()
         val patterns = (10..13).map { buildCoinTrail(lanes, it, phase = 0.7f, count = 10) }
