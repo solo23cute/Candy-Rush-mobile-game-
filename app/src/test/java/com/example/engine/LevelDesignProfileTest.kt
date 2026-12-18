@@ -45,6 +45,30 @@ class LevelDesignProfileTest {
     }
 
     @Test
+    fun obstacleLanePreferencesUseDistinctReadableFormations() {
+        val laneCount = PhysicsConfig.RUNNER_LANE_CENTERS.size
+        for (archetype in LevelDesignArchetype.entries) {
+            for (level in 0 until 300) {
+                for (segment in 0 until 120 step 4) {
+                    for (obstacle in 0..2) {
+                        val lane = preferredObstacleLaneIndex(archetype, level, segment, obstacle, laneCount)
+                        assertTrue(lane in 0 until laneCount)
+                    }
+                }
+            }
+        }
+
+        val sideSwitch = (0..3).map {
+            preferredObstacleLaneIndex(LevelDesignArchetype.SIDE_SWITCH, 0, 0, it, laneCount)
+        }
+        assertEquals(listOf(0, laneCount - 1, 0, laneCount - 1), sideSwitch)
+        val centerReward = (0..3).map {
+            preferredObstacleLaneIndex(LevelDesignArchetype.CENTER_REWARD, 0, 0, it, laneCount)
+        }
+        assertEquals(listOf(0, laneCount - 1, 0, laneCount - 1), centerReward)
+    }
+
+    @Test
     fun jumpArcAndSideSwitchProfilesCreateMeaningfullyDifferentPatterns() {
         val lanes = PhysicsConfig.RUNNER_LANE_CENTERS.toList()
         val jump = buildCoinTrail(lanes, 1, count = 8, jumpHeightScale = 1.08f)
