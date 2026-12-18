@@ -79,6 +79,15 @@ class LevelDesignProfileTest {
     }
 
     @Test
+    fun movingGateSweepsWithinItsConfiguredLaneBounds() {
+        val base = 3.2f
+        val amplitude = 1.65f
+        assertEquals(base, movingObstacleX(base, 0f, amplitude), 0.0001f)
+        assertEquals(base + amplitude, movingObstacleX(base, (Math.PI / 2.0).toFloat(), amplitude), 0.0001f)
+        assertEquals(base - amplitude, movingObstacleX(base, (Math.PI * 1.5).toFloat(), amplitude), 0.0001f)
+    }
+
+    @Test
     fun traversalArchetypesSpawnTheirMatchingPlayableBoosters() {
         assertEquals(BoosterKind.PAD, levelTraversalBoosterKind(LevelDesignArchetype.MOVING_GATE))
         assertEquals(BoosterKind.RAMP, levelTraversalBoosterKind(LevelDesignArchetype.PLATFORM_HOP))
