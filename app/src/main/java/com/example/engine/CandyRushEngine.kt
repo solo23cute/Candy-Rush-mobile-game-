@@ -323,6 +323,29 @@ internal fun createBranchRoutePlan(
 
 data class CoinTrailPoint(val x: Float, val y: Float, val z: Float)
 
+/** Five collectible rewards guide the runner through a traversal booster. */
+internal fun buildBoosterRewardTrail(
+    x: Float,
+    boosterZ: Float,
+    kind: BoosterKind,
+    count: Int = 5
+): List<CoinTrailPoint> {
+    require(count >= 2)
+    return (0 until count).map { index ->
+        val progress = index / (count - 1f)
+        val height = if (kind == BoosterKind.SPRING_COIL) {
+            1.18f + sin(progress * PI.toFloat()) * 1.72f
+        } else {
+            1.22f + sin(progress * PI.toFloat()) * 0.42f
+        }
+        CoinTrailPoint(
+            x = x,
+            y = height,
+            z = boosterZ + 2.8f - index * 1.3f
+        )
+    }
+}
+
 /** Skill-based collectible patterns: ground slaloms, lane changes, and jump-height arcs. */
 internal fun buildCoinTrail(laneCenters: List<Float>, pattern: Int, phase: Float = 0f, count: Int = 8, jumpHeightScale: Float = 1f): List<CoinTrailPoint> {
     require(laneCenters.size >= 3)
@@ -2335,11 +2358,19 @@ class CandyRushEngine(
         // New traversal mechanics appear in later level bands and rotate by biome.
         if (lv.index >= 12 && Math.floorMod(seg.z.toInt() / PhysicsConfig.SEG_LEN.toInt(), 5) == 2) {
             val railX = PhysicsConfig.RUNNER_LANE_CENTERS.random()
-            seg.boosters.add(BoosterObj(BoosterKind.SUGAR_RAIL, railX, -4.5f, 1.0f))
+            val railZ = -4.5f
+            seg.boosters.add(BoosterObj(BoosterKind.SUGAR_RAIL, railX, railZ, 1.0f))
+            buildBoosterRewardTrail(railX, railZ, BoosterKind.SUGAR_RAIL).forEachIndexed { index, point ->
+                seg.pickups.add(PickupObj(PickupKind.COIN, point.x, point.y, point.z, variant = index % 6))
+            }
         }
         if (lv.index >= 24 && Math.floorMod(seg.z.toInt() / PhysicsConfig.SEG_LEN.toInt(), 7) == 4) {
             val springX = PhysicsConfig.RUNNER_LANE_CENTERS.random()
-            seg.boosters.add(BoosterObj(BoosterKind.SPRING_COIL, springX, -3.5f, 1.05f))
+            val springZ = -3.5f
+            seg.boosters.add(BoosterObj(BoosterKind.SPRING_COIL, springX, springZ, 1.05f))
+            buildBoosterRewardTrail(springX, springZ, BoosterKind.SPRING_COIL).forEachIndexed { index, point ->
+                seg.pickups.add(PickupObj(PickupKind.SPARK, point.x, point.y, point.z, variant = index % 6))
+            }
         }
 
         // Raised pink-frosted riverbanks + chocolate waterfalls + marshmallows in the river
