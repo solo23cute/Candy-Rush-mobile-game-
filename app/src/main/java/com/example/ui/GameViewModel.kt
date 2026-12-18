@@ -24,6 +24,7 @@ import com.example.data.GameMode
 import com.example.data.RecolorMode
 import com.example.data.SkinDef
 import com.example.data.SaveData
+import com.example.data.claimDailyReward
 import com.example.data.SaveRepository
 import com.example.data.ShopCategory
 import com.example.data.purchaseShopItem
@@ -404,46 +405,24 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
     fun claimDailyReward() {
         val cur = _uiState.value.save
         val today = currentLocalEpochDay()
-        if (!cur.canClaimDaily(today)) {
+        val claim = cur.claimDailyReward(today)
+        if (!claim.claimed) {
             showToast("Today's reward already claimed!")
             return
         }
-        val dayIdx = cur.nextDailyDayIndex(today)
-        val reward = GameCatalog.DAILY_REWARDS[dayIdx]
-        val newStreak = if (cur.lastClaimEpochDay >= 0L && today - cur.lastClaimEpochDay == 1L) {
-            cur.dailyStreak + 1
-        } else {
-            1
-        }
-        val bonusSkins = if (reward.bonusSkinId != null && reward.bonusSkinId !in cur.skins) {
-            cur.skins + reward.bonusSkinId
-        } else {
-            cur.skins
-        }
-        // On the last day the player earns the prize skin they made, if they set one.
-        val prize = if (reward.day == 7) cur.customCharacters.firstOrNull { it.asPrize && !it.unlocked } else null
-        val updated = cur.copy(
-            gems = cur.gems + reward.gems,
-            crowns = cur.crowns + reward.crowns,
-            skins = if (prize == null) bonusSkins else cur.skins,
-            customCharacters = if (prize == null) cur.customCharacters else {
-                cur.customCharacters.map { if (it.id == prize.id) it.copy(unlocked = true) else it }
-            },
-            dailyStreak = newStreak,
-            lastClaimEpochDay = today
-        )
+        val reward = requireNotNull(claim.reward)
         audio.sfxDailyReward()
         onVibrate(45L)
         _uiState.update {
             it.copy(
                 dailyClaimable = false,
-                dailyNextDayIndex = dayIdx,
+                dailyNextDayIndex = reward.day - 1,
                 dailyOpen = false
             )
         }
-        updateSaveAndSync(updated)
+        updateSaveAndSync(claim.save)
         val bonusSuffix = when {
-            prize != null -> " + prize skin ${prize.name}!"
+            claim.prizeCharacterName != null -> " + prize skin ${claim.prizeCharacterName}!"
             reward.bonusSkinId != null -> " + Gold Puff!"
             else -> ""
         }
