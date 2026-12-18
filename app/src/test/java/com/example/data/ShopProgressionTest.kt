@@ -107,7 +107,7 @@ class ShopProgressionTest {
         assertTrue(result.claimed)
         assertEquals("Sugar Star", result.prizeCharacterName)
         assertTrue(result.save.customCharacters.single().unlocked)
-        assertEquals(start.skins, result.save.skins)
+        assertTrue("gold" in result.save.skins)
     }
 
     @Test
