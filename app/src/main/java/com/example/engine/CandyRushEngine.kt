@@ -302,7 +302,7 @@ internal fun coinLaneAvoidingObstacles(
 internal fun chooseBranchRouteIndex(
     desiredX: Float,
     plan: BranchRoutePlan,
-    laneCenters: List<Float>
+    laneCenters: FloatArray
 ): Int {
     require(laneCenters.size > plan.blockedLaneIndex)
     return plan.openLaneIndices.indices.minByOrNull { routeIndex ->
