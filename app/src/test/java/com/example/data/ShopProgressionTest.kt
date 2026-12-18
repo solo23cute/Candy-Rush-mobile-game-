@@ -164,11 +164,11 @@ class ShopProgressionTest {
     @Test
     fun shopPurchasesDeductOnceAcrossEveryCategoryAndEquipImmediately() {
         val categories = listOf(
-            ShopCategory.SKIN to "mint_skin",
-            ShopCategory.TRAIL to "rainbow_trail",
-            ShopCategory.SKY to "sunset_sky",
-            ShopCategory.COIN to "jelly_coin",
-            ShopCategory.GEM to "crystal_gem"
+            ShopCategory.SKIN to "cotton",
+            ShopCategory.TRAIL to "sprinkle",
+            ShopCategory.SKY to "sunset",
+            ShopCategory.COIN to "heart",
+            ShopCategory.GEM to "diamond"
         )
         categories.forEach { (category, id) ->
             val start = SaveData(gems = 100)
@@ -214,7 +214,7 @@ class ShopProgressionTest {
             ShopCategory.GEM
         )
         categories.forEachIndexed { index, category ->
-            val result = start.purchaseShopItem(category, "locked_$index", 5)
+            val result = start.purchaseShopItem(category, listOf("galaxy", "sprinkle", "sunset", "heart", "diamond")[index], 5)
             assertFalse("$category should reject an unaffordable purchase", result.success)
             assertFalse("$category should not report a purchase", result.purchased)
             assertEquals("$category should preserve the original save", start, result.save)
@@ -225,16 +225,16 @@ class ShopProgressionTest {
     fun ownedItemsCanBeEquippedWithoutChargingAgain() {
         val start = SaveData(
             gems = 23,
-            skins = listOf("puff", "mint_skin"),
-            trails = listOf("none", "rainbow_trail"),
+            skins = listOf("puff", "cotton"),
+            trails = listOf("none", "sprinkle"),
             world = listOf("sky:sunset_sky", "coin:jelly_coin", "gem:crystal_gem")
         )
         val items = listOf(
-            ShopCategory.SKIN to "mint_skin",
-            ShopCategory.TRAIL to "rainbow_trail",
-            ShopCategory.SKY to "sunset_sky",
-            ShopCategory.COIN to "jelly_coin",
-            ShopCategory.GEM to "crystal_gem"
+            ShopCategory.SKIN to "cotton",
+            ShopCategory.TRAIL to "sprinkle",
+            ShopCategory.SKY to "sunset",
+            ShopCategory.COIN to "heart",
+            ShopCategory.GEM to "diamond"
         )
         items.forEach { (category, id) ->
             val result = start.purchaseShopItem(category, id, 999)
