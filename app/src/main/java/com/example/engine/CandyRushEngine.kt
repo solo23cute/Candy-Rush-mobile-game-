@@ -439,6 +439,21 @@ internal fun branchRoutePlayerX(
         .coerceIn(-PhysicsConfig.STEER_LIMIT, PhysicsConfig.STEER_LIMIT)
 }
 
+/** Keep at least one full runner lane clear after each obstacle is proposed. */
+internal fun hasSafeRunnerLane(
+    laneCenters: FloatArray,
+    blockers: List<Pair<Float, Float>>,
+    candidate: Pair<Float, Float>? = null
+): Boolean {
+    val occupied = if (candidate == null) blockers else blockers + candidate
+    val runnerClearance = PhysicsConfig.BALL_R * 0.9f + 0.2f
+    return laneCenters.any { laneX ->
+        occupied.none { (blockerX, radius) ->
+            abs(laneX - blockerX) <= radius + runnerClearance
+        }
+    }
+}
+
 /** Shared world-space collision check for the runner and track objects. */
 internal fun runnerCollisionOverlaps(
     playerX: Float,
@@ -4325,6 +4340,8 @@ class CandyRushEngine(
                 if (abs(candidate) > PhysicsConfig.SPAWN_MARGIN) continue
                 if (blockers.any { abs(it.first - candidate) <= PhysicsConfig.SPAWN_GAP }) continue
                 if (avoidX != null && abs(avoidX - candidate) <= 3f) continue
+                // Use the largest regular obstacle radius so the fallback lane stays genuinely traversable.
+                if (!hasSafeRunnerLane(PhysicsConfig.RUNNER_LANE_CENTERS, blockers, candidate to 1.72f)) continue
                 return candidate
             }
         }
@@ -4332,6 +4349,7 @@ class CandyRushEngine(
             val x = rand(-PhysicsConfig.SPAWN_MARGIN, PhysicsConfig.SPAWN_MARGIN)
             if (blockers.any { abs(it.first - x) <= PhysicsConfig.SPAWN_GAP }) continue
             if (avoidX != null && abs(avoidX - x) <= 3f) continue
+            if (!hasSafeRunnerLane(PhysicsConfig.RUNNER_LANE_CENTERS, blockers, x to 1.72f)) continue
             return x
         }
         return null

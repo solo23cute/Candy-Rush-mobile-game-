@@ -7,6 +7,31 @@ import org.junit.Test
 
 class LevelDesignProfileTest {
     @Test
+    fun obstacleSpawnGuardKeepsAtLeastOneRunnerLaneOpen() {
+        val lanes = PhysicsConfig.RUNNER_LANE_CENTERS
+        assertTrue(hasSafeRunnerLane(lanes, emptyList()))
+
+        val blockers = lanes.dropLast(1).map { it to 1.72f }
+        assertTrue("One lane should remain traversable", hasSafeRunnerLane(lanes, blockers))
+        assertTrue(
+            "A proposed obstacle must not close the final safe lane",
+            !hasSafeRunnerLane(lanes, blockers, lanes.last() to 1.72f)
+        )
+    }
+
+    @Test
+    fun obstacleSpawnGuardAccountsForLargeAndOffsetBlockers() {
+        val lanes = PhysicsConfig.RUNNER_LANE_CENTERS
+        val bossLane = lanes[0] to 2.35f
+        val centerBlocker = 0f to 1.72f
+        assertTrue(hasSafeRunnerLane(lanes, listOf(bossLane, centerBlocker)))
+        val remaining = lanes.filter { lane ->
+            lane != lanes[0] && kotlin.math.abs(lane) > 1.72f + PhysicsConfig.BALL_R * 0.9f + 0.2f
+        }
+        assertTrue("Test setup should retain outer safe lanes", remaining.isNotEmpty())
+    }
+
+    @Test
     fun everyRunnerArchetypeAppearsAcrossAFullLevelCycle() {
         val profiles = (0 until 28).map { segment -> levelDesignProfile(0, segment * 4) }
         assertEquals(LevelDesignArchetype.entries.toSet(), profiles.map { it.archetype }.toSet())
