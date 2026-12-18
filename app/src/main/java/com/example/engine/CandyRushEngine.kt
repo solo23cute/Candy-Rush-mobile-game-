@@ -1405,16 +1405,22 @@ class CandyRushEngine(
     private fun branchPathSteeringTarget(rawTargetX: Float): Float? {
         val levelIndex = save.currentLevel().index
         val laneCenters = PhysicsConfig.RUNNER_LANE_CENTERS
-        val branch = segments.asSequence().mapNotNull { seg ->
+        var branchSegment: TrackSegment? = null
+        var branchSegmentIndex = -1
+        var branchPlan: BranchRoutePlan? = null
+        for (seg in segments) {
             val segmentIndex = ((-seg.z) / PhysicsConfig.SEG_LEN).roundToInt()
-            val plan = createBranchRoutePlan(levelIndex, segmentIndex, laneCenters.size)
-                ?: return@mapNotNull null
-            val progress = ((seg.z + 9f - ballZ) / 18f)
-            if (progress !in 0f..1f) return@mapNotNull null
-            Triple(seg, segmentIndex, plan)
-        }.firstOrNull()
+            val plan = createBranchRoutePlan(levelIndex, segmentIndex, laneCenters.size) ?: continue
+            val progress = (seg.z + 9f - ballZ) / 18f
+            if (progress in 0f..1f) {
+                branchSegment = seg
+                branchSegmentIndex = segmentIndex
+                branchPlan = plan
+                break
+            }
+        }
 
-        if (branch == null) {
+        if (branchSegment == null || branchPlan == null) {
             if (activeBranchSegmentZ != null) {
                 // Rebase normal steering at the branch exit to avoid a lateral snap.
                 targetX = if (fingerOn) ballX else (ballX + tiltX * PhysicsConfig.STEER_LIMIT)
@@ -1424,7 +1430,9 @@ class CandyRushEngine(
             return null
         }
 
-        val (segment, segmentIndex, plan) = branch
+        val segment = branchSegment
+        val segmentIndex = branchSegmentIndex
+        val plan = branchPlan
         if (activeBranchSegmentZ != segment.z || activeBranchLevelIndex != levelIndex ||
             activeBranchSegmentIndex != segmentIndex) {
             activeBranchSegmentZ = segment.z
