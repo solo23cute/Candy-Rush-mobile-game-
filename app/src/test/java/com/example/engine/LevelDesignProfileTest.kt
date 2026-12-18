@@ -36,7 +36,7 @@ class LevelDesignProfileTest {
                     count = 7 + profile.trailCountBonus,
                     jumpHeightScale = profile.jumpHeightScale
                 )
-                assertTrue(points.size in 7..8)
+                assertTrue(points.size in 7..9)
                 assertTrue(points.all { it.x in -PhysicsConfig.HALF_W..PhysicsConfig.HALF_W })
                 assertTrue(points.all { it.y in 0.9f..4.3f })
                 assertTrue(points.all { it.z in -7f..7f })
@@ -79,11 +79,89 @@ class LevelDesignProfileTest {
     }
 
     @Test
+    fun movingGateSweepsWithinItsConfiguredLaneBounds() {
+        val base = 3.2f
+        val amplitude = 1.65f
+        assertEquals(base, movingObstacleX(base, 0f, amplitude), 0.0001f)
+        assertEquals(base + amplitude, movingObstacleX(base, (Math.PI / 2.0).toFloat(), amplitude), 0.0001f)
+        assertEquals(base - amplitude, movingObstacleX(base, (Math.PI * 1.5).toFloat(), amplitude), 0.0001f)
+    }
+
+    @Test
+    fun movingGateCollisionUsesItsAnimatedWorldPosition() {
+        val baseX = 2.8f
+        val amplitude = 1.65f
+        val movedX = movingObstacleX(baseX, (Math.PI / 2.0).toFloat(), amplitude)
+        assertTrue(runnerCollisionOverlaps(4.45f, -8f, movedX, -8f, 1.2f))
+        assertTrue(!runnerCollisionOverlaps(4.45f, -8f, baseX, -8f, 1.2f))
+    }
+
+    @Test
+    fun traversalArchetypesSpawnTheirMatchingPlayableBoosters() {
+        assertEquals(BoosterKind.PAD, levelTraversalBoosterKind(LevelDesignArchetype.MOVING_GATE))
+        assertEquals(BoosterKind.RAMP, levelTraversalBoosterKind(LevelDesignArchetype.PLATFORM_HOP))
+        assertEquals(BoosterKind.SUGAR_RAIL, levelTraversalBoosterKind(LevelDesignArchetype.WINDING_RUSH))
+        assertEquals(BoosterKind.BOUNCY, levelTraversalBoosterKind(LevelDesignArchetype.SECRET_SWEEP))
+        assertTrue(levelTraversalBoosterKind(LevelDesignArchetype.SLALOM) == null)
+    }
+
+    @Test
+    fun newArchetypesProduceDistinctObstacleLaneRhythms() {
+        val laneCount = PhysicsConfig.RUNNER_LANE_CENTERS.size
+        val archetypes = listOf(
+            LevelDesignArchetype.MOVING_GATE,
+            LevelDesignArchetype.PLATFORM_HOP,
+            LevelDesignArchetype.WINDING_RUSH,
+            LevelDesignArchetype.SECRET_SWEEP
+        )
+        val rhythms = archetypes.map { archetype ->
+            (0..5).map { obstacle ->
+                preferredObstacleLaneIndex(archetype, 37, 28, obstacle, laneCount)
+            }
+        }
+        assertTrue(rhythms.distinct().size >= 3)
+        assertTrue(rhythms.all { rhythm -> rhythm.all { it in 0 until laneCount } })
+    }
+
+    @Test
+    fun newCollectiblePatternIdsDoNotWrapIntoTheOriginalTenPatterns() {
+        val lanes = PhysicsConfig.RUNNER_LANE_CENTERS.toList()
+        for (pattern in 10..13) {
+            val expanded = buildCoinTrail(lanes, pattern, phase = 0.73f, count = 9)
+            val wrapped = buildCoinTrail(lanes, pattern - 10, phase = 0.73f, count = 9)
+            assertTrue("Pattern $pattern must have its own lane formation", expanded.map { it.x } != wrapped.map { it.x })
+        }
+    }
+
+    @Test
+    fun newGatePlatformWindingAndSecretPatternsStayPlayableAndDistinct() {
+        val lanes = PhysicsConfig.RUNNER_LANE_CENTERS.toList()
+        val patterns = (10..13).map { buildCoinTrail(lanes, it, phase = 0.7f, count = 10) }
+        assertTrue(patterns.all { points ->
+            points.size == 10 && points.all {
+                it.x in -PhysicsConfig.HALF_W..PhysicsConfig.HALF_W &&
+                    it.y in 0.9f..4.3f && it.z in -7f..7f
+            }
+        })
+        assertTrue(patterns.map { points -> points.map { it.x }.distinct().size }.distinct().size >= 2)
+        assertTrue(patterns.map { points -> points.maxOf { it.y } }.distinct().size >= 2)
+        for (archetype in LevelDesignArchetype.entries) {
+            val profile = levelDesignProfile(42, archetype.ordinal * 4)
+            assertTrue(profile.coinPattern in 0..13)
+        }
+    }
+
+    @Test
     fun expandedRiskAndJumpPatternsStayOnRoadAndOfferDistinctHeights() {
         val lanes = PhysicsConfig.RUNNER_LANE_CENTERS.toList()
         val patterns = (7..9).map { buildCoinTrail(lanes, it, phase = 0.4f, count = 9) }
         assertTrue(patterns.all { points -> points.size == 9 && points.all { it.x in -PhysicsConfig.HALF_W..PhysicsConfig.HALF_W } })
         assertTrue(patterns.all { points -> points.all { it.y in 0.9f..4.3f && it.z in -7f..7f } })
         assertTrue(patterns.map { points -> points.maxOf { it.y } }.distinct().size >= 2)
+        assertTrue("Risk/reward trail must alternate its outer lanes",
+            patterns[0].zipWithNext().all { (a, b) -> a.x != b.x })
+        assertTrue("Low/high mix must visit multiple lanes", patterns[1].map { it.x }.distinct().size >= 3)
+        assertTrue("Double-jump trail must use its three-stage lane sequence",
+            patterns[2].map { it.x }.distinct().size >= 3)
     }
 }

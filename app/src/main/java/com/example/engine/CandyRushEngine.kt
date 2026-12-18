@@ -156,14 +156,18 @@ enum class SceneryKind {
 
 data class ObstacleObj(
     val kind: ObstacleKind,
-    val x: Float,
+    var x: Float,
     val z: Float,
     val hitRadius: Float,
     val top: Float,
     val variant: Int = 0,
     var rotY: Float = 0f,
     var spinZ: Float = 0f,
-    var cleared: Boolean = false
+    var cleared: Boolean = false,
+    val baseX: Float = x,
+    val movementAmplitude: Float = 0f,
+    val movementSpeed: Float = 0f,
+    var movementPhase: Float = 0f
 )
 
 data class BoosterObj(
@@ -208,7 +212,20 @@ class TrackSegment(var z: Float) {
 /** Reusable gameplay archetypes keep long level runs varied without changing the core controls. */
 internal enum class LevelDesignArchetype {
     SLALOM, JUMP_ARC, FULL_LANE_SWEEP, SIDE_SWITCH, CURVED_WEAVE, DOUBLE_DASH, CENTER_REWARD,
-    RISK_REWARD, LOW_HIGH_MIX, DOUBLE_JUMP
+    RISK_REWARD, LOW_HIGH_MIX, DOUBLE_JUMP, MOVING_GATE, PLATFORM_HOP, WINDING_RUSH, SECRET_SWEEP
+}
+
+internal fun levelTraversalBoosterKind(archetype: LevelDesignArchetype): BoosterKind? = when (archetype) {
+    LevelDesignArchetype.MOVING_GATE -> BoosterKind.PAD
+    LevelDesignArchetype.PLATFORM_HOP -> BoosterKind.RAMP
+    LevelDesignArchetype.WINDING_RUSH -> BoosterKind.SUGAR_RAIL
+    LevelDesignArchetype.SECRET_SWEEP -> BoosterKind.BOUNCY
+    else -> null
+}
+
+internal fun movingObstacleX(baseX: Float, phase: Float, amplitude: Float): Float {
+    require(amplitude >= 0f)
+    return baseX + kotlin.math.sin(phase) * amplitude
 }
 
 internal fun preferredObstacleLaneIndex(
@@ -242,6 +259,14 @@ internal fun preferredObstacleLaneIndex(
             Math.floorMod(mid + if ((segmentIndex / 4 + obstacleIndex) % 2 == 0) -1 else 1, laneCount)
         LevelDesignArchetype.DOUBLE_JUMP ->
             Math.floorMod(levelIndex + segmentIndex / 8 + obstacleIndex * 3, laneCount)
+        LevelDesignArchetype.MOVING_GATE ->
+            Math.floorMod(mid + if ((segmentIndex / 3 + obstacleIndex) % 2 == 0) -1 else 1, laneCount)
+        LevelDesignArchetype.PLATFORM_HOP ->
+            Math.floorMod(levelIndex * 2 + segmentIndex / 6 + obstacleIndex * 2, laneCount)
+        LevelDesignArchetype.WINDING_RUSH ->
+            (mid + kotlin.math.round(kotlin.math.sin((segmentIndex * 0.31f) + obstacleIndex * 1.7f) * (mid - 1)).toInt()).coerceIn(0, laneCount - 1)
+        LevelDesignArchetype.SECRET_SWEEP ->
+            Math.floorMod(if (obstacleIndex % 2 == 0) 1 else laneCount - 2 + segmentIndex / 12, laneCount)
     }
 }
 
@@ -266,6 +291,10 @@ internal fun levelDesignProfile(levelIndex: Int, segmentIndex: Int): LevelDesign
         LevelDesignArchetype.RISK_REWARD -> LevelDesignProfile(LevelDesignArchetype.RISK_REWARD, 7, 1.06f, 1)
         LevelDesignArchetype.LOW_HIGH_MIX -> LevelDesignProfile(LevelDesignArchetype.LOW_HIGH_MIX, 8, 1.02f, 1)
         LevelDesignArchetype.DOUBLE_JUMP -> LevelDesignProfile(LevelDesignArchetype.DOUBLE_JUMP, 9, 1.08f, 1)
+        LevelDesignArchetype.MOVING_GATE -> LevelDesignProfile(LevelDesignArchetype.MOVING_GATE, 10, 1.04f, 1)
+        LevelDesignArchetype.PLATFORM_HOP -> LevelDesignProfile(LevelDesignArchetype.PLATFORM_HOP, 11, 1.1f, 1)
+        LevelDesignArchetype.WINDING_RUSH -> LevelDesignProfile(LevelDesignArchetype.WINDING_RUSH, 12, 1.08f, 1)
+        LevelDesignArchetype.SECRET_SWEEP -> LevelDesignProfile(LevelDesignArchetype.SECRET_SWEEP, 13, 1.02f, 2)
     }
 }
 
@@ -301,7 +330,7 @@ internal fun buildCoinTrail(laneCenters: List<Float>, pattern: Int, phase: Float
     val mid = lanes / 2
     return (0 until count.coerceAtLeast(1)).map { index ->
         val t = index / (count - 1f).coerceAtLeast(1f)
-        val lane = when (Math.floorMod(pattern, 7)) {
+        val lane = when (Math.floorMod(pattern, 14)) {
             0 -> Math.floorMod(mid + if (index % 2 == 0) -(index + 1) / 2 else (index + 1) / 2, lanes)
             1 -> Math.floorMod(mid + index, lanes)
             2 -> Math.floorMod((t * (lanes - 1)).toInt(), lanes)
@@ -311,16 +340,24 @@ internal fun buildCoinTrail(laneCenters: List<Float>, pattern: Int, phase: Float
             7 -> if (index % 2 == 0) 1 else lanes - 2
             8 -> (mid + kotlin.math.round(kotlin.math.sin(index * 0.52f + phase) * (mid - 1)).toInt()).coerceIn(0, lanes - 1)
             9 -> Math.floorMod(mid + if (index % 3 == 0) -2 else if (index % 3 == 1) 2 else 0, lanes)
+            10 -> Math.floorMod(if (index % 2 == 0) 0 else lanes - 1, lanes)
+            11 -> Math.floorMod(mid + if (index % 4 < 2) -1 else 1, lanes)
+            12 -> Math.floorMod(mid + if (index % 3 == 0) -2 else if (index % 3 == 1) 0 else 2, lanes)
+            13 -> (mid + kotlin.math.round(kotlin.math.sin(index * 0.94f + phase * 1.7f) * (mid - 1)).toInt()).coerceIn(0, lanes - 1)
             else -> mid
         }
         val jumpArc = kotlin.math.sin(t * PI.toFloat())
-        val height = when (Math.floorMod(pattern, 10)) {
+        val height = when (Math.floorMod(pattern, 14)) {
             1, 5 -> 1.15f + jumpArc * 2.55f
             2 -> 1.05f + (index % 4) * 0.55f
             4 -> 1.2f + jumpArc * 1.25f
             7 -> 1.18f + jumpArc * 1.9f
             8 -> 1.12f + (index % 3) * 0.42f
             9 -> 1.15f + jumpArc * 1.6f
+            10 -> 1.1f + jumpArc * 2.1f
+            11 -> 1.0f + (index % 4) * 0.38f
+            12 -> 1.12f + jumpArc * 2.35f
+            13 -> 1.08f + (0.5f + 0.5f * kotlin.math.sin(index * 0.7f + phase)) * 1.25f
             else -> 1.08f + (index % 2) * 0.16f
         }
         CoinTrailPoint(laneCenters[lane], height * jumpHeightScale.coerceIn(0.9f, 1.12f), 7f - index * (14f / (count - 1f).coerceAtLeast(1f)))
@@ -2142,6 +2179,13 @@ class CandyRushEngine(
         for (seg in segments) {
             for (o in seg.obstacles) {
                 if (o.spinZ != 0f) o.rotY += o.spinZ * dt
+                if ((mode == GameMode.PLAYING || mode == GameMode.INTRO) &&
+                    o.movementAmplitude > 0f && o.movementSpeed > 0f
+                ) {
+                    o.movementPhase += dt * o.movementSpeed
+                    o.x = movingObstacleX(o.baseX, o.movementPhase, o.movementAmplitude)
+                        .coerceIn(-PhysicsConfig.SPAWN_MARGIN, PhysicsConfig.SPAWN_MARGIN)
+                }
             }
         }
     }
@@ -3534,6 +3578,17 @@ class CandyRushEngine(
             )
         }
 
+        // Each new traversal-focused archetype now carries a matching, functional track booster.
+        // The booster uses the same deterministic lane rhythm as the level's obstacle design.
+        levelTraversalBoosterKind(design.archetype)?.let { boosterKind ->
+            val boosterLane = preferredObstacleLaneIndex(
+                design.archetype, lv.index, segIndex, 0, laneOptions.size
+            )
+            seg.boosters.add(
+                BoosterObj(boosterKind, laneOptions[boosterLane], -4.5f, 1.0f)
+            )
+        }
+
         // Bonus-stage collectible formations: each style has a recognizable reward pattern.
         val bonusPickupStyle = GameCatalog.bonusLevelStyle(lv.index)
         when (bonusPickupStyle) {
@@ -4164,7 +4219,13 @@ class CandyRushEngine(
             )
             val x = freeSpot(blockers, avoidX, laneOptions[preferredLane]) ?: break
             val kind = pool[Random.nextInt(pool.size)]
-            val (hitR, top) = when (kind) {
+            // Moving Gate stages use a real sliding gate that sweeps laterally while approaching.
+            val obstacleKind = if (design.archetype == LevelDesignArchetype.MOVING_GATE && i == 0) {
+                ObstacleKind.BAR
+            } else {
+                kind
+            }
+            val (hitR, top) = when (obstacleKind) {
                 ObstacleKind.FENCE -> 1.72f to 1.9f
                 ObstacleKind.MACARON -> 1.02f to 1.7f
                 ObstacleKind.LOLLIPOP -> 0.95f to 3.8f
@@ -4188,7 +4249,7 @@ class CandyRushEngine(
                 ObstacleKind.CANDY_BOSS -> 2.35f to 5.4f
             }
             val oz = rand(-PhysicsConfig.SPAWN_Z_RANGE, PhysicsConfig.SPAWN_Z_RANGE)
-            val rotY = when (kind) {
+            val rotY = when (obstacleKind) {
                 ObstacleKind.MACARON -> rand(0f, PI.toFloat())
                 ObstacleKind.CHOCOLATE -> rand(-0.22f, 0.22f)
                 ObstacleKind.CLOUD -> rand(-0.3f, 0.3f)
@@ -4199,14 +4260,17 @@ class CandyRushEngine(
             val spinZ = if (kind == ObstacleKind.CITRUS || kind == ObstacleKind.PEPPERMINT) 1.6f else 0f
             seg.obstacles.add(
                 ObstacleObj(
-                    kind = kind,
+                    kind = obstacleKind,
                     x = x,
                     z = oz,
                     hitRadius = hitR,
                     top = top,
                     variant = Random.nextInt(3),
                     rotY = rotY,
-                    spinZ = spinZ
+                    spinZ = spinZ,
+                    movementAmplitude = if (design.archetype == LevelDesignArchetype.MOVING_GATE && i == 0) 1.65f else 0f,
+                    movementSpeed = if (design.archetype == LevelDesignArchetype.MOVING_GATE && i == 0) 1.35f else 0f,
+                    movementPhase = segIndex * 0.43f
                 )
             )
             blockers.add(x to hitR)
