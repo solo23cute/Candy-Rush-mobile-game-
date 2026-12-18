@@ -113,22 +113,35 @@ class BranchRoutePlanTest {
     }
 
     @Test
-    fun branchRewardTrailsStayOnTheRenderedFanOutDecks() {
-        for (targetX in PhysicsConfig.RUNNER_LANE_CENTERS.toList()) {
-            val first = branchRoutePickupX(targetX, 0)
-            val last = branchRoutePickupX(targetX, 6)
-            assertEquals(targetX * 0.88f / 6f, first, 0.0001f)
-            assertEquals(targetX * 0.88f * 5f / 6f, last, 0.0001f)
-            if (targetX < 0f) assertTrue(last < first)
-            if (targetX > 0f) assertTrue(last > first)
-            assertEquals(0f, branchRoutePickupX(targetX, -10) - first, 0.0001f)
-            assertEquals(0f, branchRoutePickupX(targetX, 99) - last, 0.0001f)
+    fun branchRewardTrailsUseTheSameCurvedCenterlineAsTheRenderedDeck() {
+        val lanes = PhysicsConfig.RUNNER_LANE_CENTERS
+        for (level in 0 until 80) {
+            for (segment in listOf(26, 44, 62, 80)) {
+                val plan = createBranchRoutePlan(level, segment)!!
+                for ((routeIndex, laneIndex) in plan.openLaneIndices.withIndex()) {
+                    val targetX = lanes[laneIndex]
+                    for (sample in 0..6) {
+                        val progress = 1f / 6f + sample / 9f
+                        assertEquals(
+                            branchRouteCenterX(targetX, progress, level, segment, routeIndex),
+                            branchRoutePickupX(targetX, sample, level, segment, routeIndex),
+                            0.0001f
+                        )
+                    }
+                    assertEquals(0f, branchRoutePickupX(targetX, -10, level, segment, routeIndex), 0.0001f)
+                    assertEquals(
+                        targetX * 0.88f,
+                        branchRoutePickupX(targetX, 99, level, segment, routeIndex),
+                        0.0001f
+                    )
+                }
+            }
         }
     }
 
     @Test
-    fun everyBranchRewardSampleAdvancesAlongItsDeckAndStaysInsideTheRoad() {
-        val laneX = PhysicsConfig.RUNNER_LANE_CENTERS.toList()
+    fun everyCurvedBranchRewardSampleStaysInsideItsRoadAndFollowsTheDeckSmoothly() {
+        val lanes = PhysicsConfig.RUNNER_LANE_CENTERS
         val deckHalfWidth = 1.26f
         val roadHalfWidth = PhysicsConfig.HALF_W
         val junctions = listOf(26, 44, 62, 80, 98, 116)
@@ -136,24 +149,20 @@ class BranchRoutePlanTest {
         for (level in 0 until 300) {
             for (segment in junctions) {
                 val plan = createBranchRoutePlan(level, segment)!!
-                for (laneIndex in plan.openLaneIndices) {
-                    val targetX = laneX[laneIndex]
-                    val samples = (0..6).map { branchRoutePickupX(targetX, it) }
-
-                    for (sample in samples) {
-                        assertTrue(
-                            "Level $level segment $segment reward deck leaves the road",
-                            abs(sample) + deckHalfWidth < roadHalfWidth
-                        )
+                for ((routeIndex, laneIndex) in plan.openLaneIndices.withIndex()) {
+                    val targetX = lanes[laneIndex]
+                    val samples = (0..6).map {
+                        branchRoutePickupX(targetX, it, level, segment, routeIndex)
                     }
-                    for (i in 1 until samples.size) {
-                        val direction = targetX.compareTo(0f)
-                        assertTrue(
-                            "Level $level segment $segment reward trail reverses direction",
-                            direction * (samples[i] - samples[i - 1]) >= -0.0001f
-                        )
-                    }
-                    assertEquals(targetX * 0.88f * 5f / 6f, samples.last(), 0.0001f)
+                    assertTrue(
+                        "Level $level segment $segment reward deck leaves the road",
+                        samples.all { abs(it) + deckHalfWidth < roadHalfWidth }
+                    )
+                    val steps = samples.zipWithNext { a, b -> abs(b - a) }
+                    assertTrue(
+                        "Level $level segment $segment reward trail must follow a smooth deck",
+                        steps.all { it < 0.75f }
+                    )
                 }
             }
         }
