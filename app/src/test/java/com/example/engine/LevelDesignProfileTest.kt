@@ -85,5 +85,10 @@ class LevelDesignProfileTest {
         assertTrue(patterns.all { points -> points.size == 9 && points.all { it.x in -PhysicsConfig.HALF_W..PhysicsConfig.HALF_W } })
         assertTrue(patterns.all { points -> points.all { it.y in 0.9f..4.3f && it.z in -7f..7f } })
         assertTrue(patterns.map { points -> points.maxOf { it.y } }.distinct().size >= 2)
+        assertTrue("Risk/reward trail must alternate its outer lanes",
+            patterns[0].zipWithNext().all { (a, b) -> a.x != b.x })
+        assertTrue("Low/high mix must visit multiple lanes", patterns[1].map { it.x }.distinct().size >= 3)
+        assertTrue("Double-jump trail must use its three-stage lane sequence",
+            patterns[2].map { it.x }.distinct().size >= 3)
     }
 }
