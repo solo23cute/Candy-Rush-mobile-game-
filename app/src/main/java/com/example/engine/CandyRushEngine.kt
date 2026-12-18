@@ -338,11 +338,17 @@ internal fun runnerCollisionOverlaps(
     return dx * dx + dz * dz < radius * radius
 }
 
-internal fun branchRoutePickupX(targetLaneX: Float, sampleIndex: Int): Float {
+internal fun branchRoutePickupX(
+    targetLaneX: Float,
+    sampleIndex: Int,
+    levelIndex: Int,
+    segmentIndex: Int,
+    routeIndex: Int
+): Float {
     val sample = sampleIndex.coerceIn(0, 6)
     // Pickups occupy z=+6..-6 while the rendered route deck spans z=+9..-9.
     val routeProgress = 1f / 6f + sample / 9f
-    return targetLaneX * 0.88f * routeProgress
+    return branchRouteCenterX(targetLaneX, routeProgress, levelIndex, segmentIndex, routeIndex)
 }
 
 /** Smooth, deterministic lateral bend shared by route-deck meshes and their pickups. */
