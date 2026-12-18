@@ -270,6 +270,40 @@ internal fun preferredObstacleLaneIndex(
     }
 }
 
+
+/**
+ * Depth choreography for multi-obstacle formations. Each archetype gets a distinct
+ * approach rhythm while keeping every obstacle inside the segment's spawn window.
+ */
+internal fun obstacleFormationDepthOffset(
+    archetype: LevelDesignArchetype,
+    obstacleIndex: Int,
+    obstacleCount: Int,
+    maxOffset: Float
+): Float {
+    require(obstacleCount in 1..3)
+    require(obstacleIndex in 0 until obstacleCount)
+    require(maxOffset >= 0f)
+    if (obstacleCount == 1) return 0f
+    val rhythm = when (archetype) {
+        LevelDesignArchetype.SLALOM -> floatArrayOf(-1f, 0f, 1f)
+        LevelDesignArchetype.JUMP_ARC -> floatArrayOf(0f, -1f, 1f)
+        LevelDesignArchetype.FULL_LANE_SWEEP -> floatArrayOf(-1f, 1f, 0f)
+        LevelDesignArchetype.SIDE_SWITCH -> floatArrayOf(-1f, 1f, 0f)
+        LevelDesignArchetype.CURVED_WEAVE -> floatArrayOf(0f, 1f, -1f)
+        LevelDesignArchetype.DOUBLE_DASH -> floatArrayOf(-0.72f, 0.72f, 0f)
+        LevelDesignArchetype.CENTER_REWARD -> floatArrayOf(0f, -1f, 1f)
+        LevelDesignArchetype.RISK_REWARD -> floatArrayOf(-1f, 1f, 0f)
+        LevelDesignArchetype.LOW_HIGH_MIX -> floatArrayOf(0f, 1f, -1f)
+        LevelDesignArchetype.DOUBLE_JUMP -> floatArrayOf(-1f, 0f, 1f)
+        LevelDesignArchetype.MOVING_GATE -> floatArrayOf(0f, -1f, 1f)
+        LevelDesignArchetype.PLATFORM_HOP -> floatArrayOf(-1f, 1f, 0f)
+        LevelDesignArchetype.WINDING_RUSH -> floatArrayOf(-1f, 0f, 1f)
+        LevelDesignArchetype.SECRET_SWEEP -> floatArrayOf(1f, -1f, 0f)
+    }
+    return rhythm[obstacleIndex] * maxOffset
+}
+
 internal data class LevelDesignProfile(
     val archetype: LevelDesignArchetype,
     val coinPattern: Int,
@@ -4294,7 +4328,18 @@ class CandyRushEngine(
                 ObstacleKind.JAWBREAKER -> 1.28f to 2.56f
                 ObstacleKind.CANDY_BOSS -> 2.35f to 5.4f
             }
-            val oz = rand(-PhysicsConfig.SPAWN_Z_RANGE, PhysicsConfig.SPAWN_Z_RANGE)
+            // Single hazards keep their full randomized depth. Multi-hazard groups use
+            // authored archetype rhythms with small jitter, never leaving the spawn window.
+            val oz = if (obstacleCount == 1) {
+                rand(-PhysicsConfig.SPAWN_Z_RANGE, PhysicsConfig.SPAWN_Z_RANGE)
+            } else {
+                rand(-0.4f, 0.4f) + obstacleFormationDepthOffset(
+                    design.archetype,
+                    i,
+                    obstacleCount,
+                    PhysicsConfig.SPAWN_Z_RANGE - 0.4f
+                )
+            }
             val rotY = when (obstacleKind) {
                 ObstacleKind.MACARON -> rand(0f, PI.toFloat())
                 ObstacleKind.CHOCOLATE -> rand(-0.22f, 0.22f)
