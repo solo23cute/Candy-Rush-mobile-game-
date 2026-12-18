@@ -1149,6 +1149,149 @@ object GameCatalog {
             sponge = 0xFF5A48A0.toInt(), spongeLight = 0xFFA8C8FF.toInt(), spongeDark = 0xFF1A1040.toInt(),
             skyTint = 0xFF120A30.toInt(), rail = 0xFFFFD870.toInt(), hurdle = 0xFF70E8FF.toInt(),
             grav = 0.8f, jump = 1.2f
+        ),
+        BiomeTheme(
+            name = "Castle City",
+            fogColor = 0xFFE8D8F0.toInt(),
+            waterColor = 0xFFB8A0D8.toInt(),
+            grassBase = 0xFFF0E8F8.toInt(),
+            stripeColor = 0x33FFFFFF,
+            sprinkles = listOf(0xFFFFFFFF.toInt(), 0xFFD8A0F0.toInt(), 0xFFFFD166.toInt(), 0xFF9BE8FF.toInt(), 0xFFC7A6FF.toInt()),
+            sponge = 0xFF9A7AC8.toInt(), spongeLight = 0xFFB89AE0.toInt(), spongeDark = 0xFF6A4A98.toInt(),
+            skyTint = 0xFFD8C8F0.toInt(), rail = 0xFFC7A6FF.toInt(), hurdle = 0xFFFFD166.toInt(),
+            grav = 0.94f, jump = 1.07f
+        ),
+        BiomeTheme(
+            name = "Sea Shell Shores",
+            fogColor = 0xFFC8F0FF.toInt(),
+            waterColor = 0xFF3FB8D8.toInt(),
+            grassBase = 0xFFF2E0C8.toInt(),
+            stripeColor = 0x22FFFFFF,
+            sprinkles = listOf(0xFFFFB3E6.toInt(), 0xFFFF8A80.toInt(), 0xFF8AF0FF.toInt(), 0xFFFFFFFF.toInt(), 0xFFFFD166.toInt()),
+            sponge = 0xFFE8C8A0.toInt(), spongeLight = 0xFFFFE2BC.toInt(), spongeDark = 0xFFC89878.toInt(),
+            skyTint = 0xFF9BE4FA.toInt(), rail = 0xFFFF8FB8.toInt(), hurdle = 0xFF8A5A32.toInt(),
+            grav = 0.94f, jump = 1.07f
+        ),
+        BiomeTheme(
+            name = "Volcano Smores",
+            fogColor = 0xFFFFB8A0.toInt(),
+            waterColor = 0xFFFF6A10.toInt(),
+            grassBase = 0xFF5A3A2A.toInt(),
+            stripeColor = 0x22FFFFFF,
+            sprinkles = listOf(0xFFFFFFFF.toInt(), 0xFFFF8FB8.toInt(), 0xFFFFD166.toInt(), 0xFF8FE8FF.toInt(), 0xFFC7A6FF.toInt()),
+            sponge = 0xFF8A5A32.toInt(), spongeLight = 0xFFB07A44.toInt(), spongeDark = 0xFF5A3A22.toInt(),
+            skyTint = 0xFFFFC8B8.toInt(), rail = 0xFF5A3A2A.toInt(), hurdle = 0xFFFF6FA8.toInt(),
+            grav = 0.94f, jump = 1.07f
+        ),
+        BiomeTheme(
+            name = "Retro Candy",
+            fogColor = 0xFF2A1F5C.toInt(),
+            waterColor = 0xFF5AD8FF.toInt(),
+            grassBase = 0xFF3A2F7A.toInt(),
+            stripeColor = 0x33FFFFFF,
+            sprinkles = listOf(0xFF66F0FF.toInt(), 0xFFFF7AE6.toInt(), 0xFFFFD84D.toInt(), 0xFF9D6BFF.toInt(), 0xFFFFFFFF.toInt()),
+            sponge = 0xFF2E2470.toInt(), spongeLight = 0xFF5A4AAA.toInt(), spongeDark = 0xFF1A1440.toInt(),
+            skyTint = 0xFF4A3AAA.toInt(), rail = 0xFF66F0FF.toInt(), hurdle = 0xFFFF7AE6.toInt(),
+            grav = 0.92f, jump = 1.06f
+        ),
+        BiomeTheme(
+            name = "Christmas Candy",
+            fogColor = 0xFF17305C.toInt(),
+            waterColor = 0xFF9FC4E8.toInt(),
+            grassBase = 0xFFEAF3FF.toInt(),
+            stripeColor = 0x22FFFFFF,
+            sprinkles = listOf(0xFFFFFFFF.toInt(), 0xFFE62B47.toInt(), 0xFFFFD166.toInt(), 0xFF8CFFB0.toInt(), 0xFFFF8FB8.toInt()),
+            sponge = 0xFF5A3A28.toInt(), spongeLight = 0xFF7A5238.toInt(), spongeDark = 0xFF3E2618.toInt(),
+            skyTint = 0xFF23457A.toInt(), rail = 0xFFE62B47.toInt(), hurdle = 0xFFFF5A5A.toInt(),
+            grav = 0.94f, jump = 1.06f
+        ),
+        BiomeTheme(
+            name = "Breakfast Forest",
+            fogColor = 0xFFFFE0A8.toInt(),
+            waterColor = 0xFFB5651D.toInt(),
+            grassBase = 0xFFE8A83E.toInt(),
+            stripeColor = 0x22FFFFFF,
+            sprinkles = listOf(0xFFE8B84D.toInt(), 0xFFB5651D.toInt(), 0xFFFFF0B8.toInt(), 0xFFE06A2B.toInt(), 0xFF4D5CC8.toInt()),
+            sponge = 0xFFC98A3E.toInt(), spongeLight = 0xFFE2A858.toInt(), spongeDark = 0xFF94581E.toInt(),
+            skyTint = 0xFFFFDCA0.toInt(), rail = 0xFFFF6A3D.toInt(), hurdle = 0xFF8A5526.toInt(),
+            grav = 0.94f, jump = 1.06f
+        ),
+        BiomeTheme(
+            name = "Candy Castle Run",
+            fogColor = 0xFFF0D8F0.toInt(),
+            waterColor = 0xFFB890D8.toInt(),
+            grassBase = 0xFFF8E8F8.toInt(),
+            stripeColor = 0x33FFFFFF,
+            sprinkles = listOf(0xFFFFFFFF.toInt(), 0xFFFFD166.toInt(), 0xFF9BE8FF.toInt(), 0xFFC7A6FF.toInt(), 0xFFFF7AB8.toInt()),
+            sponge = 0xFFA878C8.toInt(), spongeLight = 0xFFC89AE0.toInt(), spongeDark = 0xFF784A98.toInt(),
+            skyTint = 0xFFE8D0F0.toInt(), rail = 0xFFC7A6FF.toInt(), hurdle = 0xFFFF7AB8.toInt(),
+            grav = 0.94f, jump = 1.07f
+        ),
+        BiomeTheme(
+            name = "Underwater Castle",
+            fogColor = 0xFFB8F0FF.toInt(),
+            waterColor = 0xFF2FC8E8.toInt(),
+            grassBase = 0xFF7FE0F0.toInt(),
+            stripeColor = 0x33FFFFFF,
+            sprinkles = listOf(0xFFFFB3E6.toInt(), 0xFFFF8A80.toInt(), 0xFF8AF0FF.toInt(), 0xFFFFFFFF.toInt(), 0xFFFFD166.toInt()),
+            sponge = 0xFF4AA8C8.toInt(), spongeLight = 0xFF7FD8E8.toInt(), spongeDark = 0xFF2A78A0.toInt(),
+            skyTint = 0xFF8ADCF5.toInt(), rail = 0xFFFFB3E6.toInt(), hurdle = 0xFFFF8A80.toInt(),
+            grav = 0.85f, jump = 1.1f
+        ),
+        BiomeTheme(
+            name = "Candy Cat Castle",
+            fogColor = 0xFFF7C6E0.toInt(),
+            waterColor = 0xFFBDE0FE.toInt(),
+            grassBase = 0xFFB9F5CE.toInt(),
+            stripeColor = 0x33FFFFFF,
+            sprinkles = listOf(0xFFFFFFFF.toInt(), 0xFFFF2A6D.toInt(), 0xFFFFD166.toInt(), 0xFF06D6A0.toInt(), 0xFF4CC9F0.toInt(), 0xFFFF70A6.toInt()),
+            sponge = 0xFF9C5632.toInt(), spongeLight = 0xFFBD7A50.toInt(), spongeDark = 0xFF6B3418.toInt(),
+            skyTint = 0xFFBDE0FE.toInt(), rail = 0xFFFF70A6.toInt(), hurdle = 0xFFFFD166.toInt(),
+            grav = 0.94f, jump = 1.07f
+        ),
+        BiomeTheme(
+            name = "Sewing Craft",
+            fogColor = 0xFFFFF3E0.toInt(),
+            waterColor = 0xFFFFC77A.toInt(),
+            grassBase = 0xFFFFF3E0.toInt(),
+            stripeColor = 0x33FFFFFF,
+            sprinkles = listOf(0xFFFFFFFF.toInt(), 0xFFFFB347.toInt(), 0xFFFF6FA8.toInt(), 0xFF8FE3FF.toInt(), 0xFFB8FF8A.toInt()),
+            sponge = 0xFFD8A060.toInt(), spongeLight = 0xFFEEC28A.toInt(), spongeDark = 0xFF8C5A30.toInt(),
+            skyTint = 0xFFFFD9B0.toInt(), rail = 0xFFFFE08A.toInt(), hurdle = 0xFFFF8F6B.toInt(),
+            grav = 0.9f, jump = 1.07f
+        ),
+        BiomeTheme(
+            name = "Floating Library",
+            fogColor = 0xFFE9D5FF.toInt(),
+            waterColor = 0xFF9BE8FF.toInt(),
+            grassBase = 0xFFCDEFFF.toInt(),
+            stripeColor = 0x33FFFFFF,
+            sprinkles = listOf(0xFFFFFFFF.toInt(), 0xFFFFB6D9.toInt(), 0xFFFFE9C6.toInt(), 0xFFD6F7E8.toInt(), 0xFFD4ECFF.toInt(), 0xFFEAD4FF.toInt()),
+            sponge = 0xFF7A5AA8.toInt(), spongeLight = 0xFF9C7BC9.toInt(), spongeDark = 0xFF5A3F80.toInt(),
+            skyTint = 0xFFF7D9FF.toInt(), rail = 0xFFFFD1E6.toInt(), hurdle = 0xFFA78BFA.toInt(),
+            grav = 0.96f, jump = 1.10f
+        ),
+        BiomeTheme(
+            name = "Origami Garden",
+            fogColor = 0xFFC8E8FF.toInt(),
+            waterColor = 0xFF8FD8FF.toInt(),
+            grassBase = 0xFFBFE8FF.toInt(),
+            stripeColor = 0x22FFFFFF,
+            sprinkles = listOf(0xFFFF9EC4.toInt(), 0xFF9FDCFF.toInt(), 0xFFFFE08A.toInt(), 0xFFFFFFFF.toInt(), 0xFFC7A6FF.toInt()),
+            sponge = 0xFF8FB8E8.toInt(), spongeLight = 0xFFB8D8F8.toInt(), spongeDark = 0xFF6A96C8.toInt(),
+            skyTint = 0xFF7CC8FF.toInt(), rail = 0xFFE8C070.toInt(), hurdle = 0xFFFF8FC4.toInt(),
+            grav = 0.94f, jump = 1.07f
+        ),
+        BiomeTheme(
+            name = "Toy Workshop",
+            fogColor = 0xFFFFE0B8.toInt(),
+            waterColor = 0xFFFFC48A.toInt(),
+            grassBase = 0xFFD8B88A.toInt(),
+            stripeColor = 0x22FFFFFF,
+            sprinkles = listOf(0xFFFFE08A.toInt(), 0xFF58D8FF.toInt(), 0xFFFFB86A.toInt(), 0xFFFFFFFF.toInt(), 0xFFB07CFF.toInt()),
+            sponge = 0xFFC8A878.toInt(), spongeLight = 0xFFE8D0A0.toInt(), spongeDark = 0xFF9A7A50.toInt(),
+            skyTint = 0xFFFFD2A0.toInt(), rail = 0xFFE8C078.toInt(), hurdle = 0xFF58D8FF.toInt(),
+            grav = 0.94f, jump = 1.07f
         )
     )
 
@@ -1238,6 +1381,12 @@ object GameCatalog {
     const val NEW_SETS3_FIRST_INDEX = 504
     const val NEW_SETS3_COUNT = 5
     const val NEW_SETS3_THEME_FIRST = 76
+    const val NEW_SETS4_FIRST_INDEX = 554
+    const val NEW_SETS4_COUNT = 6
+    const val NEW_SETS4_THEME_FIRST = 81
+    const val NEW_SETS5_FIRST_INDEX = 614
+    const val NEW_SETS5_COUNT = 7
+    const val NEW_SETS5_THEME_FIRST = 87
 
     /** True for the picture levels: Ice Cream, Boba, Marshmallow, Crystal Cave, Gingerbread Aurora, Neon Candy Arcade, Gummy Jungle, Churro Canyon, Pancake Hills, Cotton Candy Carnival, Candy Cove Boardwalk, Donut Factory, Patisserie City, Frost Crystal Grotto, Cloud Kingdom, Glowing Mushroom Grove, Rainbow Crystal Falls, Starlight Dreamland and Celestial Guardian Temple. */
     fun isPictureTheme(index: Int): Boolean = index in ICE_CREAM_THEME_INDEX..CELESTIAL_TEMPLE_THEME_INDEX
@@ -1489,7 +1638,45 @@ object GameCatalog {
         "Violet Cave Run", "Crystal Bridge Leap", "Lantern Cavern Dash", "Glowing Gem Sprint", "Amethyst Arch Hop",
         "Cavern Falls Lane", "Prism Path Circuit", "Purple Crystal Dash", "Underground Bridge Run", "Violet Cavern Crown",
         "Ringed Planet Run", "Nebula Road Dash", "Comet Ring Leap", "Star Gear Sprint", "Orbit Bridge Hop",
-        "Asteroid Lane", "Galaxy Spiral Circuit", "Moon Crystal Dash", "Starlight Wheel Run", "Cosmic Ring Crown"
+        "Asteroid Lane", "Galaxy Spiral Circuit", "Moon Crystal Dash", "Starlight Wheel Run", "Cosmic Ring Crown",
+        "Castle Gate Run", "Turret Bridge Dash", "Moat Hop", "Royal Banner Sprint", "Throne Room Lane",
+        "Kingdom Wall Leap", "Crown Circuit", "Palace Path", "Royal Crown Run", "Castle Crown",
+        "Shell Shore Sprint", "Pearl Beach Hop", "Tide Pool Dash", "Conch Shell Lane", "Seashell Bridge Run",
+        "Ocean Wave Leap", "Coral Shore Circuit", "Starfish Beach Path", "Shell Crown Run", "Seashell Crown",
+        "Smore Camp Run", "Marshmallow Roast Dash", "Chocolate Lava Hop", "Graham Cracker Lane", "Volcano Ridge Sprint",
+        "Molten Smore Leap", "Toasted Marsh Circuit", "Cocoa Lava Path", "Smore Crown Run", "Volcano Crown",
+        "Retro Arcade Run", "Pixel Candy Dash", "8-Bit Lollipop Hop", "Neon Retro Lane", "Retro Stripe Sprint",
+        "Pixel Gumdrop Leap", "Arcade Candy Circuit", "Retro Crown Path", "Pixel Crown Run", "Retro Candy Crown",
+        "Christmas Tree Run", "Snowflake Dash", "Candy Cane Lane", "Holiday Wreath Hop", "Frosty Gift Sprint",
+        "Gingerbread House Leap", "Mistletoe Circuit", "Snow Globe Path", "Holiday Crown Run", "Christmas Crown",
+        "Pancake Forest Run", "Waffle Tree Dash", "Syrup Stream Hop", "Bacon Lane Sprint", "Egg Nest Leap",
+        "Toast Trail Circuit", "Cereal Bowl Path", "Butter Crown Run", "Breakfast Crown Run", "Forest Breakfast Crown",
+        "Castle Gate Dash", "Turret Run", "Moat Hop", "Royal Banner Sprint", "Throne Lane",
+        "Kingdom Wall Leap", "Crown Circuit", "Palace Path", "Royal Crown Run", "Castle Crown",
+        "Shell Shore Sprint", "Pearl Beach Hop", "Tide Pool Dash", "Conch Shell Lane", "Seashell Bridge Run",
+        "Ocean Wave Leap", "Coral Shore Circuit", "Starfish Beach Path", "Shell Crown Run", "Seashell Crown",
+        "Smore Camp Run", "Marshmallow Roast Dash", "Chocolate Lava Hop", "Graham Cracker Lane", "Volcano Ridge Sprint",
+        "Molten Smore Leap", "Toasted Marsh Circuit", "Cocoa Lava Path", "Smore Crown Run", "Volcano Crown",
+        "Retro Arcade Run", "Pixel Candy Dash", "8-Bit Lollipop Hop", "Neon Retro Lane", "Retro Stripe Sprint",
+        "Pixel Gumdrop Leap", "Arcade Candy Circuit", "Retro Crown Path", "Pixel Crown Run", "Retro Candy Crown",
+        "Christmas Tree Run", "Snowflake Dash", "Candy Cane Lane", "Holiday Wreath Hop", "Frosty Gift Sprint",
+        "Gingerbread House Leap", "Mistletoe Circuit", "Snow Globe Path", "Holiday Crown Run", "Christmas Crown",
+        "Pancake Forest Run", "Waffle Tree Dash", "Syrup Stream Hop", "Bacon Lane Sprint", "Egg Nest Leap",
+        "Toast Trail Circuit", "Cereal Bowl Path", "Butter Crown Run", "Breakfast Crown Run", "Forest Breakfast Crown",
+        "Castle Run Dash", "Turret Bridge Hop", "Moat Leap", "Royal Gate Sprint", "Throne Room Lane",
+        "Kingdom Crown Run", "Castle Crown Dash", "Palace Path Hop", "Royal Crown Circuit", "Castle Crown Finale",
+        "Underwater Castle Run", "Clam Shell Hop", "Coral Gate Dash", "Bubble Lane Sprint", "Pearl Reef Leap",
+        "Sunken Castle Path", "Anemone Ring Hop", "Abyss Castle Dash", "Underwater Crown Run", "Castle Pearl Crown",
+        "Candy Cat Castle Run", "Rainbow Tile Hop", "Cat Crown Dash", "Gemstone Lane Sprint", "Kitty Gate Leap",
+        "Paw Print Path", "Cat Castle Circuit", "Whisker Crown Run", "Kitty Castle Dash", "Cat Crown Finale",
+        "Sewing Craft Run", "Button Hop", "Yarn Lane Dash", "Spool Sprint", "Needle Leap",
+        "Thread Path", "Pincushion Circuit", "Fabric Crown Run", "Sewing Crown Dash", "Craft Crown Finale",
+        "Library Run", "Book Page Hop", "Chapter Lane Dash", "Quill Sprint", "Inkwell Leap",
+        "Floating Book Path", "Compass Circuit", "Library Crown Run", "Book Crown Dash", "Library Crown Finale",
+        "Origami Run", "Paper Crane Hop", "Fold Lane Dash", "Cherry Blossom Sprint", "Pagoda Leap",
+        "Fan Path", "Origami Circuit", "Garden Crown Run", "Origami Crown Dash", "Origami Crown Finale",
+        "Toy Workshop Run", "Gear Hop", "Clock Lane Dash", "Block Sprint", "Toy Leap",
+        "Workbench Path", "Gear Circuit", "Workshop Crown Run", "Toy Crown Dash", "Workshop Crown Finale"
     )
 
     private val LEVEL_TINTS = listOf(
@@ -1508,6 +1695,10 @@ object GameCatalog {
             index = i,
             name = if (rainbow) "Rainbow $name" else name,
             themeIndex = when {
+                i >= NEW_SETS5_FIRST_INDEX -> NEW_SETS5_THEME_FIRST +
+                    ((i - NEW_SETS5_FIRST_INDEX) / 10).coerceAtMost(NEW_SETS5_COUNT - 1)
+                i >= NEW_SETS4_FIRST_INDEX -> NEW_SETS4_THEME_FIRST +
+                    ((i - NEW_SETS4_FIRST_INDEX) / 10).coerceAtMost(NEW_SETS4_COUNT - 1)
                 i >= NEW_SETS3_FIRST_INDEX -> NEW_SETS3_THEME_FIRST +
                     ((i - NEW_SETS3_FIRST_INDEX) / 10).coerceAtMost(NEW_SETS3_COUNT - 1)
                 i >= NEW_SETS2_FIRST_INDEX -> NEW_SETS2_THEME_FIRST +

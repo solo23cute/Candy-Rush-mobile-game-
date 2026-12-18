@@ -1016,6 +1016,18 @@ fun LevelsOverlay(
                 Image(
                     painter = painterResource(
                         when {
+                            curLevel.index >= GameCatalog.NEW_SETS5_FIRST_INDEX -> newSetBanners[
+                                GameCatalog.NEW_SETS_COUNT + GameCatalog.NEW_SETS2_COUNT +
+                                    GameCatalog.NEW_SETS3_COUNT + GameCatalog.NEW_SETS4_COUNT +
+                                    ((curLevel.index - GameCatalog.NEW_SETS5_FIRST_INDEX) / 10)
+                                        .coerceAtMost(GameCatalog.NEW_SETS5_COUNT - 1)
+                            ]
+                            curLevel.index >= GameCatalog.NEW_SETS4_FIRST_INDEX -> newSetBanners[
+                                GameCatalog.NEW_SETS_COUNT + GameCatalog.NEW_SETS2_COUNT +
+                                    GameCatalog.NEW_SETS3_COUNT +
+                                    ((curLevel.index - GameCatalog.NEW_SETS4_FIRST_INDEX) / 10)
+                                        .coerceAtMost(GameCatalog.NEW_SETS4_COUNT - 1)
+                            ]
                             curLevel.index >= GameCatalog.NEW_SETS3_FIRST_INDEX -> newSetBanners[
                                 GameCatalog.NEW_SETS_COUNT + GameCatalog.NEW_SETS2_COUNT +
                                     ((curLevel.index - GameCatalog.NEW_SETS3_FIRST_INDEX) / 10)
@@ -1277,5 +1289,18 @@ private val newSetBanners = listOf(
     R.drawable.level_design_candy_rainbow_road,
     R.drawable.level_design_golden_dragon_gate,
     R.drawable.level_design_violet_crystal_cavern,
-    R.drawable.level_design_ringed_galaxy_planets
+    R.drawable.level_design_ringed_galaxy_planets,
+    R.drawable.level_design_castle_city,
+    R.drawable.level_design_sea_shell_shores,
+    R.drawable.level_design_volcano_smores,
+    R.drawable.level_design_retro_candy,
+    R.drawable.level_design_christmas_candy,
+    R.drawable.level_design_breakfast_forest,
+    R.drawable.level_design_candy_castle_run,
+    R.drawable.level_design_underwater_castle,
+    R.drawable.level_design_candy_cat_castle,
+    R.drawable.level_design_sewing_craft,
+    R.drawable.level_design_floating_library,
+    R.drawable.level_design_origami_garden,
+    R.drawable.level_design_toy_workshop
 )
