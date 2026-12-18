@@ -211,6 +211,14 @@ internal enum class LevelDesignArchetype {
     RISK_REWARD, LOW_HIGH_MIX, DOUBLE_JUMP, MOVING_GATE, PLATFORM_HOP, WINDING_RUSH, SECRET_SWEEP
 }
 
+internal fun levelTraversalBoosterKind(archetype: LevelDesignArchetype): BoosterKind? = when (archetype) {
+    LevelDesignArchetype.MOVING_GATE -> BoosterKind.PAD
+    LevelDesignArchetype.PLATFORM_HOP -> BoosterKind.RAMP
+    LevelDesignArchetype.WINDING_RUSH -> BoosterKind.SUGAR_RAIL
+    LevelDesignArchetype.SECRET_SWEEP -> BoosterKind.BOUNCY
+    else -> null
+}
+
 internal fun preferredObstacleLaneIndex(
     archetype: LevelDesignArchetype,
     levelIndex: Int,
@@ -3551,6 +3559,17 @@ class CandyRushEngine(
                     z = point.z,
                     variant = index % 6
                 )
+            )
+        }
+
+        // Each new traversal-focused archetype now carries a matching, functional track booster.
+        // The booster uses the same deterministic lane rhythm as the level's obstacle design.
+        levelTraversalBoosterKind(design.archetype)?.let { boosterKind ->
+            val boosterLane = preferredObstacleLaneIndex(
+                design.archetype, lv.index, segIndex, 0, laneOptions.size
+            )
+            seg.boosters.add(
+                BoosterObj(boosterKind, laneOptions[boosterLane], -4.5f, 1.0f)
             )
         }
 
