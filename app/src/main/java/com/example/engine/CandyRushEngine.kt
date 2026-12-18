@@ -90,6 +90,16 @@ internal fun collectibleScoreValue(kind: PickupKind): Int = when (kind) {
     PickupKind.POWERUP, PickupKind.BOOSTER -> 0
 }
 
+/** One-time gem payouts for crossing increasingly demanding single-run combo milestones. */
+internal fun comboMilestoneReward(previousStreak: Int, currentStreak: Int): Int {
+    require(previousStreak >= 0 && currentStreak >= 0)
+    if (currentStreak <= previousStreak) return 0
+    val milestones = listOf(7 to 5, 12 to 8, 18 to 12, 25 to 20)
+    return milestones.sumOf { (threshold, reward) ->
+        if (previousStreak < threshold && currentStreak >= threshold) reward else 0
+    }
+}
+
 enum class PowerUpKind(
     val label: String,
     val shortLabel: String,
@@ -2074,9 +2084,16 @@ class CandyRushEngine(
         spawnBurst: Boolean
     ) {
         val prevMult = multiplier
+        val previousStreak = comboStreak
         comboStreak += streakGain
         if (comboStreak > maxComboStreak) maxComboStreak = comboStreak
         streakDecayT = maxStreakWindow
+        val milestoneGems = comboMilestoneReward(previousStreak, comboStreak)
+        if (milestoneGems > 0) {
+            runGems += milestoneGems
+            save = save.copy(gems = save.gems + milestoneGems)
+            listener.onSaveMutated(save)
+        }
 
         multiplier = multiplierForStreak(comboStreak)
         multiplierCandies = candiesForStreak(comboStreak)
@@ -2101,6 +2118,10 @@ class CandyRushEngine(
 
         if (spawnBurst) {
             spawnComboBurst(if (multiplier >= 4) 10 else 6)
+        }
+        if (milestoneGems > 0) {
+            showComboCallout("SUGAR STREAK BONUS +$milestoneGems!")
+            spawnComboBurst(10)
         }
     }
 
