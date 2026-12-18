@@ -2179,7 +2179,9 @@ class CandyRushEngine(
         for (seg in segments) {
             for (o in seg.obstacles) {
                 if (o.spinZ != 0f) o.rotY += o.spinZ * dt
-                if (o.movementAmplitude > 0f && o.movementSpeed > 0f) {
+                if ((mode == GameMode.PLAYING || mode == GameMode.INTRO) &&
+                    o.movementAmplitude > 0f && o.movementSpeed > 0f
+                ) {
                     o.movementPhase += dt * o.movementSpeed
                     o.x = movingObstacleX(o.baseX, o.movementPhase, o.movementAmplitude)
                         .coerceIn(-PhysicsConfig.SPAWN_MARGIN, PhysicsConfig.SPAWN_MARGIN)
