@@ -3827,16 +3827,14 @@ class CandyRushEngine(
             for (i in 0 until 7) {
                 val routeZ = 6.0f - i * 2.0f
                 routeXs.forEachIndexed { routeIndex, routeX ->
-                    val isBonusRoute = routeIndex == bonusRouteIndex
-                    val isAirborneRoute = routeIndex == branchPlan.airborneRouteIndex
-                    val pathProgress = 1f / 6f + i / 9f
-                    val pathX = branchRouteCenterX(routeX, pathProgress, lv.index, segIndex, routeIndex)
-                    val isSecretRoute = routeIndex == branchPlan.secretRouteIndex
+                    val pathProgress = i / 6f
+                    val pathX = branchRouteCenterX(routeX, 1f / 6f + i / 9f, lv.index, segIndex, routeIndex)
+                    val reward = branchRouteReward(routeIndex, branchPlan, pathProgress)
                     seg.pickups.add(
                         PickupObj(
-                            if (isBonusRoute || isSecretRoute) PickupKind.SPARK else PickupKind.COIN,
+                            reward.kind,
                             pathX,
-                            1.2f + if (isBonusRoute) 0.28f else if (isAirborneRoute) 1.25f else if (isSecretRoute) 0.18f else 0f,
+                            reward.height,
                             routeZ,
                             variant = (i + routeIndex + lv.index) % 6
                         )
