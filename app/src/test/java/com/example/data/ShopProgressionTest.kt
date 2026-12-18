@@ -64,6 +64,64 @@ class ShopProgressionTest {
     }
 
     @Test
+    fun dailyRewardClaimGrantsDaySevenJackpotAndGoldSkinOnce() {
+        val start = SaveData(
+            gems = 10,
+            crowns = 2,
+            dailyStreak = 6,
+            lastClaimEpochDay = 99L
+        )
+
+        val first = start.claimDailyReward(todayEpochDay = 100L)
+        assertTrue(first.claimed)
+        assertEquals(7, first.reward?.day)
+        assertEquals("Grand Sugar Jackpot", first.reward?.title)
+        assertEquals(1010, first.save.gems)
+        assertEquals(32, first.save.crowns)
+        assertTrue("gold" in first.save.skins)
+        assertEquals(7, first.save.dailyStreak)
+        assertEquals(100L, first.save.lastClaimEpochDay)
+
+        val repeated = first.save.claimDailyReward(todayEpochDay = 100L)
+        assertFalse(repeated.claimed)
+        assertEquals(first.save, repeated.save)
+    }
+
+    @Test
+    fun daySevenDailyRewardUnlocksTheCustomPrizeCharacter() {
+        val prizeCharacter = CustomCharacterDef(
+            id = "daily_prize",
+            name = "Sugar Star",
+            modelKind = CustomModelKind.PUFF_BASE,
+            unlocked = false,
+            asPrize = true
+        )
+        val start = SaveData(
+            dailyStreak = 6,
+            lastClaimEpochDay = 199L,
+            customCharacters = listOf(prizeCharacter)
+        )
+
+        val result = start.claimDailyReward(todayEpochDay = 200L)
+
+        assertTrue(result.claimed)
+        assertEquals("Sugar Star", result.prizeCharacterName)
+        assertTrue(result.save.customCharacters.single().unlocked)
+        assertEquals(start.skins, result.save.skins)
+    }
+
+    @Test
+    fun missedDailyRewardResetsStreakToDayOne() {
+        val start = SaveData(dailyStreak = 4, lastClaimEpochDay = 90L)
+
+        val result = start.claimDailyReward(todayEpochDay = 92L)
+
+        assertTrue(result.claimed)
+        assertEquals(1, result.save.dailyStreak)
+        assertEquals(0, result.reward?.day?.minus(1))
+    }
+
+    @Test
     fun invalidRunScoreNeverReducesCurrencyOrProgressRecords() {
         val start = SaveData(
             best = 250,
