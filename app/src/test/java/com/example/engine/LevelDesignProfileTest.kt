@@ -79,6 +79,21 @@ class LevelDesignProfileTest {
     }
 
     @Test
+    fun sugarRailAndSpringCoilHaveReachableRewardTrails() {
+        val x = PhysicsConfig.RUNNER_LANE_CENTERS[2]
+        val rail = buildBoosterRewardTrail(x, -4.5f, BoosterKind.SUGAR_RAIL)
+        val spring = buildBoosterRewardTrail(x, -3.5f, BoosterKind.SPRING_COIL)
+
+        assertEquals(5, rail.size)
+        assertEquals(5, spring.size)
+        assertTrue(rail.all { it.x == x && it.y in 1.0f..2.0f && it.z in -7f..7f })
+        assertTrue(spring.all { it.x == x && it.y in 1.0f..3.0f && it.z in -7f..7f })
+        assertTrue("Spring rewards should form a jump arc", spring.maxOf { it.y } > rail.maxOf { it.y })
+        assertTrue(rail.zipWithNext().all { (a, b) -> a.z > b.z })
+        assertTrue(spring.zipWithNext().all { (a, b) -> a.z > b.z })
+    }
+
+    @Test
     fun movingGateSweepsWithinItsConfiguredLaneBounds() {
         val base = 3.2f
         val amplitude = 1.65f
