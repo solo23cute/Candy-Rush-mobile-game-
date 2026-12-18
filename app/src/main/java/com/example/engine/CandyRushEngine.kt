@@ -1430,9 +1430,9 @@ class CandyRushEngine(
             return null
         }
 
-        val segment = branchSegment
+        val segment = branchSegment ?: return null
         val segmentIndex = branchSegmentIndex
-        val plan = branchPlan
+        val plan = branchPlan ?: return null
         if (activeBranchSegmentZ != segment.z || activeBranchLevelIndex != levelIndex ||
             activeBranchSegmentIndex != segmentIndex) {
             activeBranchSegmentZ = segment.z
