@@ -2000,7 +2000,9 @@ class CandyRushGLRenderer(
         // Seven clearly readable candy-running lanes span the wider road.
         for (divider in -3..3) {
             if (divider == 0) continue
-            val x = divider * 1.5f
+            // Match the seven 2.8-unit lane centers (-8.4..8.4): each guide
+            // sits halfway between adjacent lanes, not through a lane center.
+            val x = divider * 2.8f - kotlin.math.sign(divider.toFloat()) * 1.4f
             drawMesh(
                 mBox, tx = x, ty = 0.105f, tz = sz,
                 sx = 0.045f, sy = 0.035f, sz = PhysicsConfig.SEG_LEN,

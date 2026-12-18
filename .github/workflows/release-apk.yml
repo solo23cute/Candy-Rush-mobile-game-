@@ -98,8 +98,7 @@ jobs:
             echo "ANDROID_KEY_PASSWORD=$KEY_PASSWORD"
           } >> "$GITHUB_ENV"
 
-      - name: Create temporary debug keystore for feature-branch builds
-        if: github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/tags/')
+      - name: Create temporary debug keystore for QA APK builds
         run: |
           set -euo pipefail
           keytool -genkeypair -v \
