@@ -77,4 +77,13 @@ class LevelDesignProfileTest {
         assertTrue(jump.map { it.x }.distinct().size > 2)
         assertTrue(side.map { it.x }.distinct().size >= 2)
     }
+
+    @Test
+    fun expandedRiskAndJumpPatternsStayOnRoadAndOfferDistinctHeights() {
+        val lanes = PhysicsConfig.RUNNER_LANE_CENTERS.toList()
+        val patterns = (7..9).map { buildCoinTrail(lanes, it, phase = 0.4f, count = 9) }
+        assertTrue(patterns.all { points -> points.size == 9 && points.all { it.x in -PhysicsConfig.HALF_W..PhysicsConfig.HALF_W } })
+        assertTrue(patterns.all { points -> points.all { it.y in 0.9f..4.3f && it.z in -7f..7f } })
+        assertTrue(patterns.map { points -> points.maxOf { it.y } }.distinct().size >= 2)
+    }
 }

@@ -168,7 +168,8 @@ class TrackSegment(var z: Float) {
 
 /** Reusable gameplay archetypes keep long level runs varied without changing the core controls. */
 internal enum class LevelDesignArchetype {
-    SLALOM, JUMP_ARC, FULL_LANE_SWEEP, SIDE_SWITCH, CURVED_WEAVE, DOUBLE_DASH, CENTER_REWARD
+    SLALOM, JUMP_ARC, FULL_LANE_SWEEP, SIDE_SWITCH, CURVED_WEAVE, DOUBLE_DASH, CENTER_REWARD,
+    RISK_REWARD, LOW_HIGH_MIX, DOUBLE_JUMP
 }
 
 internal fun preferredObstacleLaneIndex(
@@ -196,6 +197,12 @@ internal fun preferredObstacleLaneIndex(
             if (obstacleIndex % 2 == 0) 1 else laneCount - 2
         LevelDesignArchetype.CENTER_REWARD ->
             if (obstacleIndex % 2 == 0) 0 else laneCount - 1
+        LevelDesignArchetype.RISK_REWARD ->
+            Math.floorMod(mid + if (obstacleIndex % 2 == 0) -2 else 2, laneCount)
+        LevelDesignArchetype.LOW_HIGH_MIX ->
+            Math.floorMod(mid + if ((segmentIndex / 4 + obstacleIndex) % 2 == 0) -1 else 1, laneCount)
+        LevelDesignArchetype.DOUBLE_JUMP ->
+            Math.floorMod(levelIndex + segmentIndex / 8 + obstacleIndex * 3, laneCount)
     }
 }
 
@@ -217,6 +224,9 @@ internal fun levelDesignProfile(levelIndex: Int, segmentIndex: Int): LevelDesign
         LevelDesignArchetype.CURVED_WEAVE -> LevelDesignProfile(LevelDesignArchetype.CURVED_WEAVE, 4, 1.02f, 1)
         LevelDesignArchetype.DOUBLE_DASH -> LevelDesignProfile(LevelDesignArchetype.DOUBLE_DASH, 5, 1.04f, 1)
         LevelDesignArchetype.CENTER_REWARD -> LevelDesignProfile(LevelDesignArchetype.CENTER_REWARD, 6, 0.92f, 0)
+        LevelDesignArchetype.RISK_REWARD -> LevelDesignProfile(LevelDesignArchetype.RISK_REWARD, 7, 1.06f, 1)
+        LevelDesignArchetype.LOW_HIGH_MIX -> LevelDesignProfile(LevelDesignArchetype.LOW_HIGH_MIX, 8, 1.02f, 1)
+        LevelDesignArchetype.DOUBLE_JUMP -> LevelDesignProfile(LevelDesignArchetype.DOUBLE_JUMP, 9, 1.08f, 1)
     }
 }
 
@@ -259,13 +269,19 @@ internal fun buildCoinTrail(laneCenters: List<Float>, pattern: Int, phase: Float
             3 -> if (index % 2 == 0) 1 else lanes - 2
             4 -> (mid + kotlin.math.round(kotlin.math.sin(index * 0.78f + phase) * (mid - 1)).toInt()).coerceIn(0, lanes - 1)
             5 -> if (index < count / 2) 1 else lanes - 2
+            7 -> if (index % 2 == 0) 1 else lanes - 2
+            8 -> (mid + kotlin.math.round(kotlin.math.sin(index * 0.52f + phase) * (mid - 1)).toInt()).coerceIn(0, lanes - 1)
+            9 -> Math.floorMod(mid + if (index % 3 == 0) -2 else if (index % 3 == 1) 2 else 0, lanes)
             else -> mid
         }
         val jumpArc = kotlin.math.sin(t * PI.toFloat())
-        val height = when (Math.floorMod(pattern, 7)) {
+        val height = when (Math.floorMod(pattern, 10)) {
             1, 5 -> 1.15f + jumpArc * 2.55f
             2 -> 1.05f + (index % 4) * 0.55f
             4 -> 1.2f + jumpArc * 1.25f
+            7 -> 1.18f + jumpArc * 1.9f
+            8 -> 1.12f + (index % 3) * 0.42f
+            9 -> 1.15f + jumpArc * 1.6f
             else -> 1.08f + (index % 2) * 0.16f
         }
         CoinTrailPoint(laneCenters[lane], height * jumpHeightScale.coerceIn(0.9f, 1.12f), 7f - index * (14f / (count - 1f).coerceAtLeast(1f)))
@@ -324,11 +340,31 @@ internal fun branchRoutePlayerX(
         .coerceIn(-PhysicsConfig.STEER_LIMIT, PhysicsConfig.STEER_LIMIT)
 }
 
-internal fun branchRoutePickupX(targetLaneX: Float, sampleIndex: Int): Float {
+/** Shared world-space collision check for the runner and track objects. */
+internal fun runnerCollisionOverlaps(
+    playerX: Float,
+    playerZ: Float,
+    objectX: Float,
+    objectZ: Float,
+    radius: Float
+): Boolean {
+    require(radius >= 0f)
+    val dx = objectX - playerX
+    val dz = objectZ - playerZ
+    return dx * dx + dz * dz < radius * radius
+}
+
+internal fun branchRoutePickupX(
+    targetLaneX: Float,
+    sampleIndex: Int,
+    levelIndex: Int,
+    segmentIndex: Int,
+    routeIndex: Int
+): Float {
     val sample = sampleIndex.coerceIn(0, 6)
     // Pickups occupy z=+6..-6 while the rendered route deck spans z=+9..-9.
     val routeProgress = 1f / 6f + sample / 9f
-    return targetLaneX * 0.88f * routeProgress
+    return branchRouteCenterX(targetLaneX, routeProgress, levelIndex, segmentIndex, routeIndex)
 }
 
 /** Smooth, deterministic lateral bend shared by route-deck meshes and their pickups. */
