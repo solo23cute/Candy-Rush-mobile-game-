@@ -208,7 +208,7 @@ class TrackSegment(var z: Float) {
 /** Reusable gameplay archetypes keep long level runs varied without changing the core controls. */
 internal enum class LevelDesignArchetype {
     SLALOM, JUMP_ARC, FULL_LANE_SWEEP, SIDE_SWITCH, CURVED_WEAVE, DOUBLE_DASH, CENTER_REWARD,
-    RISK_REWARD, LOW_HIGH_MIX, DOUBLE_JUMP
+    RISK_REWARD, LOW_HIGH_MIX, DOUBLE_JUMP, MOVING_GATE, PLATFORM_HOP, WINDING_RUSH, SECRET_SWEEP
 }
 
 internal fun preferredObstacleLaneIndex(
@@ -242,6 +242,14 @@ internal fun preferredObstacleLaneIndex(
             Math.floorMod(mid + if ((segmentIndex / 4 + obstacleIndex) % 2 == 0) -1 else 1, laneCount)
         LevelDesignArchetype.DOUBLE_JUMP ->
             Math.floorMod(levelIndex + segmentIndex / 8 + obstacleIndex * 3, laneCount)
+        LevelDesignArchetype.MOVING_GATE ->
+            Math.floorMod(mid + if ((segmentIndex / 3 + obstacleIndex) % 2 == 0) -1 else 1, laneCount)
+        LevelDesignArchetype.PLATFORM_HOP ->
+            Math.floorMod(levelIndex * 2 + segmentIndex / 6 + obstacleIndex * 2, laneCount)
+        LevelDesignArchetype.WINDING_RUSH ->
+            (mid + kotlin.math.round(kotlin.math.sin((segmentIndex * 0.31f) + obstacleIndex * 1.7f) * (mid - 1)).toInt()).coerceIn(0, laneCount - 1)
+        LevelDesignArchetype.SECRET_SWEEP ->
+            Math.floorMod(if (obstacleIndex % 2 == 0) 1 else laneCount - 2 + segmentIndex / 12, laneCount)
     }
 }
 
@@ -266,6 +274,10 @@ internal fun levelDesignProfile(levelIndex: Int, segmentIndex: Int): LevelDesign
         LevelDesignArchetype.RISK_REWARD -> LevelDesignProfile(LevelDesignArchetype.RISK_REWARD, 7, 1.06f, 1)
         LevelDesignArchetype.LOW_HIGH_MIX -> LevelDesignProfile(LevelDesignArchetype.LOW_HIGH_MIX, 8, 1.02f, 1)
         LevelDesignArchetype.DOUBLE_JUMP -> LevelDesignProfile(LevelDesignArchetype.DOUBLE_JUMP, 9, 1.08f, 1)
+        LevelDesignArchetype.MOVING_GATE -> LevelDesignProfile(LevelDesignArchetype.MOVING_GATE, 10, 1.04f, 1)
+        LevelDesignArchetype.PLATFORM_HOP -> LevelDesignProfile(LevelDesignArchetype.PLATFORM_HOP, 11, 1.1f, 1)
+        LevelDesignArchetype.WINDING_RUSH -> LevelDesignProfile(LevelDesignArchetype.WINDING_RUSH, 12, 1.08f, 1)
+        LevelDesignArchetype.SECRET_SWEEP -> LevelDesignProfile(LevelDesignArchetype.SECRET_SWEEP, 13, 1.02f, 2)
     }
 }
 
@@ -311,6 +323,10 @@ internal fun buildCoinTrail(laneCenters: List<Float>, pattern: Int, phase: Float
             7 -> if (index % 2 == 0) 1 else lanes - 2
             8 -> (mid + kotlin.math.round(kotlin.math.sin(index * 0.52f + phase) * (mid - 1)).toInt()).coerceIn(0, lanes - 1)
             9 -> Math.floorMod(mid + if (index % 3 == 0) -2 else if (index % 3 == 1) 2 else 0, lanes)
+            10 -> Math.floorMod(if (index % 2 == 0) 0 else lanes - 1, lanes)
+            11 -> Math.floorMod(mid + if (index % 4 < 2) -1 else 1, lanes)
+            12 -> Math.floorMod(mid + if (index % 3 == 0) -2 else if (index % 3 == 1) 0 else 2, lanes)
+            13 -> (mid + kotlin.math.round(kotlin.math.sin(index * 0.94f + phase * 1.7f) * (mid - 1)).toInt()).coerceIn(0, lanes - 1)
             else -> mid
         }
         val jumpArc = kotlin.math.sin(t * PI.toFloat())
@@ -321,6 +337,10 @@ internal fun buildCoinTrail(laneCenters: List<Float>, pattern: Int, phase: Float
             7 -> 1.18f + jumpArc * 1.9f
             8 -> 1.12f + (index % 3) * 0.42f
             9 -> 1.15f + jumpArc * 1.6f
+            10 -> 1.1f + jumpArc * 2.1f
+            11 -> 1.0f + (index % 4) * 0.38f
+            12 -> 1.12f + jumpArc * 2.35f
+            13 -> 1.08f + (0.5f + 0.5f * kotlin.math.sin(index * 0.7f + phase)) * 1.25f
             else -> 1.08f + (index % 2) * 0.16f
         }
         CoinTrailPoint(laneCenters[lane], height * jumpHeightScale.coerceIn(0.9f, 1.12f), 7f - index * (14f / (count - 1f).coerceAtLeast(1f)))
