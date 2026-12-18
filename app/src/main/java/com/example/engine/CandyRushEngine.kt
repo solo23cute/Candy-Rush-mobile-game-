@@ -399,7 +399,8 @@ internal fun branchRouteReward(
 ): BranchRouteReward {
     require(routeIndex in plan.openLaneIndices.indices)
     val t = progress.coerceIn(0f, 1f)
-    val arc = sin(t * PI.toFloat())
+    // Clamp tiny negative floating-point residue at sin(PI) so trail endpoints stay exact.
+    val arc = sin(t * PI.toFloat()).coerceAtLeast(0f)
     return when (routeIndex) {
         plan.bonusRouteIndex -> BranchRouteReward(PickupKind.SPARK, 1.42f + arc * 0.34f)
         plan.airborneRouteIndex -> BranchRouteReward(PickupKind.COIN, 1.18f + arc * 1.48f)
