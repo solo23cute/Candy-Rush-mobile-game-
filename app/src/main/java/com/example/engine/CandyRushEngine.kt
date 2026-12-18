@@ -324,6 +324,20 @@ internal fun branchRoutePlayerX(
         .coerceIn(-PhysicsConfig.STEER_LIMIT, PhysicsConfig.STEER_LIMIT)
 }
 
+/** Shared world-space collision check for the runner and track objects. */
+internal fun runnerCollisionOverlaps(
+    playerX: Float,
+    playerZ: Float,
+    objectX: Float,
+    objectZ: Float,
+    radius: Float
+): Boolean {
+    require(radius >= 0f)
+    val dx = objectX - playerX
+    val dz = objectZ - playerZ
+    return dx * dx + dz * dz < radius * radius
+}
+
 internal fun branchRoutePickupX(targetLaneX: Float, sampleIndex: Int): Float {
     val sample = sampleIndex.coerceIn(0, 6)
     // Pickups occupy z=+6..-6 while the rendered route deck spans z=+9..-9.
