@@ -171,6 +171,34 @@ internal enum class LevelDesignArchetype {
     SLALOM, JUMP_ARC, FULL_LANE_SWEEP, SIDE_SWITCH, CURVED_WEAVE, DOUBLE_DASH, CENTER_REWARD
 }
 
+internal fun preferredObstacleLaneIndex(
+    archetype: LevelDesignArchetype,
+    levelIndex: Int,
+    segmentIndex: Int,
+    obstacleIndex: Int,
+    laneCount: Int
+): Int {
+    require(laneCount >= 3)
+    val mid = laneCount / 2
+    return when (archetype) {
+        LevelDesignArchetype.SLALOM ->
+            Math.floorMod(mid + if (obstacleIndex % 2 == 0) -1 else 1, laneCount)
+        LevelDesignArchetype.JUMP_ARC ->
+            Math.floorMod(levelIndex + segmentIndex / 4 + obstacleIndex * 2, laneCount)
+        LevelDesignArchetype.FULL_LANE_SWEEP ->
+            Math.floorMod(segmentIndex / 4 + obstacleIndex * 2, laneCount)
+        LevelDesignArchetype.SIDE_SWITCH ->
+            if (obstacleIndex % 2 == 0) 0 else laneCount - 1
+        LevelDesignArchetype.CURVED_WEAVE ->
+            (mid + kotlin.math.round(kotlin.math.sin((segmentIndex + obstacleIndex * 3) * 0.42f) * (mid - 1)).toInt())
+                .coerceIn(0, laneCount - 1)
+        LevelDesignArchetype.DOUBLE_DASH ->
+            if (obstacleIndex % 2 == 0) 1 else laneCount - 2
+        LevelDesignArchetype.CENTER_REWARD ->
+            if (obstacleIndex % 2 == 0) 0 else laneCount - 1
+    }
+}
+
 internal data class LevelDesignProfile(
     val archetype: LevelDesignArchetype,
     val coinPattern: Int,
@@ -3896,7 +3924,10 @@ class CandyRushEngine(
         }
 
         for (i in 0 until obstacleCount) {
-            val x = freeSpot(blockers, avoidX) ?: break
+            val preferredLane = preferredObstacleLaneIndex(
+                design.archetype, lv.index, segIndex, i, laneOptions.size
+            )
+            val x = freeSpot(blockers, avoidX, laneOptions[preferredLane]) ?: break
             val kind = pool[Random.nextInt(pool.size)]
             val (hitR, top) = when (kind) {
                 ObstacleKind.FENCE -> 1.72f to 1.9f
@@ -3952,7 +3983,21 @@ class CandyRushEngine(
         }
     }
 
-    private fun freeSpot(blockers: List<Pair<Float, Float>>, avoidX: Float?): Float? {
+    private fun freeSpot(
+        blockers: List<Pair<Float, Float>>,
+        avoidX: Float?,
+        preferredX: Float? = null
+    ): Float? {
+        if (preferredX != null) {
+            val offsets = floatArrayOf(0f, -0.45f, 0.45f, -0.9f, 0.9f)
+            for (offset in offsets) {
+                val candidate = preferredX + offset
+                if (abs(candidate) > PhysicsConfig.SPAWN_MARGIN) continue
+                if (blockers.any { abs(it.first - candidate) <= PhysicsConfig.SPAWN_GAP }) continue
+                if (avoidX != null && abs(avoidX - candidate) <= 3f) continue
+                return candidate
+            }
+        }
         for (i in 0 until 14) {
             val x = rand(-PhysicsConfig.SPAWN_MARGIN, PhysicsConfig.SPAWN_MARGIN)
             if (blockers.any { abs(it.first - x) <= PhysicsConfig.SPAWN_GAP }) continue
