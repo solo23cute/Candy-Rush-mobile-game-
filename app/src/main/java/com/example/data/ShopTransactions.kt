@@ -15,6 +15,17 @@ data class ShopPurchaseResult(
 fun SaveData.purchaseShopItem(category: ShopCategory, id: String, price: Int): ShopPurchaseResult {
     if (id.isBlank() || price < 0) return ShopPurchaseResult(this, purchased = false, success = false)
 
+    // Reject IDs that are not in the live catalog before touching currency or ownership.
+    // This prevents stale or malformed UI requests from charging gems for unusable items.
+    val catalogContainsItem = when (category) {
+        ShopCategory.SKIN -> GameCatalog.allSkins(hasCustomSkin).any { it.id == id }
+        ShopCategory.TRAIL -> GameCatalog.TRAILS.any { it.id == id }
+        ShopCategory.SKY -> GameCatalog.WORLD_SKY.any { it.id == id }
+        ShopCategory.COIN -> GameCatalog.WORLD_COIN.any { it.id == id }
+        ShopCategory.GEM -> GameCatalog.WORLD_GEM.any { it.id == id }
+    }
+    if (!catalogContainsItem) return ShopPurchaseResult(this, purchased = false, success = false)
+
     val worldTag = when (category) {
         ShopCategory.SKY, ShopCategory.COIN, ShopCategory.GEM -> "${category.name.lowercase()}:$id"
         else -> null
