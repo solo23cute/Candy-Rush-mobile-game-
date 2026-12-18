@@ -3584,6 +3584,9 @@ class CandyRushEngine(
     }
 
     private fun addObstacles(seg: TrackSegment, avoidX: Float?, segIndex: Int) {
+        val lv = save.currentLevel()
+        val design = levelDesignProfile(lv.index, segIndex)
+        val laneOptions = PhysicsConfig.RUNNER_LANE_CENTERS
         // Boss encounter segments must still reach the obstacle setup below.
         val bossRun = (GameCatalog.isBonusLevel(save.currentLevel().index) ||
             GameCatalog.isHalloweenLevel(save.currentLevel().index)) &&
