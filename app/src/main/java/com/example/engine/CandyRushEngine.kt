@@ -156,14 +156,18 @@ enum class SceneryKind {
 
 data class ObstacleObj(
     val kind: ObstacleKind,
-    val x: Float,
+    var x: Float,
     val z: Float,
     val hitRadius: Float,
     val top: Float,
     val variant: Int = 0,
     var rotY: Float = 0f,
     var spinZ: Float = 0f,
-    var cleared: Boolean = false
+    var cleared: Boolean = false,
+    val baseX: Float = x,
+    val movementAmplitude: Float = 0f,
+    val movementSpeed: Float = 0f,
+    var movementPhase: Float = 0f
 )
 
 data class BoosterObj(
@@ -217,6 +221,11 @@ internal fun levelTraversalBoosterKind(archetype: LevelDesignArchetype): Booster
     LevelDesignArchetype.WINDING_RUSH -> BoosterKind.SUGAR_RAIL
     LevelDesignArchetype.SECRET_SWEEP -> BoosterKind.BOUNCY
     else -> null
+}
+
+internal fun movingObstacleX(baseX: Float, phase: Float, amplitude: Float): Float {
+    require(amplitude >= 0f)
+    return baseX + kotlin.math.sin(phase) * amplitude
 }
 
 internal fun preferredObstacleLaneIndex(
@@ -2170,6 +2179,11 @@ class CandyRushEngine(
         for (seg in segments) {
             for (o in seg.obstacles) {
                 if (o.spinZ != 0f) o.rotY += o.spinZ * dt
+                if (o.movementAmplitude > 0f && o.movementSpeed > 0f) {
+                    o.movementPhase += dt * o.movementSpeed
+                    o.x = movingObstacleX(o.baseX, o.movementPhase, o.movementAmplitude)
+                        .coerceIn(-PhysicsConfig.SPAWN_MARGIN, PhysicsConfig.SPAWN_MARGIN)
+                }
             }
         }
     }
@@ -4203,7 +4217,13 @@ class CandyRushEngine(
             )
             val x = freeSpot(blockers, avoidX, laneOptions[preferredLane]) ?: break
             val kind = pool[Random.nextInt(pool.size)]
-            val (hitR, top) = when (kind) {
+            // Moving Gate stages use a real sliding gate that sweeps laterally while approaching.
+            val obstacleKind = if (design.archetype == LevelDesignArchetype.MOVING_GATE && i == 0) {
+                ObstacleKind.BAR
+            } else {
+                kind
+            }
+            val (hitR, top) = when (obstacleKind) {
                 ObstacleKind.FENCE -> 1.72f to 1.9f
                 ObstacleKind.MACARON -> 1.02f to 1.7f
                 ObstacleKind.LOLLIPOP -> 0.95f to 3.8f
@@ -4227,7 +4247,7 @@ class CandyRushEngine(
                 ObstacleKind.CANDY_BOSS -> 2.35f to 5.4f
             }
             val oz = rand(-PhysicsConfig.SPAWN_Z_RANGE, PhysicsConfig.SPAWN_Z_RANGE)
-            val rotY = when (kind) {
+            val rotY = when (obstacleKind) {
                 ObstacleKind.MACARON -> rand(0f, PI.toFloat())
                 ObstacleKind.CHOCOLATE -> rand(-0.22f, 0.22f)
                 ObstacleKind.CLOUD -> rand(-0.3f, 0.3f)
@@ -4238,14 +4258,17 @@ class CandyRushEngine(
             val spinZ = if (kind == ObstacleKind.CITRUS || kind == ObstacleKind.PEPPERMINT) 1.6f else 0f
             seg.obstacles.add(
                 ObstacleObj(
-                    kind = kind,
+                    kind = obstacleKind,
                     x = x,
                     z = oz,
                     hitRadius = hitR,
                     top = top,
                     variant = Random.nextInt(3),
                     rotY = rotY,
-                    spinZ = spinZ
+                    spinZ = spinZ,
+                    movementAmplitude = if (design.archetype == LevelDesignArchetype.MOVING_GATE && i == 0) 1.65f else 0f,
+                    movementSpeed = if (design.archetype == LevelDesignArchetype.MOVING_GATE && i == 0) 1.35f else 0f,
+                    movementPhase = segIndex * 0.43f
                 )
             )
             blockers.add(x to hitR)
