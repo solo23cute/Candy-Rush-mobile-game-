@@ -246,7 +246,7 @@ internal fun createBranchRoutePlan(
 data class CoinTrailPoint(val x: Float, val y: Float, val z: Float)
 
 /** Skill-based collectible patterns: ground slaloms, lane changes, and jump-height arcs. */
-internal fun buildCoinTrail(laneCenters: List<Float>, pattern: Int, phase: Float = 0f, count: Int = 8, jumpHeightScale: Float = 1f): List<CoinTrailPoint> {
+internal fun buildCoinTrail(laneCenters: FloatArray, pattern: Int, phase: Float = 0f, count: Int = 8, jumpHeightScale: Float = 1f): List<CoinTrailPoint> {
     require(laneCenters.size >= 3)
     val lanes = laneCenters.size
     val mid = lanes / 2
