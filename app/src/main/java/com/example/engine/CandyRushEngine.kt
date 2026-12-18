@@ -330,7 +330,7 @@ internal fun buildCoinTrail(laneCenters: List<Float>, pattern: Int, phase: Float
     val mid = lanes / 2
     return (0 until count.coerceAtLeast(1)).map { index ->
         val t = index / (count - 1f).coerceAtLeast(1f)
-        val lane = when (Math.floorMod(pattern, 10)) {
+        val lane = when (Math.floorMod(pattern, 14)) {
             0 -> Math.floorMod(mid + if (index % 2 == 0) -(index + 1) / 2 else (index + 1) / 2, lanes)
             1 -> Math.floorMod(mid + index, lanes)
             2 -> Math.floorMod((t * (lanes - 1)).toInt(), lanes)
@@ -347,7 +347,7 @@ internal fun buildCoinTrail(laneCenters: List<Float>, pattern: Int, phase: Float
             else -> mid
         }
         val jumpArc = kotlin.math.sin(t * PI.toFloat())
-        val height = when (Math.floorMod(pattern, 10)) {
+        val height = when (Math.floorMod(pattern, 14)) {
             1, 5 -> 1.15f + jumpArc * 2.55f
             2 -> 1.05f + (index % 4) * 0.55f
             4 -> 1.2f + jumpArc * 1.25f
