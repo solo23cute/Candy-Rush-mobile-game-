@@ -119,6 +119,37 @@ class LevelDesignProfileTest {
     }
 
     @Test
+    fun obstacleFormationsUseDistinctAuthoredDepthRhythmsInsideSpawnWindow() {
+        val maxOffset = 2.6f
+        for (archetype in LevelDesignArchetype.entries) {
+            for (count in 1..3) {
+                val offsets = (0 until count).map { index ->
+                    obstacleFormationDepthOffset(archetype, index, count, maxOffset)
+                }
+                assertEquals(count, offsets.size)
+                assertTrue("Offsets must stay in the authored spawn window", offsets.all { it in -maxOffset..maxOffset })
+                if (count > 1) {
+                    assertEquals("Each obstacle in a formation needs its own depth", count, offsets.distinct().size)
+                } else {
+                    assertEquals(0f, offsets.single(), 0.0001f)
+                }
+            }
+        }
+
+        val slalom = (0..2).map {
+            obstacleFormationDepthOffset(LevelDesignArchetype.SLALOM, it, 3, maxOffset)
+        }
+        val dash = (0..2).map {
+            obstacleFormationDepthOffset(LevelDesignArchetype.DOUBLE_DASH, it, 3, maxOffset)
+        }
+        val curved = (0..2).map {
+            obstacleFormationDepthOffset(LevelDesignArchetype.CURVED_WEAVE, it, 3, maxOffset)
+        }
+        assertTrue("Slalom and double-dash formations need different rhythms", slalom != dash)
+        assertTrue("Curved weave needs its own approach rhythm", curved != slalom)
+    }
+
+    @Test
     fun movingGateSweepsWithinItsConfiguredLaneBounds() {
         val base = 3.2f
         val amplitude = 1.65f
