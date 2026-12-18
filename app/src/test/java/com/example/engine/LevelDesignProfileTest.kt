@@ -79,6 +79,24 @@ class LevelDesignProfileTest {
     }
 
     @Test
+    fun newArchetypesProduceDistinctObstacleLaneRhythms() {
+        val laneCount = PhysicsConfig.RUNNER_LANE_CENTERS.size
+        val archetypes = listOf(
+            LevelDesignArchetype.MOVING_GATE,
+            LevelDesignArchetype.PLATFORM_HOP,
+            LevelDesignArchetype.WINDING_RUSH,
+            LevelDesignArchetype.SECRET_SWEEP
+        )
+        val rhythms = archetypes.map { archetype ->
+            (0..5).map { obstacle ->
+                preferredObstacleLaneIndex(archetype, 37, 28, obstacle, laneCount)
+            }
+        }
+        assertTrue(rhythms.distinct().size >= 3)
+        assertTrue(rhythms.all { rhythm -> rhythm.all { it in 0 until laneCount } })
+    }
+
+    @Test
     fun newGatePlatformWindingAndSecretPatternsStayPlayableAndDistinct() {
         val lanes = PhysicsConfig.RUNNER_LANE_CENTERS.toList()
         val patterns = (10..13).map { buildCoinTrail(lanes, it, phase = 0.7f, count = 10) }
