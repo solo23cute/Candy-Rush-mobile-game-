@@ -79,6 +79,24 @@ class LevelDesignProfileTest {
     }
 
     @Test
+    fun newGatePlatformWindingAndSecretPatternsStayPlayableAndDistinct() {
+        val lanes = PhysicsConfig.RUNNER_LANE_CENTERS.toList()
+        val patterns = (10..13).map { buildCoinTrail(lanes, it, phase = 0.7f, count = 10) }
+        assertTrue(patterns.all { points ->
+            points.size == 10 && points.all {
+                it.x in -PhysicsConfig.HALF_W..PhysicsConfig.HALF_W &&
+                    it.y in 0.9f..4.3f && it.z in -7f..7f
+            }
+        })
+        assertTrue(patterns.map { points -> points.map { it.x }.distinct().size }.distinct().size >= 2)
+        assertTrue(patterns.map { points -> points.maxOf { it.y } }.distinct().size >= 2)
+        for (archetype in LevelDesignArchetype.entries) {
+            val profile = levelDesignProfile(42, archetype.ordinal * 4)
+            assertTrue(profile.coinPattern in 0..13)
+        }
+    }
+
+    @Test
     fun expandedRiskAndJumpPatternsStayOnRoadAndOfferDistinctHeights() {
         val lanes = PhysicsConfig.RUNNER_LANE_CENTERS.toList()
         val patterns = (7..9).map { buildCoinTrail(lanes, it, phase = 0.4f, count = 9) }
