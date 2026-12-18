@@ -83,7 +83,7 @@ class BranchRoutePlanTest {
         for (level in 0 until 120) {
             val plan = createBranchRoutePlan(level, 26)!!
             for (desiredLane in plan.openLaneIndices) {
-                val chosen = chooseBranchRouteIndex(lanes[desiredLane], plan, lanes)
+                val chosen = chooseBranchRouteIndex(lanes[desiredLane], plan, PhysicsConfig.RUNNER_LANE_CENTERS)
                 assertEquals(desiredLane, plan.openLaneIndices[chosen])
                 assertTrue(plan.openLaneIndices[chosen] != plan.blockedLaneIndex)
             }
