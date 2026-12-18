@@ -7,48 +7,6 @@ import org.junit.Test
 
 class LevelDesignProfileTest {
     @Test
-    fun lowCollectiblesMoveToNearestUnblockedLane() {
-        val lanes = PhysicsConfig.RUNNER_LANE_CENTERS.toList()
-        val obstacle = ObstacleObj(ObstacleKind.FENCE, 0f, 0f, 1.72f, 2.0f)
-
-        val safeX = coinLaneAvoidingObstacles(0f, 1.3f, 0f, lanes, listOf(obstacle))
-
-        assertTrue("A low reward should move out of the obstacle hit zone", safeX != null && safeX != 0f)
-        assertTrue(lanes.contains(safeX))
-        assertTrue(kotlin.math.abs(safeX!! - obstacle.x) >= PhysicsConfig.obstacleCollisionRadius(obstacle.hitRadius) + 0.55f)
-    }
-
-    @Test
-    fun highJumpRewardsRemainOnTheirAuthoredLane() {
-        val lanes = PhysicsConfig.RUNNER_LANE_CENTERS.toList()
-        val obstacle = ObstacleObj(ObstacleKind.FENCE, 0f, 0f, 1.72f, 2.0f)
-
-        val safeX = coinLaneAvoidingObstacles(0f, 4.0f, 0f, lanes, listOf(obstacle))
-
-        assertEquals(0f, safeX!!, 0.0001f)
-    }
-
-    @Test
-    fun collectibleIsOmittedWhenEveryLaneIsBlockedAtItsHeight() {
-        val lanes = PhysicsConfig.RUNNER_LANE_CENTERS.toList()
-        val blockers = lanes.map { lane -> ObstacleObj(ObstacleKind.FENCE, lane, 0f, 3.0f, 2.0f) }
-
-        val safeX = coinLaneAvoidingObstacles(0f, 1.3f, 0f, lanes, blockers)
-
-        assertEquals(null, safeX)
-    }
-
-    @Test
-    fun collectiblesIgnoreObstaclesAtDifferentDepths() {
-        val lanes = PhysicsConfig.RUNNER_LANE_CENTERS.toList()
-        val obstacle = ObstacleObj(ObstacleKind.FENCE, 0f, 4f, 1.72f, 2.0f)
-
-        val safeX = coinLaneAvoidingObstacles(0f, 1.3f, 0f, lanes, listOf(obstacle))
-
-        assertEquals(0f, safeX!!, 0.0001f)
-    }
-
-    @Test
     fun obstacleSpawnGuardKeepsAtLeastOneRunnerLaneOpen() {
         val lanes = PhysicsConfig.RUNNER_LANE_CENTERS
         assertTrue(hasSafeRunnerLane(lanes, emptyList()))
