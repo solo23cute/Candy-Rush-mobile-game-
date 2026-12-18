@@ -227,7 +227,7 @@ class ShopProgressionTest {
             gems = 23,
             skins = listOf("puff", "cotton"),
             trails = listOf("none", "sprinkle"),
-            world = listOf("sky:sunset_sky", "coin:jelly_coin", "gem:crystal_gem")
+            world = listOf("sky:sunset", "coin:heart", "gem:diamond")
         )
         val items = listOf(
             ShopCategory.SKIN to "cotton",
