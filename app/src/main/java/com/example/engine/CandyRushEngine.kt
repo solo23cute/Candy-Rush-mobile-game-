@@ -389,6 +389,25 @@ internal fun levelDesignProfile(levelIndex: Int, segmentIndex: Int): LevelDesign
 }
 
 /** Deterministic branch junction plan shared by obstacle, reward, and renderer logic. */
+internal data class BranchRouteReward(val kind: PickupKind, val height: Float)
+
+/** Route identity shapes the reward trail: bonus sparkles, jump arcs, and hidden-lane rewards. */
+internal fun branchRouteReward(
+    routeIndex: Int,
+    plan: BranchRoutePlan,
+    progress: Float
+): BranchRouteReward {
+    require(routeIndex in plan.openLaneIndices.indices)
+    val t = progress.coerceIn(0f, 1f)
+    val arc = sin(t * PI.toFloat())
+    return when (routeIndex) {
+        plan.bonusRouteIndex -> BranchRouteReward(PickupKind.SPARK, 1.42f + arc * 0.34f)
+        plan.airborneRouteIndex -> BranchRouteReward(PickupKind.COIN, 1.18f + arc * 1.48f)
+        plan.secretRouteIndex -> BranchRouteReward(PickupKind.SPARK, 1.32f + arc * 0.62f)
+        else -> BranchRouteReward(PickupKind.COIN, 1.2f)
+    }
+}
+
 internal data class BranchRoutePlan(
     val blockedLaneIndex: Int,
     val openLaneIndices: List<Int>,
