@@ -7,6 +7,38 @@ import org.junit.Test
 
 class LevelDesignProfileTest {
     @Test
+    fun landmarkSetPiecesUseReadableAuthoredCadenceAndLayouts() {
+        for (level in 0 until 30) {
+            for (segment in 0 until 120) {
+                val plan = landmarkSetPiecePlan(level, segment)
+                if (segment % 3 != 1) {
+                    assertTrue("Landmarks should leave breathing room between set pieces", plan == null)
+                    continue
+                }
+                assertTrue(plan != null)
+                assertTrue(plan!!.kind in setOf(
+                    SceneryKind.PRISM_CRYSTAL_TOWER,
+                    SceneryKind.GUMMY_GEAR_ORBIT,
+                    SceneryKind.RAINBOW_FOUNTAIN
+                ))
+                assertTrue(plan.xPositions.size in 1..2)
+                assertEquals(plan.xPositions.size, plan.zOffsets.size)
+                assertTrue(plan.xPositions.all { kotlin.math.abs(it) in 16f..21f })
+                assertTrue(plan.zOffsets.all { it in -3f..3f })
+                assertTrue(plan.scale in 0.9f..1.3f)
+                assertTrue(plan.variant in 0..3)
+            }
+        }
+
+        val firstWorld = (0 until 18).mapNotNull { landmarkSetPiecePlan(0, it) }
+        val secondWorld = (0 until 18).mapNotNull { landmarkSetPiecePlan(1, it) }
+        assertTrue("World progression should change the landmark silhouette sequence",
+            firstWorld.map { it.kind } != secondWorld.map { it.kind })
+        assertTrue("The set-piece system should include both paired and solo compositions",
+            firstWorld.map { it.xPositions.size }.distinct().size >= 2)
+    }
+
+    @Test
     fun obstacleSpawnGuardKeepsAtLeastOneRunnerLaneOpen() {
         val lanes = PhysicsConfig.RUNNER_LANE_CENTERS
         assertTrue(hasSafeRunnerLane(lanes, emptyList()))
