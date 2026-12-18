@@ -218,4 +218,31 @@ class BranchRoutePlanTest {
         assertNotEquals(first.blockedLaneIndex, nextLevel.blockedLaneIndex)
         assertNotEquals(first.bonusRouteIndex, nextJunction.bonusRouteIndex)
     }
+    @Test
+    fun branchPlayerCollisionUsesTheSameCurvedWorldPositionAsTheRenderedDeck() {
+        val lanes = PhysicsConfig.RUNNER_LANE_CENTERS
+        for (level in 0 until 80) {
+            val plan = createBranchRoutePlan(level, 26)!!
+            for ((routeIndex, laneIndex) in plan.openLaneIndices.withIndex()) {
+                val laneX = lanes[laneIndex]
+                for (progress in listOf(0f, 0.25f, 0.5f, 0.75f, 1f)) {
+                    val playerX = branchRoutePlayerX(laneX, 0f, progress, level, 26, routeIndex)
+                    val deckX = branchRouteCenterX(laneX, progress, level, 26, routeIndex)
+                    assertTrue(runnerCollisionOverlaps(playerX, 0f, deckX, 0f, 0.35f))
+                    assertTrue(
+                        "A nearby object outside the collision radius must remain clear",
+                        !runnerCollisionOverlaps(playerX, 0f, deckX + 0.5f, 0f, 0.35f)
+                    )
+                }
+            }
+        }
+    }
+
+    @Test
+    fun collisionRadiusUsesCircularWorldSpaceBoundary() {
+        assertTrue(runnerCollisionOverlaps(0f, 0f, 0.59f, 0.8f, 1f))
+        assertTrue(!runnerCollisionOverlaps(0f, 0f, 0.6f, 0.8f, 1f))
+        assertTrue(!runnerCollisionOverlaps(0f, 0f, 1f, 0f, 1f))
+    }
+
 }
