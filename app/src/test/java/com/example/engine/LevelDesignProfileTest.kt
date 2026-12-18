@@ -88,6 +88,15 @@ class LevelDesignProfileTest {
     }
 
     @Test
+    fun movingGateCollisionUsesItsAnimatedWorldPosition() {
+        val baseX = 2.8f
+        val amplitude = 1.65f
+        val movedX = movingObstacleX(baseX, (Math.PI / 2.0).toFloat(), amplitude)
+        assertTrue(runnerCollisionOverlaps(4.45f, -8f, movedX, -8f, 1.2f))
+        assertTrue(!runnerCollisionOverlaps(4.45f, -8f, baseX, -8f, 1.2f))
+    }
+
+    @Test
     fun traversalArchetypesSpawnTheirMatchingPlayableBoosters() {
         assertEquals(BoosterKind.PAD, levelTraversalBoosterKind(LevelDesignArchetype.MOVING_GATE))
         assertEquals(BoosterKind.RAMP, levelTraversalBoosterKind(LevelDesignArchetype.PLATFORM_HOP))
