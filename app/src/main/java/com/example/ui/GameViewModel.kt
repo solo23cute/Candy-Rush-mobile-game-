@@ -422,7 +422,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
         }
         updateSaveAndSync(claim.save)
         val bonusSuffix = when {
-            claim.prizeCharacterName != null -> " + prize skin ${claim.prizeCharacterName}!"
+            claim.prizeCharacterName != null -> " + Gold Puff + prize skin ${claim.prizeCharacterName}!"
             reward.bonusSkinId != null -> " + Gold Puff!"
             else -> ""
         }
