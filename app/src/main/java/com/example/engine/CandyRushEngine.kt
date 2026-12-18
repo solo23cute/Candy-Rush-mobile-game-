@@ -394,7 +394,7 @@ internal fun coinLaneAvoidingObstacles(
     coinZ: Float,
     laneCenters: List<Float>,
     obstacles: List<ObstacleObj>
-): Float {
+): Float? {
     val blocked = obstacles.filter { obstacle ->
         abs(coinZ - obstacle.z) < 1.8f &&
             coinY - PhysicsConfig.BALL_R <= obstacle.top + 0.25f
@@ -402,6 +402,7 @@ internal fun coinLaneAvoidingObstacles(
     if (blocked.none { abs(targetX - it.x) < PhysicsConfig.obstacleCollisionRadius(it.hitRadius) + 0.55f }) {
         return targetX
     }
+    // Never leave a low-value reward embedded in a hazard when every lane is blocked.
     return laneCenters
         .filter { laneX ->
             blocked.none { obstacle ->
@@ -409,7 +410,6 @@ internal fun coinLaneAvoidingObstacles(
             }
         }
         .minByOrNull { abs(it - targetX) }
-        ?: targetX
 }
 
 /** X position of a branch reward along the same fan-out centerline drawn by the renderer. */
@@ -3903,12 +3903,21 @@ class CandyRushEngine(
         // junction planner owns its own route-aligned rewards, so those stay on their decks.
         if (createBranchRoutePlan(lv.index, segIndex, laneOptions.size) == null) {
             val laneCenters = laneOptions.toList()
-            seg.pickups.filter { it.kind == PickupKind.COIN || it.kind == PickupKind.JELLYBEAN || it.kind == PickupKind.SPARK }
-                .forEach { pickup ->
-                    pickup.x = coinLaneAvoidingObstacles(
+            seg.pickups.removeAll { pickup ->
+                if (pickup.kind != PickupKind.COIN && pickup.kind != PickupKind.JELLYBEAN && pickup.kind != PickupKind.SPARK) {
+                    false
+                } else {
+                    val safeX = coinLaneAvoidingObstacles(
                         pickup.x, pickup.y, pickup.z, laneCenters, seg.obstacles
                     )
+                    if (safeX == null) {
+                        true
+                    } else {
+                        pickup.x = safeX
+                        false
+                    }
                 }
+            }
         }
     }
 
