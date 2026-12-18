@@ -8,6 +8,35 @@ import org.junit.Test
 
 class ShopProgressionTest {
     @Test
+    fun saveRecoveryPrefersValidPrimarySnapshot() {
+        val primary = SaveData(best = 420, gems = 18)
+        val backup = SaveData(best = 300, gems = 12)
+
+        val decision = chooseSaveRecovery(primary, backup)
+
+        assertEquals(primary, decision.data)
+        assertFalse(decision.restoreBackup)
+    }
+
+    @Test
+    fun saveRecoveryRestoresBackupWhenPrimaryIsInvalid() {
+        val backup = SaveData(best = 275, crowns = 44, gems = 9)
+
+        val decision = chooseSaveRecovery(primary = null, backup = backup)
+
+        assertEquals(backup, decision.data)
+        assertTrue(decision.restoreBackup)
+    }
+
+    @Test
+    fun saveRecoveryUsesDefaultsOnlyWhenBothSnapshotsAreInvalid() {
+        val decision = chooseSaveRecovery(primary = null, backup = null)
+
+        assertEquals(SaveData(), decision.data)
+        assertFalse(decision.restoreBackup)
+    }
+
+    @Test
     fun levelUnlocksFollowLifetimeBestScore() {
         val firstLocked = GameCatalog.LEVELS[1]
         assertTrue(SaveData(best = firstLocked.goal).isLevelOpen(firstLocked))
