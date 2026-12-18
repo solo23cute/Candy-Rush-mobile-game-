@@ -301,7 +301,7 @@ internal fun buildCoinTrail(laneCenters: List<Float>, pattern: Int, phase: Float
     val mid = lanes / 2
     return (0 until count.coerceAtLeast(1)).map { index ->
         val t = index / (count - 1f).coerceAtLeast(1f)
-        val lane = when (Math.floorMod(pattern, 7)) {
+        val lane = when (Math.floorMod(pattern, 10)) {
             0 -> Math.floorMod(mid + if (index % 2 == 0) -(index + 1) / 2 else (index + 1) / 2, lanes)
             1 -> Math.floorMod(mid + index, lanes)
             2 -> Math.floorMod((t * (lanes - 1)).toInt(), lanes)
