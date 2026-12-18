@@ -109,9 +109,9 @@ fun SaveData.claimDailyReward(todayEpochDay: Long): DailyRewardClaimResult {
     val prize = if (reward.day == 7) {
         customCharacters.firstOrNull { it.asPrize && !it.unlocked }
     } else null
-    val nextSkins = if (prize != null) skins else {
-        reward.bonusSkinId?.let { id -> if (id !in skins) skins + id else skins } ?: skins
-    }
+    // The jackpot card advertises both the Gold skin and the optional custom-character prize.
+    // Grant both so the displayed reward never promises an item the claim silently omits.
+    val nextSkins = reward.bonusSkinId?.let { id -> if (id !in skins) skins + id else skins } ?: skins
     val nextCharacters = if (prize == null) customCharacters else {
         customCharacters.map { character ->
             if (character.id == prize.id) character.copy(unlocked = true) else character
