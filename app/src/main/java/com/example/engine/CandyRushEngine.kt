@@ -394,6 +394,37 @@ data class TrailParticle(
     var contactPressure: Float = 0f
 )
 
+internal data class TrailContactShape(
+    val pressure: Float,
+    val width: Float,
+    val length: Float,
+    val angle: Float,
+    val lateralDriftX: Float
+)
+
+/** Pure contact-stamp sizing so ground, slide, roll, steering and boost behavior can be regression-tested. */
+internal fun buildTrailContactShape(
+    groundLocked: Boolean,
+    slidePressure: Float,
+    rollPressure: Float,
+    speedRatio: Float,
+    boostActive: Boolean,
+    lateralDelta: Float
+): TrailContactShape {
+    val pressure = if (groundLocked) {
+        max(slidePressure.coerceIn(0f, 1f), rollPressure.coerceIn(0f, 1f) * 0.82f)
+    } else 0f
+    val speedPressure = speedRatio.coerceIn(0.65f, 1.8f)
+    return TrailContactShape(
+        pressure = pressure,
+        width = 0.72f + pressure * 1.15f,
+        length = (0.9f + abs(lateralDelta) * 1.8f + pressure * 1.1f) *
+            speedPressure * (if (boostActive) 1.35f else 1f),
+        angle = (-lateralDelta * 0.22f).coerceIn(-0.7f, 0.7f),
+        lateralDriftX = lateralDelta * -0.65f
+    )
+}
+
 data class PlinkoPeg(val x: Float, val y: Float, val z: Float)
 data class PlinkoSlot(val x: Float, val y: Float, val z: Float, val rotZ: Float)
 
@@ -1801,15 +1832,20 @@ class CandyRushEngine(
         dot.pulsePhase = rand(0f, (2f * PI).toFloat())
         // The mark is laid along the runner's real steering vector. Sliding/rolling presses
         // a wider stamp into the road; boost increases the length and brightness.
-        val slidePressure = duckTimer.coerceIn(0f, 1f)
-        val rollPressure = rolloCurl.coerceIn(0f, 1f)
-        val speedPressure = (speed / max(PhysicsConfig.BASE_SPEED, 1f)).coerceIn(0.65f, 1.8f)
-        dot.contactPressure = if (dot.groundLocked) max(slidePressure, rollPressure * 0.82f).coerceIn(0f, 1f) else 0f
-        dot.contactWidth = 0.72f + dot.contactPressure * 1.15f
-        dot.contactLength = (0.9f + abs(trailLateralDelta) * 1.8f + dot.contactPressure * 1.1f) * speedPressure * (if (boost > 0f) 1.35f else 1f)
-        dot.contactAngle = (-trailLateralDelta * 0.22f).coerceIn(-0.7f, 0.7f)
+        val contact = buildTrailContactShape(
+            groundLocked = dot.groundLocked,
+            slidePressure = duckTimer,
+            rollPressure = rolloCurl,
+            speedRatio = speed / max(PhysicsConfig.BASE_SPEED, 1f),
+            boostActive = boost > 0f,
+            lateralDelta = trailLateralDelta
+        )
+        dot.contactPressure = contact.pressure
+        dot.contactWidth = contact.width
+        dot.contactLength = contact.length
+        dot.contactAngle = contact.angle
         // Momentum carries the mark backward and bends it with lane changes.
-        dot.driftX = trailLateralDelta * -0.65f + rand(-0.035f, 0.035f)
+        dot.driftX = contact.lateralDriftX + rand(-0.035f, 0.035f)
         dot.driftZ = if (dot.groundLocked) rand(0.18f, 0.38f) else rand(0.05f, 0.2f)
         dot.rise = when (kind) {
             TrailKind.BUBBLE -> 0.6f
