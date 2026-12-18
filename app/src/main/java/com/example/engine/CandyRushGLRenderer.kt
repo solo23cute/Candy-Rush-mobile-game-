@@ -1874,7 +1874,15 @@ class CandyRushGLRenderer(
                 }
                 PickupKind.COIN -> {
                     val tex = texCoins[curCoinId] ?: 0
-                    drawMesh(mPlane, tex = tex, tx = wx, ty = wy, tz = wz, ry = sin(engine.t * 2.5f + wz * 0.2f) * 22f, sx = 1.65f * magPulse, sy = 1.65f * magPulse, sz = 1f, unlit = true)
+                    val coinSpin = sin(engine.t * 2.5f + wz * 0.2f) * 22f
+                    val coinPulse = 0.9f + 0.1f * sin(engine.t * 5.2f + wz * 0.35f)
+                    // A restrained animated halo gives coins stronger contrast against busy scenery.
+                    drawMesh(
+                        mTorusFull, tx = wx, ty = wy, tz = wz + 0.025f,
+                        ry = coinSpin, sx = coinPulse * magPulse, sy = coinPulse * magPulse,
+                        sz = 0.16f, colorHex = 0xFFFFD84D.toInt(), alpha = 0.34f, unlit = true
+                    )
+                    drawMesh(mPlane, tex = tex, tx = wx, ty = wy, tz = wz, ry = coinSpin, sx = 1.65f * magPulse, sy = 1.65f * magPulse, sz = 1f, unlit = true)
                 }
                 PickupKind.BOOSTER -> {
                     val bob = sin(engine.t * 4.2f + wz * 0.2f) * 0.2f
