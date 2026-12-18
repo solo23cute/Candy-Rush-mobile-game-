@@ -101,6 +101,14 @@ Acceptance: every archetype is represented across the level cycle; no archetype 
 - Connect collision, steering, jump, slide, boost and collectible behavior to the same track coordinate/path system.
 - Acceptance: the opening is fair, candy collection is rewarding, collision outcomes are consistent and difficulty ramps smoothly.
 
+### Curved branch path integration — active implementation
+
+- The runner now selects the nearest open branch lane when entering a junction and follows the same deterministic curved centerline used by the rendered route deck.
+- Player world X remains the single coordinate consumed by obstacle/pickup collision checks, character rendering, terrain height sampling, and camera follow; no separate visual-only curve offset is applied.
+- Touch steering is interpreted as a small route-local lateral offset while on a branch. Tilt steering remains route-local, and normal steering is rebased at the branch exit to avoid a snap.
+- Unit coverage checks nearest-open-lane selection, blocked-lane exclusion, branch start/midpoint/end alignment, and bounded local steering.
+- Runtime fairness, touch feel, branch entry transitions, and collision alignment still require a real-device playtest. Emulator gameplay tests remain intentionally disabled per the device-testing plan.
+
 ## 4. Expand themed gameplay, power-ups and special encounters
 - Finish and verify biome-themed power-ups and their actual gameplay effects, including Berry Bonus, Star Stomp, Marshmallow Float and Caramel Time.
 - Ensure each power-up has clear activation, duration, feedback, interaction with hazards and correct reward behavior.
