@@ -166,6 +166,32 @@ class TrackSegment(var z: Float) {
     val scenery = mutableListOf<SceneryObj>()
 }
 
+/** Reusable gameplay archetypes keep long level runs varied without changing the core controls. */
+internal enum class LevelDesignArchetype {
+    SLALOM, JUMP_ARC, FULL_LANE_SWEEP, SIDE_SWITCH, CURVED_WEAVE, DOUBLE_DASH, CENTER_REWARD
+}
+
+internal data class LevelDesignProfile(
+    val archetype: LevelDesignArchetype,
+    val coinPattern: Int,
+    val jumpHeightScale: Float,
+    val trailCountBonus: Int
+)
+
+/** Stable by level and segment: the same stage has a readable authored rhythm on every run. */
+internal fun levelDesignProfile(levelIndex: Int, segmentIndex: Int): LevelDesignProfile {
+    val style = Math.floorMod(levelIndex * 3 + segmentIndex / 4, LevelDesignArchetype.entries.size)
+    return when (LevelDesignArchetype.entries[style]) {
+        LevelDesignArchetype.SLALOM -> LevelDesignProfile(LevelDesignArchetype.SLALOM, 0, 1f, 0)
+        LevelDesignArchetype.JUMP_ARC -> LevelDesignProfile(LevelDesignArchetype.JUMP_ARC, 1, 1.08f, 1)
+        LevelDesignArchetype.FULL_LANE_SWEEP -> LevelDesignProfile(LevelDesignArchetype.FULL_LANE_SWEEP, 2, 0.96f, 0)
+        LevelDesignArchetype.SIDE_SWITCH -> LevelDesignProfile(LevelDesignArchetype.SIDE_SWITCH, 3, 1f, 0)
+        LevelDesignArchetype.CURVED_WEAVE -> LevelDesignProfile(LevelDesignArchetype.CURVED_WEAVE, 4, 1.02f, 1)
+        LevelDesignArchetype.DOUBLE_DASH -> LevelDesignProfile(LevelDesignArchetype.DOUBLE_DASH, 5, 1.04f, 1)
+        LevelDesignArchetype.CENTER_REWARD -> LevelDesignProfile(LevelDesignArchetype.CENTER_REWARD, 6, 0.92f, 0)
+    }
+}
+
 /** Deterministic branch junction plan shared by obstacle, reward, and renderer logic. */
 internal data class BranchRoutePlan(
     val blockedLaneIndex: Int,
@@ -192,7 +218,7 @@ internal fun createBranchRoutePlan(
 data class CoinTrailPoint(val x: Float, val y: Float, val z: Float)
 
 /** Skill-based collectible patterns: ground slaloms, lane changes, and jump-height arcs. */
-internal fun buildCoinTrail(laneCenters: List<Float>, pattern: Int, phase: Float = 0f, count: Int = 8): List<CoinTrailPoint> {
+internal fun buildCoinTrail(laneCenters: List<Float>, pattern: Int, phase: Float = 0f, count: Int = 8, jumpHeightScale: Float = 1f): List<CoinTrailPoint> {
     require(laneCenters.size >= 3)
     val lanes = laneCenters.size
     val mid = lanes / 2
@@ -214,7 +240,7 @@ internal fun buildCoinTrail(laneCenters: List<Float>, pattern: Int, phase: Float
             4 -> 1.2f + jumpArc * 1.25f
             else -> 1.08f + (index % 2) * 0.16f
         }
-        CoinTrailPoint(laneCenters[lane], height, 7f - index * (14f / (count - 1f).coerceAtLeast(1f)))
+        CoinTrailPoint(laneCenters[lane], height * jumpHeightScale.coerceIn(0.9f, 1.12f), 7f - index * (14f / (count - 1f).coerceAtLeast(1f)))
     }
 }
 
@@ -3225,14 +3251,21 @@ class CandyRushEngine(
         // Seven full-width steering lanes feed varied collectible patterns.
         // High trails are deliberate jump rewards; zig-zags and forks reward fast lane changes.
         val laneOptions = PhysicsConfig.RUNNER_LANE_CENTERS
-        val pattern = Math.floorMod(lv.index * 11 + segIndex * 5 + Random.nextInt(7), 7)
-        // Candy density rises with run speed, rewarding confident lane changes late in a run.
-        val trailCount = when {
+        val design = levelDesignProfile(lv.index, segIndex)
+        val pattern = design.coinPattern
+        // Candy density rises with speed and selected level archetype, but remains bounded.
+        val trailCount = (when {
             speed >= 44f -> 9
             speed >= 32f -> 8
             else -> 7
-        }
-        val trail = buildCoinTrail(laneOptions.toList(), pattern, lv.index * 0.17f, trailCount)
+        } + design.trailCountBonus).coerceAtMost(10)
+        val trail = buildCoinTrail(
+            laneOptions.toList(),
+            pattern,
+            lv.index * 0.17f,
+            trailCount,
+            design.jumpHeightScale
+        )
         trail.forEachIndexed { index, point ->
             seg.pickups.add(
                 PickupObj(
