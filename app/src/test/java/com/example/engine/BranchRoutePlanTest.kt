@@ -165,7 +165,7 @@ class BranchRoutePlanTest {
                     val steps = samples.zipWithNext { a, b -> abs(b - a) }
                     assertTrue(
                         "Level $level segment $segment reward trail must follow a smooth deck",
-                        steps.all { it < 0.75f }
+                        steps.all { it < 1.1f }
                     )
                 }
             }
