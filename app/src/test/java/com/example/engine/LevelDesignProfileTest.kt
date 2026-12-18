@@ -195,6 +195,18 @@ class LevelDesignProfileTest {
     }
 
     @Test
+    fun comboMilestoneRewardsPayOnlyWhenCrossingEachSkillThreshold() {
+        assertEquals(0, comboMilestoneReward(0, 6))
+        assertEquals(5, comboMilestoneReward(6, 7))
+        assertEquals(8, comboMilestoneReward(7, 12))
+        assertEquals(12, comboMilestoneReward(12, 18))
+        assertEquals(20, comboMilestoneReward(18, 25))
+        assertEquals(0, comboMilestoneReward(25, 30))
+        assertEquals(0, comboMilestoneReward(12, 11))
+        assertEquals("A fast pickup may cross multiple milestones", 25, comboMilestoneReward(6, 25))
+    }
+
+    @Test
     fun jumpAndSlideTimingWindowsRemainWithinResponsiveBounds() {
         assertTrue(PhysicsConfig.JUMP_BUFFER in 0.12f..0.20f)
         assertTrue(PhysicsConfig.DUCK_TIME in 0.65f..0.85f)
