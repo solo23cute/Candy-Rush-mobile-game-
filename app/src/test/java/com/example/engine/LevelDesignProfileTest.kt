@@ -79,6 +79,15 @@ class LevelDesignProfileTest {
     }
 
     @Test
+    fun traversalArchetypesSpawnTheirMatchingPlayableBoosters() {
+        assertEquals(BoosterKind.PAD, levelTraversalBoosterKind(LevelDesignArchetype.MOVING_GATE))
+        assertEquals(BoosterKind.RAMP, levelTraversalBoosterKind(LevelDesignArchetype.PLATFORM_HOP))
+        assertEquals(BoosterKind.SUGAR_RAIL, levelTraversalBoosterKind(LevelDesignArchetype.WINDING_RUSH))
+        assertEquals(BoosterKind.BOUNCY, levelTraversalBoosterKind(LevelDesignArchetype.SECRET_SWEEP))
+        assertTrue(levelTraversalBoosterKind(LevelDesignArchetype.SLALOM) == null)
+    }
+
+    @Test
     fun newArchetypesProduceDistinctObstacleLaneRhythms() {
         val laneCount = PhysicsConfig.RUNNER_LANE_CENTERS.size
         val archetypes = listOf(
