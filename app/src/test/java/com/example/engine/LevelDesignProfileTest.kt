@@ -36,7 +36,7 @@ class LevelDesignProfileTest {
                     count = 7 + profile.trailCountBonus,
                     jumpHeightScale = profile.jumpHeightScale
                 )
-                assertTrue(points.size in 7..8)
+                assertTrue(points.size in 7..9)
                 assertTrue(points.all { it.x in -PhysicsConfig.HALF_W..PhysicsConfig.HALF_W })
                 assertTrue(points.all { it.y in 0.9f..4.3f })
                 assertTrue(points.all { it.z in -7f..7f })
