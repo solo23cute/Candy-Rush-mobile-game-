@@ -150,6 +150,25 @@ class LevelDesignProfileTest {
     }
 
     @Test
+    fun airborneJumpInputIsBufferedEvenDuringTheInitialJumpCooldown() {
+        val duration = PhysicsConfig.JUMP_BUFFER
+        val firstTap = queuedJumpBuffer(true, true, 0f, duration)
+        assertEquals(duration, firstTap!!, 0.0001f)
+
+        val refreshedTap = queuedJumpBuffer(true, true, duration * 0.5f, duration)
+        assertEquals("A new tap refreshes rather than shortens the buffer", duration, refreshedTap!!, 0.0001f)
+
+        assertTrue("Grounded taps should not be queued by the airborne buffer", queuedJumpBuffer(true, false, 0f, duration) == null)
+        assertTrue("Inputs outside gameplay should not be queued", queuedJumpBuffer(false, true, 0f, duration) == null)
+    }
+
+    @Test
+    fun jumpAndSlideTimingWindowsRemainWithinResponsiveBounds() {
+        assertTrue(PhysicsConfig.JUMP_BUFFER in 0.12f..0.20f)
+        assertTrue(PhysicsConfig.DUCK_TIME in 0.65f..0.85f)
+    }
+
+    @Test
     fun movingGateSweepsWithinItsConfiguredLaneBounds() {
         val base = 3.2f
         val amplitude = 1.65f
