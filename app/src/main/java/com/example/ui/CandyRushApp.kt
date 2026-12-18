@@ -543,7 +543,10 @@ private fun GameHud(
                     shape = RoundedCornerShape(24.dp),
                     color = Color(0xF51B0F3A),
                     border = BorderStroke(3.5.dp, Color(0xFFFFE98A)),
-                    shadowElevation = 8.dp
+                    shadowElevation = 8.dp,
+                    modifier = Modifier.semantics {
+                        contentDescription = "Score ${nf.format(hud.score)}"
+                    }
                 ) {
                     CandyPopScoreText(
                         score = hud.score,
@@ -1069,6 +1072,9 @@ private fun SoundCircleButton(
         onClick = onClick,
         modifier = modifier
             .size(48.dp)
+            .semantics(mergeDescendants = true) {
+                contentDescription = "Sound effects ${if (soundEnabled) "on" else "off"}, music ${if (musicEnabled) "on" else "off"}"
+            }
             .testTag("sound_toggle_button"),
         shape = CircleShape,
         color = Color(0x8835466B),
