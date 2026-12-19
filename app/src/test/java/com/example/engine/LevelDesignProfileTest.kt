@@ -7,6 +7,17 @@ import org.junit.Test
 
 class LevelDesignProfileTest {
     @Test
+    fun floatingWorldSceneryUsesBoundedDeterministicMotion() {
+        val balloon = sceneryMotion(SceneryKind.BALLOON, 1.25f, 0.4f)
+        assertTrue(kotlin.math.abs(balloon.vertical) <= 0.28f)
+        assertTrue(kotlin.math.abs(balloon.lateral) <= 0.22f)
+        assertEquals(balloon, sceneryMotion(SceneryKind.BALLOON, 1.25f, 0.4f))
+        assertTrue("Floating scenery should visibly move over time",
+            balloon != sceneryMotion(SceneryKind.BALLOON, 2.1f, 0.4f))
+        assertEquals(SceneryMotion(), sceneryMotion(SceneryKind.GINGER_HOUSE, 1.25f, 0.4f))
+    }
+
+    @Test
     fun landmarkSetPiecesUseReadableAuthoredCadenceAndLayouts() {
         for (level in 0 until 30) {
             for (segment in 0 until 120) {
