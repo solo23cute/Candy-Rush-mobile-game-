@@ -198,6 +198,36 @@ class SaveRepository(private val context: Context) {
         sanitize(recovery.data)
     }
 
+    /**
+     * Claims a daily reward inside one DataStore transaction. The day check and wallet/streak
+     * update must share the same edit block so two rapid taps or concurrent callers cannot
+     * both grant the same day's prize from stale in-memory snapshots.
+     */
+    suspend fun claimDailyReward(todayEpochDay: Long): DailyRewardClaimResult = withContext(Dispatchers.IO) {
+        var result = DailyRewardClaimResult(SaveData(), claimed = false)
+        context.candyDataStore.edit { prefs ->
+            val primaryRaw = prefs[saveKey]
+            val backupRaw = prefs[backupSaveKey]
+            val primary = primaryRaw?.takeIf { it.isNotBlank() }?.let(::parseJson)
+            val backup = backupRaw?.takeIf { it.isNotBlank() }?.let(::parseJson)
+            val current = sanitize(chooseSaveRecovery(primary, backup).data)
+            val claim = current.claimDailyReward(todayEpochDay)
+            result = claim
+            if (claim.claimed) {
+                val next = sanitize(claim.save)
+                val previousSnapshot = when {
+                    primary != null -> primaryRaw
+                    backup != null -> backupRaw
+                    else -> toJson(current)
+                }
+                if (!previousSnapshot.isNullOrBlank()) prefs[backupSaveKey] = previousSnapshot
+                prefs[saveKey] = toJson(next)
+                result = claim.copy(save = next)
+            }
+        }
+        result
+    }
+
     suspend fun save(data: SaveData) = withContext(Dispatchers.IO) {
         val clean = sanitize(data)
         val json = toJson(clean)
