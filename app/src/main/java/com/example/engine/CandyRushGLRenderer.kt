@@ -7347,7 +7347,7 @@ class CandyRushGLRenderer(
      * Draw one eye as a child of the hero model, so it moves and turns with it. The oval eye
      * turns sideways, so it sits on the face at an angle, as in the reference picture.
      */
-    private fun drawHeroBall(base: FloatArray, eye: HeroEye, dark: Boolean) {
+    private fun drawHeroBall(base: FloatArray, eye: HeroEye, dark: Boolean, blinkScale: Float = 1f) {
         val r = eye.radius
         val local = FloatArray(16)
         val child = FloatArray(16)
@@ -7356,7 +7356,7 @@ class CandyRushGLRenderer(
         if (dark) {
             Matrix.translateM(local, 0, eye.x - eye.nx * r * 0.45f, eye.y - eye.ny * r * 0.45f, eye.z - eye.nz * r * 0.45f)
             Matrix.rotateM(local, 0, GltfMeshLoader.EYE_TILT_DEG, eye.nx, eye.ny, eye.nz)
-            Matrix.scaleM(local, 0, r * 0.95f, r * 1.15f, r * 0.95f)
+            Matrix.scaleM(local, 0, r * 0.95f, r * 1.15f * blinkScale, r * 0.95f)
             GLES30.glUniform4f(uColor, 0x2A / 255f, 0x21 / 255f, 0x42 / 255f, 1f)
             GLES30.glUniform1f(uUnlit, 0f)
         } else {
@@ -7366,7 +7366,7 @@ class CandyRushGLRenderer(
                 eye.y + eye.ny * r * 0.60f + r * 0.36f,
                 eye.z + eye.nz * r * 0.60f - r * 0.16f
             )
-            Matrix.scaleM(local, 0, r * 0.26f, r * 0.26f, r * 0.26f)
+            Matrix.scaleM(local, 0, r * 0.26f, r * 0.26f * blinkScale, r * 0.26f)
             GLES30.glUniform4f(uColor, 1f, 1f, 1f, 1f)
             GLES30.glUniform1f(uUnlit, 1f)
         }
@@ -7426,10 +7426,11 @@ class CandyRushGLRenderer(
 
             // The eyes are small balls in the fur of the face, not paint. When the head turns,
             // each eye keeps its round shape and stays in its hollow.
+            val blinkScale = heroBlinkScale(engine.t)
             for (eye in info.eyes) {
-                drawHeroBall(base = model, eye = eye, dark = true)
-                // The white star shine at the top left of each eye.
-                drawHeroBall(base = model, eye = eye, dark = false)
+                drawHeroBall(base = model, eye = eye, dark = true, blinkScale = blinkScale)
+                // The white star shine at the top left of each eye blinks with the pupil.
+                drawHeroBall(base = model, eye = eye, dark = false, blinkScale = blinkScale)
             }
         } else {
             drawMesh(mSphere, tx = engine.ballX, ty = engine.heroRenderY, tz = engine.ballZ, sx = PhysicsConfig.BALL_R, sy = PhysicsConfig.BALL_R * 0.96f, sz = PhysicsConfig.BALL_R, colorHex = 0xB07CF0)
