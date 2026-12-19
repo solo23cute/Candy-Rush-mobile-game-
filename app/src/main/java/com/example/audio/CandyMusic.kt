@@ -9,6 +9,28 @@ import kotlin.math.max
 import kotlin.math.sin
 
 /**
+ * Applies short edge fades to a synthesized music loop so restarting the PCM buffer
+ * does not click at the loop boundary. The returned array is independent of the input.
+ */
+internal fun fadeMusicLoopEdges(samples: ShortArray, sampleRate: Int, fadeMs: Int = 12): ShortArray {
+    if (samples.isEmpty() || sampleRate <= 0 || fadeMs <= 0) return samples.copyOf()
+    val fadeSamples = ((sampleRate.toLong() * fadeMs) / 1000L)
+        .toInt()
+        .coerceAtLeast(1)
+        .coerceAtMost(samples.size / 2)
+    if (fadeSamples <= 1) return samples.copyOf()
+    val faded = samples.copyOf()
+    for (i in 0 until fadeSamples) {
+        val fadeIn = i / (fadeSamples - 1f)
+        val fadeOut = fadeIn
+        faded[i] = (samples[i] * fadeIn).toInt().coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt()).toShort()
+        val tail = samples.lastIndex - i
+        faded[tail] = (samples[tail] * fadeOut).toInt().coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt()).toShort()
+    }
+    return faded
+}
+
+/**
  * Looping candy background music, synthesized at start-up so the game needs no audio file.
  * A bright pentatonic melody sits over a soft bass line, 8-bit-ish but warm.
  */
@@ -163,6 +185,6 @@ class CandyMusic {
                 out[base + i] = (v * Short.MAX_VALUE).toInt().coerceIn(-32768, 32767).toShort()
             }
         }
-        return out
+        return fadeMusicLoopEdges(out, sampleRate)
     }
 }
