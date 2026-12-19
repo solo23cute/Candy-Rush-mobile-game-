@@ -298,4 +298,37 @@ class LevelDesignProfileTest {
         assertTrue("Double-jump trail must use its three-stage lane sequence",
             patterns[2].map { it.x }.distinct().size >= 3)
     }
+
+    @Test
+    fun branchRoutesHaveDistinctCollectibleChallengeRewards() {
+        val plan = createBranchRoutePlan(levelIndex = 4, segmentIndex = 26)!!
+        val bonus = branchRouteReward(plan.bonusRouteIndex, plan, 0.5f)
+        val airborne = branchRouteReward(plan.airborneRouteIndex, plan, 0.5f)
+        assertEquals(PickupKind.SPARK, bonus.kind)
+        assertEquals(PickupKind.COIN, airborne.kind)
+        assertTrue("The airborne route should create a clear jump arc", airborne.height > bonus.height)
+
+        if (plan.secretRouteIndex >= 0) {
+            val secret = branchRouteReward(plan.secretRouteIndex, plan, 0.5f)
+            assertEquals(PickupKind.SPARK, secret.kind)
+            assertTrue(secret.height > 1.32f)
+        }
+
+        val safeRoute = plan.openLaneIndices.indices.first {
+            it != plan.bonusRouteIndex && it != plan.airborneRouteIndex && it != plan.secretRouteIndex
+        }
+        assertEquals(PickupKind.COIN, branchRouteReward(safeRoute, plan, 0.5f).kind)
+    }
+
+    @Test
+    fun branchRouteRewardHeightsStayPredictableAcrossTheTrail() {
+        val plan = createBranchRoutePlan(levelIndex = 2, segmentIndex = 44)!!
+        for (routeIndex in plan.openLaneIndices.indices) {
+            val rewards = (0..6).map { branchRouteReward(routeIndex, plan, it / 6f) }
+            assertTrue(rewards.all { it.height in 1.18f..2.67f })
+            assertEquals(rewards.first().height, rewards.last().height, 0.0001f)
+            assertTrue(rewards[3].height >= rewards[0].height)
+        }
+    }
+
 }

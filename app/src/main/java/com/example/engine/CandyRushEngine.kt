@@ -389,6 +389,26 @@ internal fun levelDesignProfile(levelIndex: Int, segmentIndex: Int): LevelDesign
 }
 
 /** Deterministic branch junction plan shared by obstacle, reward, and renderer logic. */
+internal data class BranchRouteReward(val kind: PickupKind, val height: Float)
+
+/** Route identity shapes the reward trail: bonus sparkles, jump arcs, and hidden-lane rewards. */
+internal fun branchRouteReward(
+    routeIndex: Int,
+    plan: BranchRoutePlan,
+    progress: Float
+): BranchRouteReward {
+    require(routeIndex in plan.openLaneIndices.indices)
+    val t = progress.coerceIn(0f, 1f)
+    // Clamp tiny negative floating-point residue at sin(PI) so trail endpoints stay exact.
+    val arc = sin(t * PI.toFloat()).coerceAtLeast(0f)
+    return when (routeIndex) {
+        plan.bonusRouteIndex -> BranchRouteReward(PickupKind.SPARK, 1.42f + arc * 0.34f)
+        plan.airborneRouteIndex -> BranchRouteReward(PickupKind.COIN, 1.18f + arc * 1.48f)
+        plan.secretRouteIndex -> BranchRouteReward(PickupKind.SPARK, 1.32f + arc * 0.62f)
+        else -> BranchRouteReward(PickupKind.COIN, 1.2f)
+    }
+}
+
 internal data class BranchRoutePlan(
     val blockedLaneIndex: Int,
     val openLaneIndices: List<Int>,
@@ -3808,16 +3828,14 @@ class CandyRushEngine(
             for (i in 0 until 7) {
                 val routeZ = 6.0f - i * 2.0f
                 routeXs.forEachIndexed { routeIndex, routeX ->
-                    val isBonusRoute = routeIndex == bonusRouteIndex
-                    val isAirborneRoute = routeIndex == branchPlan.airborneRouteIndex
-                    val pathProgress = 1f / 6f + i / 9f
-                    val pathX = branchRouteCenterX(routeX, pathProgress, lv.index, segIndex, routeIndex)
-                    val isSecretRoute = routeIndex == branchPlan.secretRouteIndex
+                    val pathProgress = i / 6f
+                    val pathX = branchRouteCenterX(routeX, 1f / 6f + i / 9f, lv.index, segIndex, routeIndex)
+                    val reward = branchRouteReward(routeIndex, branchPlan, pathProgress)
                     seg.pickups.add(
                         PickupObj(
-                            if (isBonusRoute || isSecretRoute) PickupKind.SPARK else PickupKind.COIN,
+                            reward.kind,
                             pathX,
-                            1.2f + if (isBonusRoute) 0.28f else if (isAirborneRoute) 1.25f else if (isSecretRoute) 0.18f else 0f,
+                            reward.height,
                             routeZ,
                             variant = (i + routeIndex + lv.index) % 6
                         )
