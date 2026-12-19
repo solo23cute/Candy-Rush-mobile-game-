@@ -388,6 +388,13 @@ internal fun levelDesignProfile(levelIndex: Int, segmentIndex: Int): LevelDesign
     }
 }
 
+/** A quick, occasional eyelid squeeze keeps the hero expressive without affecting gameplay. */
+internal fun heroBlinkScale(timeSeconds: Float): Float {
+    val phase = (timeSeconds.coerceAtLeast(0f) % 4.8f) / 0.14f
+    if (phase >= 1f) return 1f
+    return 0.12f + 0.88f * kotlin.math.abs(phase * 2f - 1f)
+}
+
 /** Deterministic branch junction plan shared by obstacle, reward, and renderer logic. */
 internal data class BranchRouteReward(val kind: PickupKind, val height: Float)
 
