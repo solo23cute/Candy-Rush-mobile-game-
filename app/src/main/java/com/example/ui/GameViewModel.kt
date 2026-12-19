@@ -403,30 +403,31 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
     }
 
     fun claimDailyReward() {
-        val cur = _uiState.value.save
-        val today = currentLocalEpochDay()
-        val claim = cur.claimDailyReward(today)
-        if (!claim.claimed) {
-            showToast("Today's reward already claimed!")
-            return
+        viewModelScope.launch {
+            val claim = repo.claimDailyReward(currentLocalEpochDay())
+            if (!claim.claimed) {
+                showToast("Today's reward already claimed!")
+                return@launch
+            }
+            val reward = requireNotNull(claim.reward)
+            audio.sfxDailyReward()
+            onVibrate(45L)
+            _uiState.update {
+                it.copy(
+                    save = claim.save,
+                    dailyClaimable = false,
+                    dailyNextDayIndex = reward.day - 1,
+                    dailyOpen = false
+                )
+            }
+            engine.syncSave(claim.save)
+            val bonusSuffix = when {
+                claim.prizeCharacterName != null -> " + Gold Puff + prize skin ${claim.prizeCharacterName}!"
+                reward.bonusSkinId != null -> " + Gold Puff!"
+                else -> ""
+            }
+            showToast("Day ${reward.day} Reward: +${reward.gems} ◆, +${reward.crowns} 👑$bonusSuffix")
         }
-        val reward = requireNotNull(claim.reward)
-        audio.sfxDailyReward()
-        onVibrate(45L)
-        _uiState.update {
-            it.copy(
-                dailyClaimable = false,
-                dailyNextDayIndex = reward.day - 1,
-                dailyOpen = false
-            )
-        }
-        updateSaveAndSync(claim.save)
-        val bonusSuffix = when {
-            claim.prizeCharacterName != null -> " + Gold Puff + prize skin ${claim.prizeCharacterName}!"
-            reward.bonusSkinId != null -> " + Gold Puff!"
-            else -> ""
-        }
-        showToast("Day ${reward.day} Reward: +${reward.gems} ◆, +${reward.crowns} 👑$bonusSuffix")
     }
 
     private fun currentLocalEpochDay(): Long {
