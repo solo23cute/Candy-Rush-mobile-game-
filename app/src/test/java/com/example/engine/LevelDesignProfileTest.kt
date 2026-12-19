@@ -300,6 +300,16 @@ class LevelDesignProfileTest {
     }
 
     @Test
+    fun heroBlinkIsBriefSmoothAndNeverChangesGameplayScaleBounds() {
+        assertEquals(1f, heroBlinkScale(0f), 0.0001f)
+        assertTrue(heroBlinkScale(4.8f + 0.07f) in 0.11f..0.13f)
+        assertEquals(1f, heroBlinkScale(4.8f + 0.14f), 0.0001f)
+        for (time in 0..480) {
+            assertTrue(heroBlinkScale(time / 10f) in 0.12f..1f)
+        }
+    }
+
+    @Test
     fun branchRoutesHaveDistinctCollectibleChallengeRewards() {
         val plan = createBranchRoutePlan(levelIndex = 4, segmentIndex = 26)!!
         val bonus = branchRouteReward(plan.bonusRouteIndex, plan, 0.5f)
