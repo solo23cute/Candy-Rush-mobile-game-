@@ -22,7 +22,7 @@ internal fun fadeMusicLoopEdges(samples: ShortArray, sampleRate: Int, fadeMs: In
     val faded = samples.copyOf()
     for (i in 0 until fadeSamples) {
         val fadeIn = i / (fadeSamples - 1f)
-        val fadeOut = (fadeSamples - 1 - i) / (fadeSamples - 1f)
+        val fadeOut = fadeIn
         faded[i] = (samples[i] * fadeIn).toInt().coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt()).toShort()
         val tail = samples.lastIndex - i
         faded[tail] = (samples[tail] * fadeOut).toInt().coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt()).toShort()
