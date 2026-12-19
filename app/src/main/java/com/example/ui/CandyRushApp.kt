@@ -77,6 +77,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
@@ -499,7 +500,7 @@ private fun GameHud(
             .statusBarsPadding()
             .padding(horizontal = 14.dp, vertical = 12.dp)
     ) {
-        val compactHud = maxWidth < 380.dp || maxHeight < 620.dp
+        val compactHud = compactHudForViewport(maxWidth.value, maxHeight.value, LocalDensity.current.fontScale)
         if (isMenu) {
             // Top-Left Sound + Quit buttons on Menu
             Row(
