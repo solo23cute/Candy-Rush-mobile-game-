@@ -341,4 +341,25 @@ class LevelDesignProfileTest {
         }
     }
 
+    @Test
+    fun heroSteeringPoseIsSymmetricBoundedAndNeutralAtRest() {
+        val neutral = heroSteeringPose(lateralDelta = 0f, deltaSeconds = 1f / 60f)
+        val left = heroSteeringPose(lateralDelta = -0.4f, deltaSeconds = 1f / 60f)
+        val right = heroSteeringPose(lateralDelta = 0.4f, deltaSeconds = 1f / 60f)
+
+        assertEquals(0f, neutral.bodyYaw, 0.0001f)
+        assertEquals(0f, neutral.groupLean, 0.0001f)
+        assertEquals(-left.bodyYaw, right.bodyYaw, 0.0001f)
+        assertEquals(-left.groupLean, right.groupLean, 0.0001f)
+        assertTrue(kotlin.math.abs(left.bodyYaw) <= 0.22f)
+        assertTrue(kotlin.math.abs(left.groupLean) <= 0.4f)
+    }
+
+    @Test
+    fun heroSteeringPoseRemainsBoundedForLargeInputAndTinyFrames() {
+        val pose = heroSteeringPose(lateralDelta = 20f, deltaSeconds = 0f)
+        assertEquals(-0.22f, pose.bodyYaw, 0.0001f)
+        assertEquals(-0.4f, pose.groupLean, 0.0001f)
+    }
+
 }
