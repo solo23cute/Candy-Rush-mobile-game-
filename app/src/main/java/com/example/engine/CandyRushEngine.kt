@@ -615,8 +615,11 @@ internal fun branchRouteCenterX(
         2 -> kotlin.math.sin(t * 2f * PI.toFloat())
         else -> kotlin.math.sin(t * 2f * PI.toFloat()) * kotlin.math.cos(t * PI.toFloat())
     }
-    // The bend eases to zero at both ends, preserving a smooth join with the straight road.
-    return targetLaneX * 0.88f * t + direction * 0.22f * wave
+    // Smoothstep gives the branch zero lateral velocity at both joins. The curve,
+    // player, pickups and collision checks all share this exact world-space centerline.
+    val easedProgress = t * t * (3f - 2f * t)
+    val bendEnvelope = sin(t * PI.toFloat()).let { it * it }
+    return targetLaneX * easedProgress + direction * 0.22f * wave * bendEnvelope
 }
 
 /** A third, theme-specific landmark used to enrich each later illustrated world. */
