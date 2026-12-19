@@ -749,6 +749,19 @@ internal data class TrailContactShape(
     val lateralDriftX: Float
 )
 
+/** Visual-only steering pose keeps the hero's turn lean predictable at every frame rate. */
+internal data class HeroSteeringPose(val bodyYaw: Float, val groupLean: Float)
+
+internal fun heroSteeringPose(lateralDelta: Float, deltaSeconds: Float): HeroSteeringPose {
+    val safeDelta = lateralDelta.coerceIn(-2.5f, 2.5f)
+    val frameTime = deltaSeconds.coerceAtLeast(0.001f)
+    val lateralVelocity = -safeDelta / frameTime
+    return HeroSteeringPose(
+        bodyYaw = (lateralVelocity * 0.008f).coerceIn(-0.22f, 0.22f),
+        groupLean = (lateralVelocity * 0.012f).coerceIn(-0.4f, 0.4f)
+    )
+}
+
 /** Pure contact-stamp sizing so ground, slide, roll, steering and boost behavior can be regression-tested. */
 internal fun buildTrailContactShape(
     groundLocked: Boolean,
@@ -1552,12 +1565,11 @@ class CandyRushEngine(
         }
         heroRotX = rolloSpin
         heroRotZ = -dx / PhysicsConfig.BALL_R
-        val turnLean = ((-dx / max(dt, 0.001f)) * 0.008f).coerceIn(-0.22f, 0.22f)
-        heroRotY = damp(heroRotY, turnLean, 7f, dt)
+        val steeringPose = heroSteeringPose(dx, dt)
+        heroRotY = damp(heroRotY, steeringPose.bodyYaw, 7f, dt)
         heroBobY = abs(sin(t * 10f)) * 0.035f
 
-        val lean = ((-dx / max(dt, 0.001f)) * 0.012f).coerceIn(-0.4f, 0.4f)
-        heroGroupRotZ = damp(heroGroupRotZ, lean, 8f, dt)
+        heroGroupRotZ = damp(heroGroupRotZ, steeringPose.groupLean, 8f, dt)
 
         emoteT = max(0f, emoteT - dt)
         heroRenderY = if (emoteT > 0f && emoteName == "celebrate") {
