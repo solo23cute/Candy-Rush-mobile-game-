@@ -102,7 +102,7 @@ class BranchRoutePlanTest {
                 val end = branchRoutePlayerX(laneX, 0f, 1f, level, 26, routeIndex)
                 assertEquals(0f, start, 0.0001f)
                 assertEquals(branchRouteCenterX(laneX, 0.5f, level, 26, routeIndex), middle, 0.0001f)
-                assertEquals(laneX * 0.88f, end, 0.0001f)
+                assertEquals(laneX, end, 0.0001f)
                 assertEquals(
                     branchRouteCenterX(laneX, 0.5f, level, 26, routeIndex) + 0.9f,
                     branchRoutePlayerX(laneX, 0.9f, 0.5f, level, 26, routeIndex),
@@ -185,7 +185,11 @@ class BranchRoutePlanTest {
                         branchRouteCenterX(target, it / 20f, level, segment, routeIndex)
                     }
                     assertEquals(0f, samples.first(), 0.0001f)
-                    assertEquals(target * 0.88f, samples.last(), 0.0001f)
+                    assertEquals(target, samples.last(), 0.0001f)
+                    assertTrue("Branch entry should ease out of the straight road",
+                        kotlin.math.abs(samples[1] - samples[0]) < 0.15f)
+                    assertTrue("Branch exit should ease back into the straight road",
+                        kotlin.math.abs(samples.last() - samples[samples.lastIndex - 1]) < 0.15f)
                     assertTrue(samples.all { kotlin.math.abs(it) + 1.26f < PhysicsConfig.HALF_W })
                     val steps = samples.zipWithNext { a, b -> kotlin.math.abs(b - a) }
                     assertTrue("Route bend must not form a sharp lateral jump", steps.all { it < 0.75f })
