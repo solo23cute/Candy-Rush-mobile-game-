@@ -2204,7 +2204,8 @@ class CandyRushGLRenderer(
     }
 
     private fun drawScenery(sc: SceneryObj, segZ: Float) {
-        val wx = sc.x; val wy = sc.y; val wz = segZ + sc.z
+        val motion = sceneryMotion(sc.kind, engine.t, sc.z * 0.17f + sc.variant * 0.61f)
+        val wx = sc.x + motion.lateral; val wy = sc.y + motion.vertical; val wz = segZ + sc.z
         val s = sc.scale
         val ti = engine.activeThemeIndex
         when (sc.kind) {

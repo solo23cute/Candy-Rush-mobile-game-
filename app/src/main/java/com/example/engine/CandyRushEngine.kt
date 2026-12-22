@@ -199,6 +199,28 @@ data class PickupObj(
     var magnetized: Boolean = false
 )
 
+/** Small, deterministic motion accents for floating world scenery. */
+data class SceneryMotion(val vertical: Float = 0f, val lateral: Float = 0f)
+
+internal fun sceneryMotion(kind: SceneryKind, timeSeconds: Float, phase: Float): SceneryMotion {
+    val wave = sin(timeSeconds * 1.35f + phase)
+    val drift = sin(timeSeconds * 0.72f + phase * 0.8f)
+    return when (kind) {
+        SceneryKind.BALLOON, SceneryKind.CLOUD_BALLOON -> SceneryMotion(
+            vertical = wave * 0.28f,
+            lateral = drift * 0.22f
+        )
+        SceneryKind.COTTON_CLOUD, SceneryKind.CLOUD_ISLAND,
+        SceneryKind.STAR_SLEEP_CLOUD -> SceneryMotion(
+            vertical = wave * 0.16f,
+            lateral = drift * 0.34f
+        )
+        SceneryKind.STAR_HANGING_STAR, SceneryKind.CLOUD_STAR_PILLAR,
+        SceneryKind.PEARL_CLUSTER -> SceneryMotion(vertical = wave * 0.12f)
+        else -> SceneryMotion()
+    }
+}
+
 data class SceneryObj(
     val kind: SceneryKind,
     val x: Float,
