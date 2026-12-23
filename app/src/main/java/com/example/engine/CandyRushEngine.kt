@@ -199,6 +199,16 @@ data class PickupObj(
     var magnetized: Boolean = false
 )
 
+/** True when a grounded runner reaches the playable launch surface of a ramp. */
+internal fun rampContactReady(dx: Float, dz: Float, runnerY: Float): Boolean =
+    dx * dx + dz * dz < 2.8f * 2.8f && runnerY < 1.65f
+
+/** Ramp launches are intentionally lower than a full hop, with a modest themed-run bonus. */
+internal fun rampLaunchVelocity(jumpScale: Float, rainbowRun: Boolean): Float {
+    require(jumpScale > 0f)
+    return PhysicsConfig.RAMP_VY * jumpScale * if (rainbowRun) 1.15f else 1f
+}
+
 /** Small, deterministic motion accents for floating world scenery. */
 data class SceneryMotion(val vertical: Float = 0f, val lateral: Float = 0f)
 
@@ -1851,25 +1861,44 @@ class CandyRushEngine(
         for (seg in segments) {
             if (abs(seg.z - ballZ) > 34f) continue
             for (b in seg.boosters) {
-                if (b.kind != BoosterKind.BOUNCY || ballY > 2.4f) continue
                 val dz = seg.z + b.z - ballZ
                 val dx = b.x - ballX
-                if (dx * dx + dz * dz < 3.4f * 3.4f && ballY < 1.6f) {
-                    ballAir = true
-                    ballSlam = false
-                    // Rainbow Candy levels bounce higher and pay more
-                    val rainbowK = if (rainbowRun) 1.3f else 1f
-                    ballVy = PhysicsConfig.PAD_VY * effJump * 1.35f * rainbowK
-                    ballSquash = 0f
-                    dustBurst()
-                    registerComboAction(
-                        streakGain = 1,
-                        basePoints = if (rainbowRun) 40 else 25,
-                        boostGain = 0.08f,
-                        calloutLabel = if (rainbowRun) "RAINBOW BOUNCE!" else "CUPCAKE BOUNCE!",
-                        spawnBurst = true
-                    )
-                    audio.sfxLaunch(true)
+                when (b.kind) {
+                    BoosterKind.BOUNCY -> {
+                        if (ballY > 2.4f || !rampContactReady(dx, dz, ballY)) continue
+                        ballAir = true
+                        ballSlam = false
+                        // Rainbow Candy levels bounce higher and pay more.
+                        val rainbowK = if (rainbowRun) 1.3f else 1f
+                        ballVy = PhysicsConfig.PAD_VY * effJump * 1.35f * rainbowK
+                        ballSquash = 0f
+                        dustBurst()
+                        registerComboAction(
+                            streakGain = 1,
+                            basePoints = if (rainbowRun) 40 else 25,
+                            boostGain = 0.08f,
+                            calloutLabel = if (rainbowRun) "RAINBOW BOUNCE!" else "CUPCAKE BOUNCE!",
+                            spawnBurst = true
+                        )
+                        audio.sfxLaunch(true)
+                    }
+                    BoosterKind.RAMP -> {
+                        if (ballAir || !rampContactReady(dx, dz, ballY)) continue
+                        ballAir = true
+                        ballSlam = false
+                        ballVy = rampLaunchVelocity(effJump, rainbowRun)
+                        ballSquash = 0f
+                        dustBurst()
+                        registerComboAction(
+                            streakGain = 1,
+                            basePoints = if (rainbowRun) 45 else 30,
+                            boostGain = 0.10f,
+                            calloutLabel = if (rainbowRun) "RAINBOW RAMP!" else "RAMP LAUNCH!",
+                            spawnBurst = true
+                        )
+                        audio.sfxLaunch(true)
+                    }
+                    else -> Unit
                 }
             }
             val obsIter = seg.obstacles.iterator()

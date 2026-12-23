@@ -7,6 +7,18 @@ import org.junit.Test
 
 class LevelDesignProfileTest {
     @Test
+    fun rampLaunchRequiresGroundContactAndUsesAControlledJumpArc() {
+        assertTrue(rampContactReady(0f, 0f, 0.9f))
+        assertTrue(rampContactReady(2.0f, 0f, 0.9f))
+        assertTrue(!rampContactReady(2.81f, 0f, 0.9f))
+        assertTrue(!rampContactReady(0f, 0f, 1.65f))
+        assertEquals(PhysicsConfig.RAMP_VY, rampLaunchVelocity(1f, false), 0.0001f)
+        assertEquals(PhysicsConfig.RAMP_VY * 1.5f, rampLaunchVelocity(1.5f, false), 0.0001f)
+        assertEquals(PhysicsConfig.RAMP_VY * 1.15f, rampLaunchVelocity(1f, true), 0.0001f)
+        assertTrue(rampLaunchVelocity(1f, false) < PhysicsConfig.HOP_VY)
+    }
+
+    @Test
     fun floatingWorldSceneryUsesBoundedDeterministicMotion() {
         val balloon = sceneryMotion(SceneryKind.BALLOON, 1.25f, 0.4f)
         assertTrue(kotlin.math.abs(balloon.vertical) <= 0.28f)
