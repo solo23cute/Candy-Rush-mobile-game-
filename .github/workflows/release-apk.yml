@@ -205,3 +205,43 @@ jobs:
           gh api --method PATCH "$api/git/refs/heads/main" \
             -f sha="$GITHUB_SHA" -F force=false
           echo "main moved from $head to $GITHUB_SHA."
+
+  emulator-visual-review:
+    name: Android emulator gameplay and screenshots
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v5
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Run gameplay smoke tests on Android 15 emulator and capture screenshots
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          script: |
+            set -euo pipefail
+            chmod +x gradlew
+            ./gradlew :app:connectedDebugAndroidTest --no-daemon --stacktrace
+            mkdir -p candy-rush-emulator-screenshots
+            adb pull /sdcard/Android/data/com.aistudio.candyrush.kxmpzq.test/files/Pictures/candy-rush-review candy-rush-emulator-screenshots
+
+      - name: Upload emulator screenshots and instrumentation results
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: candy-rush-emulator-visual-review
+          path: |
+            candy-rush-emulator-screenshots/
+            app/build/reports/androidTests/
+            app/build/outputs/androidTest-results/
+          if-no-files-found: warn
