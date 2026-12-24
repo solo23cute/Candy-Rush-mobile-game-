@@ -1,7 +1,6 @@
 package com.example.graphics
 
 import android.graphics.Bitmap
-import android.graphics.Color
 import androidx.core.graphics.scale
 import com.example.data.CustomModelKind
 import kotlin.math.PI
@@ -18,7 +17,12 @@ object ImageTo3DGenerator {
         source: Bitmap,
         style: CustomModelKind
     ): LoadedGltfHero {
-        val tex = source.scale(512, 512)
+        val scaled = source.scale(512, 512)
+        // Lift the character off the picture: background/paper becomes
+        // transparent in the texture too, so preview and export show only
+        // the character, never the rectangular shape of the image.
+        val tex = if (style == CustomModelKind.IMAGE_3D_ORB ||
+            style == CustomModelKind.IMAGE_3D_BLOCK) scaled else cutoutTexture(scaled)
         val mesh = when (style) {
             CustomModelKind.IMAGE_3D_ORB -> MeshBuilder.sphere(1f, 28, 20)
             CustomModelKind.IMAGE_3D_BLOCK -> MeshBuilder.box(1.5f, 1.5f, 1.5f)
@@ -32,52 +36,31 @@ object ImageTo3DGenerator {
      * Transparent regions (or uniform studio backdrop if opaque) are carved away so the
      * image subject pops out as a chunky 3D toy character with clean side walls and UVs.
      */
+    private fun cutoutTexture(bitmap: Bitmap): Bitmap {
+        val w = bitmap.width; val h = bitmap.height
+        val pixels = IntArray(w * h)
+        bitmap.getPixels(pixels, 0, w, 0, 0, w, h)
+        val cut = CharacterCutout.extract(pixels, w, h)
+        if (!cut.ok) return bitmap
+        for (i in pixels.indices) {
+            pixels[i] = (cut.alpha[i] shl 24) or (pixels[i] and 0x00FFFFFF)
+        }
+        val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        out.setPixels(pixels, 0, w, 0, 0, w, h)
+        return out
+    }
+
     private fun buildReliefCutoutMesh(bitmap: Bitmap): MeshData {
-        val grid = 44
+        val grid = 64
         val sample = bitmap.scale(grid, grid)
         val pixels = IntArray(grid * grid)
         sample.getPixels(pixels, 0, grid, 0, 0, grid, grid)
         sample.recycle()
 
-        // Detect whether image has transparency
-        var transparentCount = 0
-        for (c in pixels) {
-            if (((c ushr 24) and 0xFF) < 40) transparentCount++
-        }
-
-        val mask = BooleanArray(grid * grid)
-        if (transparentCount > (grid * grid) / 14) {
-            for (i in pixels.indices) {
-                mask[i] = ((pixels[i] ushr 24) and 0xFF) >= 40
-            }
-        } else {
-            // Check outer border for uniform studio background color
-            val corner = pixels[0]
-            val cr = Color.red(corner); val cg = Color.green(corner); val cb = Color.blue(corner)
-            var bgCount = 0
-            for (y in 0 until grid) {
-                for (x in 0 until grid) {
-                    val c = pixels[y * grid + x]
-                    val dr = abs(Color.red(c) - cr)
-                    val dg = abs(Color.green(c) - cg)
-                    val db = abs(Color.blue(c) - cb)
-                    val isBg = (dr + dg + db) < 55
-                    if (isBg) bgCount++
-                    mask[y * grid + x] = !isBg
-                }
-            }
-            val fgCount = pixels.size - bgCount
-            // If backdrop detection removed too much or nothing, keep full rounded sticker silhouette
-            if (fgCount < pixels.size / 6 || bgCount < pixels.size / 10) {
-                for (y in 0 until grid) {
-                    for (x in 0 until grid) {
-                        val nx = (x + 0.5f) / grid * 2f - 1f
-                        val ny = (y + 0.5f) / grid * 2f - 1f
-                        mask[y * grid + x] = (abs(nx) <= 0.92f && abs(ny) <= 0.92f && (nx * nx + ny * ny) <= 1.45f)
-                    }
-                }
-            }
-        }
+        // Border flood-fill background removal (see CharacterCutout). No
+        // rounded-rectangle fallback: if no character is found the mask is
+        // whatever was detected, never the shape of the paper.
+        val mask = CharacterCutout.extract(pixels, grid, grid).mask
 
         // Compute distance-to-outside field on cell centers (grid x grid)
         val dist = FloatArray(grid * grid)
