@@ -1735,7 +1735,7 @@ fun LuckyDropOverlay(save: SaveData, onClaim: () -> Unit, onClose: () -> Unit) {
                                 if (isPicked) Color(0xFFFFC93D)
                                 else if (ready) Color(0xFFFF5C8A) else Color(0xFF475C88)
                             )
-                            .border(3.dp, CandyRushStyle.Cream, RoundedCornerShape(24.dp))
+                            .border(3.dp, CandyRushStyle.FrostingCream, RoundedCornerShape(24.dp))
                             .clickable(enabled = ready && picked < 0) {
                                 picked = i
                                 onClaim()
