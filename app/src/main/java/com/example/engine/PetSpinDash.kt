@@ -88,7 +88,10 @@ object PetSpinDashMath {
         var rate = sanitize(speed) / safeRadius * 0.85f
         if (boosting) rate *= 1.35f
         if (sliding) rate *= 1.2f
-        return -rate.coerceAtMost(MAX_ANGULAR_SPEED)
+        val capped = rate.coerceAtMost(MAX_ANGULAR_SPEED)
+        // Normalize -0.0 so an idle pose compares equal to PetSpinPose.IDLE
+        // (Kotlin Float equality distinguishes -0.0f from 0.0f).
+        return if (capped == 0f) 0f else -capped
     }
 
     /** Rotate a pet-local part offset about the X (forward-roll) axis. */
