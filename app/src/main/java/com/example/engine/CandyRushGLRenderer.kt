@@ -9,6 +9,7 @@ import android.opengl.Matrix
 import com.example.data.CandyWeather
 import com.example.data.GameCatalog
 import com.example.data.GameMode
+import com.example.data.PetBodyKind
 import com.example.data.PhysicsConfig
 import com.example.data.TrailKind
 import com.example.data.TreeKind
@@ -7405,7 +7406,7 @@ class CandyRushGLRenderer(
             mesh: GpuMesh, dx: Float, dy: Float, dz: Float,
             sx: Float, sy: Float, sz: Float, colorHex: Int,
             alpha: Float = 1f, unlit: Boolean = false,
-            rxExtra: Float = 0f, ry: Float = 0f
+            rxExtra: Float = 0f, ry: Float = 0f, rz: Float = 0f
         ) {
             val localY = dy * pose.scaleY
             val localZ = dz * pose.scaleZ
@@ -7414,7 +7415,7 @@ class CandyRushGLRenderer(
                 tx = x + dx * pose.scaleX,
                 ty = y + PetSpinDashMath.rotateOffsetY(localY, localZ, pose.angleRad),
                 tz = z + PetSpinDashMath.rotateOffsetZ(localY, localZ, pose.angleRad),
-                rx = pose.angleDeg + rxExtra, ry = ry,
+                rx = pose.angleDeg + rxExtra, ry = ry, rz = rz,
                 sx = sx * pose.scaleX, sy = sy * pose.scaleY, sz = sz * pose.scaleZ,
                 colorHex = colorHex, alpha = alpha, unlit = unlit
             )
@@ -7456,6 +7457,447 @@ class CandyRushGLRenderer(
                     alpha = (1f - phase) * 0.5f * pose.trailIntensity,
                     unlit = true
                 )
+            }
+        }
+
+        // ---- Original procedural 3D pets (27 distinct body designs) ----
+        // Each kind builds its own model from spheres/boxes/cones/cylinders/
+        // tori/crystals: different body shape, ears/horns/wings/tails and
+        // accessories. All parts go through part()/glow(), so bobbing and
+        // the spin-dash roll apply exactly like the classic round pets.
+        fun eyes(dx: Float, dy: Float, dz: Float, r: Float, colorHex: Int = 0x241A33) {
+            for (side in intArrayOf(-1, 1)) {
+                part(mSphere, side * dx, dy, dz, r, r * 1.25f, r * 0.8f, colorHex, unlit = true)
+            }
+        }
+        fun cheeks(dx: Float, dy: Float, dz: Float, r: Float, colorHex: Int) {
+            for (side in intArrayOf(-1, 1)) {
+                part(mSphere, side * dx, dy, dz, r, r * 0.7f, r * 0.5f, colorHex, alpha = 0.85f, unlit = true)
+            }
+        }
+        val flap = sin(engine.t * 10f) * 28f
+        val flutter = sin(engine.t * 26f) * 35f
+        val sway = sin(engine.t * 4f) * 0.12f
+        when (pet.body) {
+            PetBodyKind.ROUND -> Unit // classic body below
+            PetBodyKind.DRAGON -> {
+                part(mSphere, 0f, -s * 0.1f, s * 0.25f, s * 0.85f, s * 0.8f, s * 1.15f, pet.color) // long body
+                part(mSphere, 0f, s * 0.35f, -s * 0.95f, s * 0.62f, s * 0.55f, s * 0.62f, pet.color) // head
+                part(mBox, 0f, s * 0.18f, -s * 1.5f, s * 0.42f, s * 0.3f, s * 0.45f, pet.accent) // snout
+                part(mSphere, 0f, -s * 0.35f, -s * 0.35f, s * 0.55f, s * 0.55f, s * 0.8f, 0xFFF3C4) // belly
+                for (side in intArrayOf(-1, 1)) {
+                    part(mCone, side * s * 0.42f, s * 0.95f, -s * 0.85f, s * 0.18f, s * 0.55f, s * 0.18f, pet.accent, rz = -side * 18f) // horns
+                    part(mSphere, side * s * 1.25f, s * 0.55f, s * 0.35f, s * 0.85f, s * 0.12f, s * 0.55f, pet.accent, rz = side * (22f + flap * 0.4f)) // wings
+                    part(mSphere, side * s * 0.55f, -s * 0.85f, -s * 0.4f, s * 0.28f, s * 0.3f, s * 0.4f, pet.color) // feet
+                }
+                for (i in 0..2) part(mCone, 0f, s * (0.72f - i * 0.14f), s * (-0.5f + i * 0.55f), s * 0.2f, s * 0.42f, s * 0.2f, pet.accent) // back spikes
+                part(mCone, 0f, -s * 0.15f, s * 1.75f, s * 0.34f, s * 1.1f, s * 0.34f, pet.color, rxExtra = 105f) // tail
+                part(mCone, 0f, s * 0.05f, s * 2.35f, s * 0.3f, s * 0.55f, s * 0.12f, pet.accent, rxExtra = 90f) // tail spade
+                eyes(s * 0.3f, s * 0.5f, -s * 1.48f, s * 0.11f)
+                return
+            }
+            PetBodyKind.UNICORN -> {
+                part(mSphere, 0f, -s * 0.15f, s * 0.3f, s * 0.8f, s * 0.75f, s * 1.1f, pet.color) // body
+                part(mSphere, 0f, s * 0.45f, -s * 0.9f, s * 0.58f, s * 0.6f, s * 0.62f, pet.color) // head
+                part(mSphere, 0f, s * 0.28f, -s * 1.45f, s * 0.36f, s * 0.3f, s * 0.4f, 0xFFFFFF) // muzzle
+                part(mCone, 0f, s * 1.35f, -s * 1.05f, s * 0.17f, s * 0.85f, s * 0.17f, 0xFFD166, rxExtra = -16f, unlit = true) // horn
+                glow(0f, s * 1.5f, -s * 1.1f, 1.3f, 0xFFD166, 0.2f)
+                val mane = intArrayOf(0xFF6FC4, 0xFFD166, 0x7AF0FF, 0xB07CFF)
+                for (i in 0..3) part(mSphere, 0f, s * (0.95f - i * 0.34f), s * (-0.55f + i * 0.3f), s * 0.34f, s * 0.42f, s * 0.34f, mane[i]) // rainbow mane
+                for (side in intArrayOf(-1, 1)) {
+                    part(mCone, side * s * 0.4f, s * 1.0f, -s * 0.8f, s * 0.18f, s * 0.45f, s * 0.18f, pet.color, rz = -side * 14f) // ears
+                    part(mCylinder, side * s * 0.45f, -s * 0.95f, -s * 0.45f, s * 0.2f, s * 0.55f, s * 0.2f, pet.color) // front legs
+                    part(mCylinder, side * s * 0.45f, -s * 0.95f, s * 0.95f, s * 0.2f, s * 0.55f, s * 0.2f, pet.color) // back legs
+                    part(mSphere, side * s * 0.45f, -s * 1.25f, -s * 0.45f, s * 0.22f, s * 0.14f, s * 0.22f, pet.accent) // hooves
+                }
+                for (i in 0..2) part(mSphere, sway * s, s * (0.25f - i * 0.4f), s * (1.45f + i * 0.12f), s * 0.3f, s * 0.45f, s * 0.3f, mane[i + 1]) // tail
+                eyes(s * 0.28f, s * 0.58f, -s * 1.42f, s * 0.11f)
+                cheeks(s * 0.42f, s * 0.32f, -s * 1.38f, s * 0.14f, 0xFF9AD5)
+                return
+            }
+            PetBodyKind.PHOENIX -> {
+                part(mSphere, 0f, 0f, s * 0.15f, s * 0.72f, s * 0.85f, s * 0.95f, pet.color) // teardrop body
+                part(mSphere, 0f, s * 0.72f, -s * 0.55f, s * 0.5f, s * 0.48f, s * 0.5f, pet.color) // head
+                part(mCone, 0f, s * 0.62f, -s * 1.15f, s * 0.2f, s * 0.55f, s * 0.2f, pet.accent, rxExtra = -95f) // beak
+                for (i in -1..1) part(mCone, i * s * 0.28f, s * 1.3f, -s * 0.45f, s * 0.16f, s * (0.7f - abs(i) * 0.18f), s * 0.16f, pet.accent, rz = -i * 22f, unlit = true) // crest flames
+                for (side in intArrayOf(-1, 1)) {
+                    part(mSphere, side * s * 1.15f, s * 0.35f, s * 0.25f, s * 0.9f, s * 0.14f, s * 0.6f, pet.accent, rz = side * (30f + flap)) // wings
+                    part(mSphere, side * s * 1.35f, s * 0.05f, s * 0.55f, s * 0.7f, s * 0.12f, s * 0.45f, 0xE83A5C, rz = side * (18f + flap)) // wing tips
+                }
+                for (i in -2..2) part(mCone, i * s * 0.3f, -s * 0.35f, s * 1.55f, s * 0.18f, s * (1.25f - abs(i) * 0.2f), s * 0.1f, if (i % 2 == 0) pet.accent else 0xE83A5C, rxExtra = 115f, rz = -i * 12f, unlit = true) // tail feathers
+                glow(0f, 0f, s * 0.4f, 2.4f, pet.accent, 0.16f)
+                eyes(s * 0.24f, s * 0.82f, -s * 1.0f, s * 0.1f)
+                return
+            }
+            PetBodyKind.KITSUNE -> {
+                part(mSphere, 0f, -s * 0.15f, s * 0.3f, s * 0.78f, s * 0.72f, s * 1.05f, pet.color) // body
+                part(mSphere, 0f, s * 0.4f, -s * 0.85f, s * 0.6f, s * 0.55f, s * 0.58f, pet.color) // head
+                part(mCone, 0f, s * 0.22f, -s * 1.45f, s * 0.3f, s * 0.6f, s * 0.3f, pet.accent, rxExtra = -95f) // pointed muzzle
+                part(mSphere, 0f, -s * 0.4f, -s * 0.3f, s * 0.52f, s * 0.5f, s * 0.75f, pet.accent) // chest fluff
+                for (side in intArrayOf(-1, 1)) {
+                    part(mCone, side * s * 0.42f, s * 1.1f, -s * 0.8f, s * 0.26f, s * 0.75f, s * 0.2f, pet.color, rz = -side * 12f) // tall ears
+                    part(mCone, side * s * 0.42f, s * 1.05f, -s * 0.92f, s * 0.14f, s * 0.5f, s * 0.1f, 0xFF9AD5, rz = -side * 12f) // inner ears
+                    part(mCylinder, side * s * 0.42f, -s * 0.9f, -s * 0.4f, s * 0.19f, s * 0.5f, s * 0.19f, pet.accent) // legs
+                }
+                for (i in -4..4) { // nine fanned tails
+                    val spread = i * 0.34f
+                    part(mSphere, spread * s, s * (0.35f - abs(i) * 0.07f), s * 1.55f, s * 0.3f, s * 0.75f, s * 0.42f, pet.color, rz = -i * 13f)
+                    part(mSphere, spread * s * 1.25f, s * (0.95f - abs(i) * 0.12f), s * 1.65f, s * 0.24f, s * 0.34f, s * 0.3f, pet.accent, rz = -i * 13f)
+                }
+                eyes(s * 0.27f, s * 0.52f, -s * 1.36f, s * 0.1f)
+                return
+            }
+            PetBodyKind.AXOLOTL -> {
+                part(mSphere, 0f, -s * 0.1f, s * 0.2f, s * 0.9f, s * 0.68f, s * 1.15f, pet.color) // wide flat body
+                part(mSphere, 0f, -s * 0.35f, -s * 0.55f, s * 0.62f, s * 0.42f, s * 0.6f, 0xFFE0F0) // belly
+                for (side in intArrayOf(-1, 1)) {
+                    for (i in 0..2) part(mCone, side * s * (1.0f + i * 0.12f), s * (0.42f - i * 0.34f), -s * 0.55f, s * 0.17f, s * 0.55f, s * 0.17f, pet.accent, rz = side * (75f - i * 28f)) // feathery gills
+                    part(mSphere, side * s * 0.72f, -s * 0.72f, -s * 0.55f, s * 0.3f, s * 0.18f, s * 0.42f, pet.color) // feet
+                }
+                part(mSphere, 0f, -s * 0.05f, s * 1.55f, s * 0.16f, s * 0.55f, s * 0.85f, pet.accent, alpha = 0.8f) // tail fin
+                eyes(s * 0.36f, s * 0.22f, -s * 1.05f, s * 0.12f)
+                cheeks(s * 0.58f, -s * 0.05f, -s * 0.95f, s * 0.17f, pet.accent)
+                return
+            }
+            PetBodyKind.CAPYBARA -> {
+                part(mBox, 0f, -s * 0.1f, s * 0.25f, s * 0.95f, s * 0.8f, s * 1.25f, pet.color) // blocky barrel body
+                part(mBox, 0f, s * 0.28f, -s * 1.05f, s * 0.62f, s * 0.58f, s * 0.62f, pet.color) // square head
+                part(mBox, 0f, s * 0.1f, -s * 1.62f, s * 0.5f, s * 0.42f, s * 0.35f, pet.accent) // blunt muzzle
+                for (side in intArrayOf(-1, 1)) {
+                    part(mSphere, side * s * 0.48f, s * 0.88f, -s * 0.95f, s * 0.2f, s * 0.2f, s * 0.14f, pet.accent) // tiny round ears
+                    part(mCylinder, side * s * 0.55f, -s * 0.95f, -s * 0.55f, s * 0.24f, s * 0.45f, s * 0.24f, pet.accent) // legs
+                    part(mCylinder, side * s * 0.55f, -s * 0.95f, s * 1.05f, s * 0.24f, s * 0.45f, s * 0.24f, pet.accent)
+                }
+                part(mSphere, 0f, s * 1.05f, -s * 0.7f, s * 0.3f, s * 0.3f, s * 0.3f, 0xFF9A2F) // orange on head
+                part(mSphere, s * 0.12f, s * 1.32f, -s * 0.7f, s * 0.16f, s * 0.08f, s * 0.22f, 0x2EA85C, rz = -25f) // leaf
+                eyes(s * 0.34f, s * 0.45f, -s * 1.62f, s * 0.1f)
+                return
+            }
+            PetBodyKind.RED_PANDA -> {
+                part(mSphere, 0f, -s * 0.12f, s * 0.25f, s * 0.85f, s * 0.78f, s * 1.05f, pet.color) // body
+                part(mSphere, 0f, s * 0.38f, -s * 0.85f, s * 0.64f, s * 0.58f, s * 0.6f, pet.color) // head
+                part(mSphere, 0f, s * 0.3f, -s * 1.3f, s * 0.5f, s * 0.42f, s * 0.35f, pet.accent) // white face mask
+                part(mSphere, 0f, s * 0.12f, -s * 1.55f, s * 0.2f, s * 0.16f, s * 0.18f, 0x3A2E2E) // nose
+                for (side in intArrayOf(-1, 1)) {
+                    part(mCone, side * s * 0.52f, s * 0.98f, -s * 0.8f, s * 0.3f, s * 0.55f, s * 0.18f, pet.accent, rz = -side * 18f) // white-edged ears
+                    part(mCylinder, side * s * 0.48f, -s * 0.9f, -s * 0.4f, s * 0.22f, s * 0.48f, s * 0.22f, 0x5A3A2A) // dark legs
+                }
+                for (i in 0..3) part(mSphere, sway * s * (i + 1) * 0.4f, s * (-0.25f + i * 0.38f), s * (1.35f + i * 0.16f), s * 0.36f, s * 0.36f, s * 0.36f, if (i % 2 == 0) pet.color else pet.accent) // ringed tail
+                eyes(s * 0.27f, s * 0.48f, -s * 1.58f, s * 0.1f)
+                return
+            }
+            PetBodyKind.OWL -> {
+                part(mSphere, 0f, -s * 0.05f, 0f, s * 0.85f, s * 1.0f, s * 0.8f, pet.color) // tall egg body
+                part(mSphere, 0f, -s * 0.35f, -s * 0.55f, s * 0.58f, s * 0.68f, s * 0.4f, 0xE8D8FF) // belly
+                for (side in intArrayOf(-1, 1)) {
+                    part(mSphere, side * s * 0.34f, s * 0.42f, -s * 0.68f, s * 0.34f, s * 0.36f, s * 0.2f, 0xFFFFFF) // eye discs
+                    part(mCone, side * s * 0.55f, s * 1.05f, 0f, s * 0.2f, s * 0.5f, s * 0.16f, pet.color, rz = -side * 16f) // ear tufts
+                    part(mSphere, side * s * 0.92f, -s * 0.1f, s * 0.1f, s * 0.26f, s * 0.72f, s * 0.5f, pet.accent, rz = side * (10f + flap * 0.5f)) // folded wings
+                    part(mCone, side * s * 0.32f, -s * 1.12f, -s * 0.2f, s * 0.16f, s * 0.32f, s * 0.16f, pet.accent, rxExtra = 180f) // feet
+                }
+                part(mCone, 0f, s * 0.12f, -s * 0.85f, s * 0.18f, s * 0.4f, s * 0.18f, pet.accent, rxExtra = -100f) // beak
+                eyes(s * 0.34f, s * 0.42f, -s * 0.88f, s * 0.15f)
+                return
+            }
+            PetBodyKind.JELLYFISH -> {
+                part(mSphere, 0f, s * 0.35f, 0f, s * 0.95f, s * 0.85f, s * 0.95f, pet.color, alpha = 0.72f) // translucent dome
+                part(mSphere, 0f, s * 0.3f, 0f, s * 0.55f, s * 0.5f, s * 0.55f, pet.accent, alpha = 0.85f, unlit = true) // glowing core
+                part(mTorusFull, 0f, -s * 0.28f, 0f, s * 0.88f, s * 0.88f, s * 0.88f, pet.accent, rxExtra = 90f, alpha = 0.9f) // frill rim
+                for (i in 0..5) {
+                    val a = i * 1.047f
+                    val tx = kotlin.math.cos(a) * s * 0.62f
+                    val tz = kotlin.math.sin(a) * s * 0.62f
+                    part(mCylinder, tx + sway * s, -s * 0.85f, tz, s * 0.11f, s * 0.65f, s * 0.11f, pet.color, alpha = 0.8f, rz = sway * 30f) // tentacles
+                    part(mSphere, tx + sway * s * 1.6f, -s * 1.5f, tz, s * 0.15f, s * 0.15f, s * 0.15f, pet.accent, unlit = true) // tentacle tips
+                }
+                glow(0f, s * 0.3f, 0f, 2.5f, pet.color, 0.18f)
+                eyes(s * 0.32f, s * 0.45f, -s * 0.88f, s * 0.11f)
+                cheeks(s * 0.52f, s * 0.2f, -s * 0.8f, s * 0.15f, pet.accent)
+                return
+            }
+            PetBodyKind.ROBOT -> {
+                part(mBox, 0f, -s * 0.25f, 0f, s * 0.85f, s * 0.8f, s * 0.7f, pet.color) // boxy torso
+                part(mBox, 0f, s * 0.72f, 0f, s * 0.78f, s * 0.62f, s * 0.68f, 0xC8DCEA) // boxy head
+                part(mBox, 0f, s * 0.68f, -s * 0.66f, s * 0.62f, s * 0.42f, s * 0.08f, 0x241A33) // face screen
+                part(mCylinder, 0f, s * 1.45f, 0f, s * 0.07f, s * 0.4f, s * 0.07f, pet.accent) // antenna
+                part(mSphere, 0f, s * 1.78f, 0f, s * 0.17f, s * 0.17f, s * 0.17f, 0xFF4D6D, unlit = true, alpha = 0.65f + 0.35f * sin(engine.t * 6f)) // blinking light
+                part(mSphere, 0f, -s * 0.2f, -s * 0.72f, s * 0.26f, s * 0.26f, s * 0.12f, pet.accent, unlit = true) // chest core
+                for (side in intArrayOf(-1, 1)) {
+                    part(mCylinder, side * s * 0.85f, s * 0.72f, 0f, s * 0.14f, s * 0.3f, s * 0.3f, pet.accent, rz = 90f) // ear dials
+                    part(mCylinder, side * s * 1.05f, -s * 0.35f, 0f, s * 0.16f, s * 0.6f, s * 0.16f, pet.color, rz = side * 18f) // arms
+                    part(mSphere, side * s * 1.22f, -s * 0.85f, 0f, s * 0.22f, s * 0.22f, s * 0.22f, pet.accent) // claw hands
+                    part(mCylinder, side * s * 0.42f, -s * 0.95f, 0f, s * 0.2f, s * 0.4f, s * 0.2f, pet.color) // legs
+                    part(mBox, side * s * 0.42f, -s * 1.2f, -s * 0.12f, s * 0.34f, s * 0.16f, s * 0.55f, pet.accent) // feet
+                }
+                eyes(s * 0.3f, s * 0.75f, -s * 0.76f, s * 0.13f, 0x7AF0FF)
+                return
+            }
+            PetBodyKind.ALIEN -> {
+                part(mSphere, 0f, s * 0.45f, 0f, s * 0.95f, s * 0.9f, s * 0.85f, pet.color) // huge head
+                part(mSphere, 0f, -s * 0.75f, s * 0.1f, s * 0.5f, s * 0.55f, s * 0.45f, pet.color) // small body
+                part(mSphere, 0f, -s * 0.8f, -s * 0.35f, s * 0.34f, s * 0.4f, s * 0.28f, 0xD8FFD8) // belly
+                for (side in intArrayOf(-1, 1)) {
+                    part(mSphere, side * s * 0.38f, s * 0.5f, -s * 0.78f, s * 0.24f, s * 0.36f, s * 0.14f, 0x241A33, rz = side * 24f, unlit = true) // big slanted eyes
+                    part(mCylinder, side * s * 0.4f, s * 1.45f, 0f, s * 0.06f, s * 0.42f, s * 0.06f, pet.color, rz = -side * 20f) // antennae
+                    part(mSphere, side * s * 0.58f, s * 1.82f, 0f, s * 0.16f, s * 0.16f, s * 0.16f, pet.accent, unlit = true) // antenna orbs
+                    part(mCylinder, side * s * 0.68f, -s * 0.75f, 0f, s * 0.13f, s * 0.55f, s * 0.13f, pet.color, rz = side * 32f) // skinny arms
+                    part(mSphere, side * s * 0.95f, -s * 1.1f, 0f, s * 0.18f, s * 0.18f, s * 0.18f, pet.color) // hands
+                }
+                glow(0f, s * 1.7f, 0f, 1.8f, pet.accent, 0.16f + 0.08f * sin(engine.t * 5f))
+                return
+            }
+            PetBodyKind.DINO -> {
+                part(mSphere, 0f, -s * 0.2f, s * 0.3f, s * 0.85f, s * 0.85f, s * 1.1f, pet.color) // chunky body
+                part(mSphere, 0f, s * 0.55f, -s * 0.85f, s * 0.62f, s * 0.58f, s * 0.62f, pet.color) // head
+                part(mBox, 0f, s * 0.38f, -s * 1.45f, s * 0.5f, s * 0.36f, s * 0.42f, pet.accent) // snout
+                part(mSphere, 0f, -s * 0.45f, -s * 0.35f, s * 0.58f, s * 0.6f, s * 0.8f, pet.accent) // belly
+                for (i in 0..3) part(mSphere, 0f, s * (1.05f - i * 0.24f), s * (-0.75f + i * 0.55f), s * 0.14f, s * 0.34f, s * 0.3f, 0xFF8C42) // back plates
+                for (side in intArrayOf(-1, 1)) {
+                    part(mCylinder, side * s * 0.55f, -s * 0.95f, s * 0.75f, s * 0.3f, s * 0.5f, s * 0.3f, pet.color) // big back legs
+                    part(mSphere, side * s * 0.62f, -s * 0.35f, -s * 0.75f, s * 0.18f, s * 0.3f, s * 0.18f, pet.color) // tiny arms
+                }
+                part(mCone, 0f, -s * 0.35f, s * 1.8f, s * 0.42f, s * 1.25f, s * 0.42f, pet.color, rxExtra = 100f) // thick tail
+                eyes(s * 0.3f, s * 0.72f, -s * 1.4f, s * 0.11f)
+                cheeks(s * 0.48f, s * 0.42f, -s * 1.32f, s * 0.14f, 0xFF9AD5)
+                return
+            }
+            PetBodyKind.SEAHORSE -> {
+                part(mSphere, 0f, s * 0.75f, -s * 0.35f, s * 0.52f, s * 0.55f, s * 0.52f, pet.color) // head
+                part(mCylinder, 0f, s * 0.62f, -s * 1.05f, s * 0.16f, s * 0.55f, s * 0.16f, pet.accent, rxExtra = 90f) // tube snout
+                part(mSphere, 0f, s * 0.05f, s * 0.05f, s * 0.62f, s * 0.85f, s * 0.6f, pet.color) // upright belly body
+                part(mSphere, 0f, -s * 0.05f, -s * 0.45f, s * 0.44f, s * 0.68f, s * 0.35f, pet.accent) // belly patch
+                for (i in 0..3) part(mTorusFull, 0f, s * (0.55f - i * 0.38f), s * 0.05f, s * 0.62f, s * 0.62f, s * 0.62f, pet.accent, rxExtra = 90f) // body rings
+                for (i in 0..2) part(mCone, 0f, s * (0.75f - i * 0.5f), s * 0.62f, s * 0.16f, s * 0.42f, s * 0.16f, pet.accent, rxExtra = 35f) // back spines
+                part(mCone, 0f, s * 1.35f, -s * 0.25f, s * 0.3f, s * 0.5f, s * 0.12f, pet.accent) // coronet fin
+                for (side in intArrayOf(-1, 1)) {
+                    part(mSphere, side * s * 0.72f, s * 0.35f, s * 0.25f, s * 0.42f, s * 0.1f, s * 0.34f, 0xBFEFFF, alpha = 0.75f, rz = side * (25f + flutter * 0.6f)) // flutter fins
+                }
+                part(mTorusHalf, 0f, -s * 1.05f, s * 0.35f, s * 0.5f, s * 0.5f, s * 0.5f, pet.color, ry = 90f) // curled tail
+                part(mSphere, 0f, -s * 0.85f, s * 0.85f, s * 0.2f, s * 0.2f, s * 0.2f, pet.accent) // tail tip
+                eyes(s * 0.28f, s * 0.9f, -s * 0.82f, s * 0.11f)
+                return
+            }
+            PetBodyKind.GOLEM -> {
+                part(mBox, 0f, -s * 0.2f, 0f, s * 1.0f, s * 0.95f, s * 0.85f, pet.color) // rocky torso
+                part(mBox, 0f, s * 0.78f, -s * 0.1f, s * 0.66f, s * 0.55f, s * 0.6f, 0xA8B8CC) // block head
+                part(mBox, 0f, s * 0.52f, -s * 0.62f, s * 0.5f, s * 0.22f, s * 0.2f, pet.color) // jaw
+                part(mCrystal, 0f, s * 1.45f, s * 0.15f, s * 0.42f, s * 0.85f, s * 0.42f, pet.accent, alpha = 0.92f, unlit = true) // head crystal
+                part(mCrystal, -s * 0.55f, s * 0.75f, s * 0.55f, s * 0.34f, s * 0.7f, s * 0.34f, pet.accent, rz = 22f, alpha = 0.9f) // shoulder crystals
+                part(mCrystal, s * 0.55f, s * 0.75f, s * 0.55f, s * 0.34f, s * 0.7f, s * 0.34f, pet.accent, rz = -22f, alpha = 0.9f)
+                part(mSphere, 0f, -s * 0.15f, -s * 0.88f, s * 0.3f, s * 0.3f, s * 0.14f, pet.accent, unlit = true) // core gem
+                for (side in intArrayOf(-1, 1)) {
+                    part(mBox, side * s * 1.15f, -s * 0.35f, 0f, s * 0.42f, s * 0.95f, s * 0.5f, pet.color, rz = side * 8f) // massive arms
+                    part(mBox, side * s * 1.28f, -s * 1.05f, 0f, s * 0.52f, s * 0.42f, s * 0.58f, 0xA8B8CC) // fists
+                    part(mBox, side * s * 0.5f, -s * 1.05f, 0f, s * 0.45f, s * 0.5f, s * 0.55f, pet.color) // legs
+                }
+                glow(0f, s * 0.6f, 0f, 2.3f, pet.accent, 0.14f)
+                eyes(s * 0.26f, s * 0.85f, -s * 0.72f, s * 0.11f, pet.accent)
+                return
+            }
+            PetBodyKind.MUSHROOM -> {
+                part(mCylinder, 0f, -s * 0.45f, 0f, s * 0.62f, s * 0.85f, s * 0.62f, pet.color) // stem body
+                part(mSphere, 0f, s * 0.55f, 0f, s * 1.15f, s * 0.62f, s * 1.15f, pet.accent) // wide cap
+                part(mTorusFull, 0f, s * 0.28f, 0f, s * 1.02f, s * 1.02f, s * 1.02f, 0xFF8FA8, rxExtra = 90f) // cap rim
+                part(mSphere, -s * 0.5f, s * 0.98f, -s * 0.45f, s * 0.3f, s * 0.16f, s * 0.3f, 0xFFFFFF, unlit = true) // cap spots
+                part(mSphere, s * 0.55f, s * 0.92f, s * 0.3f, s * 0.24f, s * 0.14f, s * 0.24f, 0xFFFFFF, unlit = true)
+                part(mSphere, s * 0.1f, s * 1.12f, -s * 0.15f, s * 0.2f, s * 0.12f, s * 0.2f, 0xFFFFFF, unlit = true)
+                for (side in intArrayOf(-1, 1)) {
+                    part(mSphere, side * s * 0.72f, -s * 0.55f, 0f, s * 0.2f, s * 0.34f, s * 0.2f, pet.color, rz = side * 24f) // arms
+                    part(mSphere, side * s * 0.4f, -s * 1.18f, -s * 0.15f, s * 0.3f, s * 0.16f, s * 0.42f, pet.accent) // shoes
+                }
+                eyes(s * 0.28f, -s * 0.25f, -s * 0.6f, s * 0.11f)
+                cheeks(s * 0.45f, -s * 0.5f, -s * 0.55f, s * 0.15f, 0xFF9AD5)
+                return
+            }
+            PetBodyKind.BEE -> {
+                part(mSphere, 0f, 0f, s * 0.2f, s * 0.85f, s * 0.8f, s * 1.1f, pet.color) // oval body
+                for (i in 0..2) part(mTorusFull, 0f, 0f, s * (-0.15f + i * 0.5f), s * 0.84f, s * 0.84f, s * 0.84f, pet.accent) // stripes
+                part(mCone, 0f, 0f, s * 1.55f, s * 0.24f, s * 0.55f, s * 0.24f, pet.accent, rxExtra = 95f) // stinger
+                for (side in intArrayOf(-1, 1)) {
+                    part(mSphere, side * s * 0.85f, s * 0.85f, s * 0.15f, s * 0.72f, s * 0.1f, s * 0.45f, 0xD8F8FF, alpha = 0.65f, rz = side * (35f + flutter)) // buzzing wings
+                    part(mCylinder, side * s * 0.3f, s * 0.95f, -s * 0.55f, s * 0.06f, s * 0.4f, s * 0.06f, pet.accent, rz = -side * 22f) // antennae
+                    part(mSphere, side * s * 0.48f, s * 1.28f, -s * 0.55f, s * 0.13f, s * 0.13f, s * 0.13f, pet.accent) // antenna tips
+                }
+                eyes(s * 0.34f, s * 0.25f, -s * 0.85f, s * 0.13f)
+                cheeks(s * 0.52f, -s * 0.05f, -s * 0.78f, s * 0.15f, 0xFF9A5C)
+                return
+            }
+            PetBodyKind.BUTTERFLY -> {
+                part(mSphere, 0f, 0f, s * 0.15f, s * 0.45f, s * 0.85f, s * 0.55f, 0x4A3A6B) // slim body
+                part(mSphere, 0f, s * 0.85f, -s * 0.25f, s * 0.42f, s * 0.42f, s * 0.42f, 0x4A3A6B) // head
+                for (side in intArrayOf(-1, 1)) {
+                    part(mSphere, side * s * 1.15f, s * 0.55f, s * 0.3f, s * 0.95f, s * 0.85f, s * 0.1f, pet.color, rz = side * (18f + flap * 1.4f), ry = side * 18f) // upper wings
+                    part(mSphere, side * s * 1.0f, -s * 0.55f, s * 0.4f, s * 0.75f, s * 0.65f, s * 0.1f, pet.accent, rz = side * (-14f + flap * 1.4f), ry = side * 18f) // lower wings
+                    part(mSphere, side * s * 1.25f, s * 0.65f, s * 0.18f, s * 0.3f, s * 0.3f, s * 0.08f, 0xFFFFFF, rz = side * (18f + flap * 1.4f), unlit = true) // wing spots
+                    part(mCylinder, side * s * 0.22f, s * 1.45f, -s * 0.3f, s * 0.05f, s * 0.42f, s * 0.05f, 0x4A3A6B, rz = -side * 26f) // antennae
+                    part(mSphere, side * s * 0.42f, s * 1.82f, -s * 0.3f, s * 0.13f, s * 0.13f, s * 0.13f, pet.accent, unlit = true)
+                }
+                eyes(s * 0.2f, s * 0.92f, -s * 0.62f, s * 0.1f, 0xFFFFFF)
+                return
+            }
+            PetBodyKind.TURTLE -> {
+                part(mSphere, 0f, s * 0.05f, s * 0.25f, s * 1.0f, s * 0.62f, s * 1.1f, pet.color) // shell dome
+                part(mSphere, 0f, s * 0.42f, s * 0.25f, s * 0.62f, s * 0.4f, s * 0.68f, 0x2E7A4A) // shell top
+                for (i in -1..1) part(mSphere, i * s * 0.48f, s * 0.55f, s * 0.25f, s * 0.22f, s * 0.14f, s * 0.3f, pet.accent) // shell pattern
+                part(mSphere, 0f, -s * 0.45f, s * 0.2f, s * 0.85f, s * 0.4f, s * 0.95f, 0xFFF3C4) // plastron
+                part(mSphere, 0f, s * 0.15f, -s * 1.05f, s * 0.45f, s * 0.42f, s * 0.48f, 0x7AC46B) // head
+                for (side in intArrayOf(-1, 1)) {
+                    part(mSphere, side * s * 1.05f, -s * 0.45f, -s * 0.55f, s * 0.42f, s * 0.16f, s * 0.55f, 0x7AC46B, rz = side * (12f + flap * 0.5f)) // front flippers
+                    part(mSphere, side * s * 1.0f, -s * 0.45f, s * 0.95f, s * 0.38f, s * 0.16f, s * 0.5f, 0x7AC46B, rz = side * (-10f - flap * 0.5f)) // back flippers
+                }
+                part(mCone, 0f, -s * 0.2f, s * 1.5f, s * 0.2f, s * 0.45f, s * 0.2f, 0x7AC46B, rxExtra = 95f) // tail
+                eyes(s * 0.22f, s * 0.3f, -s * 1.45f, s * 0.1f)
+                cheeks(s * 0.36f, s * 0.05f, -s * 1.4f, s * 0.13f, 0xFF9AD5)
+                return
+            }
+            PetBodyKind.FROG -> {
+                part(mSphere, 0f, -s * 0.15f, s * 0.15f, s * 0.95f, s * 0.72f, s * 0.95f, pet.color) // squat wide body
+                part(mSphere, 0f, -s * 0.45f, -s * 0.45f, s * 0.62f, s * 0.45f, s * 0.55f, pet.accent) // belly
+                for (side in intArrayOf(-1, 1)) {
+                    part(mSphere, side * s * 0.45f, s * 0.62f, -s * 0.45f, s * 0.3f, s * 0.3f, s * 0.3f, pet.color) // eye bumps
+                    part(mSphere, side * s * 0.45f, s * 0.66f, -s * 0.68f, s * 0.2f, s * 0.2f, s * 0.14f, 0xFFFFFF) // eye whites
+                    part(mSphere, side * s * 0.95f, -s * 0.65f, s * 0.55f, s * 0.42f, s * 0.35f, s * 0.65f, pet.color) // folded back legs
+                    part(mSphere, side * s * 0.85f, -s * 0.85f, -s * 0.55f, s * 0.4f, s * 0.15f, s * 0.5f, pet.color) // webbed feet
+                }
+                part(mTorusHalf, 0f, -s * 0.05f, -s * 0.88f, s * 0.42f, s * 0.42f, s * 0.42f, 0x2E7A4A, rxExtra = 180f) // wide smile
+                part(mSphere, 0f, s * 0.88f, -s * 0.1f, s * 0.22f, s * 0.1f, s * 0.3f, 0xFF9AD5, rz = 20f) // lily pad on head
+                part(mSphere, s * 0.18f, s * 0.98f, -s * 0.1f, s * 0.13f, s * 0.13f, s * 0.13f, 0xFF6FA8, unlit = true) // pad flower
+                eyes(s * 0.45f, s * 0.68f, -s * 0.82f, s * 0.11f)
+                cheeks(s * 0.68f, -s * 0.1f, -s * 0.78f, s * 0.16f, 0xFF9AD5)
+                return
+            }
+            PetBodyKind.CAT -> {
+                part(mSphere, 0f, -s * 0.18f, s * 0.3f, s * 0.78f, s * 0.72f, s * 1.0f, pet.color) // body
+                part(mSphere, 0f, s * 0.42f, -s * 0.85f, s * 0.62f, s * 0.58f, s * 0.58f, pet.color) // head
+                part(mSphere, 0f, s * 0.22f, -s * 1.35f, s * 0.34f, s * 0.28f, s * 0.3f, 0xFFF3E0) // muzzle
+                part(mCone, 0f, s * 0.32f, -s * 1.6f, s * 0.13f, s * 0.2f, s * 0.1f, pet.accent, rxExtra = -90f) // nose
+                for (side in intArrayOf(-1, 1)) {
+                    part(mCone, side * s * 0.45f, s * 1.08f, -s * 0.85f, s * 0.3f, s * 0.6f, s * 0.16f, pet.color, rz = -side * 14f) // triangle ears
+                    part(mCone, side * s * 0.45f, s * 1.02f, -s * 0.97f, s * 0.17f, s * 0.38f, s * 0.08f, pet.accent, rz = -side * 14f) // inner ears
+                    part(mCylinder, side * s * 0.42f, -s * 0.9f, -s * 0.45f, s * 0.19f, s * 0.48f, s * 0.19f, pet.color) // legs
+                    part(mSphere, side * s * 0.42f, -s * 1.18f, -s * 0.52f, s * 0.22f, s * 0.14f, s * 0.3f, 0xFFF3E0) // paws
+                    for (w in 0..1) part(mCylinder, side * s * 0.62f, s * (0.28f - w * 0.14f), -s * 1.45f, s * 0.025f, s * 0.5f, s * 0.025f, 0xFFFFFF, rz = side * (78f + w * 14f)) // whiskers
+                }
+                part(mTorusHalf, sway * s, s * 0.45f, s * 1.45f, s * 0.55f, s * 0.55f, s * 0.55f, pet.color, ry = 90f) // curled-up tail
+                part(mSphere, sway * s, s * 1.0f, s * 1.45f, s * 0.2f, s * 0.2f, s * 0.2f, pet.accent) // tail tip
+                part(mTorusFull, 0f, s * 0.05f, -s * 0.72f, s * 0.52f, s * 0.52f, s * 0.52f, pet.accent, rxExtra = 65f) // collar
+                eyes(s * 0.27f, s * 0.55f, -s * 1.38f, s * 0.11f)
+                return
+            }
+            PetBodyKind.DOG -> {
+                part(mSphere, 0f, -s * 0.18f, s * 0.3f, s * 0.8f, s * 0.74f, s * 1.05f, pet.color) // body
+                part(mSphere, 0f, s * 0.42f, -s * 0.85f, s * 0.62f, s * 0.58f, s * 0.58f, pet.color) // head
+                part(mBox, 0f, s * 0.2f, -s * 1.42f, s * 0.44f, s * 0.34f, s * 0.45f, 0xFFF3E0) // snout
+                part(mSphere, 0f, s * 0.32f, -s * 1.85f, s * 0.17f, s * 0.14f, s * 0.14f, 0x3A2E2E) // nose
+                part(mSphere, 0f, -s * 0.05f, -s * 1.6f, s * 0.16f, s * 0.28f, s * 0.1f, 0xFF8FA8) // tongue
+                part(mSphere, s * 0.3f, s * 0.62f, -s * 1.28f, s * 0.3f, s * 0.34f, s * 0.18f, pet.accent) // eye patch
+                for (side in intArrayOf(-1, 1)) {
+                    part(mSphere, side * s * 0.68f, s * 0.55f, -s * 0.8f, s * 0.24f, s * 0.62f, s * 0.34f, pet.accent, rz = side * 14f) // floppy ears
+                    part(mCylinder, side * s * 0.44f, -s * 0.92f, -s * 0.45f, s * 0.21f, s * 0.5f, s * 0.21f, pet.color) // legs
+                    part(mCylinder, side * s * 0.44f, -s * 0.92f, s * 1.0f, s * 0.21f, s * 0.5f, s * 0.21f, pet.color)
+                }
+                part(mCylinder, sway * s * 2f, s * 0.35f, s * 1.5f, s * 0.14f, s * 0.7f, s * 0.14f, pet.color, rxExtra = 45f, rz = sway * 40f) // wagging tail
+                part(mTorusFull, 0f, s * 0.02f, -s * 0.7f, s * 0.54f, s * 0.54f, s * 0.54f, 0xE83A5C, rxExtra = 65f) // collar
+                eyes(s * 0.27f, s * 0.58f, -s * 1.4f, s * 0.11f)
+                return
+            }
+            PetBodyKind.BEAR -> {
+                part(mSphere, 0f, -s * 0.15f, s * 0.15f, s * 0.95f, s * 0.9f, s * 0.9f, pet.color) // big round body
+                part(mSphere, 0f, -s * 0.35f, -s * 0.62f, s * 0.6f, s * 0.62f, s * 0.42f, pet.accent) // belly
+                part(mSphere, 0f, s * 0.68f, -s * 0.55f, s * 0.62f, s * 0.58f, s * 0.58f, pet.color) // head
+                part(mSphere, 0f, s * 0.5f, -s * 1.08f, s * 0.36f, s * 0.3f, s * 0.3f, pet.accent) // muzzle
+                part(mSphere, 0f, s * 0.62f, -s * 1.34f, s * 0.16f, s * 0.13f, s * 0.13f, 0x3A2E2E) // nose
+                for (side in intArrayOf(-1, 1)) {
+                    part(mSphere, side * s * 0.5f, s * 1.22f, -s * 0.5f, s * 0.28f, s * 0.28f, s * 0.16f, pet.color) // round ears
+                    part(mSphere, side * s * 0.5f, s * 1.22f, -s * 0.64f, s * 0.16f, s * 0.16f, s * 0.08f, pet.accent) // inner ears
+                    part(mSphere, side * s * 1.0f, -s * 0.25f, -s * 0.2f, s * 0.3f, s * 0.55f, s * 0.3f, pet.color, rz = side * 18f) // arms
+                    part(mSphere, side * s * 0.55f, -s * 1.0f, -s * 0.45f, s * 0.36f, s * 0.24f, s * 0.55f, pet.color) // feet
+                }
+                part(mCylinder, s * 0.95f, -s * 0.85f, -s * 0.75f, s * 0.3f, s * 0.45f, s * 0.3f, 0xC85A32) // honey pot
+                part(mSphere, s * 0.95f, -s * 0.52f, -s * 0.75f, s * 0.3f, s * 0.16f, s * 0.3f, 0xFFD93D, unlit = true) // honey top
+                eyes(s * 0.27f, s * 0.82f, -s * 1.08f, s * 0.11f)
+                return
+            }
+            PetBodyKind.CUPCAKE -> {
+                part(mCylinder, 0f, -s * 0.55f, 0f, s * 0.78f, s * 0.75f, s * 0.78f, 0xE8A87C) // wrapper
+                for (i in 0..7) {
+                    val a = i * 0.785f
+                    part(mBox, kotlin.math.cos(a) * s * 0.78f, -s * 0.55f, kotlin.math.sin(a) * s * 0.78f, s * 0.12f, s * 0.72f, s * 0.12f, 0xC97A4A, ry = -a * 57.3f) // wrapper ridges
+                }
+                part(mSphere, 0f, s * 0.28f, 0f, s * 0.95f, s * 0.55f, s * 0.95f, pet.color) // frosting base
+                part(mSphere, 0f, s * 0.68f, 0f, s * 0.68f, s * 0.45f, s * 0.68f, pet.color) // frosting swirl
+                part(mSphere, 0f, s * 1.02f, 0f, s * 0.4f, s * 0.36f, s * 0.4f, pet.accent) // frosting tip
+                part(mSphere, 0f, s * 1.42f, 0f, s * 0.26f, s * 0.26f, s * 0.26f, 0xE83A5C, unlit = true) // cherry
+                part(mCylinder, s * 0.14f, s * 1.72f, 0f, s * 0.04f, s * 0.3f, s * 0.04f, 0x2E7A4A, rz = -24f) // cherry stem
+                val sprinkles = intArrayOf(0xFFD166, 0x7AF0FF, 0xB07CFF, 0x63D66B, 0xFF4D6D, 0xFFFFFF)
+                for (i in 0..5) {
+                    val a = i * 1.047f + 0.5f
+                    part(mBox, kotlin.math.cos(a) * s * 0.72f, s * 0.55f, kotlin.math.sin(a) * s * 0.72f, s * 0.16f, s * 0.06f, s * 0.07f, sprinkles[i], ry = a * 57.3f, unlit = true)
+                }
+                for (side in intArrayOf(-1, 1)) part(mSphere, side * s * 0.45f, -s * 1.12f, -s * 0.2f, s * 0.26f, s * 0.16f, s * 0.38f, 0xE83A5C) // shoes
+                eyes(s * 0.3f, -s * 0.4f, -s * 0.78f, s * 0.11f)
+                cheeks(s * 0.5f, -s * 0.62f, -s * 0.72f, s * 0.14f, 0xFF9AD5)
+                return
+            }
+            PetBodyKind.GUMBALL -> {
+                part(mCylinder, 0f, -s * 0.95f, 0f, s * 0.62f, s * 0.55f, s * 0.62f, pet.accent) // machine base
+                part(mBox, 0f, -s * 0.95f, -s * 0.6f, s * 0.4f, s * 0.34f, s * 0.12f, 0xC8DCEA) // dispenser flap
+                part(mSphere, 0f, -s * 1.32f, -s * 0.55f, s * 0.2f, s * 0.2f, s * 0.2f, 0xFFD166, unlit = true) // dispensed gumball
+                val balls = intArrayOf(0xFF4D6D, 0xFFD166, 0x63D66B, 0x4DC3FF, 0xB07CFF, 0xFF9A2F, 0xFF6FC4, 0x7AF0FF)
+                for (i in 0..7) {
+                    val a = i * 0.785f + engine.t * 0.6f
+                    val ring = if (i % 2 == 0) 0.48f else 0.3f
+                    part(mSphere, kotlin.math.cos(a) * s * ring, s * (0.05f + (i % 3) * 0.34f), kotlin.math.sin(a) * s * ring, s * 0.27f, s * 0.27f, s * 0.27f, balls[i]) // gumballs inside
+                }
+                part(mSphere, 0f, s * 0.42f, 0f, s * 0.92f, s * 0.92f, s * 0.92f, pet.color, alpha = 0.32f) // glass globe
+                part(mCylinder, 0f, s * 1.38f, 0f, s * 0.42f, s * 0.22f, s * 0.42f, pet.accent) // lid
+                part(mSphere, 0f, s * 1.58f, 0f, s * 0.2f, s * 0.2f, s * 0.2f, 0xFFD166, unlit = true) // lid knob
+                eyes(s * 0.3f, -s * 0.85f, -s * 0.68f, s * 0.1f)
+                return
+            }
+            PetBodyKind.JELLYBEAN -> {
+                part(mSphere, -s * 0.22f, s * 0.42f, 0f, s * 0.72f, s * 0.78f, s * 0.72f, pet.color, rz = 18f) // bean top curve
+                part(mSphere, s * 0.24f, -s * 0.42f, 0f, s * 0.72f, s * 0.78f, s * 0.72f, pet.color, rz = 18f) // bean bottom curve
+                part(mSphere, -s * 0.45f, s * 0.55f, -s * 0.5f, s * 0.28f, s * 0.42f, s * 0.2f, 0xFFC2D9, alpha = 0.85f, unlit = true, rz = 24f) // glossy highlight
+                part(mSphere, s * 0.3f, -s * 0.55f, -s * 0.55f, s * 0.34f, s * 0.4f, s * 0.28f, pet.accent, alpha = 0.9f) // sugar patch
+                for (side in intArrayOf(-1, 1)) {
+                    part(mSphere, side * s * 0.85f, -s * 0.05f, 0f, s * 0.18f, s * 0.36f, s * 0.18f, pet.color, rz = side * (28f + flap * 0.6f)) // stubby arms
+                    part(mSphere, side * s * 0.42f, -s * 1.18f, -s * 0.15f, s * 0.28f, s * 0.15f, s * 0.4f, pet.accent) // shoes
+                }
+                part(mSphere, -s * 0.35f, s * 1.28f, 0f, s * 0.2f, s * 0.2f, s * 0.2f, pet.accent, unlit = true) // sugar crystal on top
+                eyes(s * 0.26f, s * 0.5f, -s * 0.68f, s * 0.11f)
+                cheeks(s * 0.46f, s * 0.24f, -s * 0.64f, s * 0.14f, 0xFF9AD5)
+                return
+            }
+            PetBodyKind.LOLLIPOP -> {
+                part(mCylinder, 0f, -s * 0.95f, 0f, s * 0.13f, s * 0.95f, s * 0.13f, 0xFFFFFF) // stick
+                part(mSphere, 0f, s * 0.45f, 0f, s * 1.0f, s * 1.0f, s * 0.34f, pet.color) // candy disc
+                part(mTorusFull, 0f, s * 0.45f, -s * 0.3f, s * 0.78f, s * 0.78f, s * 0.78f, pet.accent) // swirl rings
+                part(mTorusFull, 0f, s * 0.45f, -s * 0.34f, s * 0.5f, s * 0.5f, s * 0.5f, pet.accent)
+                part(mTorusFull, 0f, s * 0.45f, -s * 0.36f, s * 0.24f, s * 0.24f, s * 0.24f, pet.accent)
+                part(mSphere, 0f, s * 0.45f, -s * 0.38f, s * 0.14f, s * 0.14f, s * 0.1f, pet.color, unlit = true) // swirl center
+                for (side in intArrayOf(-1, 1)) {
+                    part(mCone, side * s * 0.72f, -s * 0.42f, 0f, s * 0.34f, s * 0.6f, s * 0.12f, pet.accent, rz = side * 115f) // wrapper twist
+                    part(mSphere, side * s * 0.42f, -s * 1.85f, -s * 0.1f, s * 0.26f, s * 0.15f, s * 0.38f, pet.color) // shoes
+                }
+                eyes(s * 0.34f, s * 0.72f, -s * 0.42f, s * 0.11f)
+                cheeks(s * 0.56f, s * 0.45f, -s * 0.4f, s * 0.15f, 0xFF9AD5)
+                return
+            }
+            PetBodyKind.MARSHMALLOW -> {
+                part(mCylinder, 0f, 0f, 0f, s * 0.82f, s * 1.05f, s * 0.82f, pet.color) // pillowy cylinder body
+                part(mSphere, 0f, s * 0.52f, 0f, s * 0.82f, s * 0.42f, s * 0.82f, pet.color) // rounded top
+                part(mSphere, 0f, -s * 0.52f, 0f, s * 0.82f, s * 0.42f, s * 0.82f, pet.color) // rounded bottom
+                part(mSphere, 0f, s * 0.78f, 0f, s * 0.55f, s * 0.26f, s * 0.55f, pet.accent) // toasted top
+                part(mSphere, s * 0.3f, s * 0.68f, -s * 0.35f, s * 0.3f, s * 0.18f, s * 0.3f, 0xE88A4A) // toast patch
+                for (side in intArrayOf(-1, 1)) {
+                    part(mSphere, side * s * 0.9f, -s * 0.1f, 0f, s * 0.2f, s * 0.42f, s * 0.2f, pet.color, rz = side * (24f + flap * 0.5f)) // squishy arms
+                    part(mSphere, side * s * 0.42f, -s * 1.05f, -s * 0.15f, s * 0.3f, s * 0.16f, s * 0.42f, pet.accent) // slippers
+                }
+                part(mCylinder, -s * 0.55f, s * 0.95f, s * 0.3f, s * 0.07f, s * 0.75f, s * 0.07f, 0x8A5A33, rz = 32f, rxExtra = 18f) // roasting stick
+                eyes(s * 0.3f, s * 0.18f, -s * 0.8f, s * 0.11f)
+                cheeks(s * 0.52f, -s * 0.08f, -s * 0.76f, s * 0.16f, 0xFFB3A8)
+                return
             }
         }
 

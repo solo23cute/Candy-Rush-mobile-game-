@@ -79,10 +79,24 @@ enum class TrailKind {
 
 enum class PetAbility { COIN_BONUS, MAGNET, BOUNCE, SHIELD_CHANCE, SCORE_BONUS, SPARK_BONUS }
 
+/**
+ * Original procedural 3D body design for a pet companion. [ROUND] is the
+ * classic round puff body used by the first 20 pets; every newer pet gets
+ * its own kind so the renderer builds a genuinely different model (body
+ * shape, ears/horns/wings/tails/accessories), not a recolor of one mesh.
+ */
+enum class PetBodyKind {
+    ROUND, DRAGON, UNICORN, PHOENIX, KITSUNE, AXOLOTL, CAPYBARA, RED_PANDA,
+    OWL, JELLYFISH, ROBOT, ALIEN, DINO, SEAHORSE, GOLEM, MUSHROOM, BEE,
+    BUTTERFLY, TURTLE, FROG, CAT, DOG, BEAR, CUPCAKE, GUMBALL, JELLYBEAN,
+    LOLLIPOP, MARSHMALLOW
+}
+
 data class PetDef(
     val id: String,
     val name: String,
     val price: Int,
+    /** GLB asset for the classic pets; empty for procedural [body] models. */
     val modelAsset: String,
     val color: Int,
     val accent: Int,
@@ -90,7 +104,8 @@ data class PetDef(
     val abilityLabel: String,
     val followSide: Float = 1f,
     val bobSpeed: Float = 6f,
-    val scale: Float = 0.55f
+    val scale: Float = 0.55f,
+    val body: PetBodyKind = PetBodyKind.ROUND
 )
 
 data class TrailDef(
@@ -2234,7 +2249,7 @@ object GameCatalog {
         TrailDef("crystal_shards", "Crystal Shards", 500, TrailKind.STAR, listOf(0x5AD8E8, 0x8C6FE8, 0xE8F8FF), 0.9f, 0.8f, 0.024f)
     )
 
-    /** Pet companions: distinct 3D models that follow the runner, each with one ability. */
+    /** Pet companions: 47 distinct 3D models that follow the runner, each with one ability. */
     val PETS = listOf(
         PetDef("pet_puffle", "Puffle Pal", 0, "models/puffle.glb", 0x4FB3E8, 0xFFD166, PetAbility.COIN_BONUS, "+1 coin value"),
         PetDef("pet_bunny", "Mallow Bunny", 300, "models/bunny.glb", 0xFFE0C0, 0xFF9AD5, PetAbility.BOUNCE, "Higher bounce", followSide = -1f, bobSpeed = 8f),
@@ -2256,7 +2271,35 @@ object GameCatalog {
         PetDef("pet_rainbow", "Rainbow Puffle", 650, "models/fluffy_creature2.glb", 0xFF6FC4, 0xFFD166, PetAbility.COIN_BONUS, "+1 coin value", followSide = 1f, bobSpeed = 7.5f),
         PetDef("pet_golden", "Golden Puffle", 800, "models/fluffy_creature3.glb", 0xF5B81A, 0xFFF3C4, PetAbility.SPARK_BONUS, "+2 spark value", followSide = -1f, bobSpeed = 7.75f),
         PetDef("pet_ice", "Ice Crystal Puffle", 550, "models/crystal_creature2.glb", 0xBFEFFF, 0xFFFFFF, PetAbility.SHIELD_CHANCE, "Bubble shield chance", followSide = 1f, bobSpeed = 8.0f),
-        PetDef("pet_lava", "Lava Puffle", 550, "models/crystal_creature.glb", 0xE84A1A, 0xFFD166, PetAbility.BOUNCE, "Higher bounce", followSide = -1f, bobSpeed = 8.25f)
+        PetDef("pet_lava", "Lava Puffle", 550, "models/crystal_creature.glb", 0xE84A1A, 0xFFD166, PetAbility.BOUNCE, "Higher bounce", followSide = -1f, bobSpeed = 8.25f),
+        // 27 original procedural 3D pets, each with its own body design.
+        PetDef("pet_dragon", "Ember Dragon", 900, "", 0x2FBF8F, 0xFF8C42, PetAbility.SCORE_BONUS, "+10% score", followSide = 1f, bobSpeed = 5.25f, scale = 0.62f, body = PetBodyKind.DRAGON),
+        PetDef("pet_unicorn", "Prism Unicorn", 850, "", 0xFFD6F0, 0xB07CFF, PetAbility.MAGNET, "Candy magnet pull", followSide = -1f, bobSpeed = 6.4f, scale = 0.58f, body = PetBodyKind.UNICORN),
+        PetDef("pet_phoenix", "Solar Phoenix", 950, "", 0xFF7A2F, 0xFFD166, PetAbility.SPARK_BONUS, "+2 spark value", followSide = 1f, bobSpeed = 5.6f, scale = 0.6f, body = PetBodyKind.PHOENIX),
+        PetDef("pet_kitsune", "Moon Kitsune", 880, "", 0xFF9A5C, 0xFFF3E0, PetAbility.SHIELD_CHANCE, "Bubble shield chance", followSide = -1f, bobSpeed = 6.1f, scale = 0.58f, body = PetBodyKind.KITSUNE),
+        PetDef("pet_axolotl", "Bubble Axolotl", 420, "", 0xFFB3D9, 0xFF6FA8, PetAbility.BOUNCE, "Higher bounce", followSide = 1f, bobSpeed = 7.4f, scale = 0.54f, body = PetBodyKind.AXOLOTL),
+        PetDef("pet_capybara", "Cocoa Capybara", 380, "", 0xB07A4A, 0x8A5A33, PetAbility.COIN_BONUS, "+1 coin value", followSide = -1f, bobSpeed = 4.6f, scale = 0.64f, body = PetBodyKind.CAPYBARA),
+        PetDef("pet_red_panda", "Rusty Red Panda", 520, "", 0xC85A32, 0xFFF0E0, PetAbility.MAGNET, "Candy magnet pull", followSide = 1f, bobSpeed = 6.8f, scale = 0.57f, body = PetBodyKind.RED_PANDA),
+        PetDef("pet_owl", "Twilight Owl", 480, "", 0x6B4A8A, 0xFFD166, PetAbility.SPARK_BONUS, "+2 spark value", followSide = -1f, bobSpeed = 5.0f, scale = 0.56f, body = PetBodyKind.OWL),
+        PetDef("pet_jellyfish", "Glow Jelly", 460, "", 0x7AF0FF, 0xFF9AD5, PetAbility.SHIELD_CHANCE, "Bubble shield chance", followSide = 1f, bobSpeed = 4.4f, scale = 0.58f, body = PetBodyKind.JELLYFISH),
+        PetDef("pet_robot", "Bolt Bot", 700, "", 0x9AB8CC, 0xFFD166, PetAbility.SCORE_BONUS, "+10% score", followSide = -1f, bobSpeed = 5.8f, scale = 0.56f, body = PetBodyKind.ROBOT),
+        PetDef("pet_alien", "Nebula Visitor", 750, "", 0x7AE08A, 0xB07CFF, PetAbility.MAGNET, "Candy magnet pull", followSide = 1f, bobSpeed = 5.4f, scale = 0.57f, body = PetBodyKind.ALIEN),
+        PetDef("pet_dino", "Mint Dino", 560, "", 0x5CC46B, 0xFFF3C4, PetAbility.BOUNCE, "Higher bounce", followSide = -1f, bobSpeed = 6.2f, scale = 0.62f, body = PetBodyKind.DINO),
+        PetDef("pet_seahorse", "Coral Seahorse", 500, "", 0xFF9A7A, 0xFFD166, PetAbility.COIN_BONUS, "+1 coin value", followSide = 1f, bobSpeed = 6.6f, scale = 0.55f, body = PetBodyKind.SEAHORSE),
+        PetDef("pet_golem", "Crystal Golem", 820, "", 0x8A9AB8, 0x7FD8FF, PetAbility.SHIELD_CHANCE, "Bubble shield chance", followSide = -1f, bobSpeed = 4.2f, scale = 0.66f, body = PetBodyKind.GOLEM),
+        PetDef("pet_mushroom", "Toadstool Sprite", 440, "", 0xFFF0E0, 0xE83A5C, PetAbility.SPARK_BONUS, "+2 spark value", followSide = 1f, bobSpeed = 7.0f, scale = 0.55f, body = PetBodyKind.MUSHROOM),
+        PetDef("pet_bee", "Honey Bee", 360, "", 0xFFD93D, 0x3A2E1F, PetAbility.MAGNET, "Candy magnet pull", followSide = -1f, bobSpeed = 9.0f, scale = 0.5f, body = PetBodyKind.BEE),
+        PetDef("pet_butterfly", "Petal Butterfly", 430, "", 0xB07CFF, 0xFF9AD5, PetAbility.COIN_BONUS, "+1 coin value", followSide = 1f, bobSpeed = 7.8f, scale = 0.52f, body = PetBodyKind.BUTTERFLY),
+        PetDef("pet_turtle", "Lagoon Turtle", 400, "", 0x3FA86B, 0xFFD166, PetAbility.SHIELD_CHANCE, "Bubble shield chance", followSide = -1f, bobSpeed = 4.8f, scale = 0.6f, body = PetBodyKind.TURTLE),
+        PetDef("pet_frog", "Pond Frog", 340, "", 0x63D66B, 0xFFF3C4, PetAbility.BOUNCE, "Higher bounce", followSide = 1f, bobSpeed = 8.4f, scale = 0.54f, body = PetBodyKind.FROG),
+        PetDef("pet_cat", "Candy Cat", 390, "", 0xFFB36B, 0xFF7AB8, PetAbility.COIN_BONUS, "+1 coin value", followSide = -1f, bobSpeed = 7.2f, scale = 0.55f, body = PetBodyKind.CAT),
+        PetDef("pet_dog", "Biscuit Pup", 390, "", 0xD9A05C, 0x8A5A33, PetAbility.MAGNET, "Candy magnet pull", followSide = 1f, bobSpeed = 7.6f, scale = 0.56f, body = PetBodyKind.DOG),
+        PetDef("pet_bear", "Honey Bear", 540, "", 0xA06A42, 0xFFD9A8, PetAbility.SHIELD_CHANCE, "Bubble shield chance", followSide = -1f, bobSpeed = 5.2f, scale = 0.63f, body = PetBodyKind.BEAR),
+        PetDef("pet_cupcake", "Cupcake Cutie", 450, "", 0xFF9AD5, 0xFFF3C4, PetAbility.SPARK_BONUS, "+2 spark value", followSide = 1f, bobSpeed = 6.9f, scale = 0.56f, body = PetBodyKind.CUPCAKE),
+        PetDef("pet_gumball", "Gumball Globe", 470, "", 0x7FD8FF, 0xFF4D6D, PetAbility.SCORE_BONUS, "+10% score", followSide = -1f, bobSpeed = 6.3f, scale = 0.57f, body = PetBodyKind.GUMBALL),
+        PetDef("pet_jellybean", "Jellybean Jumper", 330, "", 0xFF5C8A, 0xFFD166, PetAbility.BOUNCE, "Higher bounce", followSide = 1f, bobSpeed = 8.8f, scale = 0.53f, body = PetBodyKind.JELLYBEAN),
+        PetDef("pet_lollipop", "Swirl Lollipop", 410, "", 0xFF4D6D, 0xFFFFFF, PetAbility.MAGNET, "Candy magnet pull", followSide = -1f, bobSpeed = 6.7f, scale = 0.56f, body = PetBodyKind.LOLLIPOP),
+        PetDef("pet_marshmallow", "Toasty Marshmallow", 320, "", 0xFFF6EA, 0xFFB36B, PetAbility.COIN_BONUS, "+1 coin value", followSide = 1f, bobSpeed = 6.0f, scale = 0.55f, body = PetBodyKind.MARSHMALLOW)
     )
 
     fun petById(id: String): PetDef = PETS.firstOrNull { it.id == id } ?: PETS.first()
