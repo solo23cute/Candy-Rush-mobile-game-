@@ -962,6 +962,11 @@ class CandyRushEngine(
     var ballX = 0f
     var ballY = PhysicsConfig.BALL_R
     var ballZ = 0f
+    /** Pet companion follow position (lags beside/behind the runner). */
+    var petX = 2.2f
+    var petY = 0.6f
+    var petZ = 2.5f
+    val activePet get() = GameCatalog.petById(save.pet)
     var ballVy = 0f
     var ballAir = false
     var ballSlam = false
@@ -1539,6 +1544,11 @@ class CandyRushEngine(
             dt
         )
         trailLateralDelta = ballX - prevX
+        // Pet companion follows with lag, bobbing beside the runner.
+        val pet = activePet
+        petX = damp(petX, ballX + pet.followSide * 2.2f, 3.2f, dt)
+        petZ = damp(petZ, ballZ + 2.5f, 3.2f, dt)
+        petY = PhysicsConfig.groundY(petX) + pet.scale + abs(sin(runT * pet.bobSpeed)) * 0.45f
         if (!ballAir) ballY = PhysicsConfig.groundY(ballX) + PhysicsConfig.BALL_R
 
         slamCooldown = max(0f, slamCooldown - dt)
@@ -2040,7 +2050,12 @@ class CandyRushEngine(
                     // Coins now feel like the primary wallet collectible; jellybeans remain
                     // common combo fuel while rare sparks deliver a premium payout.
                     val berryBonus = if (isPowerUpActive(PowerUpKind.BERRY_BONUS)) 3 else 1
-                    val value = collectibleCurrencyValue(p.kind) * scoreDouble * berryBonus
+                    val petBonus = when {
+                        activePet.ability == com.example.data.PetAbility.COIN_BONUS && p.kind == PickupKind.COIN -> 1
+                        activePet.ability == com.example.data.PetAbility.SPARK_BONUS && p.kind == PickupKind.SPARK -> 2
+                        else -> 0
+                    }
+                    val value = (collectibleCurrencyValue(p.kind) + petBonus) * scoreDouble * berryBonus
                     runGems += value
                     val streakInc = if (isSpark) 2 else 1
                     val boostInc = when (p.kind) {

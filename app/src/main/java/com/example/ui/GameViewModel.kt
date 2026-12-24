@@ -56,7 +56,7 @@ import java.io.FileOutputStream
 import java.io.OutputStream
 import java.util.concurrent.atomic.AtomicLong
 
-enum class ShopTab { SKINS, TRAILS, WORLD, MAKER }
+enum class ShopTab { SKINS, TRAILS, PETS, WORLD, MAKER }
 enum class LabSourceMode { PUFF_UV, PATTERN_LAB, MODEL_3D, FROM_IMAGE }
 
 /** The viewer id of the Puff Bro model, next to the ids of the custom models. */
@@ -629,6 +629,21 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
         val itemName = if (isSkin) GameCatalog.allSkins(cur.hasCustomSkin).first { it.id == id }.name
             else GameCatalog.TRAILS.first { it.id == id }.name
         showToast(if (transaction.purchased) "$itemName purchased and equipped!" else "$itemName equipped.")
+    }
+
+    /** Buys (once) and equips a pet companion; owned pets equip for free. */
+    fun choosePet(id: String) {
+        val cur = _uiState.value.save
+        val pet = GameCatalog.PETS.find { it.id == id } ?: return
+        val transaction = cur.purchaseShopItem(ShopCategory.PET, id, pet.price)
+        if (!transaction.success) {
+            _uiState.update { it.copy(walletShakeTick = it.walletShakeTick + 1) }
+            showToast("Not enough gems. Need ${pet.price} ◆, you have ${cur.gems}.")
+            return
+        }
+        if (transaction.purchased) audio.sfxUnlock() else audio.sfxUiClick()
+        updateSaveAndSync(transaction.save)
+        showToast(if (transaction.purchased) "${pet.name} purchased and following you! ${pet.abilityLabel}" else "${pet.name} is following you! ${pet.abilityLabel}")
     }
 
     /** Opens or closes the skin list of one custom model. */

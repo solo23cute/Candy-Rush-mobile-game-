@@ -90,6 +90,7 @@ fun ShopOverlay(
     onClose: () -> Unit,
     onSelectTab: (ShopTab) -> Unit,
     onChooseSkinOrTrail: (isSkin: Boolean, id: String) -> Unit,
+    onChoosePet: (String) -> Unit,
     onPlayAsPuff: () -> Unit,
     onChooseCharSkin: (String) -> Unit,
     onCloseCharSkins: () -> Unit,
@@ -244,6 +245,9 @@ fun ShopOverlay(
                             ShopTabPill("Trails", uiState.shopTab == ShopTab.TRAILS, Modifier.weight(1f)) {
                                 onSelectTab(ShopTab.TRAILS)
                             }
+                            ShopTabPill("Pets", uiState.shopTab == ShopTab.PETS, Modifier.weight(1f)) {
+                                onSelectTab(ShopTab.PETS)
+                            }
                             ShopTabPill("World", uiState.shopTab == ShopTab.WORLD, Modifier.weight(1f)) {
                                 onSelectTab(ShopTab.WORLD)
                             }
@@ -293,6 +297,7 @@ fun ShopOverlay(
                             }
                         }
                         ShopTab.TRAILS -> TrailsGrid(uiState, onChooseSkinOrTrail)
+                        ShopTab.PETS -> PetsGrid(uiState, onChoosePet)
                         ShopTab.WORLD -> WorldGrid(uiState, onChooseWorld)
                         ShopTab.MAKER -> Spacer(Modifier.height(460.dp))
                     }
@@ -778,6 +783,50 @@ private fun TrailsGrid(
                     }
                 },
                 onClick = { onChoose(false, trail.id) }
+            )
+        }
+    }
+}
+
+@Composable
+private fun PetsGrid(
+    uiState: CandyUiState,
+    onChoosePet: (String) -> Unit
+) {
+    LazyVerticalGrid(
+        columns = GridCells.Fixed(3),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        contentPadding = PaddingValues(bottom = 8.dp)
+    ) {
+        items(GameCatalog.PETS, key = { it.id }) { pet ->
+            val equipped = uiState.save.pet == pet.id
+            val owned = pet.id in uiState.save.pets
+            ShopItemCard(
+                name = pet.name,
+                stateText = when {
+                    equipped -> pet.abilityLabel
+                    owned || pet.price == 0 -> "Equip · ${pet.abilityLabel}"
+                    else -> "${pet.price} ◆ · ${pet.abilityLabel}"
+                },
+                equipped = equipped,
+                art = {
+                    Box(
+                        modifier = Modifier
+                            .size(52.dp)
+                            .clip(RoundedCornerShape(26.dp))
+                            .background(opaqueColor(pet.color)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(22.dp)
+                                .clip(RoundedCornerShape(11.dp))
+                                .background(opaqueColor(pet.accent))
+                        )
+                    }
+                },
+                onClick = { onChoosePet(pet.id) }
             )
         }
     }

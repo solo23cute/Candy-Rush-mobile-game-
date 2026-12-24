@@ -77,6 +77,22 @@ enum class TrailKind {
     NONE, DOT, BUBBLE, STAR, HEART, FIREWORK, DRIZZLE
 }
 
+enum class PetAbility { COIN_BONUS, MAGNET, BOUNCE, SHIELD_CHANCE, SCORE_BONUS, SPARK_BONUS }
+
+data class PetDef(
+    val id: String,
+    val name: String,
+    val price: Int,
+    val modelAsset: String,
+    val color: Int,
+    val accent: Int,
+    val ability: PetAbility,
+    val abilityLabel: String,
+    val followSide: Float = 1f,
+    val bobSpeed: Float = 6f,
+    val scale: Float = 0.55f
+)
+
 data class TrailDef(
     val id: String,
     val name: String,
@@ -2217,6 +2233,20 @@ object GameCatalog {
         TrailDef("phantom_sparks", "Phantom Sparks", 460, TrailKind.FIREWORK, listOf(0x9A68D8, 0xFF6FA8, 0xFFD166, 0xD8C4FF), 0.9f, 0.7f, 0.022f),
         TrailDef("crystal_shards", "Crystal Shards", 500, TrailKind.STAR, listOf(0x5AD8E8, 0x8C6FE8, 0xE8F8FF), 0.9f, 0.8f, 0.024f)
     )
+
+    /** Pet companions: distinct 3D models that follow the runner, each with one ability. */
+    val PETS = listOf(
+        PetDef("pet_puffle", "Puffle Pal", 0, "models/puffle.glb", 0x4FB3E8, 0xFFD166, PetAbility.COIN_BONUS, "+1 coin value"),
+        PetDef("pet_bunny", "Mallow Bunny", 300, "models/bunny.glb", 0xFFE0C0, 0xFF9AD5, PetAbility.BOUNCE, "Higher bounce", followSide = -1f, bobSpeed = 8f),
+        PetDef("pet_penguin", "Penguin Pal", 350, "models/penguin.glb", 0x6C4A96, 0xFFB03A, PetAbility.SHIELD_CHANCE, "Bubble shield chance", bobSpeed = 5f),
+        PetDef("pet_crystal", "Crystal Creature", 500, "models/crystal_creature.glb", 0x7FD8FF, 0xB89AFF, PetAbility.SPARK_BONUS, "+2 spark value", followSide = -1f, bobSpeed = 4f),
+        PetDef("pet_galaxy_ram", "Galaxy Ram", 600, "models/galaxy_ram.glb", 0x7A4BFF, 0xFFD166, PetAbility.SCORE_BONUS, "+10% score", bobSpeed = 5.5f, scale = 0.62f),
+        PetDef("pet_donut", "Donut Buddy", 250, "models/donut_sphere.glb", 0xFF7AB8, 0xFFF3C4, PetAbility.MAGNET, "Candy magnet pull", followSide = -1f, bobSpeed = 7f),
+        PetDef("pet_fluffy", "Fluffy Friend", 400, "models/fluffy_creature.glb", 0xFFD36B, 0xFF9AD5, PetAbility.COIN_BONUS, "+1 coin value", bobSpeed = 6.5f),
+        PetDef("pet_pink_fluffy", "Pink Fluffy", 450, "models/pink_fluffy.glb", 0xFF8FC8, 0xFFFFFF, PetAbility.MAGNET, "Candy magnet pull", followSide = -1f, bobSpeed = 7.5f)
+    )
+
+    fun petById(id: String): PetDef = PETS.firstOrNull { it.id == id } ?: PETS.first()
 
     val WORLD_SKY = listOf(
         WorldItemDef("pastel", "Pastel Sky", 0, 0xFFFFFF),

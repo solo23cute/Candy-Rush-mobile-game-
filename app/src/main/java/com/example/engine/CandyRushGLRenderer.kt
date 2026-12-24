@@ -579,6 +579,7 @@ class CandyRushGLRenderer(
             if (cycleActive && cycleNight > 0.25f) drawCycleNightLife()
             if (cycleNight > 0.05f) drawCycleNightLights()
             drawHero()
+            drawPet()
             drawDustRing()
             drawTrails()
         }
@@ -7380,6 +7381,59 @@ class CandyRushGLRenderer(
         GLES30.glUniform3f(uEmissive, 0f, 0f, 0f)
         GLES30.glUniform1f(uHasTex, 0f)
         mSphere.bindAndDraw()
+    }
+
+    /** Pet companion: a small distinct 3D buddy following beside the runner. */
+    private fun drawPet() {
+        val pet = engine.activePet
+        val x = engine.petX; val y = engine.petY; val z = engine.petZ
+        val s = pet.scale
+        val squash = 1f + kotlin.math.sin(engine.t * pet.bobSpeed * 2f) * 0.06f
+        // Shadow
+        drawMesh(mCircle, tx = x, ty = PhysicsConfig.groundY(x) + 0.03f, tz = z, rx = -90f,
+            sx = s * 0.9f, sy = s * 0.9f, sz = 1f, colorHex = 0x8A3B66, alpha = 0.16f, unlit = true)
+        // Body
+        drawMesh(mSphere, tx = x, ty = y, tz = z, sx = s, sy = s * 0.92f * squash, sz = s, colorHex = pet.color)
+        // Belly / accent patch
+        drawMesh(mSphere, tx = x, ty = y - s * 0.25f, tz = z - s * 0.55f, sx = s * 0.55f, sy = s * 0.5f, sz = s * 0.4f, colorHex = pet.accent)
+        // Eyes
+        for (side in intArrayOf(-1, 1)) {
+            drawMesh(mSphere, tx = x + side * s * 0.34f, ty = y + s * 0.22f, tz = z - s * 0.82f,
+                sx = s * 0.13f, sy = s * 0.16f, sz = s * 0.1f, colorHex = 0x241A33, unlit = true)
+        }
+        // Distinct ears / horns / crest per pet model
+        when (pet.id) {
+            "pet_bunny" -> for (side in intArrayOf(-1, 1)) {
+                drawMesh(mSphere, tx = x + side * s * 0.4f, ty = y + s * 1.25f, tz = z,
+                    sx = s * 0.22f, sy = s * 0.75f, sz = s * 0.22f, colorHex = pet.color)
+                drawMesh(mSphere, tx = x + side * s * 0.4f, ty = y + s * 1.25f, tz = z - s * 0.12f,
+                    sx = s * 0.11f, sy = s * 0.5f, sz = s * 0.1f, colorHex = pet.accent)
+            }
+            "pet_galaxy_ram" -> for (side in intArrayOf(-1, 1)) {
+                drawMesh(mTorusFull, tx = x + side * s * 0.85f, ty = y + s * 0.55f, tz = z,
+                    ry = 90f, sx = s * 0.5f, sy = s * 0.5f, sz = s * 0.5f, colorHex = pet.accent)
+            }
+            "pet_crystal" -> {
+                drawMesh(mSphere, tx = x, ty = y + s * 1.15f, tz = z, sx = s * 0.3f, sy = s * 0.8f, sz = s * 0.3f, colorHex = pet.accent, alpha = 0.9f)
+                drawGlow(mSphere, x, y, z, s * 2.2f, s * 2.2f, s * 2.2f, pet.accent, 0.16f)
+            }
+            "pet_donut" -> {
+                drawMesh(mTorusFull, tx = x, ty = y + s * 0.15f, tz = z, rx = 90f,
+                    sx = s * 0.85f, sy = s * 0.85f, sz = s * 0.85f, colorHex = pet.accent)
+            }
+            "pet_penguin" -> {
+                drawMesh(mSphere, tx = x, ty = y + s * 0.05f, tz = z - s * 0.95f,
+                    sx = s * 0.22f, sy = s * 0.14f, sz = s * 0.25f, colorHex = pet.accent)
+                for (side in intArrayOf(-1, 1)) {
+                    drawMesh(mSphere, tx = x + side * s * 0.95f, ty = y, tz = z,
+                        sx = s * 0.28f, sy = s * 0.6f, sz = s * 0.4f, colorHex = pet.color)
+                }
+            }
+            else -> for (side in intArrayOf(-1, 1)) { // puffle / fluffy ears
+                drawMesh(mSphere, tx = x + side * s * 0.55f, ty = y + s * 0.85f, tz = z,
+                    sx = s * 0.3f, sy = s * 0.42f, sz = s * 0.3f, colorHex = pet.accent)
+            }
+        }
     }
 
     private fun drawHero() {
