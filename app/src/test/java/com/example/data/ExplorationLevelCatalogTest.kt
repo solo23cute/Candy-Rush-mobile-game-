@@ -7,7 +7,7 @@ import org.junit.Test
 class ExplorationLevelCatalogTest {
     @Test
     fun newWorldsAppendWithoutReindexingExistingStages() {
-        assertEquals(695, GameCatalog.LEVELS.size)
+        assertEquals(707, GameCatalog.LEVELS.size)
         assertEquals(617, GameCatalog.LEVELS[617].index)
         assertEquals("Marigold Sugar Fiesta", GameCatalog.LEVELS[617].name)
         assertEquals(GameCatalog.EXPLORATION_FIRST_INDEX, 618)
@@ -17,7 +17,8 @@ class ExplorationLevelCatalogTest {
         assertEquals("Prism Pop Boulevard", GameCatalog.LEVELS[629].name)
         assertEquals("Grand Sugar Prism Finale", GameCatalog.LEVELS[646].name)
         assertEquals("Neon Rooftop Rush", GameCatalog.LEVELS[670].name)
-        assertEquals("Golden Honeycomb Garden", GameCatalog.LEVELS.last().name)
+        assertEquals("Golden Honeycomb Garden", GameCatalog.LEVELS[694].name)
+        assertEquals("Onyx Prism Throne", GameCatalog.LEVELS.last().name)
         assertEquals(18, GameCatalog.LEVELS.drop(GameCatalog.EXPANSION_FIRST_INDEX)
             .take(GameCatalog.EXPANSION_LEVEL_COUNT)
             .map { it.themeIndex }.distinct().size)

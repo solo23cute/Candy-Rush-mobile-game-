@@ -6,7 +6,12 @@ import android.opengl.GLES30
 import android.opengl.GLSurfaceView
 import android.opengl.GLUtils
 import android.opengl.Matrix
+import com.example.data.CandyCrystalDef
 import com.example.data.CandyWeather
+import com.example.data.CrystalCharacterDef
+import com.example.data.CrystalCrownKind
+import com.example.data.CrystalRarity
+import com.example.data.CrystalShape
 import com.example.data.GameCatalog
 import com.example.data.GameMode
 import com.example.data.PetBodyKind
@@ -1265,10 +1270,11 @@ class CandyRushGLRenderer(
         val starlightTheme = ti == GameCatalog.STARLIGHT_DREAMLAND_THEME_INDEX
         val templeTheme = ti == GameCatalog.CELESTIAL_TEMPLE_THEME_INDEX
         val extendedTheme = ti in GameCatalog.NEW_SETS_THEME_FIRST..80
+        val crystalFamily = GameCatalog.isCrystalTheme(ti)
         val newestTheme = frostTheme || cloudTheme || mushroomTheme || fallsTheme || starlightTheme || templeTheme
         val pictureTheme = iceCreamTheme || bobaTheme || marshTheme || crystalTheme || gingerTheme || neonTheme ||
             jungleTheme || churroTheme || pancakeTheme || carnivalTheme || coveTheme || factoryTheme || patisserieTheme ||
-            newestTheme || extendedTheme || artDirectedFestival
+            newestTheme || extendedTheme || artDirectedFestival || crystalFamily
         val metropolisRoad = ti == GameCatalog.SUGAR_METROPOLIS_THEME_INDEX || ti == GameCatalog.CRITTER_KINGDOM_THEME_INDEX
         val outerLaneTex = if (metropolisRoad) texChocoRoad else texWafer
         val outerRepX = if (metropolisRoad) 1f else 1.6f
@@ -1294,7 +1300,7 @@ class CandyRushGLRenderer(
                 fallsTheme -> 0xFFB8F0D0.toInt()
                 starlightTheme -> 0xFFC8B8F0.toInt()
                 templeTheme -> 0xFFD8B88A.toInt()
-                extendedTheme || artDirectedFestival -> GameCatalog.THEMES[ti].sponge
+                extendedTheme || artDirectedFestival || crystalFamily -> GameCatalog.THEMES[ti].sponge
                 else -> 0xFF9FD8FF.toInt()
             }
             val centerCol = when {
@@ -1316,10 +1322,10 @@ class CandyRushGLRenderer(
                 fallsTheme -> 0xFF8FE8C8.toInt()
                 starlightTheme -> 0xFFA898E8.toInt()
                 templeTheme -> 0xFFF0D8B0.toInt()
-                extendedTheme || artDirectedFestival -> GameCatalog.THEMES[ti].spongeLight
+                extendedTheme || artDirectedFestival || crystalFamily -> GameCatalog.THEMES[ti].spongeLight
                 else -> 0xFFC8B0FF.toInt()
             }
-            if (gingerTheme || jungleTheme || churroTheme || pancakeTheme || carnivalTheme || coveTheme || factoryTheme || patisserieTheme || newestTheme || extendedTheme || artDirectedFestival) {
+            if (gingerTheme || jungleTheme || churroTheme || pancakeTheme || carnivalTheme || coveTheme || factoryTheme || patisserieTheme || newestTheme || extendedTheme || artDirectedFestival || crystalFamily) {
                 // Flat jelly, churro, pancake or carnival plank lanes.
                 drawMesh(mBox, tx = -laneW, ty = -0.02f, tz = sz, sx = laneW, sy = 0.16f, sz = PhysicsConfig.SEG_LEN, colorHex = outerCol, unlit = true)
                 drawMesh(mBox, tx = 0f, ty = -0.01f, tz = sz, sx = laneW, sy = 0.18f, sz = PhysicsConfig.SEG_LEN, colorHex = centerCol, unlit = true)
@@ -1404,6 +1410,8 @@ class CandyRushGLRenderer(
             drawMesh(mBox, tex = texChocoRoad, tx = 0f, ty = -0.01f, tz = sz, sx = laneW, sy = 0.18f, sz = PhysicsConfig.SEG_LEN, uvRepX = 1f, uvRepY = 2.0f)
             drawMesh(mBox, tex = outerLaneTex, tx = laneW, ty = -0.02f, tz = sz, sx = laneW, sy = 0.16f, sz = PhysicsConfig.SEG_LEN, uvRepX = outerRepX, uvRepY = outerRepY)
         }
+
+        if (crystalFamily) drawCrystalSegmentDesign(sz, ti)
 
         val rainbowRun = engine.rainbowRun
         if (ti == GameCatalog.SUGAR_BOULEVARD_THEME_INDEX) {
@@ -1885,6 +1893,10 @@ class CandyRushGLRenderer(
                         sz = 0.16f, colorHex = 0xFFFFD84D.toInt(), alpha = 0.34f, unlit = true
                     )
                     drawMesh(mPlane, tex = tex, tx = wx, ty = wy, tz = wz, ry = coinSpin, sx = 1.65f * magPulse, sy = 1.65f * magPulse, sz = 1f, unlit = true)
+                }
+                PickupKind.CRYSTAL -> {
+                    val def = GameCatalog.candyCrystalById(p.crystalId)
+                    if (def != null) drawCandyCrystalPickup(def, wx, wy, wz, magPulse)
                 }
                 PickupKind.BOOSTER -> {
                     val bob = sin(engine.t * 4.2f + wz * 0.2f) * 0.2f
@@ -3066,6 +3078,7 @@ class CandyRushGLRenderer(
             drawGlow(mSphere, wx, 2.0f, wz, 3.4f, 3.4f, 2.6f, bossColor, 0.18f * nightGlow())
             return
         }
+        if (GameCatalog.isCrystalTheme(dayTi) && drawCrystalObstacle(o, wx, wz)) return
         if (dayTi == GameCatalog.COVE_BOARDWALK_THEME_INDEX || dayTi == GameCatalog.DONUT_FACTORY_THEME_INDEX || dayTi == GameCatalog.PATISSERIE_CITY_THEME_INDEX ||
             dayTi == GameCatalog.FROST_GROTTO_THEME_INDEX || dayTi == GameCatalog.CLOUD_KINGDOM_THEME_INDEX ||
             dayTi == GameCatalog.MUSHROOM_GROVE_THEME_INDEX || dayTi == GameCatalog.RAINBOW_FALLS_THEME_INDEX ||
@@ -7050,6 +7063,24 @@ class CandyRushGLRenderer(
         val t = engine.t
         val ti = engine.activeThemeIndex
         GLES30.glDepthMask(false)
+        if (GameCatalog.isCrystalTheme(ti)) {
+            // Drifting crystal motes / prism sparkles inside the crystal worlds.
+            val theme = GameCatalog.THEMES[ti]
+            val cols = intArrayOf(theme.rail, theme.hurdle, 0xFFFFFFFF.toInt())
+            for (i in 0 until 30) {
+                val side = if (i % 2 == 0) -1f else 1f
+                val rise = (t * 0.85f + i * 0.61f) % 5.5f
+                val k = rise / 5.5f
+                val x = cx + side * (7f + ((i * 9) % 16)) + sin(t * 0.8f + i) * 0.5f
+                val z = cz - 4f - ((i * 17) % 54)
+                val y = 1.6f + rise
+                val tw = 0.5f + 0.5f * sin(t * 2.6f + i * 1.4f)
+                val ms = 0.13f + 0.10f * tw
+                drawMesh(mCrystal, tx = x, ty = y, tz = z, ry = (t * 75f + i * 43f) % 360f, sx = ms, sy = ms * 1.8f, sz = ms, colorHex = cols[i % cols.size], alpha = (1f - k) * (0.35f + 0.55f * tw), unlit = true)
+            }
+            GLES30.glDepthMask(true)
+            return
+        }
         when (ti) {
             GameCatalog.ICE_CREAM_THEME_INDEX -> {
                 val cols = intArrayOf(0xFFFF4D6D.toInt(), 0xFFFFD166.toInt(), 0xFF4CC9F0.toInt(), 0xFF06D6A0.toInt(), 0xFFB07CFF.toInt(), 0xFFFFFFFF.toInt())
@@ -7973,6 +8004,361 @@ class CandyRushGLRenderer(
             }
         }
     }
+
+    /**
+     * One candy crystal collectible: distinct 3D shape, colors and glow per
+     * type, spinning and bobbing over the track. Rarer types are bigger.
+     */
+    private fun drawCandyCrystalPickup(def: CandyCrystalDef, wx: Float, wy: Float, wz: Float, magPulse: Float) {
+        val bob = sin(engine.t * 3.6f + wz * 0.35f) * 0.18f
+        val y = wy + bob
+        val spin = engine.t * 140f + wz * 18f
+        val rarityScale = when (def.rarity) {
+            CrystalRarity.COMMON -> 0.85f
+            CrystalRarity.RARE -> 1.0f
+            CrystalRarity.EPIC -> 1.18f
+            CrystalRarity.LEGENDARY -> 1.38f
+        }
+        val sc = rarityScale * magPulse
+        val mainCol = if (def.shape == CrystalShape.TEARDROP || def.shape == CrystalShape.ORB) {
+            hueToRgb(engine.t * 0.45f + wz * 0.02f)
+        } else def.color
+        // Glow halo + ground sparkle ring so crystals read as premium pickups.
+        drawMesh(mSphere, tx = wx, ty = y, tz = wz, sx = 1.05f * sc, sy = 1.05f * sc, sz = 1.05f * sc, colorHex = def.accent, alpha = 0.20f, unlit = true)
+        drawMesh(mTorusFull, tx = wx, ty = y - 0.72f * sc, tz = wz, rx = 90f, ry = spin * 0.6f, sx = 0.62f * sc, sy = 0.62f * sc, sz = 0.62f * sc, colorHex = def.accent, alpha = 0.55f, unlit = true)
+        when (def.shape) {
+            CrystalShape.SHARD -> {
+                drawMesh(mCrystal, tx = wx, ty = y, tz = wz, ry = spin, rz = 14f, sx = 0.42f * sc, sy = 0.95f * sc, sz = 0.42f * sc, colorHex = mainCol, alpha = 0.92f)
+                drawMesh(mCrystal, tx = wx + 0.3f * sc, ty = y - 0.28f * sc, tz = wz, ry = spin, rz = -22f, sx = 0.26f * sc, sy = 0.55f * sc, sz = 0.26f * sc, colorHex = def.accent, alpha = 0.9f, unlit = true)
+            }
+            CrystalShape.POINT -> {
+                drawMesh(mCone, tx = wx, ty = y + 0.18f * sc, tz = wz, ry = spin, sx = 0.48f * sc, sy = 1.05f * sc, sz = 0.48f * sc, colorHex = mainCol, alpha = 0.94f)
+                drawMesh(mCylinder, tx = wx, ty = y - 0.42f * sc, tz = wz, ry = spin, sx = 0.4f * sc, sy = 0.3f * sc, sz = 0.4f * sc, colorHex = def.accent, unlit = true)
+            }
+            CrystalShape.SPIKE -> {
+                for (k in -1..1) {
+                    drawMesh(mCrystal, tx = wx + k * 0.34f * sc, ty = y - abs(k) * 0.16f * sc, tz = wz, ry = spin, rz = k * -20f, sx = 0.3f * sc, sy = (0.95f - abs(k) * 0.25f) * sc, sz = 0.3f * sc, colorHex = if (k == 0) mainCol else def.accent, alpha = 0.92f)
+                }
+            }
+            CrystalShape.PRISM -> {
+                drawMesh(mBox, tx = wx, ty = y, tz = wz, ry = spin, rz = 45f, sx = 0.72f * sc, sy = 0.72f * sc, sz = 0.5f * sc, colorHex = mainCol, alpha = 0.9f)
+                drawMesh(mBox, tx = wx, ty = y, tz = wz, ry = spin, rz = 45f, sx = 0.4f * sc, sy = 0.4f * sc, sz = 0.56f * sc, colorHex = def.accent, alpha = 0.95f, unlit = true)
+            }
+            CrystalShape.CLUSTER -> {
+                drawMesh(mCrystal, tx = wx, ty = y + 0.1f * sc, tz = wz, ry = spin, sx = 0.4f * sc, sy = 0.85f * sc, sz = 0.4f * sc, colorHex = mainCol, alpha = 0.94f)
+                for (side in intArrayOf(-1, 1)) {
+                    drawMesh(mCrystal, tx = wx + side * 0.38f * sc, ty = y - 0.22f * sc, tz = wz + 0.1f * sc, ry = spin, rz = side * -28f, sx = 0.28f * sc, sy = 0.6f * sc, sz = 0.28f * sc, colorHex = def.accent, alpha = 0.92f)
+                }
+                drawMesh(mSphere, tx = wx, ty = y - 0.48f * sc, tz = wz, sx = 0.5f * sc, sy = 0.3f * sc, sz = 0.5f * sc, colorHex = mainCol)
+            }
+            CrystalShape.HEART -> {
+                for (side in intArrayOf(-1, 1)) {
+                    drawMesh(mSphere, tx = wx + side * 0.26f * sc, ty = y + 0.28f * sc, tz = wz, ry = spin, sx = 0.36f * sc, sy = 0.36f * sc, sz = 0.3f * sc, colorHex = mainCol, alpha = 0.94f)
+                }
+                drawMesh(mCone, tx = wx, ty = y - 0.28f * sc, tz = wz, ry = spin, rz = 180f, sx = 0.52f * sc, sy = 0.85f * sc, sz = 0.34f * sc, colorHex = mainCol, alpha = 0.94f)
+                drawMesh(mSphere, tx = wx - 0.18f * sc, ty = y + 0.38f * sc, tz = wz + 0.24f * sc, sx = 0.13f * sc, sy = 0.13f * sc, sz = 0.1f * sc, colorHex = 0xFFFFFF, alpha = 0.9f, unlit = true)
+            }
+            CrystalShape.GEODE -> {
+                drawMesh(mSphere, tx = wx, ty = y, tz = wz, ry = spin, sx = 0.62f * sc, sy = 0.68f * sc, sz = 0.62f * sc, colorHex = 0x5A4A6A, alpha = 0.96f)
+                for (k in 0 until 5) {
+                    val a = k * 1.256f
+                    drawMesh(mCrystal, tx = wx + cos(a) * 0.3f * sc, ty = y + sin(a) * 0.3f * sc, tz = wz + 0.42f * sc, ry = spin, rz = k * 35f, sx = 0.18f * sc, sy = 0.42f * sc, sz = 0.18f * sc, colorHex = if (k % 2 == 0) mainCol else def.accent, unlit = true)
+                }
+            }
+            CrystalShape.CHUNK -> {
+                drawMesh(mBox, tx = wx, ty = y, tz = wz, ry = spin, rx = 18f, rz = 24f, sx = 0.78f * sc, sy = 0.66f * sc, sz = 0.7f * sc, colorHex = mainCol, alpha = 0.96f)
+                drawMesh(mCrystal, tx = wx + 0.2f * sc, ty = y + 0.42f * sc, tz = wz, ry = spin, rz = -18f, sx = 0.24f * sc, sy = 0.55f * sc, sz = 0.24f * sc, colorHex = def.accent, unlit = true)
+            }
+            CrystalShape.ORB -> {
+                drawMesh(mSphere, tx = wx, ty = y, tz = wz, sx = 0.58f * sc, sy = 0.58f * sc, sz = 0.58f * sc, colorHex = mainCol, alpha = 0.78f, unlit = true)
+                drawMesh(mSphere, tx = wx, ty = y, tz = wz, sx = 0.3f * sc, sy = 0.3f * sc, sz = 0.3f * sc, colorHex = 0xFFFFFF, alpha = 0.95f, unlit = true)
+                drawMesh(mTorusFull, tx = wx, ty = y, tz = wz, rx = 68f, ry = spin, sx = 0.82f * sc, sy = 0.82f * sc, sz = 0.82f * sc, colorHex = def.accent, alpha = 0.8f, unlit = true)
+            }
+            CrystalShape.STAR -> {
+                drawMesh(mBox, tx = wx, ty = y, tz = wz, ry = spin, sx = 0.28f * sc, sy = 1.25f * sc, sz = 0.28f * sc, colorHex = mainCol, alpha = 0.95f, unlit = true)
+                drawMesh(mBox, tx = wx, ty = y, tz = wz, ry = spin, rz = 90f, sx = 0.28f * sc, sy = 1.25f * sc, sz = 0.28f * sc, colorHex = mainCol, alpha = 0.95f, unlit = true)
+                drawMesh(mCrystal, tx = wx, ty = y, tz = wz, ry = spin, sx = 0.34f * sc, sy = 0.55f * sc, sz = 0.34f * sc, colorHex = def.accent, unlit = true)
+            }
+            CrystalShape.CRESCENT -> {
+                drawMesh(mTorusHalf, tx = wx, ty = y, tz = wz, ry = spin, rz = 90f, sx = 0.72f * sc, sy = 0.82f * sc, sz = 0.4f * sc, colorHex = mainCol, alpha = 0.95f, unlit = true)
+                drawMesh(mCrystal, tx = wx + 0.42f * sc, ty = y + 0.3f * sc, tz = wz, ry = spin, sx = 0.2f * sc, sy = 0.45f * sc, sz = 0.2f * sc, colorHex = def.accent, unlit = true)
+            }
+            CrystalShape.TEARDROP -> {
+                drawMesh(mSphere, tx = wx, ty = y - 0.28f * sc, tz = wz, sx = 0.52f * sc, sy = 0.58f * sc, sz = 0.52f * sc, colorHex = mainCol, alpha = 0.9f, unlit = true)
+                drawMesh(mCone, tx = wx, ty = y + 0.42f * sc, tz = wz, ry = spin, sx = 0.4f * sc, sy = 0.85f * sc, sz = 0.4f * sc, colorHex = mainCol, alpha = 0.9f, unlit = true)
+                drawMesh(mSphere, tx = wx, ty = y - 0.28f * sc, tz = wz, sx = 0.26f * sc, sy = 0.3f * sc, sz = 0.26f * sc, colorHex = 0xFFFFFF, alpha = 0.95f, unlit = true)
+                drawMesh(mTorusFull, tx = wx, ty = y, tz = wz, rx = 90f, ry = -spin, sx = 0.88f * sc, sy = 0.88f * sc, sz = 0.88f * sc, colorHex = def.accent, alpha = 0.75f, unlit = true)
+            }
+        }
+        // Twinkle cross
+        val tw = 0.6f + 0.4f * sin(engine.t * 6f + wz)
+        drawMesh(mBox, tx = wx, ty = y + 0.75f * sc, tz = wz, sx = 0.5f * sc * tw, sy = 0.07f * sc, sz = 0.07f * sc, colorHex = 0xFFFFFF, alpha = 0.85f, unlit = true)
+        drawMesh(mBox, tx = wx, ty = y + 0.75f * sc, tz = wz, sx = 0.07f * sc, sy = 0.5f * sc * tw, sz = 0.07f * sc, colorHex = 0xFFFFFF, alpha = 0.85f, unlit = true)
+    }
+
+    /**
+     * In-level crystal world design for one track segment: faceted seams and
+     * glowing gem inlays in the track, crystal shard rails, glowing side
+     * formations and a geode arch over the road. All inside the playable
+     * level, colored from the theme so each crystal world reads differently.
+     */
+    private fun drawCrystalSegmentDesign(sz: Float, ti: Int) {
+        val theme = GameCatalog.THEMES[ti]
+        val segIdx = Math.round(-sz / PhysicsConfig.SEG_LEN)
+        val halfW = PhysicsConfig.HALF_W
+        val prism = ti == GameCatalog.PRISM_FALLS_THEME_INDEX
+        // Faceted diagonal seams across the crystal track surface.
+        for (k in 0 until 4) {
+            val zz = sz - PhysicsConfig.SEG_LEN * 0.5f + (PhysicsConfig.SEG_LEN / 4f) * (k + 0.5f)
+            val seamCol = if (prism) hueToRgb(engine.t * 0.3f + k * 0.22f + segIdx * 0.1f) else theme.rail
+            drawMesh(mBox, tx = 0f, ty = 0.115f, tz = zz, ry = if ((segIdx + k) % 2 == 0) 24f else -24f, sx = PhysicsConfig.ROAD_W * 0.92f, sy = 0.03f, sz = 0.14f, colorHex = seamCol, alpha = 0.38f, unlit = true)
+        }
+        // Glowing gem inlays set into the lanes.
+        val laneXs = floatArrayOf(-7f, -3.5f, 0f, 3.5f, 7f)
+        for ((i, lx) in laneXs.withIndex()) {
+            if ((segIdx + i) % 2 != 0) continue
+            val zz = sz + ((i % 3) - 1) * 5.5f
+            val gemCol = if (prism) hueToRgb(i * 0.2f + segIdx * 0.13f) else theme.sprinkles[i % theme.sprinkles.size]
+            drawMesh(mBox, tx = lx, ty = 0.12f, tz = zz, ry = 45f, sx = 0.62f, sy = 0.05f, sz = 0.62f, colorHex = gemCol, alpha = 0.85f, unlit = true)
+            drawMesh(mSphere, tx = lx, ty = 0.16f, tz = zz, sx = 0.55f, sy = 0.12f, sz = 0.55f, colorHex = gemCol, alpha = 0.25f, unlit = true)
+        }
+        // Crystal shard rails along both track edges.
+        for (side in intArrayOf(-1, 1)) {
+            for (k in 0 until 5) {
+                val zz = sz - PhysicsConfig.SEG_LEN * 0.5f + k * (PhysicsConfig.SEG_LEN / 5f) + 2f
+                val h = 0.55f + ((segIdx + k + if (side > 0) 2 else 0) % 3) * 0.22f
+                drawMesh(mCrystal, tx = side * (halfW + 0.45f), ty = h * 0.5f, tz = zz, rz = side * -12f, sx = 0.3f, sy = h, sz = 0.3f, colorHex = if (k % 2 == 0) theme.rail else theme.hurdle, alpha = 0.95f)
+            }
+            // Glowing side formations: big crystal clusters off the road.
+            val fx = side * (15.5f + (Math.floorMod(segIdx, 3)) * 1.6f)
+            val fz = sz + if (side > 0) 3.5f else -3.5f
+            val baseH = 3.2f + Math.floorMod(segIdx + if (side > 0) 1 else 0, 3) * 0.9f
+            drawMesh(mCrystal, tx = fx, ty = baseH * 0.5f - 0.4f, tz = fz, rz = side * -10f, sx = 1.15f, sy = baseH, sz = 1.15f, colorHex = theme.hurdle, alpha = 0.94f)
+            drawMesh(mCrystal, tx = fx + side * 1.7f, ty = baseH * 0.32f - 0.4f, tz = fz + 1.2f, rz = side * -24f, sx = 0.8f, sy = baseH * 0.64f, sz = 0.8f, colorHex = theme.rail, alpha = 0.94f)
+            drawMesh(mCrystal, tx = fx - side * 1.5f, ty = baseH * 0.24f - 0.4f, tz = fz - 1f, rz = side * 18f, sx = 0.62f, sy = baseH * 0.48f, sz = 0.62f, colorHex = theme.sprinkles[Math.floorMod(segIdx, theme.sprinkles.size)], alpha = 0.92f, unlit = true)
+            drawMesh(mSphere, tx = fx, ty = baseH * 0.55f, tz = fz, sx = 2.6f, sy = 2.2f, sz = 2.6f, colorHex = theme.rail, alpha = 0.14f, unlit = true)
+        }
+        // Geode arch over the road every other segment, with hanging gems
+        // and translucent prism light beams.
+        if (Math.floorMod(segIdx, 2) == 0) {
+            drawMesh(mTorusHalf, tx = 0f, ty = 0.2f, tz = sz, sx = halfW + 1.1f, sy = 6.4f, sz = 0.85f, colorHex = theme.spongeDark, alpha = 0.97f)
+            drawMesh(mTorusHalf, tx = 0f, ty = 0.2f, tz = sz + 0.35f, sx = halfW + 0.55f, sy = 5.9f, sz = 0.5f, colorHex = theme.hurdle, alpha = 0.85f, unlit = true)
+            for (k in -3..3) {
+                val gx = k * 2.9f
+                val gy = 5.9f - abs(k) * 0.55f
+                val gemCol = if (prism) hueToRgb(k * 0.16f + engine.t * 0.25f) else theme.sprinkles[Math.floorMod(k + segIdx, theme.sprinkles.size)]
+                drawMesh(mCone, tx = gx, ty = gy, tz = sz, rz = 180f, sx = 0.34f, sy = 1.05f, sz = 0.34f, colorHex = gemCol, alpha = 0.95f, unlit = true)
+                drawMesh(mSphere, tx = gx, ty = gy - 0.4f, tz = sz, sx = 0.7f, sy = 0.7f, sz = 0.7f, colorHex = gemCol, alpha = 0.18f, unlit = true)
+            }
+            for (side in intArrayOf(-1, 1)) {
+                drawMesh(mBox, tx = side * 4.6f, ty = 3.1f, tz = sz - 1.6f, rz = side * 32f, sx = 1.5f, sy = 6.4f, sz = 0.08f, colorHex = theme.rail, alpha = 0.10f, unlit = true)
+            }
+        }
+    }
+
+    /** Crystal shard / geode hazards for the crystal worlds. True if drawn. */
+    private fun drawCrystalObstacle(o: ObstacleObj, wx: Float, wz: Float): Boolean {
+        val theme = GameCatalog.THEMES[engine.activeThemeIndex]
+        val main = theme.hurdle
+        val accent = theme.rail
+        when (o.kind) {
+            ObstacleKind.FENCE -> {
+                // Shard fence: a row of crystal spikes on a stone base.
+                drawMesh(mBox, tx = wx, ty = 0.16f, tz = wz, sx = 3.4f, sy = 0.32f, sz = 0.7f, colorHex = theme.spongeDark)
+                for (k in -2..2) {
+                    val h = 1.25f - abs(k) * 0.16f
+                    drawMesh(mCrystal, tx = wx + k * 0.68f, ty = h * 0.5f + 0.25f, tz = wz, rz = k * -7f, sx = 0.34f, sy = h, sz = 0.34f, colorHex = if (k % 2 == 0) main else accent, alpha = 0.95f)
+                }
+            }
+            ObstacleKind.BAR, ObstacleKind.NEON_GATE -> {
+                // Geode gate: crystal pillars and a gem beam to slide under.
+                for (side in intArrayOf(-1, 1)) {
+                    drawMesh(mCrystal, tx = wx + side * 1.5f, ty = 1.05f, tz = wz, rz = side * -8f, sx = 0.46f, sy = 2.1f, sz = 0.46f, colorHex = main, alpha = 0.96f)
+                }
+                drawMesh(mBox, tx = wx, ty = 2.15f, tz = wz, sx = 3.5f, sy = 0.42f, sz = 0.55f, colorHex = theme.spongeDark)
+                for (k in -2..2) {
+                    drawMesh(mCone, tx = wx + k * 0.66f, ty = 1.72f, tz = wz, rz = 180f, sx = 0.2f, sy = 0.62f, sz = 0.2f, colorHex = if (k % 2 == 0) accent else main, alpha = 0.95f, unlit = true)
+                }
+                drawMesh(mSphere, tx = wx, ty = 2.15f, tz = wz, sx = 2.2f, sy = 0.8f, sz = 0.8f, colorHex = accent, alpha = 0.16f, unlit = true)
+            }
+            ObstacleKind.HARD_CANDY -> {
+                // Crystal chunk with a glowing core.
+                drawMesh(mCrystal, tx = wx, ty = 0.85f, tz = wz, ry = o.rotY * 57.3f, sx = 0.85f, sy = 1.7f, sz = 0.85f, colorHex = main, alpha = 0.94f)
+                drawMesh(mSphere, tx = wx, ty = 0.8f, tz = wz, sx = 0.42f, sy = 0.42f, sz = 0.42f, colorHex = accent, alpha = 0.9f, unlit = true)
+                for (side in intArrayOf(-1, 1)) {
+                    drawMesh(mCrystal, tx = wx + side * 0.85f, ty = 0.45f, tz = wz + 0.2f, rz = side * -26f, sx = 0.36f, sy = 0.9f, sz = 0.36f, colorHex = accent, alpha = 0.92f)
+                }
+            }
+            ObstacleKind.PEPPERMINT -> {
+                // Spinning crystal disc.
+                drawMesh(mCylinder, tx = wx, ty = 1.45f, tz = wz, rx = 90f, rz = o.rotY * 57.3f, sx = 1.4f, sy = 0.42f, sz = 1.4f, colorHex = main, alpha = 0.92f)
+                drawMesh(mCylinder, tx = wx, ty = 1.45f, tz = wz, rx = 90f, rz = -o.rotY * 57.3f, sx = 0.95f, sy = 0.48f, sz = 0.95f, colorHex = accent, alpha = 0.95f, unlit = true)
+                drawMesh(mCrystal, tx = wx, ty = 1.45f, tz = wz + 0.3f, sx = 0.3f, sy = 0.65f, sz = 0.3f, colorHex = 0xFFFFFF, unlit = true)
+            }
+            ObstacleKind.JAWBREAKER -> {
+                // Rolling geode orb with a glowing heart.
+                drawMesh(mSphere, tx = wx, ty = 1.28f, tz = wz, rx = o.rotY * 57.3f, sx = 1.28f, sy = 1.28f, sz = 1.28f, colorHex = theme.spongeDark, alpha = 0.97f)
+                drawMesh(mSphere, tx = wx, ty = 1.28f, tz = wz, sx = 0.62f, sy = 0.62f, sz = 0.62f, colorHex = accent, alpha = 0.9f, unlit = true)
+                drawMesh(mTorusFull, tx = wx, ty = 1.28f, tz = wz, rx = 90f, rz = o.rotY * 40f, sx = 1.38f, sy = 1.38f, sz = 1.38f, colorHex = main, alpha = 0.8f, unlit = true)
+                for (k in 0 until 6) {
+                    val a = k * 1.047f + o.rotY
+                    drawMesh(mCrystal, tx = wx + cos(a) * 1.25f, ty = 1.28f + sin(a) * 1.25f, tz = wz, rz = -a * 57.3f, sx = 0.22f, sy = 0.5f, sz = 0.22f, colorHex = main, alpha = 0.95f)
+                }
+            }
+            else -> return false
+        }
+        return true
+    }
+
+    /**
+     * One crystal-gummy character as a real procedural 3D model: translucent
+     * faceted gummy body, glowing inner core, belly gem, facet shard ring,
+     * gummy arms, eyes/cheeks and its own crown geometry. Parts roll, jump
+     * and squash with the hero pose (run spin, slide duck, jump stretch).
+     */
+    private fun drawCrystalCharacter(def: CrystalCharacterDef) {
+        val cx = engine.ballX
+        val cy = engine.heroRenderY + engine.heroBobY
+        val cz = engine.ballZ
+        val roll = engine.heroRotX
+        val yaw = engine.heroGroupRotY + engine.heroRotY
+        val lean = engine.heroGroupRotZ
+        val r = PhysicsConfig.BALL_R
+        fun part(
+            mesh: GpuMesh, dx: Float, dy: Float, dz: Float,
+            sx: Float, sy: Float, sz: Float, colorHex: Int,
+            alpha: Float = 1f, unlit: Boolean = false,
+            rxE: Float = 0f, ryE: Float = 0f, rzE: Float = 0f
+        ) {
+            val x1 = dx * cos(yaw) + dz * sin(yaw)
+            val z1 = -dx * sin(yaw) + dz * cos(yaw)
+            val y2 = dy * cos(roll) - z1 * sin(roll)
+            val z2 = dy * sin(roll) + z1 * cos(roll)
+            val x3 = x1 * cos(lean) - y2 * sin(lean)
+            val y3 = x1 * sin(lean) + y2 * cos(lean)
+            drawMesh(
+                mesh,
+                tx = cx + x3 * engine.heroScaleX,
+                ty = cy + y3 * engine.heroScaleY,
+                tz = cz + z2 * engine.heroScaleZ,
+                rx = roll * 57.2958f + rxE, ry = yaw * 57.2958f + ryE, rz = lean * 57.2958f + rzE,
+                sx = sx * engine.heroScaleX, sy = sy * engine.heroScaleY, sz = sz * engine.heroScaleZ,
+                colorHex = colorHex, alpha = alpha, unlit = unlit
+            )
+        }
+        val accent = if (def.id == "crystal_opal") hueToRgb(engine.t * 0.35f) else def.accentColor
+        val pulse = 1f + sin(engine.t * 5f) * 0.06f
+        // Soft glow, glowing inner core, then the translucent gummy body.
+        part(mSphere, 0f, 0f, 0f, r * 1.28f, r * 1.28f, r * 1.28f, accent, alpha = 0.16f, unlit = true)
+        part(mSphere, 0f, 0f, 0f, r * 0.55f * def.bodyWidth * pulse, r * 0.55f * def.bodyHeight * pulse, r * 0.55f * pulse, def.coreColor, unlit = true)
+        part(mSphere, 0f, 0f, 0f, r * def.bodyWidth, r * def.bodyHeight, r * 0.98f, def.bodyColor, alpha = 0.82f)
+        // Facet shard ring around the equator.
+        for (i in 0 until def.facetCount) {
+            val a = i * (2f * PI.toFloat()) / def.facetCount
+            part(
+                mCrystal,
+                cos(a) * r * 0.94f * def.bodyWidth, sin(a) * r * 0.94f * def.bodyHeight, 0f,
+                0.17f, 0.36f, 0.17f,
+                if (i % 2 == 0) accent else def.coreColor,
+                alpha = 0.95f, rzE = -a * 57.2958f + 90f
+            )
+        }
+        // Belly gem, eyes, cheeks and gummy arms (face toward -Z, the run direction).
+        part(mCrystal, 0f, -r * 0.18f, -r * 0.86f, 0.3f, 0.46f, 0.2f, accent, unlit = true, rxE = 180f)
+        val blink = heroBlinkScale(engine.t)
+        for (side in intArrayOf(-1, 1)) {
+            part(mSphere, side * r * 0.34f, r * 0.2f, -r * 0.84f, 0.14f, 0.19f * blink, 0.1f, 0x241A33, unlit = true)
+            part(mSphere, side * r * 0.3f, r * 0.3f, -r * 0.92f, 0.05f, 0.05f * blink, 0.04f, 0xFFFFFF, unlit = true)
+            part(mSphere, side * r * 0.58f, -r * 0.08f, -r * 0.78f, 0.16f, 0.1f, 0.08f, accent, alpha = 0.8f, unlit = true)
+            part(mSphere, side * r * 1.04f, -r * 0.12f, 0f, 0.23f, 0.36f, 0.23f, def.bodyColor, alpha = 0.9f, rzE = side * 28f)
+            part(mCrystal, side * r * 1.22f, -r * 0.42f, 0f, 0.14f, 0.3f, 0.14f, accent, alpha = 0.95f, rzE = side * 35f)
+        }
+        // Crown / shard hair: a different geometry per character.
+        val topY = r * def.bodyHeight
+        when (def.crown) {
+            CrystalCrownKind.MOHAWK -> {
+                for (k in -2..2) {
+                    val h = 0.85f - abs(k) * 0.16f
+                    part(mCrystal, 0f, topY + h * 0.32f, k * r * 0.34f, 0.2f, h, 0.3f, if (k % 2 == 0) accent else def.coreColor, alpha = 0.96f, rxE = k * 14f)
+                }
+            }
+            CrystalCrownKind.GEM_CROWN -> {
+                part(mTorusFull, 0f, topY * 0.82f, 0f, r * 0.66f, r * 0.66f, r * 0.66f, accent, unlit = true, rxE = 90f)
+                for (k in 0 until 6) {
+                    val a = k * 1.047f
+                    part(mCrystal, cos(a) * r * 0.62f, topY * 0.82f + 0.3f, sin(a) * r * 0.62f, 0.18f, 0.52f, 0.18f, if (k % 2 == 0) def.coreColor else accent, alpha = 0.97f, rzE = cos(a) * -18f, rxE = sin(a) * 18f)
+                }
+            }
+            CrystalCrownKind.FIN_CREST -> {
+                for (k in -1..1) {
+                    part(mCone, 0f, topY + 0.34f - abs(k) * 0.12f, k * r * 0.4f, 0.14f, 0.8f - abs(k) * 0.2f, 0.52f, if (k == 0) accent else def.coreColor, alpha = 0.94f, rxE = k * 22f)
+                }
+            }
+            CrystalCrownKind.HORNS -> {
+                for (side in intArrayOf(-1, 1)) {
+                    part(mCone, side * r * 0.62f, topY * 0.92f, 0f, 0.3f, 0.95f, 0.3f, accent, alpha = 0.96f, rzE = side * -38f)
+                    part(mCrystal, side * r * 0.95f, topY * 1.18f, 0f, 0.16f, 0.42f, 0.16f, def.coreColor, unlit = true, rzE = side * -55f)
+                }
+            }
+            CrystalCrownKind.STAR_ANTENNA -> {
+                part(mCylinder, 0f, topY + 0.3f, 0f, 0.09f, 0.65f, 0.09f, accent, unlit = true)
+                part(mBox, 0f, topY + 0.78f, 0f, 0.16f, 0.85f, 0.16f, def.coreColor, unlit = true, ryE = engine.t * 160f)
+                part(mBox, 0f, topY + 0.78f, 0f, 0.85f, 0.16f, 0.16f, def.coreColor, unlit = true, ryE = engine.t * 160f)
+                part(mSphere, 0f, topY + 0.78f, 0f, 0.2f, 0.2f, 0.2f, accent, unlit = true)
+            }
+            CrystalCrownKind.BLOOM -> {
+                for (k in 0 until 6) {
+                    val a = k * 1.047f
+                    part(mSphere, cos(a) * r * 0.52f, topY * 0.9f, sin(a) * r * 0.52f, 0.34f, 0.18f, 0.34f, if (k % 2 == 0) accent else def.coreColor, alpha = 0.95f)
+                }
+                part(mCrystal, 0f, topY * 0.98f, 0f, 0.26f, 0.55f, 0.26f, accent, unlit = true)
+            }
+            CrystalCrownKind.BUBBLES -> {
+                val sizes = floatArrayOf(0.42f, 0.3f, 0.5f, 0.26f, 0.34f)
+                for (k in sizes.indices) {
+                    val a = k * 1.256f + sin(engine.t * 2.4f + k) * 0.15f
+                    part(mSphere, cos(a) * r * 0.5f, topY * 0.92f + (k % 2) * 0.22f, sin(a) * r * 0.5f, sizes[k], sizes[k], sizes[k], if (k % 2 == 0) accent else def.coreColor, alpha = 0.55f, unlit = true)
+                }
+            }
+            CrystalCrownKind.BACK_SPIKES -> {
+                for (k in 0 until 4) {
+                    val h = 0.95f - k * 0.16f
+                    part(mCrystal, 0f, topY * (0.95f - k * 0.34f), r * (0.45f + k * 0.3f), 0.24f, h, 0.24f, if (k % 2 == 0) accent else def.coreColor, alpha = 0.97f, rxE = 42f + k * 10f)
+                }
+                for (side in intArrayOf(-1, 1)) {
+                    part(mCone, side * r * 0.55f, topY * 0.95f, r * 0.2f, 0.24f, 0.7f, 0.24f, accent, alpha = 0.96f, rzE = side * -30f, rxE = 24f)
+                }
+            }
+            CrystalCrownKind.HALO -> {
+                part(mTorusFull, 0f, topY + 0.55f + sin(engine.t * 3f) * 0.07f, 0f, r * 0.72f, r * 0.72f, r * 0.72f, accent, alpha = 0.9f, unlit = true, rxE = 90f)
+                for (k in 0 until 5) {
+                    val a = k * 1.256f + engine.t * 1.8f
+                    part(mCrystal, cos(a) * r * 0.72f, topY + 0.55f + sin(engine.t * 3f) * 0.07f, sin(a) * r * 0.72f, 0.15f, 0.36f, 0.15f, hueToRgb(k * 0.2f + engine.t * 0.3f), unlit = true)
+                }
+            }
+            CrystalCrownKind.DIAMOND_CROWN -> {
+                part(mTorusFull, 0f, topY * 0.8f, 0f, r * 0.7f, r * 0.7f, r * 0.7f, accent, unlit = true, rxE = 90f)
+                part(mCrystal, 0f, topY + 0.42f, 0f, 0.52f, 1.15f, 0.52f, def.coreColor, alpha = 0.97f, unlit = true, ryE = engine.t * 90f)
+                for (side in intArrayOf(-1, 1)) {
+                    part(mCrystal, side * r * 0.68f, topY * 0.95f, 0f, 0.26f, 0.7f, 0.26f, accent, alpha = 0.96f, rzE = side * -24f)
+                }
+            }
+        }
+        // Orbiting sparkle shards in the character's accent color.
+        for (i in 0 until 3) {
+            val a = engine.t * 2.2f + i * 2.094f
+            drawMesh(
+                mCrystal,
+                tx = cx + cos(a) * r * 1.5f,
+                ty = cy + sin(engine.t * 3f + i * 1.7f) * 0.28f,
+                tz = cz + sin(a) * r * 1.5f,
+                ry = engine.t * 200f + i * 60f,
+                sx = 0.13f, sy = 0.27f, sz = 0.13f,
+                colorHex = accent, alpha = 0.92f, unlit = true
+            )
+        }
+    }
+
     private fun drawHero() {
         // Blob shadow
         val lift = (engine.ballY - PhysicsConfig.groundY(engine.ballX) - PhysicsConfig.BALL_R).coerceAtLeast(0f)
@@ -7988,7 +8374,12 @@ class CandyRushGLRenderer(
         // Build hierarchy: playerGroup -> visualRoot -> model
         val info = customHeroInfo ?: heroInfo
         val heroMesh = mCustomHero ?: mHero
-        if (heroMesh != null && info != null) {
+        val crystalChar = GameCatalog.crystalCharacterById(engine.save.skin)
+        if (crystalChar != null) {
+            // Crystal-gummy character: its own procedural 3D model, rolling /
+            // jumping / sliding with the same hero pose as the Puff.
+            drawCrystalCharacter(crystalChar)
+        } else if (heroMesh != null && info != null) {
             Matrix.setIdentityM(model, 0)
             Matrix.translateM(model, 0, engine.ballX, engine.heroRenderY, engine.ballZ)
             Matrix.rotateM(model, 0, engine.heroGroupRotY * 57.2958f, 0f, 1f, 0f)
