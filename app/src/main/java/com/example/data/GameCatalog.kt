@@ -1194,6 +1194,102 @@ object GameCatalog {
             sponge = 0xFF493B66.toInt(), spongeLight = 0xFF7866A0.toInt(), spongeDark = 0xFF241D3B.toInt(),
             skyTint = 0xFF403B78.toInt(), rail = 0xFF70E8FF.toInt(), hurdle = 0xFFB47CFF.toInt(),
             grav = 0.88f, jump = 1.12f
+        ),
+        BiomeTheme(
+            name = "Marigold Festival",
+            fogColor = 0xFF2A1430.toInt(), waterColor = 0xFFFF8C1A.toInt(), grassBase = 0xFF4A2440.toInt(),
+            stripeColor = 0x33FFB03A, sprinkles = listOf(0xFFFFD166.toInt(), 0xFFFF8C1A.toInt(), 0xFFFF4D8D.toInt(), 0xFFFFF3C4.toInt()),
+            sponge = 0xFF6B2D4A.toInt(), spongeLight = 0xFF8A4460.toInt(), spongeDark = 0xFF3D1830.toInt(),
+            skyTint = 0xFF7A3A6B.toInt(), rail = 0xFFFFB03A.toInt(), hurdle = 0xFFFF4D8D.toInt(),
+            grav = 0.98f, jump = 1.05f
+        ),
+        BiomeTheme(
+            name = "Lantern Festival",
+            fogColor = 0xFF1B1440.toInt(), waterColor = 0xFFFFB03A.toInt(), grassBase = 0xFF33265E.toInt(),
+            stripeColor = 0x33FFD166, sprinkles = listOf(0xFFFFD166.toInt(), 0xFFFF6B6B.toInt(), 0xFF7AF0FF.toInt(), 0xFFFFF3C4.toInt()),
+            sponge = 0xFF4A3566.toInt(), spongeLight = 0xFF6B4F8A.toInt(), spongeDark = 0xFF2A1D40.toInt(),
+            skyTint = 0xFF5A4A8A.toInt(), rail = 0xFFFFD166.toInt(), hurdle = 0xFFFF6B6B.toInt(),
+            grav = 0.95f, jump = 1.06f
+        ),
+        BiomeTheme(
+            name = "Ice Castle",
+            fogColor = 0xFFDFF4FF.toInt(), waterColor = 0xFF7AD0FF.toInt(), grassBase = 0xFFEAF9FF.toInt(),
+            stripeColor = 0x33FFFFFF, sprinkles = listOf(0xFFFFFFFF.toInt(), 0xFFBFEFFF.toInt(), 0xFF7AD0FF.toInt(), 0xFFFFD6F5.toInt()),
+            sponge = 0xFF9AD0E8.toInt(), spongeLight = 0xFFC4EFFF.toInt(), spongeDark = 0xFF5FA8CC.toInt(),
+            skyTint = 0xFFEAF9FF.toInt(), rail = 0xFF7AD0FF.toInt(), hurdle = 0xFFFF9AD5.toInt(),
+            grav = 0.92f, jump = 1.08f
+        ),
+        BiomeTheme(
+            name = "Toy Workshop",
+            fogColor = 0xFF3A2418.toInt(), waterColor = 0xFFC47A3A.toInt(), grassBase = 0xFF5C3A22.toInt(),
+            stripeColor = 0x33FFD166, sprinkles = listOf(0xFFFFD166.toInt(), 0xFFFF6B6B.toInt(), 0xFF6EF5A8.toInt(), 0xFF7AD0FF.toInt()),
+            sponge = 0xFF7A4A2A.toInt(), spongeLight = 0xFF9C6638.toInt(), spongeDark = 0xFF4A2C18.toInt(),
+            skyTint = 0xFF8A5A3A.toInt(), rail = 0xFFFFD166.toInt(), hurdle = 0xFFFF6B6B.toInt(),
+            grav = 1.0f, jump = 1.04f
+        ),
+        BiomeTheme(
+            name = "Holiday Train Station",
+            fogColor = 0xFF14263F.toInt(), waterColor = 0xFF2E7AB8.toInt(), grassBase = 0xFF2A4A66.toInt(),
+            stripeColor = 0x33BFEFFF, sprinkles = listOf(0xFFFFFFFF.toInt(), 0xFFFF6B6B.toInt(), 0xFFFFD166.toInt(), 0xFF6EF5A8.toInt()),
+            sponge = 0xFF3A5A7A.toInt(), spongeLight = 0xFF547A9C.toInt(), spongeDark = 0xFF22384F.toInt(),
+            skyTint = 0xFF4A6B8A.toInt(), rail = 0xFFFFD166.toInt(), hurdle = 0xFFFF6B6B.toInt(),
+            grav = 0.97f, jump = 1.05f
+        ),
+        BiomeTheme(
+            name = "Storybook Sky Library",
+            fogColor = 0xFF2E2A5E.toInt(), waterColor = 0xFF8A7AFF.toInt(), grassBase = 0xFF4A448A.toInt(),
+            stripeColor = 0x33FFD6F5, sprinkles = listOf(0xFFFFF3C4.toInt(), 0xFFFFD6F5.toInt(), 0xFF7AF0FF.toInt(), 0xFFFFD166.toInt()),
+            sponge = 0xFF5E549E.toInt(), spongeLight = 0xFF7E74BC.toInt(), spongeDark = 0xFF38326B.toInt(),
+            skyTint = 0xFF6B62A8.toInt(), rail = 0xFFFFD166.toInt(), hurdle = 0xFFFF9AD5.toInt(),
+            grav = 0.86f, jump = 1.1f
+        ),
+        BiomeTheme(
+            name = "Bamboo Forest",
+            fogColor = 0xFFDFF5D8.toInt(), waterColor = 0xFF4FBF7A.toInt(), grassBase = 0xFFBDE8B0.toInt(),
+            stripeColor = 0x332E8A4A, sprinkles = listOf(0xFFFFFFFF.toInt(), 0xFFFFD166.toInt(), 0xFF8FE8A8.toInt(), 0xFFFFB3D9.toInt()),
+            sponge = 0xFF5FA86B.toInt(), spongeLight = 0xFF82C48C.toInt(), spongeDark = 0xFF3D7A4A.toInt(),
+            skyTint = 0xFFE8FBE0.toInt(), rail = 0xFFFFD166.toInt(), hurdle = 0xFF2E8A4A.toInt(),
+            grav = 0.99f, jump = 1.05f
+        ),
+        BiomeTheme(
+            name = "Desert Oasis",
+            fogColor = 0xFFFFE8C4.toInt(), waterColor = 0xFF2EC4C4.toInt(), grassBase = 0xFFF5D9A0.toInt(),
+            stripeColor = 0x33E8A03A, sprinkles = listOf(0xFFFFFFFF.toInt(), 0xFFFF8C5A.toInt(), 0xFF2EC4C4.toInt(), 0xFFFFD166.toInt()),
+            sponge = 0xFFD9A85C.toInt(), spongeLight = 0xFFEDC284.toInt(), spongeDark = 0xFFB07E3D.toInt(),
+            skyTint = 0xFFFFF0D6.toInt(), rail = 0xFF2EC4C4.toInt(), hurdle = 0xFFE86A3A.toInt(),
+            grav = 1.02f, jump = 1.03f
+        ),
+        BiomeTheme(
+            name = "Autumn Maple Forest",
+            fogColor = 0xFFFFE0C2.toInt(), waterColor = 0xFFE86A3A.toInt(), grassBase = 0xFFF5C48A.toInt(),
+            stripeColor = 0x33C44A2A, sprinkles = listOf(0xFFFFD166.toInt(), 0xFFE86A3A.toInt(), 0xFFC44A2A.toInt(), 0xFFFFF3C4.toInt()),
+            sponge = 0xFFA85A3A.toInt(), spongeLight = 0xFFC47E54.toInt(), spongeDark = 0xFF7A3D24.toInt(),
+            skyTint = 0xFFFFD9B0.toInt(), rail = 0xFFFFD166.toInt(), hurdle = 0xFFC44A2A.toInt(),
+            grav = 0.99f, jump = 1.05f
+        ),
+        BiomeTheme(
+            name = "Pirate Cove",
+            fogColor = 0xFFCFF2F5.toInt(), waterColor = 0xFF1A9AB8.toInt(), grassBase = 0xFFE8D9A8.toInt(),
+            stripeColor = 0x331A7A9C, sprinkles = listOf(0xFFFFFFFF.toInt(), 0xFFFFD166.toInt(), 0xFFFF6B6B.toInt(), 0xFF2EC4C4.toInt()),
+            sponge = 0xFF8A6B4A.toInt(), spongeLight = 0xFFA8895F.toInt(), spongeDark = 0xFF5F4830.toInt(),
+            skyTint = 0xFFDFF8FA.toInt(), rail = 0xFFFFD166.toInt(), hurdle = 0xFF8A4A2A.toInt(),
+            grav = 0.98f, jump = 1.06f
+        ),
+        BiomeTheme(
+            name = "Snowy Hills",
+            fogColor = 0xFFEAF6FF.toInt(), waterColor = 0xFFA8D8F5.toInt(), grassBase = 0xFFFFFFFF.toInt(),
+            stripeColor = 0x33D6EEFF, sprinkles = listOf(0xFFFFFFFF.toInt(), 0xFFBFEFFF.toInt(), 0xFFFFD6F5.toInt(), 0xFFFFD166.toInt()),
+            sponge = 0xFFC4E2F5.toInt(), spongeLight = 0xFFE2F2FC.toInt(), spongeDark = 0xFF8AB8D9.toInt(),
+            skyTint = 0xFFF2FAFF.toInt(), rail = 0xFF7AD0FF.toInt(), hurdle = 0xFFFF9AD5.toInt(),
+            grav = 0.94f, jump = 1.07f
+        ),
+        BiomeTheme(
+            name = "Neon City Night",
+            fogColor = 0xFF14102E.toInt(), waterColor = 0xFFFF4DD8.toInt(), grassBase = 0xFF2A2452.toInt(),
+            stripeColor = 0x333BF4FF, sprinkles = listOf(0xFF3BF4FF.toInt(), 0xFFFF4DD8.toInt(), 0xFFFFD166.toInt(), 0xFF6EF5A8.toInt()),
+            sponge = 0xFF3D3470.toInt(), spongeLight = 0xFF574C96.toInt(), spongeDark = 0xFF26204A.toInt(),
+            skyTint = 0xFF3A3270.toInt(), rail = 0xFF3BF4FF.toInt(), hurdle = 0xFFFF4DD8.toInt(),
+            grav = 1.0f, jump = 1.06f
         )
     )
 
@@ -1287,7 +1383,7 @@ object GameCatalog {
     const val NEW_SETS3_THEME_FIRST = 76
 
     /** True for the picture levels: Ice Cream, Boba, Marshmallow, Crystal Cave, Gingerbread Aurora, Neon Candy Arcade, Gummy Jungle, Churro Canyon, Pancake Hills, Cotton Candy Carnival, Candy Cove Boardwalk, Donut Factory, Patisserie City, Frost Crystal Grotto, Cloud Kingdom, Glowing Mushroom Grove, Rainbow Crystal Falls, Starlight Dreamland and Celestial Guardian Temple. */
-    fun isPictureTheme(index: Int): Boolean = index in ICE_CREAM_THEME_INDEX..CELESTIAL_TEMPLE_THEME_INDEX || index in NEW_SETS_THEME_FIRST..80 || index in GRAVEYARD_THEME_INDEX..CRYSTAL_CRYPT_THEME_INDEX
+    fun isPictureTheme(index: Int): Boolean = index in ICE_CREAM_THEME_INDEX..CELESTIAL_TEMPLE_THEME_INDEX || index in NEW_SETS_THEME_FIRST..80 || index in GRAVEYARD_THEME_INDEX..CRYSTAL_CRYPT_THEME_INDEX || index in DESIGN_THEME_FIRST until (DESIGN_THEME_FIRST + DESIGN_THEME_COUNT)
 
     /** True for the fixed-night picture levels. */
     fun isFixedNightTheme(index: Int): Boolean =
@@ -1298,7 +1394,10 @@ object GameCatalog {
             // glowing mushroom groves, lantern gates, crystal caverns and ringed planets.
             index == 58 || index == 64 || index == 65 || index == 66 || index == 72 ||
             index == 74 || index == 78 || index == 79 || index == 80 ||
-            index in GRAVEYARD_THEME_INDEX..CRYSTAL_CRYPT_THEME_INDEX
+            index in GRAVEYARD_THEME_INDEX..CRYSTAL_CRYPT_THEME_INDEX ||
+            index == MARIGOLD_FESTIVAL_THEME_INDEX || index == LANTERN_FESTIVAL_THEME_INDEX ||
+            index == HOLIDAY_TRAIN_THEME_INDEX || index == STORYBOOK_SKY_THEME_INDEX ||
+            index == NEON_CITY_THEME_INDEX
 
     /** Theme index of the Candy Critter Kingdom city level. */
     const val CRITTER_KINGDOM_THEME_INDEX = 33
@@ -1450,8 +1549,9 @@ object GameCatalog {
     const val CHRISTMAS_FIRST_INDEX = HALLOWEEN_FIRST_INDEX + HALLOWEEN_LEVEL_COUNT
     const val CHRISTMAS_LEVEL_COUNT = 4
     private val CHRISTMAS_THEME_INDICES = intArrayOf(
-        GINGERBREAD_THEME_INDEX, GINGERBREAD_THEME_INDEX,
-        GINGERBREAD_THEME_INDEX, FROST_GROTTO_THEME_INDEX
+        GINGERBREAD_THEME_INDEX, 89, // Holiday Train Station
+        88, // Toy Workshop
+        87 // Ice Castle
     )
 
     fun isChristmasLevel(levelIndex: Int): Boolean =
@@ -1469,7 +1569,7 @@ object GameCatalog {
     private val FESTIVAL_THEME_INDICES = intArrayOf(
         80, 61, 45, 24, 1, 57, 32, 81, 36, 75,
         9, 29, 39, 68, 80, 69, 55, 79, 60, 52,
-        78, 43
+        86, 85 // Lantern Festival, Marigold Festival design worlds
     )
 
     fun isFestivalLevel(levelIndex: Int): Boolean =
@@ -1497,6 +1597,36 @@ object GameCatalog {
         12, 14, 17, 19, 22, 24, 27, 29, 32,
         34, 36, 39, 43, 45, 50, 52, 57, 61
     )
+    /** Solo's design-picture worlds, appended as their own playable biome themes (85-96). */
+    const val DESIGN_THEME_FIRST = 85
+    const val DESIGN_THEME_COUNT = 12
+    const val MARIGOLD_FESTIVAL_THEME_INDEX = 85
+    const val LANTERN_FESTIVAL_THEME_INDEX = 86
+    const val ICE_CASTLE_THEME_INDEX = 87
+    const val TOY_WORKSHOP_THEME_INDEX = 88
+    const val HOLIDAY_TRAIN_THEME_INDEX = 89
+    const val STORYBOOK_SKY_THEME_INDEX = 90
+    const val BAMBOO_FOREST_THEME_INDEX = 91
+    const val DESERT_OASIS_THEME_INDEX = 92
+    const val AUTUMN_MAPLE_THEME_INDEX = 93
+    const val PIRATE_COVE_THEME_INDEX = 94
+    const val SNOWY_HILLS_THEME_INDEX = 95
+    const val NEON_CITY_THEME_INDEX = 96
+
+    /** Twenty-four design-picture stages appended after the Prism Route expansion. */
+    const val DESIGN_FIRST_INDEX = EXPANSION_FIRST_INDEX + EXPANSION_LEVEL_COUNT
+    const val DESIGN_LEVEL_COUNT = 24
+    private val DESIGN_THEME_INDICES = intArrayOf(
+        85, 85, 86, 86, 87, 87, 88, 88, 89, 89, 90, 90,
+        91, 91, 92, 92, 93, 93, 94, 94, 95, 95, 96, 96
+    )
+
+    fun isDesignLevel(levelIndex: Int): Boolean =
+        levelIndex in DESIGN_FIRST_INDEX until (DESIGN_FIRST_INDEX + DESIGN_LEVEL_COUNT)
+
+    fun designStyle(levelIndex: Int): Int =
+        if (isDesignLevel(levelIndex)) (levelIndex - DESIGN_FIRST_INDEX) / 2 else -1
+
     private val WEATHER_LEVEL_TYPES = arrayOf(
         CandyWeather.RAIN, CandyWeather.SNOW, CandyWeather.THUNDER,
         CandyWeather.WIND, CandyWeather.SANDSTORM, CandyWeather.METEOR
@@ -1515,7 +1645,7 @@ object GameCatalog {
     /** First zero-based level index in the 30-stage bonus set. */
     const val BONUS_LEVEL_FIRST_INDEX = 554
     const val BONUS_LEVEL_COUNT = 30
-    private val BONUS_LEVEL_THEME_INDICES = intArrayOf(3, 2, 6, 19, 52, 34, 50, 37, 38, 39, 40, 41, 45, 43, 44, 45, 46, 47, 48, 49, 6, 38, 34, 45, 37, 3, 50, 52, 34, 38)
+    private val BONUS_LEVEL_THEME_INDICES = intArrayOf(3, 2, 6, 19, 52, 34, 50, 37, 38, 39, 40, 41, 88, 90, 44, 96, 46, 47, 48, 92, 6, 38, 34, 45, 90, 3, 50, 52, 34, 38)
 
     fun expansionStyle(levelIndex: Int): Int =
         if (levelIndex in EXPANSION_FIRST_INDEX until (EXPANSION_FIRST_INDEX + EXPANSION_LEVEL_COUNT))
@@ -1736,7 +1866,8 @@ object GameCatalog {
         "Ruby Candy Caverns",
         "Pistachio Palace Gardens",
         "Cotton Candy Comet Trail",
-        "Grand Sugar Prism Finale"
+        "Grand Sugar Prism Finale",
+        "Marigold Festival Street", "Marigold Petal Parade", "Lantern Festival Street", "Lantern Sky Celebration", "Ice Castle Christmas", "Ice Castle Crystal Halls", "Santa Toy Workshop Dash", "Toy Workshop Wonderland", "Holiday Train Station", "Christmas Train Ride", "Storybook Sky Library", "Floating Book Islands", "Bamboo Forest Path", "Bamboo Lantern Grove", "Desert Oasis Run", "Golden Dune Treasure", "Autumn Maple Forest", "Maple Leaf Bridge", "Pirate Cove Treasure", "Pirate Ship Boardwalk", "Snowy Hills Sleigh Run", "Snowy Hill Village", "Neon City Night Drive", "Neon Rooftop Rush"
     )
 
     private val LEVEL_TINTS = listOf(
@@ -1765,6 +1896,7 @@ object GameCatalog {
             themeIndex = when {
                 i in KINGDOM_FIRST_INDEX until (KINGDOM_FIRST_INDEX + KINGDOM_LEVEL_COUNT) ->
                     LEVEL_THEMES[((i - KINGDOM_FIRST_INDEX) / 4) % LEVEL_THEMES.size]
+                i >= DESIGN_FIRST_INDEX -> DESIGN_THEME_INDICES[i - DESIGN_FIRST_INDEX]
                 i >= EXPANSION_FIRST_INDEX -> EXPANSION_THEME_INDICES[i - EXPANSION_FIRST_INDEX]
                 i >= WEATHER_LEVEL_FIRST_INDEX && i < EXPANSION_FIRST_INDEX -> intArrayOf(63, 66, 75, 64, 62, 80)[i - WEATHER_LEVEL_FIRST_INDEX]
                 i >= EXPLORATION_FIRST_INDEX -> EXPLORATION_THEME_INDICES[i - EXPLORATION_FIRST_INDEX]

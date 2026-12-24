@@ -68,6 +68,23 @@ internal fun expansionObstaclePool(style: Int): Array<ObstacleKind>? = when (sty
     else -> null
 }
 
+/** Each design-picture world (85-96) has its own hazard family inside the playable level. */
+internal fun designObstaclePool(style: Int): Array<ObstacleKind>? = when (style) {
+    0 -> arrayOf(ObstacleKind.LOLLIPOP, ObstacleKind.MARSHMALLOW, ObstacleKind.FENCE, ObstacleKind.MACARON) // Marigold
+    1 -> arrayOf(ObstacleKind.NEON_GATE, ObstacleKind.LOLLIPOP, ObstacleKind.BAR, ObstacleKind.MACARON) // Lantern
+    2 -> arrayOf(ObstacleKind.CLOUD, ObstacleKind.PEPPERMINT, ObstacleKind.JAWBREAKER, ObstacleKind.FENCE) // Ice Castle
+    3 -> arrayOf(ObstacleKind.CARAMEL_CUBE, ObstacleKind.DONUT, ObstacleKind.JAWBREAKER, ObstacleKind.HARD_CANDY) // Toy Workshop
+    4 -> arrayOf(ObstacleKind.BAR, ObstacleKind.FENCE, ObstacleKind.PEPPERMINT, ObstacleKind.CARAMEL_CUBE) // Holiday Train
+    5 -> arrayOf(ObstacleKind.CLOUD, ObstacleKind.MACARON, ObstacleKind.LOLLIPOP, ObstacleKind.BAR) // Storybook Sky
+    6 -> arrayOf(ObstacleKind.FENCE, ObstacleKind.SOUR_WORM, ObstacleKind.MARSHMALLOW, ObstacleKind.BAR) // Bamboo
+    7 -> arrayOf(ObstacleKind.CARAMEL_CUBE, ObstacleKind.CHOCOLATE, ObstacleKind.JAWBREAKER, ObstacleKind.FENCE) // Desert Oasis
+    8 -> arrayOf(ObstacleKind.FENCE, ObstacleKind.MARSHMALLOW, ObstacleKind.LOLLIPOP, ObstacleKind.SOUR_WORM) // Autumn Maple
+    9 -> arrayOf(ObstacleKind.BAR, ObstacleKind.CARAMEL_CUBE, ObstacleKind.DONUT, ObstacleKind.FENCE) // Pirate Cove
+    10 -> arrayOf(ObstacleKind.MARSHMALLOW, ObstacleKind.PEPPERMINT, ObstacleKind.CLOUD, ObstacleKind.FENCE) // Snowy Hills
+    11 -> arrayOf(ObstacleKind.NEON_GATE, ObstacleKind.JAWBREAKER, ObstacleKind.BAR, ObstacleKind.TRAFFIC_BARRIER) // Neon City
+    else -> null
+}
+
 /** Candies that reward a random power-up when crushed during candy crush. */
 val CRUSH_POWER_CANDIES = setOf(
     ObstacleKind.CARAMEL_CUBE, ObstacleKind.MARSHMALLOW, ObstacleKind.SOUR_WORM, ObstacleKind.HARD_CANDY
@@ -3606,6 +3623,31 @@ class CandyRushEngine(
             }
         }
 
+        // Design-picture worlds (themes 85-96): scenery inside the playable level matches
+        // Solo's design images, built from renderer-supported 3D props, not banner pictures.
+        if (lv.themeIndex in GameCatalog.DESIGN_THEME_FIRST until (GameCatalog.DESIGN_THEME_FIRST + GameCatalog.DESIGN_THEME_COUNT)) {
+            val designProps: List<SceneryKind> = when (lv.themeIndex) {
+                GameCatalog.MARIGOLD_FESTIVAL_THEME_INDEX -> listOf(SceneryKind.LANTERN_STRING, SceneryKind.CANDY_TREE, SceneryKind.FAIRY_LIGHTS, SceneryKind.CANDY_FENCE)
+                GameCatalog.LANTERN_FESTIVAL_THEME_INDEX -> listOf(SceneryKind.LANTERN_STRING, SceneryKind.FAIRY_LIGHTS, SceneryKind.TEMPLE_LANTERN, SceneryKind.CANDY_BUILDING)
+                GameCatalog.ICE_CASTLE_THEME_INDEX -> listOf(SceneryKind.FROST_ICE_SPIRE, SceneryKind.FROST_ICE_ARCH, SceneryKind.SNOW_PINE, SceneryKind.FROST_CRYSTAL_CLUSTER)
+                GameCatalog.TOY_WORKSHOP_THEME_INDEX -> listOf(SceneryKind.FACTORY_GEAR, SceneryKind.CONVEYOR_BELT, SceneryKind.GINGER_COTTAGE, SceneryKind.GIANT_LOLLIPOP)
+                GameCatalog.HOLIDAY_TRAIN_THEME_INDEX -> listOf(SceneryKind.MONORAIL, SceneryKind.SNOW_PINE, SceneryKind.GINGER_COTTAGE, SceneryKind.FAIRY_LIGHTS)
+                GameCatalog.STORYBOOK_SKY_THEME_INDEX -> listOf(SceneryKind.CLOUD_ISLAND, SceneryKind.STAR_HANGING_STAR, SceneryKind.CLOUD_PALACE, SceneryKind.BALLOON)
+                GameCatalog.BAMBOO_FOREST_THEME_INDEX -> listOf(SceneryKind.GUMMY_TREE, SceneryKind.TEMPLE_LANTERN, SceneryKind.JUNGLE_MUSHROOM, SceneryKind.CANDY_FENCE)
+                GameCatalog.DESERT_OASIS_THEME_INDEX -> listOf(SceneryKind.PALM_TREE, SceneryKind.CHURRO_CACTUS, SceneryKind.SEA_ISLAND, SceneryKind.GRAHAM_ROCK)
+                GameCatalog.AUTUMN_MAPLE_THEME_INDEX -> listOf(SceneryKind.AUTUMN_TREE, SceneryKind.PANCAKE_STACK, SceneryKind.CANDY_FENCE, SceneryKind.BLUEBERRY_BUSH)
+                GameCatalog.PIRATE_COVE_THEME_INDEX -> listOf(SceneryKind.PALM_TREE, SceneryKind.CORAL_ROCK, SceneryKind.SEA_ISLAND, SceneryKind.BEACH_UMBRELLA)
+                GameCatalog.SNOWY_HILLS_THEME_INDEX -> listOf(SceneryKind.SNOW_PINE, SceneryKind.SNOW_MOUND, SceneryKind.GINGER_COTTAGE, SceneryKind.GIANT_LOLLIPOP)
+                else -> listOf(SceneryKind.SKYSCRAPER, SceneryKind.NEON_CANE, SceneryKind.STREET_LAMP, SceneryKind.ARCADE_CABINET) // Neon City Night
+            }
+            for (s in intArrayOf(-1, 1)) {
+                seg.scenery.add(SceneryObj(designProps[0], s * rand(17f, 21f), if (designProps[0] == SceneryKind.LANTERN_STRING || designProps[0] == SceneryKind.CLOUD_ISLAND) 4f else 0f, rand(-8f, 8f), rand(1.0f, 1.35f), variant = Random.nextInt(4), side = s))
+                if (Random.nextFloat() < 0.85f) seg.scenery.add(SceneryObj(designProps[1], s * rand(12f, 16f), 0f, rand(-8f, 8f), rand(0.9f, 1.3f), variant = Random.nextInt(4), side = s))
+                if (Random.nextFloat() < 0.65f) seg.scenery.add(SceneryObj(designProps[2], s * rand(20f, 24f), 0f, rand(-8f, 8f), rand(0.9f, 1.25f), variant = Random.nextInt(4), side = s))
+                if (Random.nextFloat() < 0.5f) seg.scenery.add(SceneryObj(designProps[3], s * rand(11f, 14f), 0f, rand(-8f, 8f), rand(0.85f, 1.15f), variant = Random.nextInt(4), side = s))
+            }
+        }
+
         // Wonderland sequel stages add distinct route-side set dressing using renderer-supported meshes.
         when (GameCatalog.halloweenStyle(lv.index)) {
             4 -> for (s in intArrayOf(-1, 1)) {
@@ -4415,6 +4457,8 @@ class CandyRushEngine(
         val kingdomPool = kingdomObstaclePool(kingdomStyle)
         val expansionStyle = GameCatalog.expansionStyle(save.currentLevel().index)
         val expansionPool = expansionObstaclePool(expansionStyle)
+        val designStyle = GameCatalog.designStyle(save.currentLevel().index)
+        val designPool = designObstaclePool(designStyle)
         val weatherPool = when (weatherType) {
             CandyWeather.RAIN -> arrayOf(ObstacleKind.CLOUD, ObstacleKind.FENCE, ObstacleKind.SOUR_WORM, ObstacleKind.BAR)
             CandyWeather.SNOW -> arrayOf(ObstacleKind.MARSHMALLOW, ObstacleKind.PEPPERMINT, ObstacleKind.FENCE, ObstacleKind.CLOUD)
@@ -4428,6 +4472,7 @@ class CandyRushEngine(
             weatherPool != null -> weatherPool
             kingdomPool != null -> kingdomPool
             expansionPool != null -> expansionPool
+            designPool != null -> designPool
             christmasStyle == 0 -> arrayOf(ObstacleKind.PEPPERMINT, ObstacleKind.LOLLIPOP, ObstacleKind.FENCE, ObstacleKind.MARSHMALLOW, ObstacleKind.BAR)
             christmasStyle == 1 -> arrayOf(ObstacleKind.BAR, ObstacleKind.FENCE, ObstacleKind.PEPPERMINT, ObstacleKind.CARAMEL_CUBE, ObstacleKind.NEON_GATE)
             christmasStyle == 2 -> arrayOf(ObstacleKind.CARAMEL_CUBE, ObstacleKind.JAWBREAKER, ObstacleKind.BAR, ObstacleKind.DONUT, ObstacleKind.HARD_CANDY)
@@ -4451,13 +4496,14 @@ class CandyRushEngine(
         // Bonus stages use four distinct obstacle-density tiers without changing the
         // baseline count expression consumed by the spawn-safety simulation.
         val difficultyTier = when {
+            designStyle >= 0 -> (designStyle / 4).coerceAtMost(3)
             expansionStyle >= 0 -> (expansionStyle / 5).coerceAtMost(3)
             christmasStyle >= 0 -> christmasStyle
             halloweenStyle >= 0 -> halloweenStyle
             else -> Math.floorMod(save.currentLevel().index - GameCatalog.BONUS_LEVEL_FIRST_INDEX, 4)
         }
         val obstacleCount = when {
-            bonusStyle < 0 && halloweenStyle < 0 && christmasStyle < 0 && expansionStyle < 0 -> count
+            bonusStyle < 0 && halloweenStyle < 0 && christmasStyle < 0 && expansionStyle < 0 && designStyle < 0 -> count
             difficultyTier == 0 -> 1
             difficultyTier == 1 -> count.coerceAtMost(2)
             difficultyTier == 2 -> (count + 1).coerceAtMost(3)
