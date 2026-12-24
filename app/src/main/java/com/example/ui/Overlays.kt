@@ -57,7 +57,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -118,6 +120,61 @@ fun AnimatedCandyBrand(
     )
 }
 
+/**
+ * Candy Rush's own UI identity: glossy frosting, not pixel blocks.
+ * Deep plum-berry panels with cream frosting rims, sprinkle dots, candy-pink
+ * / teal / gold accents and chunky rounded pill buttons with a shine stripe.
+ * Deliberately different from Puffle Rush's screens so the two games never
+ * read as the same UI recolored. Touch targets stay >= 52dp, text stays
+ * high-contrast white/gold on deep plum.
+ */
+object CandyRushStyle {
+    val PlumPanel = Color(0xE62A1440)
+    val PlumDeep = Color(0xFF1E0E33)
+    val FrostingCream = Color(0xFFFFF3E0)
+    val CandyPink = Color(0xFFFF4D8D)
+    val CandyTeal = Color(0xFF2ED3C6)
+    val CandyGold = Color(0xFFFFC93D)
+    val Sprinkles = listOf(
+        Color(0xFFFF5C8A), Color(0xFFFFE94D), Color(0xFF5CE07A),
+        Color(0xFF4DC3FF), Color(0xFFB07CFF)
+    )
+}
+
+@Composable
+fun FrostingPanel(
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .shadow(10.dp, RoundedCornerShape(26.dp))
+            .clip(RoundedCornerShape(26.dp))
+            .background(
+                Brush.verticalGradient(
+                    listOf(Color(0xF23A1A5C), CandyRushStyle.PlumPanel, CandyRushStyle.PlumDeep)
+                )
+            )
+            .border(3.dp, CandyRushStyle.FrostingCream, RoundedCornerShape(26.dp))
+            .padding(horizontal = 18.dp, vertical = 14.dp)
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, content = content)
+        // Sprinkle dots along the frosting rim.
+        Row(
+            modifier = Modifier.align(Alignment.TopCenter).offset(y = (-8).dp),
+            horizontalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            CandyRushStyle.Sprinkles.forEach { color ->
+                Box(
+                    Modifier.size(width = 14.dp, height = 5.dp)
+                        .clip(RoundedCornerShape(999.dp)).background(color)
+                )
+            }
+        }
+    }
+}
+
 @Composable
 fun CandyPillButton(
     text: String,
@@ -126,15 +183,34 @@ fun CandyPillButton(
     gradient: List<Color> = listOf(CandyPalette.PinkBright, CandyPalette.PinkDeep),
     textColor: Color = Color.White
 ) {
-    PixelButton(
-        text = text,
-        onClick = onClick,
-        modifier = modifier,
-        fill = gradient,
-        textFill = listOf(textColor, textColor),
-        textOutline = if (textColor == Color.White) Color(0xFF3A0B45) else Color.White,
-        fontSize = 16.sp
-    )
+    Box(
+        modifier = modifier
+            .heightIn(min = 52.dp)
+            .shadow(8.dp, RoundedCornerShape(999.dp))
+            .clip(RoundedCornerShape(999.dp))
+            .background(Brush.verticalGradient(gradient))
+            .border(3.dp, CandyRushStyle.FrostingCream, RoundedCornerShape(999.dp))
+            .clickable { onClick() }
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        // Glossy frosting shine stripe.
+        Box(
+            Modifier.align(Alignment.TopCenter).fillMaxWidth(0.72f).height(7.dp)
+                .offset(y = (-6).dp)
+                .clip(RoundedCornerShape(999.dp))
+                .background(Color(0x55FFFFFF))
+        )
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelLarge.copy(
+                fontSize = 16.sp, fontWeight = FontWeight.ExtraBold
+            ),
+            color = textColor,
+            textAlign = TextAlign.Center,
+            maxLines = 1
+        )
+    }
 }
 
 @Composable
@@ -196,6 +272,7 @@ fun StartOverlay(
     onToggleRushMode: () -> Unit = {},
     onClaimLuckyDrop: () -> Unit = {}
 ) {
+    var leaderboardOpen by remember { mutableStateOf(false) }
     val curLevel = save.currentLevel()
     val levelNum = curLevel.index + 1
     val activeHero = save.activeCharacterName()
@@ -241,7 +318,7 @@ fun StartOverlay(
                 outlineColor = PixelPalette.Outline
             )
 
-            PixelPanel {
+            FrostingPanel {
                 Text(
                     text = "Level $levelNum · ${curLevel.name} · Bro: $activeHero",
                     style = MaterialTheme.typography.labelLarge.copy(fontSize = 15.sp),
@@ -392,7 +469,7 @@ fun StartOverlay(
                         else listOf(Color(0xFF475C88), Color(0xFF2B3A5E))
                 )
             }
-            PixelPanel {
+            FrostingPanel(modifier = Modifier.clickable { leaderboardOpen = true }.testTag("leaderboard_panel")) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(
                         text = "Collection ${RushFeatures.ownedCollectionCount(save)}/${RushFeatures.collectionCount()} variants + pets · ${GameCatalog.TRAILS.size} trails",
@@ -409,7 +486,7 @@ fun StartOverlay(
                             style = MaterialTheme.typography.labelLarge.copy(fontSize = 12.sp),
                             color = Color.White, textAlign = TextAlign.Center)
                     } else {
-                        save.localLeaderboard.take(5).forEachIndexed { i, entry ->
+                        save.localLeaderboard.take(3).forEachIndexed { i, entry ->
                             Text(
                                 text = "${i + 1}. ${entry.score}" + if (entry.rushMode) " ⚡" else "",
                                 style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp),
@@ -419,7 +496,7 @@ fun StartOverlay(
                     }
                 }
             }
-            PixelPanel {
+            FrostingPanel {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text("📊 Your Candy Rush stats",
                         style = MaterialTheme.typography.labelLarge.copy(fontSize = 14.sp),
@@ -441,9 +518,72 @@ fun StartOverlay(
                         color = Color.White, textAlign = TextAlign.Center)
                 }
             }
+            CandyPillButton(
+                text = "🏆 View Leaderboard",
+                onClick = { leaderboardOpen = true },
+                modifier = Modifier.fillMaxWidth().testTag("leaderboard_button"),
+                gradient = listOf(Color(0xFFFFC93D), Color(0xFFFF8A00)),
+                textColor = Color(0xFF5A2A00)
+            )
+        }
+        if (leaderboardOpen) {
+            LeaderboardOverlay(save = save, onClose = { leaderboardOpen = false })
         }
     }
 
+}
+
+/** Full local leaderboard: rank, score, level, date and Speed Rush marker. */
+@Composable
+fun LeaderboardOverlay(save: SaveData, onClose: () -> Unit) {
+    val dateFmt = remember { java.text.SimpleDateFormat("MMM d, yyyy", Locale.US) }
+    Box(
+        modifier = Modifier.fillMaxSize().background(Color(0xB31E0E33))
+            .padding(horizontal = 16.dp, vertical = 24.dp)
+            .clickable { onClose() },
+        contentAlignment = Alignment.Center
+    ) {
+        FrostingPanel(modifier = Modifier.widthIn(max = 420.dp).clickable { }) {
+            Text("🏆 Candy Rush Leaderboard",
+                style = MaterialTheme.typography.labelLarge.copy(fontSize = 20.sp, fontWeight = FontWeight.ExtraBold),
+                color = CandyRushStyle.CandyGold, textAlign = TextAlign.Center)
+            Text("Local best scores on this device",
+                style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp),
+                color = Color.White, textAlign = TextAlign.Center)
+            Spacer(Modifier.height(10.dp))
+            if (save.localLeaderboard.isEmpty()) {
+                Text("No runs yet - finish a run to get on the board!",
+                    style = MaterialTheme.typography.labelLarge.copy(fontSize = 14.sp),
+                    color = Color.White, textAlign = TextAlign.Center)
+            } else {
+                save.localLeaderboard.forEachIndexed { i, entry ->
+                    val medal = when (i) { 0 -> "🥇"; 1 -> "🥈"; 2 -> "🥉"; else -> "${i + 1}." }
+                    val levelName = GameCatalog.LEVELS.firstOrNull { it.id == entry.levelId }?.name ?: entry.levelId
+                    val date = if (entry.epochDay < 0) "" else
+                        dateFmt.format(java.util.Date(entry.epochDay * 86_400_000L))
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 5.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text("$medal ${entry.score}" + if (entry.rushMode) " ⚡" else "",
+                            style = MaterialTheme.typography.labelLarge.copy(fontSize = 16.sp, fontWeight = FontWeight.Bold),
+                            color = if (i == 0) CandyRushStyle.CandyGold else Color.White)
+                        Text("$levelName · $date",
+                            style = MaterialTheme.typography.labelLarge.copy(fontSize = 12.sp),
+                            color = Color(0xFFD8C8F0), textAlign = TextAlign.End)
+                    }
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+            CandyPillButton(
+                text = "Close",
+                onClick = onClose,
+                modifier = Modifier.fillMaxWidth().testTag("leaderboard_close"),
+                gradient = listOf(CandyRushStyle.CandyPink, Color(0xFFB8124E))
+            )
+        }
+    }
 }
 
 @Composable
