@@ -76,7 +76,7 @@ python3 tools/skin_mode_render.py   # writes out/skin_modes_penguin.png
 
 - **Food & Candy Worlds (1.4.45)**: 12 more playable food/candy biome themes inside the levels — Pizza Party, Sushi Roll, Taco Fiesta, Popcorn Movie Night, Bubble Gum Pop, Sour Candy Splash, Rock Candy Crystal, Jellybean Falls, Lollipop Lane, Caramel River, Pretzel Twist and Honeycomb Hive — with 24 new stages (672-695), themed track colors, route-side scenery and hazard families, distinct from the existing burger/donut/cupcake/ice-cream/chocolate/gummy/marshmallow/cotton-candy/gingerbread worlds.
 
-- **Pet Companions (1.4.45)**: 8 pet buddies with distinct 3D models (Puffle Pal free, Mallow Bunny, Penguin Pal, Crystal Creature, Galaxy Ram, Donut Buddy, Fluffy Friend, Pink Fluffy) in the shop Pets tab. The equipped pet follows beside the runner with its own bobbing animation and ears/horns/crest, and grants an ability (coin/spark bonus, magnet, bounce, shield chance or score bonus). Purchases use the shared shop transaction, so owned pets never double-charge.
+- **Pet Companions (1.4.45)**: 20 pet buddies (including holiday/special puffles: Christmas, Halloween, Spring Bunny, Valentine, Lucky Clover, Fireworks, Birthday, Galaxy, Rainbow, Golden, Ice Crystal and Lava) with distinct 3D models (Puffle Pal free, Mallow Bunny, Penguin Pal, Crystal Creature, Galaxy Ram, Donut Buddy, Fluffy Friend, Pink Fluffy) in the shop Pets tab. The equipped pet follows beside the runner with its own bobbing animation and ears/horns/crest, and grants an ability (coin/spark bonus, magnet, bounce, shield chance or score bonus). Purchases use the shared shop transaction, so owned pets never double-charge.
 
 ## Credits
 

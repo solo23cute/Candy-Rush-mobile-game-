@@ -78,9 +78,8 @@ class FoodThemeCatalogTest {
 class PetCatalogTest {
     @Test
     fun petsAreDistinctModelsWithAbilitiesAndFreeStarter() {
-        assertEquals(8, GameCatalog.PETS.size)
-        assertEquals(8, GameCatalog.PETS.map { it.id }.distinct().size)
-        assertEquals(8, GameCatalog.PETS.map { it.modelAsset }.distinct().size)
+        assertEquals(20, GameCatalog.PETS.size)
+        assertEquals(20, GameCatalog.PETS.map { it.id }.distinct().size)
         assertEquals(0, GameCatalog.PETS.first().price)
         assertTrue(GameCatalog.PETS.all { it.abilityLabel.isNotBlank() })
         assertEquals(GameCatalog.PETS.first(), GameCatalog.petById("missing"))

@@ -7429,6 +7429,35 @@ class CandyRushGLRenderer(
                         sx = s * 0.28f, sy = s * 0.6f, sz = s * 0.4f, colorHex = pet.color)
                 }
             }
+            "pet_christmas", "pet_birthday" -> { // Santa / party hat cone
+                drawMesh(mSphere, tx = x, ty = y + s * 1.05f, tz = z, sx = s * 0.55f, sy = s * 0.35f, sz = s * 0.55f, colorHex = 0xFFFFFF)
+                drawMesh(mSphere, tx = x + s * 0.18f, ty = y + s * 1.45f, tz = z, sx = s * 0.38f, sy = s * 0.62f, sz = s * 0.38f, colorHex = pet.accent)
+                drawMesh(mSphere, tx = x + s * 0.38f, ty = y + s * 1.95f, tz = z, sx = s * 0.2f, sy = s * 0.2f, sz = s * 0.2f, colorHex = 0xFFFFFF)
+            }
+            "pet_halloween" -> { // pumpkin stem + glow
+                drawMesh(mSphere, tx = x, ty = y + s * 1.0f, tz = z, sx = s * 0.16f, sy = s * 0.42f, sz = s * 0.16f, colorHex = 0x2E8A4A)
+                drawGlow(mSphere, x, y, z, s * 2.4f, s * 2.4f, s * 2.4f, 0xFF8C1A, 0.18f)
+            }
+            "pet_easter" -> for (side in intArrayOf(-1, 1)) { // bunny ears
+                drawMesh(mSphere, tx = x + side * s * 0.4f, ty = y + s * 1.3f, tz = z,
+                    sx = s * 0.22f, sy = s * 0.8f, sz = s * 0.22f, colorHex = pet.color)
+                drawMesh(mSphere, tx = x + side * s * 0.4f, ty = y + s * 1.3f, tz = z - s * 0.12f,
+                    sx = s * 0.11f, sy = s * 0.55f, sz = s * 0.1f, colorHex = pet.accent)
+            }
+            "pet_valentine", "pet_stpatricks", "pet_rainbow", "pet_golden", "pet_galaxy", "pet_fireworks" -> {
+                // Floating heart/clover/star sparkle crest
+                val crestY = y + s * 1.35f + kotlin.math.sin(engine.t * 5f) * s * 0.15f
+                drawMesh(mSphere, tx = x, ty = crestY, tz = z, sx = s * 0.34f, sy = s * 0.34f, sz = s * 0.2f, colorHex = pet.accent, unlit = true)
+                drawGlow(mSphere, x, crestY, z, s * 1.6f, s * 1.6f, s * 1.6f, pet.accent, 0.22f)
+                for (side in intArrayOf(-1, 1)) {
+                    drawMesh(mSphere, tx = x + side * s * 0.55f, ty = y + s * 0.85f, tz = z,
+                        sx = s * 0.3f, sy = s * 0.42f, sz = s * 0.3f, colorHex = pet.accent)
+                }
+            }
+            "pet_ice", "pet_lava" -> { // crystal / flame crest
+                drawMesh(mSphere, tx = x, ty = y + s * 1.2f, tz = z, sx = s * 0.3f, sy = s * 0.85f, sz = s * 0.3f, colorHex = pet.accent, alpha = 0.92f)
+                drawGlow(mSphere, x, y, z, s * 2.3f, s * 2.3f, s * 2.3f, pet.color, 0.18f)
+            }
             else -> for (side in intArrayOf(-1, 1)) { // puffle / fluffy ears
                 drawMesh(mSphere, tx = x + side * s * 0.55f, ty = y + s * 0.85f, tz = z,
                     sx = s * 0.3f, sy = s * 0.42f, sz = s * 0.3f, colorHex = pet.accent)

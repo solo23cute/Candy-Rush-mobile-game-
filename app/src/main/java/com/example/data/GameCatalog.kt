@@ -2244,6 +2244,19 @@ object GameCatalog {
         PetDef("pet_donut", "Donut Buddy", 250, "models/donut_sphere.glb", 0xFF7AB8, 0xFFF3C4, PetAbility.MAGNET, "Candy magnet pull", followSide = -1f, bobSpeed = 7f),
         PetDef("pet_fluffy", "Fluffy Friend", 400, "models/fluffy_creature.glb", 0xFFD36B, 0xFF9AD5, PetAbility.COIN_BONUS, "+1 coin value", bobSpeed = 6.5f),
         PetDef("pet_pink_fluffy", "Pink Fluffy", 450, "models/pink_fluffy.glb", 0xFF8FC8, 0xFFFFFF, PetAbility.MAGNET, "Candy magnet pull", followSide = -1f, bobSpeed = 7.5f)
+   ,
+        PetDef("pet_christmas", "Christmas Puffle", 500, "models/puffle.glb", 0x2EA85C, 0xE83A3A, PetAbility.SHIELD_CHANCE, "Bubble shield chance", followSide = 1f, bobSpeed = 5.5f),
+        PetDef("pet_halloween", "Halloween Puffle", 500, "models/puffle2.glb", 0xFF8C1A, 0x3D3066, PetAbility.SCORE_BONUS, "+10% score", followSide = -1f, bobSpeed = 5.75f),
+        PetDef("pet_easter", "Spring Bunny Puffle", 450, "models/bunny.glb", 0xFFD6F0, 0x8FE8A8, PetAbility.BOUNCE, "Higher bounce", followSide = 1f, bobSpeed = 6.0f),
+        PetDef("pet_valentine", "Valentine Puffle", 450, "models/pink_fluffy.glb", 0xFF4D8D, 0xFFFFFF, PetAbility.COIN_BONUS, "+1 coin value", followSide = -1f, bobSpeed = 6.25f),
+        PetDef("pet_stpatricks", "Lucky Clover Puffle", 450, "models/fluffy_creature.glb", 0x2EC46B, 0xFFD166, PetAbility.SPARK_BONUS, "+2 spark value", followSide = 1f, bobSpeed = 6.5f),
+        PetDef("pet_fireworks", "Fireworks Puffle", 550, "models/blue_puffle.glb", 0x3A6BE8, 0xFF4D6B, PetAbility.SCORE_BONUS, "+10% score", followSide = -1f, bobSpeed = 6.75f),
+        PetDef("pet_birthday", "Birthday Puffle", 400, "models/donut_sphere.glb", 0xFF9AD5, 0xFFD166, PetAbility.COIN_BONUS, "+1 coin value", followSide = 1f, bobSpeed = 7.0f),
+        PetDef("pet_galaxy", "Galaxy Puffle", 650, "models/galaxy_ram.glb", 0x4A2A8A, 0x7AF0FF, PetAbility.MAGNET, "Candy magnet pull", followSide = -1f, bobSpeed = 7.25f),
+        PetDef("pet_rainbow", "Rainbow Puffle", 650, "models/fluffy_creature2.glb", 0xFF6FC4, 0xFFD166, PetAbility.COIN_BONUS, "+1 coin value", followSide = 1f, bobSpeed = 7.5f),
+        PetDef("pet_golden", "Golden Puffle", 800, "models/fluffy_creature3.glb", 0xF5B81A, 0xFFF3C4, PetAbility.SPARK_BONUS, "+2 spark value", followSide = -1f, bobSpeed = 7.75f),
+        PetDef("pet_ice", "Ice Crystal Puffle", 550, "models/crystal_creature2.glb", 0xBFEFFF, 0xFFFFFF, PetAbility.SHIELD_CHANCE, "Bubble shield chance", followSide = 1f, bobSpeed = 8.0f),
+        PetDef("pet_lava", "Lava Puffle", 550, "models/crystal_creature.glb", 0xE84A1A, 0xFFD166, PetAbility.BOUNCE, "Higher bounce", followSide = -1f, bobSpeed = 8.25f)
     )
 
     fun petById(id: String): PetDef = PETS.firstOrNull { it.id == id } ?: PETS.first()
