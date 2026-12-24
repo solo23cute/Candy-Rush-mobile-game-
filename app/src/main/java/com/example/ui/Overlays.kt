@@ -81,6 +81,9 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.pm.PackageInfoCompat
 import com.example.R
 import com.example.data.GameCatalog
+import com.example.data.RushFeatures
+import com.example.data.canClaimLuckyDrop
+import com.example.data.formatPlayTime
 import com.example.data.GameLevel
 import com.example.data.SaveData
 import com.example.engine.HudSnapshot
@@ -189,7 +192,9 @@ fun StartOverlay(
     onOpenCharacterLab: () -> Unit,
     onOpenLevels: () -> Unit,
     onStartPlinko: () -> Unit,
-    onStartGame: () -> Unit
+    onStartGame: () -> Unit,
+    onToggleRushMode: () -> Unit = {},
+    onClaimLuckyDrop: () -> Unit = {}
 ) {
     val curLevel = save.currentLevel()
     val levelNum = curLevel.index + 1
@@ -365,6 +370,75 @@ fun StartOverlay(
                             .background(Color(0xFFFF3366))
                             .border(2.dp, Color.White, CircleShape)
                     )
+                }
+            }
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                CandyPillButton(
+                    text = if (save.rushMode) "⚡ Speed Rush ON" else "⚡ Speed Rush",
+                    onClick = onToggleRushMode,
+                    modifier = Modifier.weight(1f).testTag("speed_rush_button"),
+                    gradient = if (save.rushMode) listOf(Color(0xFFFF8A00), Color(0xFFFF2A5C))
+                        else listOf(Color(0xFF475C88), Color(0xFF2B3A5E))
+                )
+                val luckyReady = save.canClaimLuckyDrop(System.currentTimeMillis() / 86_400_000L)
+                CandyPillButton(
+                    text = if (luckyReady) "🍀 Lucky Drop!" else "🍀 Lucky Drop ✓",
+                    onClick = onClaimLuckyDrop,
+                    modifier = Modifier.weight(1f).testTag("lucky_drop_button"),
+                    gradient = if (luckyReady) listOf(Color(0xFF5CE07A), Color(0xFF1F9A5C))
+                        else listOf(Color(0xFF475C88), Color(0xFF2B3A5E))
+                )
+            }
+            PixelPanel {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        text = "Collection ${RushFeatures.ownedCollectionCount(save)}/${RushFeatures.collectionCount()} variants + pets · ${GameCatalog.TRAILS.size} trails",
+                        style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp),
+                        color = Color.White, textAlign = TextAlign.Center
+                    )
+                    Text(
+                        text = "🏆 Local leaderboard (this device)",
+                        style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp),
+                        color = CandyPalette.GoldTop, textAlign = TextAlign.Center
+                    )
+                    if (save.localLeaderboard.isEmpty()) {
+                        Text("No runs yet - set the first best score!",
+                            style = MaterialTheme.typography.labelLarge.copy(fontSize = 12.sp),
+                            color = Color.White, textAlign = TextAlign.Center)
+                    } else {
+                        save.localLeaderboard.take(5).forEachIndexed { i, entry ->
+                            Text(
+                                text = "${i + 1}. ${entry.score}" + if (entry.rushMode) " ⚡" else "",
+                                style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp),
+                                color = Color.White, textAlign = TextAlign.Center
+                            )
+                        }
+                    }
+                }
+            }
+            PixelPanel {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("📊 Your Candy Rush stats",
+                        style = MaterialTheme.typography.labelLarge.copy(fontSize = 14.sp),
+                        color = CandyPalette.GoldTop, textAlign = TextAlign.Center)
+                    val dateFmt = remember { java.text.SimpleDateFormat("MMM d, yyyy", Locale.US) }
+                    fun dayLabel(epochDay: Long): String =
+                        if (epochDay < 0) "today" else dateFmt.format(java.util.Date(epochDay * 86_400_000L))
+                    Text("Days played: ${save.daysPlayed} · Times opened: ${save.openCount}",
+                        style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp),
+                        color = Color.White, textAlign = TextAlign.Center)
+                    Text("Play streak: ${save.playStreakDays} day(s) · Longest: ${save.longestPlayStreakDays}",
+                        style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp),
+                        color = Color.White, textAlign = TextAlign.Center)
+                    Text("First played: ${dayLabel(save.firstPlayedEpochDay)} · Last: ${dayLabel(save.lastPlayedEpochDay)}",
+                        style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp),
+                        color = Color.White, textAlign = TextAlign.Center)
+                    Text("Total play time: ${formatPlayTime(save.totalPlayTimeSec)} · Best: ${save.best}",
+                        style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp),
+                        color = Color.White, textAlign = TextAlign.Center)
                 }
             }
         }

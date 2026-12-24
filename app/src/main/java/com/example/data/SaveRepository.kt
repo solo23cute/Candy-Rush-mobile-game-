@@ -60,7 +60,21 @@ data class SaveData(
      * Additive and back-compatible: older saves have no such field and load
      * as an empty collection; unknown ids / negative counts are dropped.
      */
-    val candyCrystals: Map<String, Int> = emptyMap()
+    val candyCrystals: Map<String, Int> = emptyMap(),
+    /** Local best scores (top 10, this device only; there is no online backend). */
+    val localLeaderboard: List<LeaderboardEntry> = emptyList(),
+    /** UTC/local epoch day the daily Lucky Drop was last claimed. */
+    val luckyDropEpochDay: Long = -1L,
+    /** Speed Rush mode: faster run, rotating biomes, bonus score. */
+    val rushMode: Boolean = false,
+    // Player stats (additive; old saves load with zeroes / -1 and fill in).
+    val firstPlayedEpochDay: Long = -1L,
+    val lastPlayedEpochDay: Long = -1L,
+    val daysPlayed: Int = 0,
+    val openCount: Int = 0,
+    val playStreakDays: Int = 0,
+    val longestPlayStreakDays: Int = 0,
+    val totalPlayTimeSec: Long = 0L
 ) {
     fun crystalCount(crystalId: String): Int = candyCrystals[crystalId] ?: 0
     fun totalCrystalsCollected(): Int = candyCrystals.values.sum()
@@ -188,7 +202,11 @@ data class RunProgressResult(
  * Unlocks are based on the previous and new lifetime best, not the currently
  * selected level, so replaying an earlier stage cannot close later stages.
  */
-fun SaveData.recordRunProgress(finalScore: Int, comboStreak: Int): RunProgressResult {
+fun SaveData.recordRunProgress(
+    finalScore: Int,
+    comboStreak: Int,
+    epochDay: Long = System.currentTimeMillis() / 86_400_000L
+): RunProgressResult {
     val safeScore = finalScore.coerceAtLeast(0)
     val newBest = maxOf(best, safeScore)
     val currentIndex = currentLevel().index
@@ -202,7 +220,11 @@ fun SaveData.recordRunProgress(finalScore: Int, comboStreak: Int): RunProgressRe
         crowns = crowns + safeScore / 10,
         levelBest = nextLevelBest,
         bestStreak = maxOf(bestStreak, comboStreak.coerceAtLeast(0)),
-        level = newlyUnlocked?.id ?: level
+        level = newlyUnlocked?.id ?: level,
+        localLeaderboard = RushFeatures.insertLeaderboard(
+            localLeaderboard,
+            LeaderboardEntry(safeScore, level, epochDay, rushMode)
+        )
     )
     return RunProgressResult(updated, newlyUnlocked)
 }
@@ -453,7 +475,11 @@ class SaveRepository(private val context: Context) {
             customCharacters = validChars,
             candyCrystals = input.candyCrystals.filterKeys { id ->
                 GameCatalog.candyCrystalById(id) != null
-            }.mapValues { it.value.coerceAtLeast(0) }.filterValues { it > 0 }
+            }.mapValues { it.value.coerceAtLeast(0) }.filterValues { it > 0 },
+            localLeaderboard = input.localLeaderboard
+                .filter { it.score > 0 }
+                .sortedByDescending { it.score }
+                .take(RushFeatures.LEADERBOARD_LIMIT)
         )
     }
 
@@ -539,7 +565,17 @@ class SaveRepository(private val context: Context) {
             lastClaimEpochDay = obj.optLong("lastClaimEpochDay", -1L),
             bestStreak = obj.optInt("bestStreak", 0),
             dailyChallengeClaimEpochDay = obj.optLong("dailyChallengeClaimEpochDay", -1L),
-            candyCrystals = candyCrystals
+            candyCrystals = candyCrystals,
+            localLeaderboard = parseLeaderboard(obj.optJSONArray("localLeaderboard")),
+            luckyDropEpochDay = obj.optLong("luckyDropEpochDay", -1L),
+            rushMode = obj.optBoolean("rushMode", false),
+            firstPlayedEpochDay = obj.optLong("firstPlayedEpochDay", -1L),
+            lastPlayedEpochDay = obj.optLong("lastPlayedEpochDay", -1L),
+            daysPlayed = obj.optInt("daysPlayed", 0).coerceAtLeast(0),
+            openCount = obj.optInt("openCount", 0).coerceAtLeast(0),
+            playStreakDays = obj.optInt("playStreakDays", 0).coerceAtLeast(0),
+            longestPlayStreakDays = obj.optInt("longestPlayStreakDays", 0).coerceAtLeast(0),
+            totalPlayTimeSec = obj.optLong("totalPlayTimeSec", 0L).coerceAtLeast(0L)
         )
     }.getOrNull()
 
@@ -575,6 +611,23 @@ class SaveRepository(private val context: Context) {
             if (GameCatalog.candyCrystalById(id) != null && count > 0) crystalsJson.put(id, count)
         }
         obj.put("candyCrystals", crystalsJson)
+        val boardJson = JSONArray()
+        data.localLeaderboard.take(RushFeatures.LEADERBOARD_LIMIT).forEach { entry ->
+            boardJson.put(JSONObject().apply {
+                put("score", entry.score); put("levelId", entry.levelId)
+                put("epochDay", entry.epochDay); put("rushMode", entry.rushMode)
+            })
+        }
+        obj.put("localLeaderboard", boardJson)
+        obj.put("luckyDropEpochDay", data.luckyDropEpochDay)
+        obj.put("rushMode", data.rushMode)
+        obj.put("firstPlayedEpochDay", data.firstPlayedEpochDay)
+        obj.put("lastPlayedEpochDay", data.lastPlayedEpochDay)
+        obj.put("daysPlayed", data.daysPlayed)
+        obj.put("openCount", data.openCount)
+        obj.put("playStreakDays", data.playStreakDays)
+        obj.put("longestPlayStreakDays", data.longestPlayStreakDays)
+        obj.put("totalPlayTimeSec", data.totalPlayTimeSec)
         val lb = JSONObject()
         data.levelBest.forEach { (k, v) -> lb.put(k, v) }
         obj.put("levelBest", lb)
@@ -601,6 +654,18 @@ class SaveRepository(private val context: Context) {
         }
         obj.put("customCharacters", charsArr)
         return obj.toString()
+    }
+
+    private fun parseLeaderboard(arr: JSONArray?): List<LeaderboardEntry> {
+        if (arr == null) return emptyList()
+        val out = mutableListOf<LeaderboardEntry>()
+        for (i in 0 until arr.length()) {
+            val o = arr.optJSONObject(i) ?: continue
+            val score = o.optInt("score", 0)
+            if (score <= 0) continue
+            out.add(LeaderboardEntry(score, o.optString("levelId", "lv1"), o.optLong("epochDay", -1L), o.optBoolean("rushMode", false)))
+        }
+        return out.sortedByDescending { it.score }.take(RushFeatures.LEADERBOARD_LIMIT)
     }
 
     private fun floatList(arr: JSONArray?): List<Float> {

@@ -16,6 +16,7 @@ import com.example.data.GameCatalog
 import com.example.data.GameMode
 import com.example.data.PetBodyKind
 import com.example.data.PhysicsConfig
+import com.example.data.RushFeatures
 import com.example.data.TrailKind
 import com.example.data.TreeKind
 import com.example.graphics.GltfMeshLoader
@@ -2540,6 +2541,71 @@ class CandyRushGLRenderer(
                     val h = 1.3f + abs(sin(engine.t * 2.1f + k)) * 1.3f
                     drawMesh(mSphere, tx = wx + cos(a) * 0.8f * s, ty = wy + h * s, tz = wz + sin(a) * 0.8f * s, sx = 0.24f * s, sy = 0.48f * s, sz = 0.24f * s, colorHex = cols[k], alpha = 0.82f, unlit = true)
                 }
+            }
+            SceneryKind.CANDY_UFO -> {
+                // Candy UFO: frosting saucer, glass dome with a puffle pilot,
+                // lollipop lights around the rim and a soft sprinkle beam.
+                val cols = intArrayOf(0xFFFF5C8A, 0xFF5CE0A8, 0xFF7AF0FF, 0xFFFFD93D)
+                val c = cols[Math.floorMod(sc.variant, cols.size)]
+                val bob = sin(engine.t * 1.8f + wz * 0.3f) * 0.35f * s
+                val uy = wy + bob
+                drawMesh(mSphere, tx = wx, ty = uy, tz = wz, sx = 2.6f * s, sy = 0.62f * s, sz = 2.6f * s, colorHex = 0xFFF4E8FF.toInt())
+                drawMesh(mTorusFull, tx = wx, ty = uy - 0.08f * s, tz = wz, rx = 90f, sx = 2.55f * s, sy = 2.55f * s, sz = 0.55f * s, colorHex = c, unlit = true)
+                drawMesh(mSphere, tx = wx, ty = uy + 0.55f * s, tz = wz, sx = 1.25f * s, sy = 0.95f * s, sz = 1.25f * s, colorHex = 0xFFB8F2FF.toInt(), alpha = 0.55f, unlit = true)
+                // Puffle pilot: same round fluff body + eyes as the pets.
+                drawMesh(mSphere, tx = wx, ty = uy + 0.42f * s, tz = wz, sx = 0.72f * s, sy = 0.66f * s, sz = 0.72f * s, colorHex = c)
+                for (side in intArrayOf(-1, 1)) {
+                    drawMesh(mSphere, tx = wx + side * 0.26f * s, ty = uy + 0.58f * s, tz = wz - 0.62f * s, sx = 0.11f * s, sy = 0.15f * s, sz = 0.08f * s, colorHex = 0xFF241A33.toInt(), unlit = true)
+                    drawMesh(mCylinder, tx = wx + side * 0.34f * s, ty = uy + 1.28f * s, tz = wz, sx = 0.05f * s, sy = 0.55f * s, sz = 0.05f * s, colorHex = c, rz = -side * 22f)
+                    drawMesh(mSphere, tx = wx + side * 0.55f * s, ty = uy + 1.62f * s, tz = wz, sx = 0.17f * s, sy = 0.17f * s, sz = 0.17f * s, colorHex = 0xFFFFE94D.toInt(), unlit = true)
+                }
+                for (k in 0 until 8) {
+                    val a = k * (2f * PI.toFloat() / 8f) + engine.t * 1.4f
+                    drawMesh(mSphere, tx = wx + cos(a) * 2.45f * s, ty = uy - 0.22f * s, tz = wz + sin(a) * 2.45f * s, sx = 0.24f * s, sy = 0.24f * s, sz = 0.24f * s, colorHex = cols[k % cols.size], unlit = true)
+                }
+                drawMesh(mCone, tx = wx, ty = uy - 2.6f * s, tz = wz, rx = 180f, sx = 1.7f * s, sy = 4.6f * s, sz = 1.7f * s, colorHex = 0xFFB8FFD8.toInt(), alpha = 0.16f, unlit = true)
+                drawGlow(mSphere, wx, uy, wz, 3.4f * s, 1.6f * s, 3.4f * s, c, 0.18f)
+            }
+            SceneryKind.SUGAR_PLANET -> {
+                // Ringed sugar planet with frosting bands and sprinkles.
+                val cols = intArrayOf(0xFFFF8FE3, 0xFF7AF0FF, 0xFFB07CFF, 0xFF5CE07A)
+                val c = cols[Math.floorMod(sc.variant, cols.size)]
+                drawMesh(mSphere, tx = wx, ty = wy, tz = wz, sx = 3.4f * s, sy = 3.4f * s, sz = 3.4f * s, colorHex = c)
+                drawMesh(mSphere, tx = wx, ty = wy + 1.1f * s, tz = wz - 2.2f * s, sx = 2.2f * s, sy = 0.7f * s, sz = 1.4f * s, colorHex = 0xFFFFFFFF.toInt(), alpha = 0.75f, unlit = true)
+                drawMesh(mTorusFull, tx = wx, ty = wy, tz = wz, rx = 78f, ry = engine.t * 6f, sx = 5.2f * s, sy = 5.2f * s, sz = 0.5f * s, colorHex = 0xFFFFD166.toInt(), alpha = 0.9f, unlit = true)
+                drawMesh(mTorusFull, tx = wx, ty = wy, tz = wz, rx = 78f, ry = engine.t * 6f, sx = 6.3f * s, sy = 6.3f * s, sz = 0.35f * s, colorHex = 0xFFFF8FE3.toInt(), alpha = 0.7f, unlit = true)
+                for (k in 0 until 7) {
+                    val a = k * 0.9f + sc.variant
+                    drawMesh(mSphere, tx = wx + cos(a) * 2.9f * s, ty = wy + sin(a * 2f) * 2.2f * s, tz = wz - 1.6f * s, sx = 0.28f * s, sy = 0.16f * s, sz = 0.16f * s, colorHex = cols[k % cols.size], unlit = true)
+                }
+                drawGlow(mSphere, wx, wy, wz, 5f * s, 5f * s, 5f * s, c, 0.14f)
+            }
+            SceneryKind.SPACE_CANDY_CRYSTAL -> {
+                val cols = intArrayOf(0xFF5EE8FF, 0xFFFF8FE3, 0xFFB07CFF, 0xFF5CE07A)
+                val c = cols[Math.floorMod(sc.variant, cols.size)]
+                for (k in -1..1) {
+                    drawMesh(mCrystal, tx = wx + k * 0.85f * s, ty = wy + (1.5f - abs(k) * 0.45f) * s, tz = wz, ry = engine.t * 12f + k * 40f, rz = k * -18f, sx = 0.62f * s, sy = (2.6f - abs(k) * 0.7f) * s, sz = 0.62f * s, colorHex = c, alpha = 0.92f, unlit = true)
+                }
+                drawMesh(mSphere, tx = wx, ty = wy + 0.25f * s, tz = wz, sx = 1.6f * s, sy = 0.5f * s, sz = 1.6f * s, colorHex = 0xFFF4E8FF.toInt())
+                drawGlow(mSphere, wx, wy + 1.6f * s, wz, 2.6f * s, 3f * s, 2.6f * s, c, 0.20f)
+            }
+            SceneryKind.ALIEN_PUFFLE_STATUE -> {
+                // Alien puffle: classic round puffle body/eyes/fluff ears,
+                // plus antennae with glowing orbs and a mini UFO ring.
+                val cols = intArrayOf(0xFF7AE08A, 0xFFFF8FC8, 0xFF5EC8FF, 0xFF9B5DE5)
+                val c = cols[Math.floorMod(sc.variant, cols.size)]
+                val bob = sin(engine.t * 2.4f + wz * 0.4f) * 0.14f * s
+                val by = wy + 1.15f * s + bob
+                drawMesh(mSphere, tx = wx, ty = by, tz = wz, sx = 1.15f * s, sy = 1.05f * s, sz = 1.15f * s, colorHex = c)
+                drawMesh(mSphere, tx = wx, ty = by - 0.3f * s, tz = wz - 0.62f * s, sx = 0.62f * s, sy = 0.56f * s, sz = 0.45f * s, colorHex = 0xFFF4E8FF.toInt())
+                for (side in intArrayOf(-1, 1)) {
+                    drawMesh(mSphere, tx = wx + side * 0.38f * s, ty = by + 0.28f * s, tz = wz - 1.02f * s, sx = 0.15f * s, sy = 0.2f * s, sz = 0.1f * s, colorHex = 0xFF241A33.toInt(), unlit = true)
+                    drawMesh(mSphere, tx = wx + side * 0.66f * s, ty = by + 0.98f * s, tz = wz, sx = 0.34f * s, sy = 0.48f * s, sz = 0.34f * s, colorHex = c) // fluff ear
+                    drawMesh(mCylinder, tx = wx + side * 0.42f * s, ty = by + 1.45f * s, tz = wz, sx = 0.06f * s, sy = 0.7f * s, sz = 0.06f * s, colorHex = c, rz = -side * 24f)
+                    drawMesh(mSphere, tx = wx + side * 0.72f * s, ty = by + 1.88f * s, tz = wz, sx = 0.2f * s, sy = 0.2f * s, sz = 0.2f * s, colorHex = 0xFFFFE94D.toInt(), unlit = true)
+                }
+                drawMesh(mTorusFull, tx = wx, ty = by - 1.02f * s, tz = wz, rx = 90f, ry = engine.t * 24f, sx = 1.45f * s, sy = 1.45f * s, sz = 0.4f * s, colorHex = 0xFFB8F2FF.toInt(), alpha = 0.85f, unlit = true)
+                drawGlow(mSphere, wx, by + 0.6f * s, wz, 2.4f * s, 2.4f * s, 2.4f * s, c, 0.16f)
             }
             else -> {}
         }
@@ -7468,24 +7534,24 @@ class CandyRushGLRenderer(
             sx = s * 0.9f, sy = s * 0.9f * (1f + pose.curl * 0.35f), sz = 1f,
             colorHex = 0x8A3B66, alpha = 0.16f + pose.curl * 0.06f, unlit = true)
 
-        // Speed lines / trail streaks streaming behind the rolling pet
-        // (forward is -Z, so behind is +Z). Deterministic phases keep them
-        // smooth without per-frame randomness.
+        // Ground-painted trail behind the rolling pet: flat stamps on the
+        // track surface following the pet, tapering and fading with age.
+        // (Was floating speed-lines at body height; now it paints the ground
+        // like the runner trail, with no ground clipping.)
         if (pose.trailParticleCount > 0) {
-            drawGlow(mSphere, x, y, z + s * 1.8f,
-                s * 1.4f, s * 1.4f, s * 3.2f, pet.color, 0.18f * pose.trailIntensity)
             for (i in 0 until pose.trailParticleCount) {
                 val phaseRaw = engine.t * (2f + 3f * pose.trailIntensity) + i * 0.37f
                 val phase = phaseRaw - floor(phaseRaw)
+                val tz = z + s * (1.0f + phase * 3.6f)
+                val (taperW, taperA) = RushFeatures.groundTrailTaper(1f - phase)
                 drawMesh(
-                    mSphere,
-                    tx = x + sin(i * 2.39f) * s * 0.75f,
-                    ty = y + cos(i * 1.71f) * s * 0.55f * (1f - phase * 0.5f),
-                    tz = z + s * (1.1f + phase * 3.2f),
-                    sx = s * 0.1f, sy = s * 0.1f,
-                    sz = s * (0.9f + 1.6f * pose.trailIntensity) * (1f - phase * 0.4f),
+                    mPlane,
+                    tx = x + sin(i * 2.39f) * s * 0.30f * taperW,
+                    ty = PhysicsConfig.groundY(x) + 0.05f,
+                    tz = tz, rx = 90f,
+                    sx = s * 1.15f * taperW, sy = s * 1.7f * taperW, sz = 1f,
                     colorHex = pet.accent,
-                    alpha = (1f - phase) * 0.5f * pose.trailIntensity,
+                    alpha = taperA * 0.55f * pose.trailIntensity,
                     unlit = true
                 )
             }
@@ -7998,6 +8064,34 @@ class CandyRushGLRenderer(
                 part(mSphere, 0f, s * 1.2f, 0f, s * 0.3f, s * 0.85f, s * 0.3f, pet.accent, alpha = 0.92f)
                 glow(0f, 0f, 0f, 2.3f, pet.color, 0.18f)
             }
+            "pet_alien_puffle_mint", "pet_alien_puffle_berry", "pet_alien_puffle_soda",
+            "pet_alien_puffle_grape", "pet_alien_puffle_lemon", "pet_alien_puffle_cola",
+            "pet_alien_puffle_ufo", "pet_alien_puffle_nebula", "pet_alien_puffle_crystal",
+            "pet_alien_puffle_rainbow", "pet_alien_puffle_golden_ufo",
+            "pet_alien_puffle_galaxy_queen" -> {
+                // Alien puffle: the classic round puffle body/eyes/fluff
+                // above, with alien traits on that same model -- antennae
+                // with glowing candy orbs, fluff ears, a mini UFO saucer
+                // ring around the base and a soft glow.
+                for (side in intArrayOf(-1, 1)) {
+                    part(mSphere, side * s * 0.55f, s * 0.85f, 0f,
+                        s * 0.3f, s * 0.42f, s * 0.3f, pet.accent) // fluff ear
+                    part(mCylinder, side * s * 0.36f, s * 1.28f, 0f,
+                        s * 0.06f, s * 0.62f, s * 0.06f, pet.color, rz = -side * 24f) // antenna
+                    part(mSphere, side * s * 0.62f, s * 1.66f, 0f,
+                        s * 0.18f, s * 0.18f, s * 0.18f, pet.accent, unlit = true,
+                        alpha = 0.75f + 0.25f * sin(engine.t * 6f + side)) // glowing orb
+                }
+                part(mTorusFull, 0f, -s * 0.88f, 0f,
+                    s * 1.18f, s * 1.18f, s * 1.18f, pet.accent, rxExtra = 90f,
+                    alpha = 0.9f, unlit = true) // mini UFO saucer ring
+                for (k in 0 until 6) {
+                    val a = k * 1.047f + engine.t * 2.2f
+                    part(mSphere, cos(a) * s * 1.18f, -s * 0.88f, sin(a) * s * 1.18f,
+                        s * 0.11f, s * 0.11f, s * 0.11f, 0xFFE94D, unlit = true) // saucer lights
+                }
+                glow(0f, s * 0.5f, 0f, 2.3f, pet.accent, 0.18f + 0.06f * sin(engine.t * 5f))
+            }
             else -> for (side in intArrayOf(-1, 1)) { // puffle / fluffy ears
                 part(mSphere, side * s * 0.55f, s * 0.85f, 0f,
                     s * 0.3f, s * 0.42f, s * 0.3f, pet.accent)
@@ -8501,51 +8595,94 @@ class CandyRushGLRenderer(
         for (dot in engine.trailPool) {
             if (!dot.active) continue
             val k = (dot.life / dot.maxLife).coerceIn(0f, 1f)
-            val sc = dot.size * (0.3f + 0.7f * k)
-            val alpha = dot.opacity * (k * 1.4f).coerceAtMost(1f)
             val tex = texTrails[dot.kind] ?: 0
-            if (dot.groundLocked) {
-                val theme = GameCatalog.THEMES.getOrElse(engine.activeThemeIndex) { GameCatalog.THEMES.first() }
-                val pulse = 0.88f + 0.12f * sin(dot.pulsePhase)
-                // Theme-coloured contact glow and a short rearward smear make the trail feel
-                // painted onto the track, rather than like a sprite hovering in the air.
-                drawMesh(
-                    mPlane, tx = dot.x, ty = dot.y - 0.025f, tz = dot.z + 0.04f,
-                    rx = 90f, sx = sc * 1.55f, sy = sc * 1.05f, sz = 1f,
-                    colorHex = theme.rail, alpha = alpha * 0.20f * pulse, unlit = true
-                )
-                drawMesh(
-                    mPlane, tx = dot.x, ty = dot.y - 0.012f, tz = dot.z + 0.18f,
-                    rx = 90f, sx = sc * 0.42f, sy = sc * 1.45f, sz = 1f,
-                    colorHex = dot.color, alpha = alpha * 0.14f * pulse, unlit = true
-                )
-                // A flattened, directional contact stamp makes the trail visibly touch the road.
-                // Its width/length respond to steering, speed, gliding and rolling pressure.
-                if (dot.contactPressure > 0.02f) {
-                    val pressure = dot.contactPressure.coerceIn(0f, 1f)
-                    drawMesh(
-                        mPlane, tx = dot.x, ty = dot.y - 0.032f, tz = dot.z + 0.08f,
-                        rx = 90f, rz = dot.contactAngle * 57.2958f,
-                        sx = sc * dot.contactWidth * (0.85f + pressure * 0.35f),
-                        sy = sc * dot.contactLength * 1.65f, sz = 1f,
-                        colorHex = dot.color, alpha = alpha * (0.18f + pressure * 0.24f), unlit = true
-                    )
-                    drawMesh(
-                        mPlane, tx = dot.x, ty = dot.y - 0.024f, tz = dot.z + 0.1f,
-                        rx = 90f, rz = dot.contactAngle * 57.2958f,
-                        sx = sc * dot.contactWidth * 0.28f,
-                        sy = sc * dot.contactLength * 1.9f, sz = 1f,
-                        colorHex = theme.rail, alpha = alpha * (0.12f + pressure * 0.12f), unlit = true
-                    )
+            if (!dot.groundLocked) {
+                // Combo bursts only; trails are always ground-painted below.
+                val sc = dot.size * (0.3f + 0.7f * k)
+                val alpha = dot.opacity * (k * 1.4f).coerceAtMost(1f)
+                drawMesh(mPlane, tex = tex, tx = dot.x, ty = dot.y, tz = dot.z,
+                    rz = dot.rotZ * 57.2958f, sx = sc, sy = sc, sz = 1f,
+                    colorHex = dot.color, alpha = alpha, unlit = true)
+                continue
+            }
+            // Painted ground trail: a bright stamp laid flat on the track at
+            // the runner's path, widest/brightest under the runner and
+            // tapering + fading to a soft tip behind (smooth lane-change
+            // following comes from stamps laid along the real steering path).
+            val (taperW, taperA) = RushFeatures.groundTrailTaper(k)
+            val pulse = 0.90f + 0.10f * sin(dot.pulsePhase)
+            val alpha = dot.opacity * taperA * pulse
+            val width = dot.size * dot.contactWidth * taperW *
+                when (dot.kind) {
+                    TrailKind.GROUND_RIBBON, TrailKind.FIRE, TrailKind.LIGHTNING -> 1.55f
+                    else -> 1.05f
                 }
-                drawMesh(
-                    mPlane, tex = tex, tx = dot.x, ty = dot.y + 0.012f, tz = dot.z,
-                    rx = 90f, rz = dot.rotZ * 57.2958f,
-                    sx = sc * pulse, sy = sc * pulse, sz = 1f,
-                    colorHex = dot.color, alpha = alpha, unlit = true
-                )
+            val length = dot.size * dot.contactLength * (0.75f + 0.65f * k) *
+                when (dot.kind) {
+                    TrailKind.GROUND_RIBBON, TrailKind.FIRE, TrailKind.LIGHTNING -> 2.3f
+                    else -> 1.35f
+                }
+            val angleDeg = dot.contactAngle * 57.2958f
+            // Soft outer glow paint, then the bright core paint.
+            drawMesh(mPlane, tx = dot.x, ty = dot.y - 0.020f, tz = dot.z + 0.10f,
+                rx = 90f, rz = angleDeg, sx = width * 1.65f, sy = length * 1.25f, sz = 1f,
+                colorHex = dot.color, alpha = alpha * 0.30f, unlit = true)
+            drawMesh(mPlane, tx = dot.x, ty = dot.y - 0.008f, tz = dot.z + 0.05f,
+                rx = 90f, rz = angleDeg, sx = width, sy = length, sz = 1f,
+                colorHex = dot.color, alpha = alpha * 0.78f, unlit = true)
+            // Textured stamp on top for sprinkle/star/heart-style trails.
+            if (dot.kind != TrailKind.GROUND_RIBBON) {
+                val sc = dot.size * taperW
+                drawMesh(mPlane, tex = tex, tx = dot.x, ty = dot.y + 0.012f, tz = dot.z,
+                    rx = 90f, rz = dot.rotZ * 57.2958f, sx = sc, sy = sc, sz = 1f,
+                    colorHex = dot.color, alpha = alpha, unlit = true)
             } else {
-                drawMesh(mPlane, tex = tex, tx = dot.x, ty = dot.y, tz = dot.z, rz = dot.rotZ * 57.2958f, sx = sc, sy = sc, sz = 1f, colorHex = dot.color, alpha = alpha, unlit = true)
+                // Ribbon core: a thinner, near-white hot centre line.
+                drawMesh(mPlane, tx = dot.x, ty = dot.y + 0.006f, tz = dot.z + 0.05f,
+                    rx = 90f, rz = angleDeg, sx = width * 0.34f, sy = length * 0.92f, sz = 1f,
+                    colorHex = 0xFFFFFF, alpha = alpha * 0.55f, unlit = true)
+            }
+            when (dot.kind) {
+                TrailKind.FIRE -> {
+                    // Flickering flames licking up from the ground paint:
+                    // deterministic per-stamp phase, taller/brighter when
+                    // fresh, dying down as the trail tapers away.
+                    for (f in 0 until 3) {
+                        val flick = 0.65f + 0.35f * sin(dot.pulsePhase * 3.1f + f * 2.13f + engine.t * 17f)
+                        val fh = (0.55f + 0.75f * k) * flick * dot.size
+                        drawMesh(mCone,
+                            tx = dot.x + sin(dot.pulsePhase + f * 2.4f) * width * 0.26f,
+                            ty = dot.y + fh * 0.5f,
+                            tz = dot.z + (f - 1) * length * 0.22f,
+                            sx = width * 0.30f * taperW, sy = fh, sz = width * 0.30f * taperW,
+                            colorHex = dot.color, alpha = alpha * 0.72f, unlit = true)
+                        drawGlow(mSphere, dot.x, dot.y + fh * 0.55f, dot.z,
+                            width * 0.85f, fh * 0.9f, width * 0.85f, dot.color, alpha * 0.22f)
+                    }
+                }
+                TrailKind.LIGHTNING -> {
+                    // Jagged electric arcs crawling over the ground paint:
+                    // thin bright segments at alternating angles + sparks.
+                    for (a in 0 until 3) {
+                        val jitter = sin(dot.pulsePhase * 5.7f + a * 3.31f + engine.t * 23f)
+                        drawMesh(mBox,
+                            tx = dot.x + jitter * width * 0.30f,
+                            ty = dot.y + 0.10f + 0.10f * k,
+                            tz = dot.z + (a - 1) * length * 0.26f,
+                            ry = jitter * 48f, rz = jitter * 22f,
+                            sx = 0.07f, sy = 0.07f, sz = length * 0.42f * taperW,
+                            colorHex = 0xFFFFFF, alpha = alpha * 0.95f, unlit = true)
+                        drawMesh(mSphere,
+                            tx = dot.x - jitter * width * 0.42f,
+                            ty = dot.y + 0.16f + 0.22f * k * (0.5f + 0.5f * jitter),
+                            tz = dot.z + (a - 1) * length * 0.30f,
+                            sx = 0.11f, sy = 0.11f, sz = 0.11f,
+                            colorHex = dot.color, alpha = alpha, unlit = true)
+                    }
+                    drawGlow(mSphere, dot.x, dot.y + 0.22f, dot.z,
+                        width * 1.1f, 0.5f, length * 0.8f, dot.color, alpha * 0.25f)
+                }
+                else -> {}
             }
         }
         GLES30.glDepthMask(true)

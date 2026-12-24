@@ -24,7 +24,10 @@ import com.example.data.GameMode
 import com.example.data.RecolorMode
 import com.example.data.SkinDef
 import com.example.data.SaveData
+import com.example.data.canClaimLuckyDrop
 import com.example.data.claimDailyReward
+import com.example.data.claimLuckyDrop
+import com.example.data.recordAppOpen
 import com.example.data.SaveRepository
 import com.example.data.ShopCategory
 import com.example.data.purchaseShopItem
@@ -184,7 +187,11 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
 
     init {
         viewModelScope.launch {
+            // Stats: count this app open/login once per launch, persist it,
+            // and keep every existing save field untouched.
             val loadedSave = seedBuiltInCharacters(repo.load())
+                .recordAppOpen(currentLocalEpochDay())
+            persistSave(loadedSave)
             customSkinBitmap = repo.loadCustomSkinBitmap()
             val baseBmp = withContext(Dispatchers.IO) {
                 TexturePainter.loadAssetBitmap(application, "model2/baseColor_1.jpg")
@@ -434,6 +441,33 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
         val cal = java.util.Calendar.getInstance()
         val offsetMs = cal.timeZone.getOffset(cal.timeInMillis)
         return (cal.timeInMillis + offsetMs) / 86_400_000L
+    }
+
+    /** Speed Rush: faster run, rotating biomes, bonus score. Persisted. */
+    fun toggleRushMode() {
+        val cur = _uiState.value.save
+        val next = cur.copy(rushMode = !cur.rushMode)
+        audio.sfxUiClick()
+        updateSaveAndSync(next)
+        showToast(if (next.rushMode) "Speed Rush ON: faster + biome rotation!" else "Speed Rush off")
+    }
+
+    /** Daily Lucky Drop minigame: one claim per day, rare variants/trails inside. */
+    fun claimLuckyDrop() {
+        val today = currentLocalEpochDay()
+        val result = _uiState.value.save.claimLuckyDrop(today)
+        if (!result.claimed) {
+            showToast("Lucky Drop already claimed today - come back tomorrow!")
+            return
+        }
+        audio.sfxDailyReward()
+        onVibrate(45L)
+        updateSaveAndSync(result.save)
+        val prize = result.prize
+        showToast(
+            if (prize?.rare == true) "LUCKY DROP RARE: ${prize.label}!"
+            else "Lucky Drop: ${prize?.label ?: "prize"}!"
+        )
     }
 
     fun startGame() {
