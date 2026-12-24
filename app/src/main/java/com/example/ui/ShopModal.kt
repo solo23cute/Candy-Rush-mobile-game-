@@ -8,7 +8,6 @@ import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -1177,7 +1176,7 @@ private fun PuffleTrailPreview(uiState: CandyUiState) {
             drawRect(opaqueColor(theme.sponge and 0xFFFFFF), Offset(0f, groundY), Size(w, h - groundY))
             drawRect(Color.White.copy(alpha = 0.55f), Offset(0f, groundY), Size(w, 4f))
             val puffleX = w * 0.68f
-            val colors = trail?.colors?.takeIf { it.isNotEmpty() } ?: listOf(0xFFFF5C8A)
+            val colors = trail?.colors?.takeIf { it.isNotEmpty() } ?: listOf(0xFF5C8A)
             if (trail != null && trail.id != "none") {
                 for (i in 0 until 26) {
                     val t = i / 26f

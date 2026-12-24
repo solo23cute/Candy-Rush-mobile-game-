@@ -2545,7 +2545,7 @@ class CandyRushGLRenderer(
             SceneryKind.CANDY_UFO -> {
                 // Candy UFO: frosting saucer, glass dome with a puffle pilot,
                 // lollipop lights around the rim and a soft sprinkle beam.
-                val cols = intArrayOf(0xFFFF5C8A, 0xFF5CE0A8, 0xFF7AF0FF, 0xFFFFD93D)
+                val cols = intArrayOf(0xFFFF5C8A.toInt(), 0xFF5CE0A8.toInt(), 0xFF7AF0FF.toInt(), 0xFFFFD93D.toInt())
                 val c = cols[Math.floorMod(sc.variant, cols.size)]
                 val bob = sin(engine.t * 1.8f + wz * 0.3f) * 0.35f * s
                 val uy = wy + bob
@@ -2568,7 +2568,7 @@ class CandyRushGLRenderer(
             }
             SceneryKind.SUGAR_PLANET -> {
                 // Ringed sugar planet with frosting bands and sprinkles.
-                val cols = intArrayOf(0xFFFF8FE3, 0xFF7AF0FF, 0xFFB07CFF, 0xFF5CE07A)
+                val cols = intArrayOf(0xFFFF8FE3.toInt(), 0xFF7AF0FF.toInt(), 0xFFB07CFF.toInt(), 0xFF5CE07A.toInt())
                 val c = cols[Math.floorMod(sc.variant, cols.size)]
                 drawMesh(mSphere, tx = wx, ty = wy, tz = wz, sx = 3.4f * s, sy = 3.4f * s, sz = 3.4f * s, colorHex = c)
                 drawMesh(mSphere, tx = wx, ty = wy + 1.1f * s, tz = wz - 2.2f * s, sx = 2.2f * s, sy = 0.7f * s, sz = 1.4f * s, colorHex = 0xFFFFFFFF.toInt(), alpha = 0.75f, unlit = true)
@@ -2581,7 +2581,7 @@ class CandyRushGLRenderer(
                 drawGlow(mSphere, wx, wy, wz, 5f * s, 5f * s, 5f * s, c, 0.14f)
             }
             SceneryKind.SPACE_CANDY_CRYSTAL -> {
-                val cols = intArrayOf(0xFF5EE8FF, 0xFFFF8FE3, 0xFFB07CFF, 0xFF5CE07A)
+                val cols = intArrayOf(0xFF5EE8FF.toInt(), 0xFFFF8FE3.toInt(), 0xFFB07CFF.toInt(), 0xFF5CE07A.toInt())
                 val c = cols[Math.floorMod(sc.variant, cols.size)]
                 for (k in -1..1) {
                     drawMesh(mCrystal, tx = wx + k * 0.85f * s, ty = wy + (1.5f - abs(k) * 0.45f) * s, tz = wz, ry = engine.t * 12f + k * 40f, rz = k * -18f, sx = 0.62f * s, sy = (2.6f - abs(k) * 0.7f) * s, sz = 0.62f * s, colorHex = c, alpha = 0.92f, unlit = true)
@@ -2592,7 +2592,7 @@ class CandyRushGLRenderer(
             SceneryKind.ALIEN_PUFFLE_STATUE -> {
                 // Alien puffle: classic round puffle body/eyes/fluff ears,
                 // plus antennae with glowing orbs and a mini UFO ring.
-                val cols = intArrayOf(0xFF7AE08A, 0xFFFF8FC8, 0xFF5EC8FF, 0xFF9B5DE5)
+                val cols = intArrayOf(0xFF7AE08A.toInt(), 0xFFFF8FC8.toInt(), 0xFF5EC8FF.toInt(), 0xFF9B5DE5.toInt())
                 val c = cols[Math.floorMod(sc.variant, cols.size)]
                 val bob = sin(engine.t * 2.4f + wz * 0.4f) * 0.14f * s
                 val by = wy + 1.15f * s + bob
