@@ -217,7 +217,9 @@ fun SaveData.recordRunProgress(
     if (safeScore > (nextLevelBest[level] ?: 0)) nextLevelBest[level] = safeScore
     val updated = copy(
         best = newBest,
-        crowns = crowns + safeScore / 10,
+        // Long math so a huge high score can never overflow crowns negative
+        // and break progression/level unlocks.
+        crowns = (crowns.toLong() + safeScore / 10).coerceIn(0L, Int.MAX_VALUE.toLong()).toInt(),
         levelBest = nextLevelBest,
         bestStreak = maxOf(bestStreak, comboStreak.coerceAtLeast(0)),
         level = newlyUnlocked?.id ?: level,

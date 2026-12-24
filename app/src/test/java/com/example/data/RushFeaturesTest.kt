@@ -151,6 +151,32 @@ class RushFeaturesTest {
     }
 
     @Test
+    fun highScoreSavesUnlocksNextLevelAndUpdatesLeaderboard() {
+        // Regression: a big new high score must not break the level,
+        // progression or leaderboard (no soft-lock after a record run).
+        val start = SaveData(best = 0, level = "lv1")
+        val goal = GameCatalog.LEVELS[1].goal
+        val result = start.recordRunProgress(goal + 5000, comboStreak = 9, epochDay = 20000L)
+        assertEquals(goal + 5000, result.save.best)
+        assertTrue(result.save.isLevelOpen(GameCatalog.LEVELS[1]))
+        assertEquals(goal + 5000, result.save.localLeaderboard.first().score)
+        assertEquals(goal + 5000, result.save.levelBest["lv1"])
+        // Selected level stays valid/open after the record.
+        assertTrue(result.save.isLevelOpen(result.save.currentLevel()))
+        // A second, lower run never reduces best, unlocks or leaderboard top.
+        val again = result.save.recordRunProgress(10, comboStreak = 0, epochDay = 20001L)
+        assertEquals(goal + 5000, again.save.best)
+        assertTrue(again.save.isLevelOpen(GameCatalog.LEVELS[1]))
+        assertEquals(goal + 5000, again.save.localLeaderboard.first().score)
+        // Extreme scores cannot overflow crowns negative.
+        val extreme = start.copy(crowns = Int.MAX_VALUE - 5)
+            .recordRunProgress(Int.MAX_VALUE, comboStreak = 0, epochDay = 20002L)
+        assertTrue(extreme.save.crowns >= 0)
+        assertEquals(Int.MAX_VALUE, extreme.save.best)
+        assertTrue(extreme.save.isLevelOpen(GameCatalog.LEVELS.last()))
+    }
+
+    @Test
     fun speedRushBiomesRotateFrostyToVolcanic() {
         assertEquals("Frosty", RushFeatures.rushBiomeForDistance(0f).label)
         assertEquals("Volcanic", RushFeatures.rushBiomeForDistance(RushFeatures.BIOME_BAND_METERS).label)

@@ -2242,7 +2242,10 @@ class CandyRushEngine(
     private fun nextLevelUnlocked(): Boolean {
         val cur = save.currentLevel()
         val next = GameCatalog.LEVELS.getOrNull(cur.index + 1) ?: return false
-        return save.isLevelOpen(next)
+        // A new high score earned in THIS run counts immediately, so hitting
+        // the goal mid-run can warp/unlock instead of soft-locking until the
+        // run ends and the best score is saved.
+        return maxOf(save.best, score.toInt()) >= next.goal
     }
 
     /** Moves the run into the next level without ending it: new biome, new track, same score. */
