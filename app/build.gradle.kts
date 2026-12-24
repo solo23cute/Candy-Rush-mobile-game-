@@ -21,11 +21,14 @@ android {
 
     defaultConfig {
         applicationId = "com.aistudio.candyrush.kxmpzq"
+        // minSdk 24 (Android 7) keeps Android 9 (API 28) devices installable.
         minSdk = 24
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        targetSdk = 35
-        versionCode = 50
-        versionName = "1.4.47"
+        // targetSdk 36 = Android 16; Android 15 is API 35. Edge-to-edge is
+        // already handled via enableEdgeToEdge() in MainActivity.
+        targetSdk = 36
+        versionCode = 51
+        versionName = "1.4.48"
     }
 
     signingConfigs {
