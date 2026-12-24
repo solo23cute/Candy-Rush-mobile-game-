@@ -8514,7 +8514,7 @@ class CandyRushGLRenderer(
         }
 
         // Curl shell & Candy-Crushing Fever Aura
-        val k = engine.rolloCurl
+        val k = engine.puffleCurl
         if (k > 0.03f) {
             val s = 1f + (1f - k) * 0.45f
             val r = (info?.heroRadius ?: PhysicsConfig.BALL_R) * s

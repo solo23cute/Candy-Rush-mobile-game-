@@ -984,7 +984,7 @@ class CandyRushEngine(
     var ballSquash = 0f
     var ballDuck = 0f
 
-    // RolloRushController visual state
+    // Puffle roll controller visual state
     var heroScaleX = 1f
     var heroScaleY = 1f
     var heroScaleZ = 1f
@@ -995,8 +995,8 @@ class CandyRushEngine(
     var heroGroupRotZ = 0f
     var heroRenderY = PhysicsConfig.BALL_R
     var heroBobY = 0f
-    var rolloSpin = 0f
-    var rolloCurl = 0f
+    var puffleSpin = 0f
+    var puffleCurl = 0f
     var curlRotZ = 0f
     var emoteT = 0f
     var emoteName = ""
@@ -1061,7 +1061,7 @@ class CandyRushEngine(
     /**
      * Day and night cycle clock in [0, 1): 0 is sunrise, 0.25 is noon, 0.5 is sunset and
      * 0.75 is midnight. It moves forward during a run, so the sky changes from day to
-     * sunset, to night, to sunrise, like the endless road in Rollo Rush.
+     * sunset, to night, to sunrise, like an endless candy road.
      */
     var dayCycle = 0.16f
         private set
@@ -1310,7 +1310,7 @@ class CandyRushEngine(
         clearBranchRouteState()
         heroGroupRotY = 0f; heroGroupRotZ = 0f
         heroRotX = 0f; heroRotY = 0f; heroRotZ = 0f
-        rolloSpin = 0f; rolloCurl = 0f; emoteT = 0f
+        puffleSpin = 0f; puffleCurl = 0f; emoteT = 0f
         heroRenderY = PhysicsConfig.BALL_R
         dayCycle = 0.16f
 
@@ -1666,13 +1666,13 @@ class CandyRushEngine(
         heroScaleY = (1f - pop + stretch) * low
         heroScaleZ = 1f + pop * 0.6f + ballDuck * 0.18f
 
-        rolloCurl = max(0f, rolloCurl - dt * 1.8f)
+        puffleCurl = max(0f, puffleCurl - dt * 1.8f)
         val spinSpeed = if (mode == GameMode.PLAYING) activeForwardSpeed else speed
         if (spinSpeed > 0.1f) {
             val mul = PhysicsConfig.ANGULAR_SPEED_MULT * PhysicsConfig.VISUAL_SPIN_MULT
-            rolloSpin -= (spinSpeed * dt * mul) / PhysicsConfig.BALL_R
+            puffleSpin -= (spinSpeed * dt * mul) / PhysicsConfig.BALL_R
         }
-        heroRotX = rolloSpin
+        heroRotX = puffleSpin
         // Pet curls up and spin-dashes alongside: roll rate follows the
         // runner's speed, faster while boosting or sliding/dashing.
         petSpinPose = petSpin.update(
@@ -1726,7 +1726,7 @@ class CandyRushEngine(
         if (mode != GameMode.PLAYING) return
         duckTimer = PhysicsConfig.DUCK_TIME
         ballSquash = 0.18f
-        rolloCurl = (rolloCurl + 0.4f * 0.8f).coerceIn(0f, 1f)
+        puffleCurl = (puffleCurl + 0.4f * 0.8f).coerceIn(0f, 1f)
         audio.sfxDuck()
     }
 
@@ -1793,11 +1793,11 @@ class CandyRushEngine(
         if (ballAir) {
             ballSlam = true
             ballVy = min(ballVy, -PhysicsConfig.SLAM_VY)
-            rolloCurl = (rolloCurl + 0.4f).coerceIn(0f, 1f)
+            puffleCurl = (puffleCurl + 0.4f).coerceIn(0f, 1f)
             return
         }
         ballSquash = 0.2f
-        rolloCurl = (rolloCurl + 0.4f).coerceIn(0f, 1f)
+        puffleCurl = (puffleCurl + 0.4f).coerceIn(0f, 1f)
         smashNearby()
         dustBurst()
         audio.sfxSmash()
@@ -1905,7 +1905,7 @@ class CandyRushEngine(
         if (slammed) {
             smashNearby()
             dustBurst()
-            rolloCurl = (rolloCurl + 0.4f).coerceIn(0f, 1f)
+            puffleCurl = (puffleCurl + 0.4f).coerceIn(0f, 1f)
             audio.sfxSmash()
             listener.onVibrate(40L)
         } else if (impact > 4f) {
@@ -2513,7 +2513,7 @@ class CandyRushEngine(
         val contact = buildTrailContactShape(
             groundLocked = true,
             slidePressure = duckTimer,
-            rollPressure = rolloCurl,
+            rollPressure = puffleCurl,
             speedRatio = speed / max(PhysicsConfig.BASE_SPEED, 1f),
             boostActive = boost > 0f,
             lateralDelta = trailLateralDelta

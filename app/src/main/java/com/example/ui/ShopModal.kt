@@ -4,7 +4,13 @@ import android.graphics.Bitmap
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -55,6 +61,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
@@ -267,6 +276,12 @@ fun ShopOverlay(
                                 onSelectTab(ShopTab.MAKER)
                             }
                         }
+                    }
+
+                    // Live preview: equipped Puffle in FRONT of its biome,
+                    // animated ground trail painted behind it on the track.
+                    if (uiState.shopTab != ShopTab.MAKER && uiState.shopTab != ShopTab.WORLD) {
+                        PuffleTrailPreview(uiState = uiState)
                     }
 
                     // Content grid
@@ -1117,3 +1132,110 @@ private fun ShopItemCard(
     }
 }
 
+
+/**
+ * Shop preview, drawn strictly back-to-front so nothing hides the Puffle:
+ * 1) biome background (sky, candy hills, lollipops),
+ * 2) ground track with the equipped trail painted on it, animated and
+ *    tapering/fading behind the Puffle,
+ * 3) the equipped Puffle pet itself, fully opaque, in front.
+ */
+@Composable
+private fun PuffleTrailPreview(uiState: CandyUiState) {
+    val pet = GameCatalog.petById(uiState.save.pet)
+    val trail = GameCatalog.TRAILS.firstOrNull { it.id == uiState.save.trail }
+    val theme = GameCatalog.THEMES.getOrElse(
+        GameCatalog.LEVELS.getOrNull(uiState.save.currentLevel().index)?.themeIndex ?: 0
+    ) { GameCatalog.THEMES.first() }
+    val pulse = rememberInfiniteTransition(label = "preview")
+    val phase by pulse.animateFloat(
+        initialValue = 0f, targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(1400), RepeatMode.Restart),
+        label = "trailPhase"
+    )
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Canvas(
+            modifier = Modifier.fillMaxWidth().height(150.dp)
+                .clip(RoundedCornerShape(20.dp))
+                .border(2.5.dp, Color.White, RoundedCornerShape(20.dp))
+                .testTag("puffle_trail_preview")
+        ) {
+            val w = size.width; val h = size.height
+            val groundY = h * 0.78f
+            // 1) Biome background (behind everything)
+            drawRect(Brush.verticalGradient(listOf(opaqueColor(theme.skyTint and 0xFFFFFF), Color(0xFFFFE3F2))))
+            drawCircle(opaqueColor(theme.grassBase and 0xFFFFFF), w * 0.34f, Offset(w * 0.08f, groundY + h * 0.18f))
+            drawCircle(opaqueColor(theme.spongeLight and 0xFFFFFF), w * 0.30f, Offset(w * 0.94f, groundY + h * 0.20f))
+            // Lollipops in the biome
+            listOf(0.14f to Color(0xFFFF5C8A), 0.86f to Color(0xFF5CC8FF)).forEach { (fx, c) ->
+                drawLine(Color.White, Offset(w * fx, groundY), Offset(w * fx, h * 0.34f), 7f)
+                drawCircle(c, h * 0.13f, Offset(w * fx, h * 0.26f))
+                drawCircle(Color.White, h * 0.07f, Offset(w * fx, h * 0.26f))
+                drawCircle(c, h * 0.035f, Offset(w * fx, h * 0.26f))
+            }
+            // 2) Ground track + painted trail behind the Puffle
+            drawRect(opaqueColor(theme.sponge and 0xFFFFFF), Offset(0f, groundY), Size(w, h - groundY))
+            drawRect(Color.White.copy(alpha = 0.55f), Offset(0f, groundY), Size(w, 4f))
+            val puffleX = w * 0.68f
+            val colors = trail?.colors?.takeIf { it.isNotEmpty() } ?: listOf(0xFFFF5C8A)
+            if (trail != null && trail.id != "none") {
+                for (i in 0 until 26) {
+                    val t = i / 26f
+                    val x = puffleX - t * w * 0.58f - phase * (w * 0.58f / 26f)
+                    if (x < 6f) continue
+                    val wave = kotlin.math.sin((t * 6f - phase * 6.28f)) * h * 0.012f
+                    val r = (1f - t) * h * 0.075f + 3f
+                    val c = opaqueColor(colors[i % colors.size])
+                    // soft glow then bright core, both flat on the ground
+                    drawOval(c.copy(alpha = (1f - t) * 0.35f),
+                        Offset(x - r * 1.7f, groundY + h * 0.10f + wave - r * 0.42f),
+                        Size(r * 3.4f, r * 0.84f))
+                    drawOval(c.copy(alpha = (1f - t) * 0.95f),
+                        Offset(x - r, groundY + h * 0.10f + wave - r * 0.30f),
+                        Size(r * 2f, r * 0.60f))
+                    if (trail.kind.name == "FIRE") {
+                        val fh = r * (1.5f - t) * (0.8f + 0.3f * kotlin.math.sin(phase * 25f + i))
+                        drawOval(Color(0xFFFFE94D).copy(alpha = (1f - t) * 0.9f),
+                            Offset(x - r * 0.35f, groundY + h * 0.10f + wave - fh), Size(r * 0.7f, fh))
+                    }
+                    if (trail.kind.name == "LIGHTNING" && i % 3 == 0) {
+                        drawLine(Color.White.copy(alpha = (1f - t) * 0.95f),
+                            Offset(x, groundY + h * 0.10f + wave),
+                            Offset(x - r * 0.8f, groundY + h * 0.10f + wave - r * 1.6f), 3.5f)
+                        drawLine(Color.White.copy(alpha = (1f - t) * 0.95f),
+                            Offset(x - r * 0.8f, groundY + h * 0.10f + wave - r * 1.6f),
+                            Offset(x - r * 0.2f, groundY + h * 0.10f + wave - r * 2.3f), 3.5f)
+                    }
+                }
+            }
+            // 3) The Puffle, in front, fully opaque
+            val bob = kotlin.math.sin(phase * 6.28f * 2f) * h * 0.02f
+            val cx = puffleX; val cy = groundY - h * 0.20f + bob; val r = h * 0.21f
+            val body = opaqueColor(pet.color); val accent = opaqueColor(pet.accent)
+            drawOval(Color.Black.copy(alpha = 0.22f), Offset(cx - r * 0.9f, groundY + h * 0.055f), Size(r * 1.8f, r * 0.42f))
+            for (a in 0..11) {
+                val ang = a * 0.524f
+                drawCircle(body, r * 0.36f, Offset(cx + kotlin.math.cos(ang) * r * 0.88f, cy + kotlin.math.sin(ang) * r * 0.88f))
+            }
+            drawCircle(body, r, Offset(cx, cy))
+            drawOval(Color.White.copy(alpha = 0.85f), Offset(cx - r * 0.48f, cy + r * 0.18f), Size(r * 0.96f, r * 0.72f))
+            drawCircle(Color.White, r * 0.30f, Offset(cx - r * 0.34f, cy - r * 0.18f))
+            drawCircle(Color.White, r * 0.30f, Offset(cx + r * 0.34f, cy - r * 0.18f))
+            drawCircle(Color(0xFF241430), r * 0.17f, Offset(cx - r * 0.30f, cy - r * 0.16f))
+            drawCircle(Color(0xFF241430), r * 0.17f, Offset(cx + r * 0.38f, cy - r * 0.16f))
+            drawCircle(Color.White, r * 0.06f, Offset(cx - r * 0.24f, cy - r * 0.24f))
+            drawCircle(Color.White, r * 0.06f, Offset(cx + r * 0.44f, cy - r * 0.24f))
+            drawCircle(Color(0xFFFF9AD5), r * 0.20f, Offset(cx - r * 0.62f, cy + r * 0.22f))
+            drawCircle(Color(0xFFFF9AD5), r * 0.20f, Offset(cx + r * 0.62f, cy + r * 0.22f))
+            drawCircle(accent, r * 0.16f, Offset(cx, cy - r * 1.08f))
+            drawOval(accent, Offset(cx - r * 0.95f, groundY - h * 0.015f), Size(r * 0.62f, r * 0.30f))
+            drawOval(accent, Offset(cx + r * 0.33f, groundY - h * 0.015f), Size(r * 0.62f, r * 0.30f))
+        }
+        Text(
+            text = "${pet.name} · ${trail?.name ?: "No trail"} · ${theme.name}",
+            style = MaterialTheme.typography.labelLarge.copy(fontSize = 12.sp),
+            color = Color.White, textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth()
+        )
+    }
+}

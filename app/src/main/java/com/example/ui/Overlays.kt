@@ -12,7 +12,9 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -64,7 +66,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
@@ -273,6 +277,7 @@ fun StartOverlay(
     onClaimLuckyDrop: () -> Unit = {}
 ) {
     var leaderboardOpen by remember { mutableStateOf(false) }
+    var luckyDropOpen by remember { mutableStateOf(false) }
     val curLevel = save.currentLevel()
     val levelNum = curLevel.index + 1
     val activeHero = save.activeCharacterName()
@@ -463,7 +468,7 @@ fun StartOverlay(
                 val luckyReady = save.canClaimLuckyDrop(System.currentTimeMillis() / 86_400_000L)
                 CandyPillButton(
                     text = if (luckyReady) "🍀 Lucky Drop!" else "🍀 Lucky Drop ✓",
-                    onClick = onClaimLuckyDrop,
+                    onClick = { luckyDropOpen = true },
                     modifier = Modifier.weight(1f).testTag("lucky_drop_button"),
                     gradient = if (luckyReady) listOf(Color(0xFF5CE07A), Color(0xFF1F9A5C))
                         else listOf(Color(0xFF475C88), Color(0xFF2B3A5E))
@@ -528,6 +533,13 @@ fun StartOverlay(
         }
         if (leaderboardOpen) {
             LeaderboardOverlay(save = save, onClose = { leaderboardOpen = false })
+        }
+        if (luckyDropOpen) {
+            LuckyDropOverlay(
+                save = save,
+                onClaim = onClaimLuckyDrop,
+                onClose = { luckyDropOpen = false }
+            )
         }
     }
 
@@ -1669,3 +1681,148 @@ private val newSetBanners = listOf(
     R.drawable.level_design_violet_crystal_cavern,
     R.drawable.level_design_ringed_galaxy_planets
 )
+
+/**
+ * Daily Lucky Drop mini-game: pick one of three candy capsules. The prize
+ * (rare character variant, rare trail, unowned variant/trail, or gems) is
+ * rolled once per day; picking any capsule reveals that day's prize and
+ * unlocks it immediately. Already-claimed days show the capsules checked.
+ */
+@Composable
+fun LuckyDropOverlay(save: SaveData, onClaim: () -> Unit, onClose: () -> Unit) {
+    val ready = save.canClaimLuckyDrop(System.currentTimeMillis() / 86_400_000L)
+    var picked by remember { mutableStateOf(-1) }
+    // Candy elevator ride down into the mini-game: the cabin (with Puffles
+    // riding inside) descends the frosting shaft, then the doors open on
+    // the capsule room where characters unlock.
+    val descent = remember { Animatable(0f) }
+    var arrived by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        descent.animateTo(1f, tween(2200, easing = FastOutSlowInEasing))
+        arrived = true
+    }
+    Box(
+        modifier = Modifier.fillMaxSize().background(Color(0xB31E0E33))
+            .padding(horizontal = 16.dp, vertical = 24.dp)
+            .clickable { onClose() },
+        contentAlignment = Alignment.Center
+    ) {
+        FrostingPanel(modifier = Modifier.widthIn(max = 420.dp).clickable { }.testTag("lucky_drop_overlay")) {
+            Text("🍀 Lucky Drop",
+                style = MaterialTheme.typography.labelLarge.copy(fontSize = 22.sp, fontWeight = FontWeight.ExtraBold),
+                color = CandyRushStyle.CandyGold, textAlign = TextAlign.Center)
+            Text(
+                when {
+                    !arrived -> "🛗 Riding the candy elevator down with the Puffles..."
+                    ready -> "Pick a candy capsule! Rare Puffles and trails hide inside - one drop every day."
+                    else -> "Today's drop is claimed ✓ - a new capsule set drops tomorrow!"
+                },
+                style = MaterialTheme.typography.labelLarge.copy(fontSize = 14.sp),
+                color = Color.White, textAlign = TextAlign.Center)
+            Spacer(Modifier.height(10.dp))
+            if (!arrived) {
+                CandyElevatorDescent(progress = descent.value)
+                Spacer(Modifier.height(10.dp))
+            }
+            if (arrived) Row(horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                listOf("🍬", "🍭", "🧁").forEachIndexed { i, candy ->
+                    val isPicked = picked == i
+                    Box(
+                        modifier = Modifier.weight(1f).heightIn(min = 92.dp)
+                            .clip(RoundedCornerShape(24.dp))
+                            .background(
+                                if (isPicked) Color(0xFFFFC93D)
+                                else if (ready) Color(0xFFFF5C8A) else Color(0xFF475C88)
+                            )
+                            .border(3.dp, CandyRushStyle.Cream, RoundedCornerShape(24.dp))
+                            .clickable(enabled = ready && picked < 0) {
+                                picked = i
+                                onClaim()
+                            }
+                            .testTag("lucky_capsule_$i"),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(if (isPicked) "✨" else candy, fontSize = 40.sp, textAlign = TextAlign.Center)
+                    }
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+            Text(
+                when {
+                    picked >= 0 -> "✨ Prize unlocked and added to your collection! Come back tomorrow for another drop."
+                    ready -> "Top prizes: Rainbow Prism, Golden Ember, Rainbow Fire + Rainbow Lightning trails!"
+                    else -> "Rare variants drop here - check back daily so you don't miss one."
+                },
+                style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp),
+                color = Color.White, textAlign = TextAlign.Center)
+            Spacer(Modifier.height(12.dp))
+            CandyPillButton(
+                text = "Close",
+                onClick = onClose,
+                modifier = Modifier.fillMaxWidth().testTag("lucky_drop_close"),
+                gradient = listOf(Color(0xFFFF5C8A), Color(0xFFD6336C))
+            )
+        }
+    }
+}
+
+/**
+ * Animated candy elevator: frosting shaft, striped cabin descending with
+ * three Puffles visible through the glass, floor lights passing by.
+ * Drawn back-to-front so the Puffles stay clearly visible in the cabin.
+ */
+@Composable
+fun CandyElevatorDescent(progress: Float) {
+    Canvas(modifier = Modifier.fillMaxWidth().height(240.dp).testTag("lucky_elevator")) {
+        val w = size.width; val h = size.height
+        // Shaft (background)
+        drawRoundRect(Color(0xFF2A1245), Offset(w * 0.30f, 0f), Size(w * 0.40f, h),
+            CornerRadius(24f, 24f))
+        drawRoundRect(Color(0xFFFF5C8A), Offset(w * 0.30f, 0f), Size(10f, h))
+        drawRoundRect(Color(0xFFFF5C8A), Offset(w * 0.70f - 10f, 0f), Size(10f, h))
+        // Passing floor lights
+        for (i in 0..5) {
+            val y = ((i / 6f + progress * 1.4f) % 1f) * h
+            drawCircle(Color(0xFFFFC93D), 7f, Offset(w * 0.345f, y))
+            drawCircle(Color(0xFF5CC8FF), 7f, Offset(w * 0.655f, y))
+        }
+        // Cabin descending
+        val cabinW = w * 0.34f; val cabinH = h * 0.42f
+        val cabinX = w * 0.33f
+        val cabinY = progress * (h - cabinH - 14f) + 6f
+        drawRoundRect(Color(0xFFFFF6EA), Offset(cabinX, cabinY), Size(cabinW, cabinH),
+            CornerRadius(26f, 26f))
+        drawRoundRect(Color(0xFFD6336C), Offset(cabinX, cabinY), Size(cabinW, cabinH * 0.20f),
+            CornerRadius(26f, 26f))
+        // Glass
+        drawRoundRect(Color(0xFFBFEFFF), Offset(cabinX + 12f, cabinY + cabinH * 0.24f),
+            Size(cabinW - 24f, cabinH * 0.62f), CornerRadius(18f, 18f))
+        // Puffles riding inside (front layer, fully opaque)
+        val puffleColors = listOf(Color(0xFF4FB3E8), Color(0xFFFF8FC8), Color(0xFF7AE08A))
+        puffleColors.forEachIndexed { i, color ->
+            val cx = cabinX + cabinW * (0.26f + i * 0.24f)
+            val cy = cabinY + cabinH * 0.60f
+            val r = cabinW * 0.105f
+            // fluff bumps
+            for (a in 0..7) {
+                val ang = a * 0.785f
+                drawCircle(color, r * 0.42f,
+                    Offset(cx + kotlin.math.cos(ang) * r * 0.82f, cy + kotlin.math.sin(ang) * r * 0.82f))
+            }
+            drawCircle(color, r, Offset(cx, cy))
+            drawCircle(Color.White, r * 0.30f, Offset(cx - r * 0.34f, cy - r * 0.12f))
+            drawCircle(Color.White, r * 0.30f, Offset(cx + r * 0.34f, cy - r * 0.12f))
+            drawCircle(Color(0xFF241430), r * 0.16f, Offset(cx - r * 0.34f, cy - r * 0.10f))
+            drawCircle(Color(0xFF241430), r * 0.16f, Offset(cx + r * 0.34f, cy - r * 0.10f))
+            drawCircle(Color(0xFFFF9AD5), r * 0.20f, Offset(cx - r * 0.58f, cy + r * 0.30f))
+            drawCircle(Color(0xFFFF9AD5), r * 0.20f, Offset(cx + r * 0.58f, cy + r * 0.30f))
+        }
+        // Floor indicator arrow
+        val arrowY = cabinY + cabinH * 0.10f
+        drawCircle(Color(0xFFFFC93D), 13f, Offset(w * 0.5f, arrowY))
+        drawLine(Color(0xFF5A2A00), Offset(w * 0.5f, arrowY - 7f), Offset(w * 0.5f, arrowY + 7f), 5f)
+        drawLine(Color(0xFF5A2A00), Offset(w * 0.5f - 6f, arrowY + 1f), Offset(w * 0.5f, arrowY + 8f), 5f)
+        drawLine(Color(0xFF5A2A00), Offset(w * 0.5f + 6f, arrowY + 1f), Offset(w * 0.5f, arrowY + 8f), 5f)
+    }
+}
