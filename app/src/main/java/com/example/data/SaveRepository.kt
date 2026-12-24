@@ -32,6 +32,8 @@ data class SaveData(
     val trails: List<String> = listOf("none"),
     val skin: String = "puff",
     val trail: String = "none",
+    val pets: List<String> = listOf("pet_puffle"),
+    val pet: String = "pet_puffle",
     val maker: String = "",
     val hasCustomSkin: Boolean = false,
     /** The pattern that the made skin uses, so a model can be painted with it directly. */
@@ -409,6 +411,7 @@ class SaveRepository(private val context: Context) {
         val obj = JSONObject(raw)
         val skins = obj.optJSONArray("skins").toStringList()
         val trails = obj.optJSONArray("trails").toStringList()
+        val pets = obj.optJSONArray("pets").toStringList()
         val world = obj.optJSONArray("world").toStringList()
         val levelBestObj = obj.optJSONObject("levelBest")
         val levelBest = mutableMapOf<String, Int>()
@@ -454,6 +457,8 @@ class SaveRepository(private val context: Context) {
             trails = trails,
             skin = obj.optString("skin", "puff"),
             trail = obj.optString("trail", "none"),
+            pets = (pets.filter { id -> GameCatalog.PETS.any { it.id == id } } + "pet_puffle").distinct(),
+            pet = obj.optString("pet", "pet_puffle").takeIf { id -> GameCatalog.PETS.any { it.id == id } } ?: "pet_puffle",
             maker = obj.optString("maker", ""),
             hasCustomSkin = obj.optBoolean("hasCustomSkin", false),
             madeSkinPattern = obj.optString("madeSkinPattern", ""),
@@ -484,6 +489,8 @@ class SaveRepository(private val context: Context) {
         obj.put("trails", JSONArray(data.trails))
         obj.put("skin", data.skin)
         obj.put("trail", data.trail)
+        obj.put("pets", JSONArray(data.pets))
+        obj.put("pet", data.pet)
         obj.put("maker", data.maker)
         obj.put("hasCustomSkin", data.hasCustomSkin)
         obj.put("madeSkinPattern", data.madeSkinPattern)

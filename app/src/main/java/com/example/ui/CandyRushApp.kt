@@ -314,6 +314,7 @@ fun CandyRushApp(
                 onClose = { viewModel.closeShop() },
                 onSelectTab = { viewModel.selectShopTab(it) },
                 onChooseSkinOrTrail = { isSkin, id -> viewModel.chooseSkinOrTrail(isSkin, id) },
+                onChoosePet = { id -> viewModel.choosePet(id) },
                 onPlayAsPuff = { viewModel.playAsPuff() },
                 onChooseCharSkin = { viewModel.chooseCharSkin(it) },
                 onCloseCharSkins = { viewModel.closeCharSkins() },

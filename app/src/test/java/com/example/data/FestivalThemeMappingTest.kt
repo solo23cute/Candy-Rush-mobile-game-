@@ -55,8 +55,8 @@ class FestivalThemeMappingTest {
                 "Violet Crystal Cavern",
                 "Carnival Pier",
                 "Celestial Guardian Temple",
-                "Golden Dragon Gate",
-                "Cotton Candy Carnival"
+                "Lantern Festival",
+                "Marigold Festival"
             ),
             actual
         )
