@@ -168,7 +168,8 @@ class ShopProgressionTest {
             ShopCategory.TRAIL to "sprinkle",
             ShopCategory.SKY to "sunset",
             ShopCategory.COIN to "heart",
-            ShopCategory.GEM to "diamond"
+            ShopCategory.GEM to "diamond",
+            ShopCategory.PET to "pet_bunny"
         )
         categories.forEach { (category, id) ->
             val start = SaveData(gems = 100)
@@ -188,6 +189,7 @@ class ShopProgressionTest {
                 ShopCategory.SKY -> assertEquals(id, equippedAgain.save.sky)
                 ShopCategory.COIN -> assertEquals(id, equippedAgain.save.coin)
                 ShopCategory.GEM -> assertEquals(id, equippedAgain.save.gem)
+                ShopCategory.PET -> assertEquals(id, equippedAgain.save.pet)
             }
         }
     }
