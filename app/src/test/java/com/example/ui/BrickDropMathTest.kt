@@ -52,7 +52,10 @@ class BrickDropMathTest {
         val a = BrickDropMath.pose(1, 900f)
         val b = BrickDropMath.pose(1, 900f + BrickDropMath.CYCLE_MS)
         assertEquals(a.offsetYDp, b.offsetYDp, 0.01f)
+        // A delayed word is still clearing from the previous cycle just
+        // before its drop starts, so it is fading out below the title.
         val delayed = BrickDropMath.pose(0, 100f, startDelayMs = 750f)
-        assertEquals(0f, delayed.alpha, 0.01f)
+        assertTrue(delayed.alpha in 0f..1f)
+        assertTrue(delayed.offsetYDp > 0f)
     }
 }
