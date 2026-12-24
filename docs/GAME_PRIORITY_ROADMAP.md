@@ -2,6 +2,12 @@
 
 This is the single master checklist for the Candy Rush project. It preserves the existing game and its working content while tracking every requested gameplay, level-design, progression, visual, stability, testing and release task. Work through the priorities in order, keep unfinished items visible, and do not mark a feature complete until it is implemented and verified.
 
+## Release planning
+
+- **January 17, 2027:** first target for a complete feature milestone and candidate build. If visual parity, route depth, compatibility, or stability are not release-ready, do not force a rushed launch.
+- **March 18, 2027:** official fallback/final release target, allowing time for art matching, real route gameplay, music/feel polish, and multi-version Android verification.
+- A date is not a quality gate. Release only when the acceptance checks below pass and the owner approves publication.
+
 ## Active execution order — all roadmap work is a priority
 
 The full roadmap below is approved as the active Candy Rush priority list. Nothing is being dropped; work is sequenced so foundational bugs are fixed before dependent features are expanded. Keep all sections active until their acceptance checks pass.
@@ -39,8 +45,8 @@ These three priorities apply to every relevant feature and remain active through
 ## 2. Build the full playable track and route system
 This is a major gameplay priority. These must be real track layouts and playable mechanics, not scenery-only effects.
 
-### 2.1 Five-lane movement and route choices
-- Keep at least five playable lanes and make steering and lane changes responsive.
+### 2.1 Seven-lane movement and route choices
+- Preserve the existing seven playable lane positions and make steering and lane changes responsive. Do not regress to a five-lane or three-lane layout.
 - Build genuine route splits where the track branches into different paths and rejoins or continues into different areas.
 - Let the player choose a path through readable junctions, with enough time and space to react.
 - Give alternate paths different hazards, candy formations, risk/reward, shortcuts and destinations.
@@ -107,7 +113,7 @@ Acceptance: every archetype is represented across the level cycle; no archetype 
 - Player world X remains the single coordinate consumed by obstacle/pickup collision checks, character rendering, terrain height sampling, and camera follow; no separate visual-only curve offset is applied.
 - Touch steering is interpreted as a small route-local lateral offset while on a branch. Tilt steering remains route-local, and normal steering is rebased at the branch exit to avoid a snap.
 - Unit coverage checks nearest-open-lane selection, blocked-lane exclusion, branch start/midpoint/end alignment, and bounded local steering.
-- Runtime fairness, touch feel, branch entry transitions, and collision alignment still require a real-device playtest. Emulator gameplay tests remain intentionally disabled per the device-testing plan.
+- Runtime fairness, touch feel, branch entry transitions, and collision alignment require Android runtime playtesting. The current validation plan includes emulator coverage for Android API 28, 35 and 36, plus owner testing on physical devices.
 
 ## 4. Expand themed gameplay, power-ups and special encounters
 - Finish and verify biome-themed power-ups and their actual gameplay effects, including Berry Bonus, Star Stomp, Marshmallow Float and Caramel Time.
@@ -129,6 +135,14 @@ Acceptance: every archetype is represented across the level cycle; no archetype 
 - Acceptance: trails and animations remain aligned and smooth across different track shapes and gameplay states.
 
 ## 6. Level-specific animation, movement, sound and music systems
+
+### Player feel and musical welcome — experience target
+- Make entering the game feel immediately joyful, energetic and welcoming: a short original musical intro, lively title/menu motion, candy sparkle/particle accents, responsive character greeting/idle animation and clear start feedback.
+- Keep the intro skippable and quick; never trap returning players in a long cinematic or delay access to gameplay.
+- Use an original upbeat, playful groove for the menu identity, then transition cleanly into each world's distinct musical palette. Aim for a fun, rhythm-forward feeling without copying an existing song or soundtrack.
+- Match reference artwork in the actual rendered environment: composition, silhouette, palette, material response, lighting direction, shadow softness, atmospheric depth, scale and decorative density. Treat each approved reference as a visual acceptance target, not a loose mood-board suggestion.
+- Capture real emulator screenshots from the same build being reviewed. Label concept/reference imagery separately; never present concept art as an in-game screenshot.
+- Acceptance: menu entry feels lively but fast, audio can be independently muted/adjusted, visual review screenshots match the installed build, and all effects preserve performance and readability.
 Make every level feel alive and give each stage its own movement style, environmental animation and audio identity. These are gameplay and presentation systems that must be integrated with the level theme and events, not just menu decoration.
 
 ### 6.1 Player movement and rolling animation library
@@ -224,14 +238,15 @@ Make every level feel alive and give each stage its own movement style, environm
 
 ## Current implementation status and next actions
 - Level-specific rolling/movement animations, animated environments, unique per-level music, sound effects and dynamic audio controls are now a dedicated roadmap priority; implementation and level-by-level verification remain outstanding.
-- Five-lane movement, branch-style lane patterns and collectible weaving have been added; genuine separate branch-road geometry and route transitions remain to be implemented and tested.
+- Seven-lane movement, branch-style lane patterns and collectible weaving are present; genuine separate branch-road geometry and route transitions remain to be implemented and tested.
 - Tunnel slide hazards, cave lane blockers/alternate pickup trails and bridge ramp/elevated pickup set pieces have been added to the engine; their runtime behavior and collision integration still need verification.
 - Obstacle spacing and candy reward collection have been adjusted; verify the full reward settlement and persistence flow.
 - Themed power-up code has been added; verify its build and gameplay behavior.
 - The expanded themed stage content has been added on the development branch; verify every stage and preserve all previous levels.
 - True curved/twisting track geometry, physical slopes, timed gaps, complete jump/landing behavior, moving platforms and fully traversable branch routes remain outstanding.
 - Trail rendering and movement polish remain on the roadmap and must be checked across the expanded track geometry.
-- The current development branch is `feature/lantern-marigold-levels`. Track commits and CI runs against the exact commit being tested.
+- Emulator screenshot/smoke-test coverage is being added for API 28, 35 and 36; do not call it passed until artifacts and test reports are verified.
+- Track commits and CI runs against the exact commit being tested.
 - Latest known gameplay expansion commit: `40a7360bd36af9966a7aa3b4ff30ec2f2012f90b` (tunnel slides, cave lane hazards, bridge launch ramps).
 - Do not mark any item complete solely because code was committed. Require successful tests/build and, for gameplay behavior, Android runtime verification.
 
