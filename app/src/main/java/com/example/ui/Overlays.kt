@@ -220,8 +220,9 @@ fun StartOverlay(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
-            // Retro brick-drop title: letters fall in like bricks, squash
-            // when they land, then hold still. RUSH drops in after CANDY.
+            // Retro brick-drop title: letters fall in like stacked bricks,
+            // squash when they land, then hold still. Both words drop
+            // together so the rows never fall through each other.
             CandyBrickDropText(
                 text = "CANDY",
                 fontSize = 42.sp,
@@ -232,8 +233,7 @@ fun StartOverlay(
                 text = "RUSH",
                 fontSize = 42.sp,
                 fillColors = listOf(Color(0xFFFFF27A), Color(0xFFFFB02E), Color(0xFFFF8A00)),
-                outlineColor = PixelPalette.Outline,
-                startDelayMs = 750f
+                outlineColor = PixelPalette.Outline
             )
 
             PixelPanel {

@@ -73,7 +73,7 @@ object BrickDropMath {
 
     /**
      * Pose of letter [index] at [timeMs] inside the cycle. [startDelayMs]
-     * shifts a whole word (so RUSH can drop in after CANDY).
+     * shifts a whole word's drop later if ever needed.
      */
     fun pose(index: Int, timeMs: Float, startDelayMs: Float = 0f): Pose {
         val t = ((timeMs - startDelayMs) % CYCLE_MS + CYCLE_MS) % CYCLE_MS
