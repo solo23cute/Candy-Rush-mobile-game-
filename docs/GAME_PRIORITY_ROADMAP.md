@@ -234,3 +234,10 @@ Make every level feel alive and give each stage its own movement style, environm
 - The current development branch is `feature/lantern-marigold-levels`. Track commits and CI runs against the exact commit being tested.
 - Latest known gameplay expansion commit: `40a7360bd36af9966a7aa3b4ff30ec2f2012f90b` (tunnel slides, cave lane hazards, bridge launch ramps).
 - Do not mark any item complete solely because code was committed. Require successful tests/build and, for gameplay behavior, Android runtime verification.
+
+
+## Design-picture and food/candy worlds (2026-12-24)
+
+- [x] 12 design-picture biome themes (Marigold/Lantern Festival, Ice Castle, Toy Workshop, Holiday Train, Storybook Sky, Bamboo, Desert Oasis, Autumn Maple, Pirate Cove, Snowy Hills, Neon City) as playable in-level designs with 24 stages.
+- [x] 12 food/candy biome themes (Pizza, Sushi, Taco, Popcorn Movie, Bubble Gum, Sour Candy, Rock Candy, Jellybean, Lollipop, Caramel, Pretzel, Honeycomb) as playable in-level designs with 24 stages.
+- [ ] Remaining roadmap: real curved/sloped track geometry, timed gaps, separate branch roads, moving platforms/elevated shortcuts, per-level music, device playtest, signed APK release.

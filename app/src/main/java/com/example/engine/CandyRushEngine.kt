@@ -85,6 +85,23 @@ internal fun designObstaclePool(style: Int): Array<ObstacleKind>? = when (style)
     else -> null
 }
 
+/** Each food-and-candy world (97-108) has its own hazard family. */
+internal fun foodObstaclePool(style: Int): Array<ObstacleKind>? = when (style) {
+    0 -> arrayOf(ObstacleKind.CITRUS, ObstacleKind.CARAMEL_CUBE, ObstacleKind.FENCE, ObstacleKind.BAR) // Pizza
+    1 -> arrayOf(ObstacleKind.SOUR_WORM, ObstacleKind.MARSHMALLOW, ObstacleKind.BAR, ObstacleKind.FENCE) // Sushi
+    2 -> arrayOf(ObstacleKind.CITRUS, ObstacleKind.FENCE, ObstacleKind.CARAMEL_CUBE, ObstacleKind.BAR) // Taco
+    3 -> arrayOf(ObstacleKind.MARSHMALLOW, ObstacleKind.DONUT, ObstacleKind.BAR, ObstacleKind.NEON_GATE) // Popcorn
+    4 -> arrayOf(ObstacleKind.CLOUD, ObstacleKind.MARSHMALLOW, ObstacleKind.LOLLIPOP, ObstacleKind.BAR) // Bubble Gum
+    5 -> arrayOf(ObstacleKind.SOUR_WORM, ObstacleKind.HARD_CANDY, ObstacleKind.JAWBREAKER, ObstacleKind.FENCE) // Sour
+    6 -> arrayOf(ObstacleKind.HARD_CANDY, ObstacleKind.JAWBREAKER, ObstacleKind.CARAMEL_CUBE, ObstacleKind.BAR) // Rock Candy
+    7 -> arrayOf(ObstacleKind.GUMMY_BEAR, ObstacleKind.DONUT, ObstacleKind.MACARON, ObstacleKind.LOLLIPOP) // Jellybean
+    8 -> arrayOf(ObstacleKind.LOLLIPOP, ObstacleKind.PEPPERMINT, ObstacleKind.MACARON, ObstacleKind.BAR) // Lollipop
+    9 -> arrayOf(ObstacleKind.CARAMEL_CUBE, ObstacleKind.CHOCOLATE, ObstacleKind.MARSHMALLOW, ObstacleKind.BAR) // Caramel
+    10 -> arrayOf(ObstacleKind.FENCE, ObstacleKind.CARAMEL_CUBE, ObstacleKind.BAR, ObstacleKind.HARD_CANDY) // Pretzel
+    11 -> arrayOf(ObstacleKind.MARSHMALLOW, ObstacleKind.GUMMY_BEAR, ObstacleKind.FENCE, ObstacleKind.LOLLIPOP) // Honeycomb
+    else -> null
+}
+
 /** Candies that reward a random power-up when crushed during candy crush. */
 val CRUSH_POWER_CANDIES = setOf(
     ObstacleKind.CARAMEL_CUBE, ObstacleKind.MARSHMALLOW, ObstacleKind.SOUR_WORM, ObstacleKind.HARD_CANDY
@@ -3625,7 +3642,7 @@ class CandyRushEngine(
 
         // Design-picture worlds (themes 85-96): scenery inside the playable level matches
         // Solo's design images, built from renderer-supported 3D props, not banner pictures.
-        if (lv.themeIndex in GameCatalog.DESIGN_THEME_FIRST until (GameCatalog.DESIGN_THEME_FIRST + GameCatalog.DESIGN_THEME_COUNT)) {
+        if (lv.themeIndex in GameCatalog.DESIGN_THEME_FIRST until (GameCatalog.FOOD_THEME_FIRST + GameCatalog.FOOD_THEME_COUNT)) {
             val designProps: List<SceneryKind> = when (lv.themeIndex) {
                 GameCatalog.MARIGOLD_FESTIVAL_THEME_INDEX -> listOf(SceneryKind.LANTERN_STRING, SceneryKind.CANDY_TREE, SceneryKind.FAIRY_LIGHTS, SceneryKind.CANDY_FENCE)
                 GameCatalog.LANTERN_FESTIVAL_THEME_INDEX -> listOf(SceneryKind.LANTERN_STRING, SceneryKind.FAIRY_LIGHTS, SceneryKind.TEMPLE_LANTERN, SceneryKind.CANDY_BUILDING)
@@ -3638,7 +3655,19 @@ class CandyRushEngine(
                 GameCatalog.AUTUMN_MAPLE_THEME_INDEX -> listOf(SceneryKind.AUTUMN_TREE, SceneryKind.PANCAKE_STACK, SceneryKind.CANDY_FENCE, SceneryKind.BLUEBERRY_BUSH)
                 GameCatalog.PIRATE_COVE_THEME_INDEX -> listOf(SceneryKind.PALM_TREE, SceneryKind.CORAL_ROCK, SceneryKind.SEA_ISLAND, SceneryKind.BEACH_UMBRELLA)
                 GameCatalog.SNOWY_HILLS_THEME_INDEX -> listOf(SceneryKind.SNOW_PINE, SceneryKind.SNOW_MOUND, SceneryKind.GINGER_COTTAGE, SceneryKind.GIANT_LOLLIPOP)
-                else -> listOf(SceneryKind.SKYSCRAPER, SceneryKind.NEON_CANE, SceneryKind.STREET_LAMP, SceneryKind.ARCADE_CABINET) // Neon City Night
+                GameCatalog.NEON_CITY_THEME_INDEX -> listOf(SceneryKind.SKYSCRAPER, SceneryKind.NEON_CANE, SceneryKind.STREET_LAMP, SceneryKind.ARCADE_CABINET)
+                97 -> listOf(SceneryKind.FAST_FOOD, SceneryKind.CANDY_BUILDING, SceneryKind.STREET_LAMP, SceneryKind.CANDY_FENCE) // Pizza Party
+                98 -> listOf(SceneryKind.BOBA_STALL, SceneryKind.LANTERN_STRING, SceneryKind.CORAL_ROCK, SceneryKind.CANDY_FENCE) // Sushi Roll
+                99 -> listOf(SceneryKind.CHURRO_CACTUS, SceneryKind.CARNIVAL_LIGHTS, SceneryKind.CANDY_BUILDING, SceneryKind.CANDY_FENCE) // Taco Fiesta
+                100 -> listOf(SceneryKind.ARCADE_CABINET, SceneryKind.FAIRY_LIGHTS, SceneryKind.CANDY_BUILDING, SceneryKind.GIANT_LOLLIPOP) // Popcorn Movie
+                101 -> listOf(SceneryKind.BALLOON, SceneryKind.COTTON_TREE, SceneryKind.SWIRL_PUFF, SceneryKind.CANDY_SWIRL_POST) // Bubble Gum
+                102 -> listOf(SceneryKind.GUMMY_TREE, SceneryKind.JELLO_HILL, SceneryKind.JUNGLE_MUSHROOM, SceneryKind.CANDY_FENCE) // Sour Candy
+                103 -> listOf(SceneryKind.CRYSTAL_CLUSTER, SceneryKind.CRYSTAL_CAVE_WALL, SceneryKind.FROST_CRYSTAL_CLUSTER, SceneryKind.GIANT_LOLLIPOP) // Rock Candy
+                104 -> listOf(SceneryKind.JELLY_BEAN_ROW, SceneryKind.GUMMY_BEAR_STATUE, SceneryKind.WATERFALL, SceneryKind.GUMMY_TREE) // Jellybean
+                105 -> listOf(SceneryKind.GIANT_LOLLIPOP, SceneryKind.LOLLIPOP_TREE, SceneryKind.CANDY_SWIRL_POST, SceneryKind.LOLLIPOP_DECOR) // Lollipop
+                106 -> listOf(SceneryKind.WATERFALL, SceneryKind.GRAHAM_ROCK, SceneryKind.CANDY_TREE, SceneryKind.CANDY_FENCE) // Caramel
+                107 -> listOf(SceneryKind.WAFFLE_FENCE, SceneryKind.GRAHAM_ROCK, SceneryKind.CANDY_FENCE, SceneryKind.CANDY_TREE) // Pretzel
+                else -> listOf(SceneryKind.CANDY_TREE, SceneryKind.GUMMY_BEAR_STATUE, SceneryKind.FAIRY_LIGHTS, SceneryKind.CANDY_FENCE) // Honeycomb Hive
             }
             for (s in intArrayOf(-1, 1)) {
                 seg.scenery.add(SceneryObj(designProps[0], s * rand(17f, 21f), if (designProps[0] == SceneryKind.LANTERN_STRING || designProps[0] == SceneryKind.CLOUD_ISLAND) 4f else 0f, rand(-8f, 8f), rand(1.0f, 1.35f), variant = Random.nextInt(4), side = s))
@@ -4459,6 +4488,8 @@ class CandyRushEngine(
         val expansionPool = expansionObstaclePool(expansionStyle)
         val designStyle = GameCatalog.designStyle(save.currentLevel().index)
         val designPool = designObstaclePool(designStyle)
+        val foodStyle = GameCatalog.foodStyle(save.currentLevel().index)
+        val foodPool = foodObstaclePool(foodStyle)
         val weatherPool = when (weatherType) {
             CandyWeather.RAIN -> arrayOf(ObstacleKind.CLOUD, ObstacleKind.FENCE, ObstacleKind.SOUR_WORM, ObstacleKind.BAR)
             CandyWeather.SNOW -> arrayOf(ObstacleKind.MARSHMALLOW, ObstacleKind.PEPPERMINT, ObstacleKind.FENCE, ObstacleKind.CLOUD)
@@ -4473,6 +4504,7 @@ class CandyRushEngine(
             kingdomPool != null -> kingdomPool
             expansionPool != null -> expansionPool
             designPool != null -> designPool
+            foodPool != null -> foodPool
             christmasStyle == 0 -> arrayOf(ObstacleKind.PEPPERMINT, ObstacleKind.LOLLIPOP, ObstacleKind.FENCE, ObstacleKind.MARSHMALLOW, ObstacleKind.BAR)
             christmasStyle == 1 -> arrayOf(ObstacleKind.BAR, ObstacleKind.FENCE, ObstacleKind.PEPPERMINT, ObstacleKind.CARAMEL_CUBE, ObstacleKind.NEON_GATE)
             christmasStyle == 2 -> arrayOf(ObstacleKind.CARAMEL_CUBE, ObstacleKind.JAWBREAKER, ObstacleKind.BAR, ObstacleKind.DONUT, ObstacleKind.HARD_CANDY)
@@ -4496,6 +4528,7 @@ class CandyRushEngine(
         // Bonus stages use four distinct obstacle-density tiers without changing the
         // baseline count expression consumed by the spawn-safety simulation.
         val difficultyTier = when {
+            foodStyle >= 0 -> (foodStyle / 4).coerceAtMost(3)
             designStyle >= 0 -> (designStyle / 4).coerceAtMost(3)
             expansionStyle >= 0 -> (expansionStyle / 5).coerceAtMost(3)
             christmasStyle >= 0 -> christmasStyle
@@ -4503,7 +4536,7 @@ class CandyRushEngine(
             else -> Math.floorMod(save.currentLevel().index - GameCatalog.BONUS_LEVEL_FIRST_INDEX, 4)
         }
         val obstacleCount = when {
-            bonusStyle < 0 && halloweenStyle < 0 && christmasStyle < 0 && expansionStyle < 0 && designStyle < 0 -> count
+            bonusStyle < 0 && halloweenStyle < 0 && christmasStyle < 0 && expansionStyle < 0 && designStyle < 0 && foodStyle < 0 -> count
             difficultyTier == 0 -> 1
             difficultyTier == 1 -> count.coerceAtMost(2)
             difficultyTier == 2 -> (count + 1).coerceAtMost(3)

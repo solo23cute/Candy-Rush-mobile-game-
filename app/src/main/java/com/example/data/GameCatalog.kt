@@ -1290,6 +1290,102 @@ object GameCatalog {
             sponge = 0xFF3D3470.toInt(), spongeLight = 0xFF574C96.toInt(), spongeDark = 0xFF26204A.toInt(),
             skyTint = 0xFF3A3270.toInt(), rail = 0xFF3BF4FF.toInt(), hurdle = 0xFFFF4DD8.toInt(),
             grav = 1.0f, jump = 1.06f
+        ),
+        BiomeTheme(
+            name = "Pizza Party",
+            fogColor = 0xFFFFE3C2.toInt(), waterColor = 0xFFE84A3A.toInt(), grassBase = 0xFFF5C48A.toInt(),
+            stripeColor = 0x33C44A2A, sprinkles = listOf(0xFFFFD166.toInt(), 0xFFE84A3A.toInt(), 0xFF6EF5A8.toInt(), 0xFFFFF3C4.toInt()),
+            sponge = 0xFFC47A3A.toInt(), spongeLight = 0xFFDE9C54.toInt(), spongeDark = 0xFF8A5224.toInt(),
+            skyTint = 0xFFFFF0D6.toInt(), rail = 0xFFFFD166.toInt(), hurdle = 0xFFE84A3A.toInt(),
+            grav = 1.0f, jump = 1.04f
+        ),
+        BiomeTheme(
+            name = "Sushi Roll",
+            fogColor = 0xFFDFF5F0.toInt(), waterColor = 0xFF2EC4A8.toInt(), grassBase = 0xFFBDE8DC.toInt(),
+            stripeColor = 0x331A8A7A, sprinkles = listOf(0xFFFFFFFF.toInt(), 0xFFFF8FA8.toInt(), 0xFF2EC4A8.toInt(), 0xFFFFD166.toInt()),
+            sponge = 0xFF3A6B5E.toInt(), spongeLight = 0xFF548A7A.toInt(), spongeDark = 0xFF26473E.toInt(),
+            skyTint = 0xFFEAFBF5.toInt(), rail = 0xFFFF8FA8.toInt(), hurdle = 0xFF1A8A7A.toInt(),
+            grav = 0.98f, jump = 1.06f
+        ),
+        BiomeTheme(
+            name = "Taco Fiesta",
+            fogColor = 0xFFFFE8C2.toInt(), waterColor = 0xFFE86A1A.toInt(), grassBase = 0xFFF5D9A0.toInt(),
+            stripeColor = 0x33B85C1A, sprinkles = listOf(0xFFFFD166.toInt(), 0xFFE86A1A.toInt(), 0xFF6EF5A8.toInt(), 0xFFFF4D8D.toInt()),
+            sponge = 0xFFB87A3A.toInt(), spongeLight = 0xFFD49C54.toInt(), spongeDark = 0xFF7A5224.toInt(),
+            skyTint = 0xFFFFF3D6.toInt(), rail = 0xFFFFD166.toInt(), hurdle = 0xFFE84A3A.toInt(),
+            grav = 1.01f, jump = 1.04f
+        ),
+        BiomeTheme(
+            name = "Popcorn Movie Night",
+            fogColor = 0xFF241A3F.toInt(), waterColor = 0xFFFFD166.toInt(), grassBase = 0xFF3D3066.toInt(),
+            stripeColor = 0x33FFD166, sprinkles = listOf(0xFFFFD166.toInt(), 0xFFFF6B6B.toInt(), 0xFFFFFFFF.toInt(), 0xFF7AF0FF.toInt()),
+            sponge = 0xFF5C4A8A.toInt(), spongeLight = 0xFF7E68A8.toInt(), spongeDark = 0xFF3D3066.toInt(),
+            skyTint = 0xFF4A3D7A.toInt(), rail = 0xFFFFD166.toInt(), hurdle = 0xFFFF6B6B.toInt(),
+            grav = 0.96f, jump = 1.08f
+        ),
+        BiomeTheme(
+            name = "Bubble Gum Pop",
+            fogColor = 0xFFFFD6F0.toInt(), waterColor = 0xFFFF6FC4.toInt(), grassBase = 0xFFFFB8E2.toInt(),
+            stripeColor = 0x33FF4DA8, sprinkles = listOf(0xFFFFFFFF.toInt(), 0xFFFF9AD5.toInt(), 0xFF7AF0FF.toInt(), 0xFFFFD166.toInt()),
+            sponge = 0xFFE88AB8.toInt(), spongeLight = 0xFFF5A8CC.toInt(), spongeDark = 0xFFC45F92.toInt(),
+            skyTint = 0xFFFFE8F7.toInt(), rail = 0xFFFF4DA8.toInt(), hurdle = 0xFF7A4DFF.toInt(),
+            grav = 0.9f, jump = 1.12f
+        ),
+        BiomeTheme(
+            name = "Sour Candy Splash",
+            fogColor = 0xFFE8FFD6.toInt(), waterColor = 0xFF8FE83A.toInt(), grassBase = 0xFFCFF5A8.toInt(),
+            stripeColor = 0x335CB81A, sprinkles = listOf(0xFFD8FF6B.toInt(), 0xFFFFD166.toInt(), 0xFFFF6FC4.toInt(), 0xFF7AF0FF.toInt()),
+            sponge = 0xFF7AB84A.toInt(), spongeLight = 0xFF9CD46B.toInt(), spongeDark = 0xFF527A30.toInt(),
+            skyTint = 0xFFF2FFE0.toInt(), rail = 0xFFD8FF6B.toInt(), hurdle = 0xFFFF4DA8.toInt(),
+            grav = 0.97f, jump = 1.09f
+        ),
+        BiomeTheme(
+            name = "Rock Candy Crystal",
+            fogColor = 0xFFE2D6FF.toInt(), waterColor = 0xFF9A6BFF.toInt(), grassBase = 0xFFC4B0F5.toInt(),
+            stripeColor = 0x337A4DFF, sprinkles = listOf(0xFFFFFFFF.toInt(), 0xFFB89AFF.toInt(), 0xFF7AF0FF.toInt(), 0xFFFF9AD5.toInt()),
+            sponge = 0xFF7A5AB8.toInt(), spongeLight = 0xFF9C7ED4.toInt(), spongeDark = 0xFF523D7A.toInt(),
+            skyTint = 0xFFEFE8FF.toInt(), rail = 0xFF7AF0FF.toInt(), hurdle = 0xFF9A6BFF.toInt(),
+            grav = 0.92f, jump = 1.1f
+        ),
+        BiomeTheme(
+            name = "Jellybean Falls",
+            fogColor = 0xFFFFE8F2.toInt(), waterColor = 0xFFFF8FA8.toInt(), grassBase = 0xFFFFD1E0.toInt(),
+            stripeColor = 0x33E85C8A, sprinkles = listOf(0xFFFF6B6B.toInt(), 0xFFFFD166.toInt(), 0xFF6EF5A8.toInt(), 0xFF7AF0FF.toInt()),
+            sponge = 0xFFC47A92.toInt(), spongeLight = 0xFFDE9CB0.toInt(), spongeDark = 0xFF8A5266.toInt(),
+            skyTint = 0xFFFFF0F5.toInt(), rail = 0xFFFFD166.toInt(), hurdle = 0xFFE85C8A.toInt(),
+            grav = 0.95f, jump = 1.08f
+        ),
+        BiomeTheme(
+            name = "Lollipop Lane",
+            fogColor = 0xFFFFF0E2.toInt(), waterColor = 0xFFFF7A9C.toInt(), grassBase = 0xFFFFD9C2.toInt(),
+            stripeColor = 0x33E85C7A, sprinkles = listOf(0xFFFF6B9C.toInt(), 0xFFFFD166.toInt(), 0xFF7AF0FF.toInt(), 0xFFFFFFFF.toInt()),
+            sponge = 0xFFD98A6B.toInt(), spongeLight = 0xFFEDAB8A.toInt(), spongeDark = 0xFFA85F42.toInt(),
+            skyTint = 0xFFFFF7EC.toInt(), rail = 0xFFFF6B9C.toInt(), hurdle = 0xFF7A4DFF.toInt(),
+            grav = 0.97f, jump = 1.07f
+        ),
+        BiomeTheme(
+            name = "Caramel River",
+            fogColor = 0xFFF5E0C2.toInt(), waterColor = 0xFFC47A2A.toInt(), grassBase = 0xFFE8CCA0.toInt(),
+            stripeColor = 0x339C5C1A, sprinkles = listOf(0xFFFFD166.toInt(), 0xFFFFF3C4.toInt(), 0xFFE89C4A.toInt(), 0xFFFFFFFF.toInt()),
+            sponge = 0xFF9C6630.toInt(), spongeLight = 0xFFBC8648.toInt(), spongeDark = 0xFF6B4420.toInt(),
+            skyTint = 0xFFFAECD6.toInt(), rail = 0xFFFFD166.toInt(), hurdle = 0xFFB85C1A.toInt(),
+            grav = 0.99f, jump = 1.05f
+        ),
+        BiomeTheme(
+            name = "Pretzel Twist",
+            fogColor = 0xFFF2E2CC.toInt(), waterColor = 0xFFA86B3A.toInt(), grassBase = 0xFFE2CCA8.toInt(),
+            stripeColor = 0x337A4A24, sprinkles = listOf(0xFFFFD166.toInt(), 0xFFFFF3C4.toInt(), 0xFFC47A3A.toInt(), 0xFFFFFFFF.toInt()),
+            sponge = 0xFF8A5A30.toInt(), spongeLight = 0xFFA87A48.toInt(), spongeDark = 0xFF5F3D20.toInt(),
+            skyTint = 0xFFF9EEDC.toInt(), rail = 0xFFFFD166.toInt(), hurdle = 0xFF7A4A24.toInt(),
+            grav = 1.0f, jump = 1.05f
+        ),
+        BiomeTheme(
+            name = "Honeycomb Hive",
+            fogColor = 0xFFFFF3C2.toInt(), waterColor = 0xFFF5B81A.toInt(), grassBase = 0xFFFFE89C.toInt(),
+            stripeColor = 0x33D99C0A, sprinkles = listOf(0xFFFFD166.toInt(), 0xFFFFFFFF.toInt(), 0xFFE8A03A.toInt(), 0xFF8FE8A8.toInt()),
+            sponge = 0xFFC49C3A.toInt(), spongeLight = 0xFFDEBC5C.toInt(), spongeDark = 0xFF8A6B24.toInt(),
+            skyTint = 0xFFFFFAE0.toInt(), rail = 0xFFF5B81A.toInt(), hurdle = 0xFFB87A1A.toInt(),
+            grav = 0.96f, jump = 1.08f
         )
     )
 
@@ -1383,7 +1479,7 @@ object GameCatalog {
     const val NEW_SETS3_THEME_FIRST = 76
 
     /** True for the picture levels: Ice Cream, Boba, Marshmallow, Crystal Cave, Gingerbread Aurora, Neon Candy Arcade, Gummy Jungle, Churro Canyon, Pancake Hills, Cotton Candy Carnival, Candy Cove Boardwalk, Donut Factory, Patisserie City, Frost Crystal Grotto, Cloud Kingdom, Glowing Mushroom Grove, Rainbow Crystal Falls, Starlight Dreamland and Celestial Guardian Temple. */
-    fun isPictureTheme(index: Int): Boolean = index in ICE_CREAM_THEME_INDEX..CELESTIAL_TEMPLE_THEME_INDEX || index in NEW_SETS_THEME_FIRST..80 || index in GRAVEYARD_THEME_INDEX..CRYSTAL_CRYPT_THEME_INDEX || index in DESIGN_THEME_FIRST until (DESIGN_THEME_FIRST + DESIGN_THEME_COUNT)
+    fun isPictureTheme(index: Int): Boolean = index in ICE_CREAM_THEME_INDEX..CELESTIAL_TEMPLE_THEME_INDEX || index in NEW_SETS_THEME_FIRST..80 || index in GRAVEYARD_THEME_INDEX..CRYSTAL_CRYPT_THEME_INDEX || index in DESIGN_THEME_FIRST until (DESIGN_THEME_FIRST + DESIGN_THEME_COUNT) || index in FOOD_THEME_FIRST until (FOOD_THEME_FIRST + FOOD_THEME_COUNT)
 
     /** True for the fixed-night picture levels. */
     fun isFixedNightTheme(index: Int): Boolean =
@@ -1397,7 +1493,7 @@ object GameCatalog {
             index in GRAVEYARD_THEME_INDEX..CRYSTAL_CRYPT_THEME_INDEX ||
             index == MARIGOLD_FESTIVAL_THEME_INDEX || index == LANTERN_FESTIVAL_THEME_INDEX ||
             index == HOLIDAY_TRAIN_THEME_INDEX || index == STORYBOOK_SKY_THEME_INDEX ||
-            index == NEON_CITY_THEME_INDEX
+            index == NEON_CITY_THEME_INDEX || index == FOOD_THEME_FIRST + 3
 
     /** Theme index of the Candy Critter Kingdom city level. */
     const val CRITTER_KINGDOM_THEME_INDEX = 33
@@ -1626,6 +1722,22 @@ object GameCatalog {
 
     fun designStyle(levelIndex: Int): Int =
         if (isDesignLevel(levelIndex)) (levelIndex - DESIGN_FIRST_INDEX) / 2 else -1
+
+    /** Food-and-candy worlds (themes 97-108), appended after the design-picture stages. */
+    const val FOOD_THEME_FIRST = 97
+    const val FOOD_THEME_COUNT = 12
+    const val FOOD_FIRST_INDEX = DESIGN_FIRST_INDEX + DESIGN_LEVEL_COUNT
+    const val FOOD_LEVEL_COUNT = 24
+    private val FOOD_THEME_INDICES = intArrayOf(
+        97, 97, 98, 98, 99, 99, 100, 100, 101, 101, 102, 102,
+        103, 103, 104, 104, 105, 105, 106, 106, 107, 107, 108, 108
+    )
+
+    fun isFoodLevel(levelIndex: Int): Boolean =
+        levelIndex in FOOD_FIRST_INDEX until (FOOD_FIRST_INDEX + FOOD_LEVEL_COUNT)
+
+    fun foodStyle(levelIndex: Int): Int =
+        if (isFoodLevel(levelIndex)) (levelIndex - FOOD_FIRST_INDEX) / 2 else -1
 
     private val WEATHER_LEVEL_TYPES = arrayOf(
         CandyWeather.RAIN, CandyWeather.SNOW, CandyWeather.THUNDER,
@@ -1867,7 +1979,8 @@ object GameCatalog {
         "Pistachio Palace Gardens",
         "Cotton Candy Comet Trail",
         "Grand Sugar Prism Finale",
-        "Marigold Festival Street", "Marigold Petal Parade", "Lantern Festival Street", "Lantern Sky Celebration", "Ice Castle Christmas", "Ice Castle Crystal Halls", "Santa Toy Workshop Dash", "Toy Workshop Wonderland", "Holiday Train Station", "Christmas Train Ride", "Storybook Sky Library", "Floating Book Islands", "Bamboo Forest Path", "Bamboo Lantern Grove", "Desert Oasis Run", "Golden Dune Treasure", "Autumn Maple Forest", "Maple Leaf Bridge", "Pirate Cove Treasure", "Pirate Ship Boardwalk", "Snowy Hills Sleigh Run", "Snowy Hill Village", "Neon City Night Drive", "Neon Rooftop Rush"
+        "Marigold Festival Street", "Marigold Petal Parade", "Lantern Festival Street", "Lantern Sky Celebration", "Ice Castle Christmas", "Ice Castle Crystal Halls", "Santa Toy Workshop Dash", "Toy Workshop Wonderland", "Holiday Train Station", "Christmas Train Ride", "Storybook Sky Library", "Floating Book Islands", "Bamboo Forest Path", "Bamboo Lantern Grove", "Desert Oasis Run", "Golden Dune Treasure", "Autumn Maple Forest", "Maple Leaf Bridge", "Pirate Cove Treasure", "Pirate Ship Boardwalk", "Snowy Hills Sleigh Run", "Snowy Hill Village", "Neon City Night Drive", "Neon Rooftop Rush",
+        "Pizza Party Slice Run", "Cheesy Pizza Speedway", "Sushi Roll River", "Wasabi Wave Dash", "Taco Fiesta Street", "Crunchy Taco Canyon", "Popcorn Movie Night", "Buttery Popcorn Premiere", "Bubble Gum Pop Park", "Bubblegum Balloon Ride", "Sour Candy Splash", "Sour Gummy Waterfall", "Rock Candy Crystal Cave", "Crystal Sugar Spires", "Jellybean Falls", "Jellybean Rainbow Rapids", "Lollipop Lane Parade", "Swirl Lollipop Speedway", "Caramel River Cruise", "Golden Caramel Falls", "Pretzel Twist Trail", "Salted Pretzel Loop", "Honeycomb Hive Hop", "Golden Honeycomb Garden"
     )
 
     private val LEVEL_TINTS = listOf(
@@ -1896,6 +2009,7 @@ object GameCatalog {
             themeIndex = when {
                 i in KINGDOM_FIRST_INDEX until (KINGDOM_FIRST_INDEX + KINGDOM_LEVEL_COUNT) ->
                     LEVEL_THEMES[((i - KINGDOM_FIRST_INDEX) / 4) % LEVEL_THEMES.size]
+                i >= FOOD_FIRST_INDEX -> FOOD_THEME_INDICES[i - FOOD_FIRST_INDEX]
                 i >= DESIGN_FIRST_INDEX -> DESIGN_THEME_INDICES[i - DESIGN_FIRST_INDEX]
                 i >= EXPANSION_FIRST_INDEX -> EXPANSION_THEME_INDICES[i - EXPANSION_FIRST_INDEX]
                 i >= WEATHER_LEVEL_FIRST_INDEX && i < EXPANSION_FIRST_INDEX -> intArrayOf(63, 66, 75, 64, 62, 80)[i - WEATHER_LEVEL_FIRST_INDEX]

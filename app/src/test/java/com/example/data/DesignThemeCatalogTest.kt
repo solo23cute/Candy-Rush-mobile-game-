@@ -7,11 +7,11 @@ import org.junit.Test
 class DesignThemeCatalogTest {
     @Test
     fun designPictureWorldsArePlayableThemesWithTwoStagesEach() {
-        assertEquals(97, GameCatalog.THEMES.size)
-        assertEquals(671, GameCatalog.LEVELS.size)
+        assertEquals(109, GameCatalog.THEMES.size)
+        assertEquals(695, GameCatalog.LEVELS.size)
         assertEquals(647, GameCatalog.DESIGN_FIRST_INDEX)
         assertEquals(24, GameCatalog.DESIGN_LEVEL_COUNT)
-        val design = GameCatalog.LEVELS.drop(GameCatalog.DESIGN_FIRST_INDEX)
+        val design = GameCatalog.LEVELS.drop(GameCatalog.DESIGN_FIRST_INDEX).take(GameCatalog.DESIGN_LEVEL_COUNT)
         assertEquals(24, design.size)
         assertEquals(12, design.map { it.themeIndex }.distinct().size)
         design.forEachIndexed { offset, level ->
@@ -45,5 +45,32 @@ class DesignThemeCatalogTest {
         assertEquals("Storybook Sky Library", themeOf("Fairy Tale Storybook"))
         assertEquals("Neon City Night", themeOf("Neon Arcade City"))
         assertEquals("Desert Oasis", themeOf("Desert Treasure Run"))
+    }
+}
+
+class FoodThemeCatalogTest {
+    @Test
+    fun foodCandyWorldsArePlayableThemesWithTwoStagesEach() {
+        assertEquals(671, GameCatalog.FOOD_FIRST_INDEX)
+        assertEquals(24, GameCatalog.FOOD_LEVEL_COUNT)
+        val food = GameCatalog.LEVELS.drop(GameCatalog.FOOD_FIRST_INDEX)
+        assertEquals(24, food.size)
+        assertEquals(12, food.map { it.themeIndex }.distinct().size)
+        food.forEachIndexed { offset, level ->
+            assertEquals(671 + offset, level.index)
+            assertTrue(GameCatalog.isFoodLevel(level.index))
+            assertTrue(GameCatalog.isPictureTheme(level.themeIndex))
+            assertEquals(offset / 2, GameCatalog.foodStyle(level.index))
+        }
+        assertEquals(
+            listOf(
+                "Pizza Party", "Sushi Roll", "Taco Fiesta", "Popcorn Movie Night",
+                "Bubble Gum Pop", "Sour Candy Splash", "Rock Candy Crystal",
+                "Jellybean Falls", "Lollipop Lane", "Caramel River", "Pretzel Twist",
+                "Honeycomb Hive"
+            ),
+            food.filterIndexed { i, _ -> i % 2 == 0 }.map { GameCatalog.THEMES[it.themeIndex].name }
+        )
+        assertEquals("Golden Honeycomb Garden", GameCatalog.LEVELS.last().name)
     }
 }
