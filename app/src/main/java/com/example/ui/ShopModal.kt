@@ -44,10 +44,14 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -881,41 +885,69 @@ private fun PetsGrid(
     uiState: CandyUiState,
     onChoosePet: (String) -> Unit
 ) {
-    LazyVerticalGrid(
-        columns = GridCells.Fixed(3),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        contentPadding = PaddingValues(bottom = 8.dp)
-    ) {
-        items(GameCatalog.PETS, key = { it.id }) { pet ->
-            val equipped = uiState.save.pet == pet.id
-            val owned = pet.id in uiState.save.pets
-            ShopItemCard(
-                name = pet.name,
-                stateText = when {
-                    equipped -> pet.abilityLabel
-                    owned || pet.price == 0 -> "Equip · ${pet.abilityLabel}"
-                    else -> "${pet.price} ◆ · ${pet.abilityLabel}"
-                },
-                equipped = equipped,
-                art = {
-                    Box(
-                        modifier = Modifier
-                            .size(52.dp)
-                            .clip(RoundedCornerShape(26.dp))
-                            .background(opaqueColor(pet.color)),
-                        contentAlignment = Alignment.Center
-                    ) {
+    var query by remember { mutableStateOf("") }
+    var tier by remember { mutableStateOf("All") }
+    val tiers = listOf("All", "Native") + GameCatalog.PETS.map { it.bookTier }
+        .filter { it.isNotEmpty() }.distinct()
+    val pets = GameCatalog.PETS.filter { pet ->
+        (tier == "All" || (tier == "Native" && pet.bookTier.isEmpty()) || pet.bookTier == tier) &&
+            (query.isBlank() || "${pet.name} ${pet.bookFamily} ${pet.bookTier}"
+                .contains(query, ignoreCase = true))
+    }
+    Column {
+        OutlinedTextField(
+            value = query,
+            onValueChange = { query = it },
+            label = { Text("Search ${GameCatalog.PETS.size} pets") },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth()
+        )
+        Row(
+            modifier = Modifier.horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            tiers.forEach { name ->
+                ShopTabPill(name, tier == name, Modifier) { tier = name }
+            }
+        }
+        Text("${pets.size} pets", fontSize = 12.sp)
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(3),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            contentPadding = PaddingValues(bottom = 8.dp),
+            modifier = Modifier.weight(1f)
+        ) {
+            items(pets, key = { it.id }) { pet ->
+                val equipped = uiState.save.pet == pet.id
+                val owned = pet.id in uiState.save.pets
+                ShopItemCard(
+                    name = pet.name,
+                    stateText = when {
+                        equipped -> pet.abilityLabel
+                        owned || pet.price == 0 -> "Equip · ${pet.abilityLabel}"
+                        else -> "${pet.price} ◆ · ${pet.abilityLabel}"
+                    },
+                    equipped = equipped,
+                    art = {
                         Box(
                             modifier = Modifier
-                                .size(22.dp)
-                                .clip(RoundedCornerShape(11.dp))
-                                .background(opaqueColor(pet.accent))
-                        )
-                    }
-                },
-                onClick = { onChoosePet(pet.id) }
-            )
+                                .size(52.dp)
+                                .clip(RoundedCornerShape(26.dp))
+                                .background(opaqueColor(pet.color)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(22.dp)
+                                    .clip(RoundedCornerShape(11.dp))
+                                    .background(opaqueColor(pet.accent))
+                            )
+                        }
+                    },
+                    onClick = { onChoosePet(pet.id) }
+                )
+            }
         }
     }
 }
