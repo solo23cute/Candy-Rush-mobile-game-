@@ -967,6 +967,10 @@ class CandyRushEngine(
     var petY = 0.6f
     var petZ = 2.5f
     val activePet get() = GameCatalog.petById(save.pet)
+    /** Spin-dash roll pose for the pet companion (visual only). */
+    private val petSpin = PetSpinDashState()
+    var petSpinPose: PetSpinPose = PetSpinPose.IDLE
+        private set
     var ballVy = 0f
     var ballAir = false
     var ballSlam = false
@@ -1237,6 +1241,7 @@ class CandyRushEngine(
         speed = PhysicsConfig.BASE_SPEED
         sugarRailTimer = 0f
         boost = 0f
+        petSpin.reset(); petSpinPose = PetSpinPose.IDLE
         ballX = 0f; ballY = PhysicsConfig.BALL_R; ballZ = 0f
         ballVy = 0f; ballAir = false; ballSlam = false
         clearBranchRouteState()
@@ -1264,6 +1269,7 @@ class CandyRushEngine(
         activeForwardSpeed = startSpeed
         sugarRailTimer = 0f
         boost = 0f
+        petSpin.reset(); petSpinPose = PetSpinPose.IDLE
         boostMeter = 0f
         multiplier = 1
         multiplierCandies = 0
@@ -1548,7 +1554,8 @@ class CandyRushEngine(
         val pet = activePet
         petX = damp(petX, ballX + pet.followSide * 2.2f, 3.2f, dt)
         petZ = damp(petZ, ballZ + 2.5f, 3.2f, dt)
-        petY = PhysicsConfig.groundY(petX) + pet.scale + abs(sin(runT * pet.bobSpeed)) * 0.45f
+        petY = PhysicsConfig.groundY(petX) + pet.scale * petSpinPose.scaleY +
+            abs(sin(runT * pet.bobSpeed)) * 0.45f * (1f - petSpinPose.curl * 0.9f)
         if (!ballAir) ballY = PhysicsConfig.groundY(ballX) + PhysicsConfig.BALL_R
 
         slamCooldown = max(0f, slamCooldown - dt)
@@ -1643,6 +1650,16 @@ class CandyRushEngine(
             rolloSpin -= (spinSpeed * dt * mul) / PhysicsConfig.BALL_R
         }
         heroRotX = rolloSpin
+        // Pet curls up and spin-dashes alongside: roll rate follows the
+        // runner's speed, faster while boosting or sliding/dashing.
+        petSpinPose = petSpin.update(
+            dt = dt,
+            speed = activeForwardSpeed,
+            baseSpeed = PhysicsConfig.BASE_SPEED,
+            radius = activePet.scale,
+            boosting = boost > 0f || isPowerUpActive(PowerUpKind.SUGAR_RUSH),
+            sliding = duckTimer > 0f || ballSlam
+        )
         heroRotZ = -dx / PhysicsConfig.BALL_R
         val steeringPose = heroSteeringPose(dx, dt)
         heroRotY = damp(heroRotY, steeringPose.bodyYaw, 7f, dt)

@@ -7383,88 +7383,154 @@ class CandyRushGLRenderer(
         mSphere.bindAndDraw()
     }
 
-    /** Pet companion: a small distinct 3D buddy following beside the runner. */
+    /**
+     * Pet companion: a small distinct 3D buddy following beside the runner.
+     * While running it curls up and spin-dashes (original rolling pose from
+     * [PetSpinDashState]): every body part orbits the pet center about the
+     * forward axis, with squash/stretch and speed-line trail behind it.
+     * Gameplay and the pet's follow position are unchanged.
+     */
     private fun drawPet() {
         val pet = engine.activePet
         val x = engine.petX; val y = engine.petY; val z = engine.petZ
         val s = pet.scale
-        val squash = 1f + kotlin.math.sin(engine.t * pet.bobSpeed * 2f) * 0.06f
-        // Shadow
+        val pose = engine.petSpinPose
+        // Idle bob squash fades out as the spin-dash squash takes over.
+        val squash = 1f + kotlin.math.sin(engine.t * pet.bobSpeed * 2f) * 0.06f * (1f - pose.curl)
+
+        // Draw one body part from its pet-local offset, rolled about the
+        // center. Offsets and part sizes take the pose squash/stretch, and
+        // the part itself rotates with the roll.
+        fun part(
+            mesh: GpuMesh, dx: Float, dy: Float, dz: Float,
+            sx: Float, sy: Float, sz: Float, colorHex: Int,
+            alpha: Float = 1f, unlit: Boolean = false,
+            rxExtra: Float = 0f, ry: Float = 0f
+        ) {
+            val localY = dy * pose.scaleY
+            val localZ = dz * pose.scaleZ
+            drawMesh(
+                mesh,
+                tx = x + dx * pose.scaleX,
+                ty = y + PetSpinDashMath.rotateOffsetY(localY, localZ, pose.angleRad),
+                tz = z + PetSpinDashMath.rotateOffsetZ(localY, localZ, pose.angleRad),
+                rx = pose.angleDeg + rxExtra, ry = ry,
+                sx = sx * pose.scaleX, sy = sy * pose.scaleY, sz = sz * pose.scaleZ,
+                colorHex = colorHex, alpha = alpha, unlit = unlit
+            )
+        }
+        fun glow(dx: Float, dy: Float, dz: Float, scale: Float, colorHex: Int, alpha: Float) {
+            val localY = dy * pose.scaleY
+            val localZ = dz * pose.scaleZ
+            drawGlow(
+                mSphere,
+                x + dx * pose.scaleX,
+                y + PetSpinDashMath.rotateOffsetY(localY, localZ, pose.angleRad),
+                z + PetSpinDashMath.rotateOffsetZ(localY, localZ, pose.angleRad),
+                s * scale, s * scale, s * scale, colorHex, alpha
+            )
+        }
+
+        // Shadow (stretches a little along the road while rolling fast)
         drawMesh(mCircle, tx = x, ty = PhysicsConfig.groundY(x) + 0.03f, tz = z, rx = -90f,
-            sx = s * 0.9f, sy = s * 0.9f, sz = 1f, colorHex = 0x8A3B66, alpha = 0.16f, unlit = true)
+            sx = s * 0.9f, sy = s * 0.9f * (1f + pose.curl * 0.35f), sz = 1f,
+            colorHex = 0x8A3B66, alpha = 0.16f + pose.curl * 0.06f, unlit = true)
+
+        // Speed lines / trail streaks streaming behind the rolling pet
+        // (forward is -Z, so behind is +Z). Deterministic phases keep them
+        // smooth without per-frame randomness.
+        if (pose.trailParticleCount > 0) {
+            drawGlow(mSphere, x, y, z + s * 1.8f,
+                s * 1.4f, s * 1.4f, s * 3.2f, pet.color, 0.18f * pose.trailIntensity)
+            for (i in 0 until pose.trailParticleCount) {
+                val phaseRaw = engine.t * (2f + 3f * pose.trailIntensity) + i * 0.37f
+                val phase = phaseRaw - floor(phaseRaw)
+                drawMesh(
+                    mSphere,
+                    tx = x + sin(i * 2.39f) * s * 0.75f,
+                    ty = y + cos(i * 1.71f) * s * 0.55f * (1f - phase * 0.5f),
+                    tz = z + s * (1.1f + phase * 3.2f),
+                    sx = s * 0.1f, sy = s * 0.1f,
+                    sz = s * (0.9f + 1.6f * pose.trailIntensity) * (1f - phase * 0.4f),
+                    colorHex = pet.accent,
+                    alpha = (1f - phase) * 0.5f * pose.trailIntensity,
+                    unlit = true
+                )
+            }
+        }
+
         // Body
-        drawMesh(mSphere, tx = x, ty = y, tz = z, sx = s, sy = s * 0.92f * squash, sz = s, colorHex = pet.color)
+        part(mSphere, 0f, 0f, 0f, s, s * 0.92f * squash, s, pet.color)
         // Belly / accent patch
-        drawMesh(mSphere, tx = x, ty = y - s * 0.25f, tz = z - s * 0.55f, sx = s * 0.55f, sy = s * 0.5f, sz = s * 0.4f, colorHex = pet.accent)
+        part(mSphere, 0f, -s * 0.25f, -s * 0.55f, s * 0.55f, s * 0.5f, s * 0.4f, pet.accent)
         // Eyes
         for (side in intArrayOf(-1, 1)) {
-            drawMesh(mSphere, tx = x + side * s * 0.34f, ty = y + s * 0.22f, tz = z - s * 0.82f,
-                sx = s * 0.13f, sy = s * 0.16f, sz = s * 0.1f, colorHex = 0x241A33, unlit = true)
+            part(mSphere, side * s * 0.34f, s * 0.22f, -s * 0.82f,
+                s * 0.13f, s * 0.16f, s * 0.1f, 0x241A33, unlit = true)
         }
         // Distinct ears / horns / crest per pet model
         when (pet.id) {
             "pet_bunny" -> for (side in intArrayOf(-1, 1)) {
-                drawMesh(mSphere, tx = x + side * s * 0.4f, ty = y + s * 1.25f, tz = z,
-                    sx = s * 0.22f, sy = s * 0.75f, sz = s * 0.22f, colorHex = pet.color)
-                drawMesh(mSphere, tx = x + side * s * 0.4f, ty = y + s * 1.25f, tz = z - s * 0.12f,
-                    sx = s * 0.11f, sy = s * 0.5f, sz = s * 0.1f, colorHex = pet.accent)
+                part(mSphere, side * s * 0.4f, s * 1.25f, 0f,
+                    s * 0.22f, s * 0.75f, s * 0.22f, pet.color)
+                part(mSphere, side * s * 0.4f, s * 1.25f, -s * 0.12f,
+                    s * 0.11f, s * 0.5f, s * 0.1f, pet.accent)
             }
             "pet_galaxy_ram" -> for (side in intArrayOf(-1, 1)) {
-                drawMesh(mTorusFull, tx = x + side * s * 0.85f, ty = y + s * 0.55f, tz = z,
-                    ry = 90f, sx = s * 0.5f, sy = s * 0.5f, sz = s * 0.5f, colorHex = pet.accent)
+                part(mTorusFull, side * s * 0.85f, s * 0.55f, 0f,
+                    s * 0.5f, s * 0.5f, s * 0.5f, pet.accent, ry = 90f)
             }
             "pet_crystal" -> {
-                drawMesh(mSphere, tx = x, ty = y + s * 1.15f, tz = z, sx = s * 0.3f, sy = s * 0.8f, sz = s * 0.3f, colorHex = pet.accent, alpha = 0.9f)
-                drawGlow(mSphere, x, y, z, s * 2.2f, s * 2.2f, s * 2.2f, pet.accent, 0.16f)
+                part(mSphere, 0f, s * 1.15f, 0f, s * 0.3f, s * 0.8f, s * 0.3f, pet.accent, alpha = 0.9f)
+                glow(0f, 0f, 0f, 2.2f, pet.accent, 0.16f)
             }
             "pet_donut" -> {
-                drawMesh(mTorusFull, tx = x, ty = y + s * 0.15f, tz = z, rx = 90f,
-                    sx = s * 0.85f, sy = s * 0.85f, sz = s * 0.85f, colorHex = pet.accent)
+                part(mTorusFull, 0f, s * 0.15f, 0f,
+                    s * 0.85f, s * 0.85f, s * 0.85f, pet.accent, rxExtra = 90f)
             }
             "pet_penguin" -> {
-                drawMesh(mSphere, tx = x, ty = y + s * 0.05f, tz = z - s * 0.95f,
-                    sx = s * 0.22f, sy = s * 0.14f, sz = s * 0.25f, colorHex = pet.accent)
+                part(mSphere, 0f, s * 0.05f, -s * 0.95f,
+                    s * 0.22f, s * 0.14f, s * 0.25f, pet.accent)
                 for (side in intArrayOf(-1, 1)) {
-                    drawMesh(mSphere, tx = x + side * s * 0.95f, ty = y, tz = z,
-                        sx = s * 0.28f, sy = s * 0.6f, sz = s * 0.4f, colorHex = pet.color)
+                    part(mSphere, side * s * 0.95f, 0f, 0f,
+                        s * 0.28f, s * 0.6f, s * 0.4f, pet.color)
                 }
             }
             "pet_christmas", "pet_birthday" -> { // Santa / party hat cone
-                drawMesh(mSphere, tx = x, ty = y + s * 1.05f, tz = z, sx = s * 0.55f, sy = s * 0.35f, sz = s * 0.55f, colorHex = 0xFFFFFF)
-                drawMesh(mSphere, tx = x + s * 0.18f, ty = y + s * 1.45f, tz = z, sx = s * 0.38f, sy = s * 0.62f, sz = s * 0.38f, colorHex = pet.accent)
-                drawMesh(mSphere, tx = x + s * 0.38f, ty = y + s * 1.95f, tz = z, sx = s * 0.2f, sy = s * 0.2f, sz = s * 0.2f, colorHex = 0xFFFFFF)
+                part(mSphere, 0f, s * 1.05f, 0f, s * 0.55f, s * 0.35f, s * 0.55f, 0xFFFFFF)
+                part(mSphere, s * 0.18f, s * 1.45f, 0f, s * 0.38f, s * 0.62f, s * 0.38f, pet.accent)
+                part(mSphere, s * 0.38f, s * 1.95f, 0f, s * 0.2f, s * 0.2f, s * 0.2f, 0xFFFFFF)
             }
             "pet_halloween" -> { // pumpkin stem + glow
-                drawMesh(mSphere, tx = x, ty = y + s * 1.0f, tz = z, sx = s * 0.16f, sy = s * 0.42f, sz = s * 0.16f, colorHex = 0x2E8A4A)
-                drawGlow(mSphere, x, y, z, s * 2.4f, s * 2.4f, s * 2.4f, 0xFF8C1A, 0.18f)
+                part(mSphere, 0f, s * 1.0f, 0f, s * 0.16f, s * 0.42f, s * 0.16f, 0x2E8A4A)
+                glow(0f, 0f, 0f, 2.4f, 0xFF8C1A, 0.18f)
             }
             "pet_easter" -> for (side in intArrayOf(-1, 1)) { // bunny ears
-                drawMesh(mSphere, tx = x + side * s * 0.4f, ty = y + s * 1.3f, tz = z,
-                    sx = s * 0.22f, sy = s * 0.8f, sz = s * 0.22f, colorHex = pet.color)
-                drawMesh(mSphere, tx = x + side * s * 0.4f, ty = y + s * 1.3f, tz = z - s * 0.12f,
-                    sx = s * 0.11f, sy = s * 0.55f, sz = s * 0.1f, colorHex = pet.accent)
+                part(mSphere, side * s * 0.4f, s * 1.3f, 0f,
+                    s * 0.22f, s * 0.8f, s * 0.22f, pet.color)
+                part(mSphere, side * s * 0.4f, s * 1.3f, -s * 0.12f,
+                    s * 0.11f, s * 0.55f, s * 0.1f, pet.accent)
             }
             "pet_valentine", "pet_stpatricks", "pet_rainbow", "pet_golden", "pet_galaxy", "pet_fireworks" -> {
                 // Floating heart/clover/star sparkle crest
-                val crestY = y + s * 1.35f + kotlin.math.sin(engine.t * 5f) * s * 0.15f
-                drawMesh(mSphere, tx = x, ty = crestY, tz = z, sx = s * 0.34f, sy = s * 0.34f, sz = s * 0.2f, colorHex = pet.accent, unlit = true)
-                drawGlow(mSphere, x, crestY, z, s * 1.6f, s * 1.6f, s * 1.6f, pet.accent, 0.22f)
+                val crestDy = s * 1.35f + kotlin.math.sin(engine.t * 5f) * s * 0.15f
+                part(mSphere, 0f, crestDy, 0f, s * 0.34f, s * 0.34f, s * 0.2f, pet.accent, unlit = true)
+                glow(0f, crestDy, 0f, 1.6f, pet.accent, 0.22f)
                 for (side in intArrayOf(-1, 1)) {
-                    drawMesh(mSphere, tx = x + side * s * 0.55f, ty = y + s * 0.85f, tz = z,
-                        sx = s * 0.3f, sy = s * 0.42f, sz = s * 0.3f, colorHex = pet.accent)
+                    part(mSphere, side * s * 0.55f, s * 0.85f, 0f,
+                        s * 0.3f, s * 0.42f, s * 0.3f, pet.accent)
                 }
             }
             "pet_ice", "pet_lava" -> { // crystal / flame crest
-                drawMesh(mSphere, tx = x, ty = y + s * 1.2f, tz = z, sx = s * 0.3f, sy = s * 0.85f, sz = s * 0.3f, colorHex = pet.accent, alpha = 0.92f)
-                drawGlow(mSphere, x, y, z, s * 2.3f, s * 2.3f, s * 2.3f, pet.color, 0.18f)
+                part(mSphere, 0f, s * 1.2f, 0f, s * 0.3f, s * 0.85f, s * 0.3f, pet.accent, alpha = 0.92f)
+                glow(0f, 0f, 0f, 2.3f, pet.color, 0.18f)
             }
             else -> for (side in intArrayOf(-1, 1)) { // puffle / fluffy ears
-                drawMesh(mSphere, tx = x + side * s * 0.55f, ty = y + s * 0.85f, tz = z,
-                    sx = s * 0.3f, sy = s * 0.42f, sz = s * 0.3f, colorHex = pet.accent)
+                part(mSphere, side * s * 0.55f, s * 0.85f, 0f,
+                    s * 0.3f, s * 0.42f, s * 0.3f, pet.accent)
             }
         }
     }
-
     private fun drawHero() {
         // Blob shadow
         val lift = (engine.ballY - PhysicsConfig.groundY(engine.ballX) - PhysicsConfig.BALL_R).coerceAtLeast(0f)
