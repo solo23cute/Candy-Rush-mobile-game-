@@ -46,6 +46,71 @@ data class SkinDef(
     val isCustom: Boolean = false
 )
 
+/** Original crystal shard / crown design worn by one crystal-gummy character. */
+enum class CrystalCrownKind {
+    MOHAWK, GEM_CROWN, FIN_CREST, HORNS, STAR_ANTENNA,
+    BLOOM, BUBBLES, BACK_SPIKES, HALO, DIAMOND_CROWN
+}
+
+/**
+ * One original crystal-gummy playable character: a translucent gummy-crystal
+ * body with a glowing inner core, faceted shard hair/crown and sparkles.
+ * Characters ride the existing skin shop/save system (their [id] is also a
+ * [SkinDef] id in [GameCatalog.BASE_SKINS]), so buying, equipping and saving
+ * them uses the shared shop transaction with no double-charge. The renderer
+ * builds a distinct procedural 3D model per [crown] instead of the Puff mesh.
+ * [crystalBonus] is the small trait: extra gems for every candy crystal
+ * collectible picked up while this character is equipped (they also gently
+ * attract nearby candy crystals). Classic skins stay purely cosmetic.
+ */
+data class CrystalCharacterDef(
+    val id: String,
+    val name: String,
+    val price: Int,
+    val flavor: String,
+    val bodyColor: Int,
+    val coreColor: Int,
+    val accentColor: Int,
+    val crown: CrystalCrownKind,
+    val crystalBonus: Int,
+    val hue: Float,
+    val sat: Float = 1.35f,
+    val light: Float = 1.08f,
+    val bodyWidth: Float = 1f,
+    val bodyHeight: Float = 1f,
+    val facetCount: Int = 8
+) {
+    val traitLabel: String get() = "+$crystalBonus gems per candy crystal"
+}
+
+enum class CrystalRarity(val label: String) {
+    COMMON("Common"), RARE("Rare"), EPIC("Epic"), LEGENDARY("Legendary")
+}
+
+/** Original 3D shape of one candy crystal collectible type. */
+enum class CrystalShape {
+    SHARD, POINT, SPIKE, PRISM, CLUSTER, HEART,
+    GEODE, CHUNK, ORB, STAR, CRESCENT, TEARDROP
+}
+
+/**
+ * One original candy crystal collectible type found during runs. Rarer types
+ * spawn less often ([spawnWeight]) and pay more gems/score. Collected counts
+ * persist in the save's crystal collection.
+ */
+data class CandyCrystalDef(
+    val id: String,
+    val name: String,
+    val flavor: String,
+    val rarity: CrystalRarity,
+    val shape: CrystalShape,
+    val color: Int,
+    val accent: Int,
+    val gemReward: Int,
+    val scoreReward: Int,
+    val spawnWeight: Int
+)
+
 data class MakerSkinDef(
     val id: String,
     val name: String,
@@ -1417,6 +1482,41 @@ object GameCatalog {
             sponge = 0xFFC49C3A.toInt(), spongeLight = 0xFFDEBC5C.toInt(), spongeDark = 0xFF8A6B24.toInt(),
             skyTint = 0xFFFFFAE0.toInt(), rail = 0xFFF5B81A.toInt(), hurdle = 0xFFB87A1A.toInt(),
             grav = 0.96f, jump = 1.08f
+        ),
+        // Crystal-gummy family (themes 109-112): in-level faceted crystal
+        // worlds. The renderer builds their track, rails, geode arches,
+        // formations and shard hazards inside the playable level.
+        BiomeTheme(
+            name = "Amethyst Geode Grotto",
+            fogColor = 0xFF2A1A4A.toInt(), waterColor = 0xFF4A2A7A.toInt(), grassBase = 0xFF3A2560.toInt(),
+            stripeColor = 0x339B5DE5, sprinkles = listOf(0xFFE0AAFF.toInt(), 0xFF9B5DE5.toInt(), 0xFFFFD166.toInt(), 0xFFFFFFFF.toInt()),
+            sponge = 0xFF4A3572.toInt(), spongeLight = 0xFF6A4A9A.toInt(), spongeDark = 0xFF2E1F4A.toInt(),
+            skyTint = 0xFF241640.toInt(), rail = 0xFFB07CFF.toInt(), hurdle = 0xFF9B5DE5.toInt(),
+            grav = 0.98f, jump = 1.04f
+        ),
+        BiomeTheme(
+            name = "Prism Sugar Falls",
+            fogColor = 0xFFD8F0FF.toInt(), waterColor = 0xFF7AF0FF.toInt(), grassBase = 0xFFB8E8D8.toInt(),
+            stripeColor = 0x33FF8FE3, sprinkles = listOf(0xFFFF8FE3.toInt(), 0xFF7AF0FF.toInt(), 0xFFFFE066.toInt(), 0xFF8FE8A8.toInt()),
+            sponge = 0xFFD8C8F0.toInt(), spongeLight = 0xFFF4E8FF.toInt(), spongeDark = 0xFF9A7AC8.toInt(),
+            skyTint = 0xFFBFE8FF.toInt(), rail = 0xFFFF8FE3.toInt(), hurdle = 0xFF7AF0FF.toInt(),
+            grav = 0.96f, jump = 1.08f
+        ),
+        BiomeTheme(
+            name = "Mint Emerald Hollow",
+            fogColor = 0xFF123A2A.toInt(), waterColor = 0xFF1F7A5A.toInt(), grassBase = 0xFF1E4A36.toInt(),
+            stripeColor = 0x332FBF71, sprinkles = listOf(0xFFB8FFC9.toInt(), 0xFF2FBF71.toInt(), 0xFFA7FFD4.toInt(), 0xFFFFF3A8.toInt()),
+            sponge = 0xFF2A5A44.toInt(), spongeLight = 0xFF3E7A5C.toInt(), spongeDark = 0xFF173A2A.toInt(),
+            skyTint = 0xFF0F2E22.toInt(), rail = 0xFF5CE0A8.toInt(), hurdle = 0xFF2FBF71.toInt(),
+            grav = 0.98f, jump = 1.05f
+        ),
+        BiomeTheme(
+            name = "Obsidian Cola Depths",
+            fogColor = 0xFF1A1226.toInt(), waterColor = 0xFF3A2440.toInt(), grassBase = 0xFF2A1E38.toInt(),
+            stripeColor = 0x33FFB36B, sprinkles = listOf(0xFFB07CFF.toInt(), 0xFFFFB36B.toInt(), 0xFFE0AAFF.toInt(), 0xFFFFFFFF.toInt()),
+            sponge = 0xFF382A4A.toInt(), spongeLight = 0xFF4E3A66.toInt(), spongeDark = 0xFF20162E.toInt(),
+            skyTint = 0xFF140E20.toInt(), rail = 0xFFFFB36B.toInt(), hurdle = 0xFFB07CFF.toInt(),
+            grav = 1.0f, jump = 1.03f
         )
     )
 
@@ -1510,7 +1610,7 @@ object GameCatalog {
     const val NEW_SETS3_THEME_FIRST = 76
 
     /** True for the picture levels: Ice Cream, Boba, Marshmallow, Crystal Cave, Gingerbread Aurora, Neon Candy Arcade, Gummy Jungle, Churro Canyon, Pancake Hills, Cotton Candy Carnival, Candy Cove Boardwalk, Donut Factory, Patisserie City, Frost Crystal Grotto, Cloud Kingdom, Glowing Mushroom Grove, Rainbow Crystal Falls, Starlight Dreamland and Celestial Guardian Temple. */
-    fun isPictureTheme(index: Int): Boolean = index in ICE_CREAM_THEME_INDEX..CELESTIAL_TEMPLE_THEME_INDEX || index in NEW_SETS_THEME_FIRST..80 || index in GRAVEYARD_THEME_INDEX..CRYSTAL_CRYPT_THEME_INDEX || index in DESIGN_THEME_FIRST until (DESIGN_THEME_FIRST + DESIGN_THEME_COUNT) || index in FOOD_THEME_FIRST until (FOOD_THEME_FIRST + FOOD_THEME_COUNT)
+    fun isPictureTheme(index: Int): Boolean = index in ICE_CREAM_THEME_INDEX..CELESTIAL_TEMPLE_THEME_INDEX || index in NEW_SETS_THEME_FIRST..80 || index in GRAVEYARD_THEME_INDEX..CRYSTAL_CRYPT_THEME_INDEX || index in DESIGN_THEME_FIRST until (DESIGN_THEME_FIRST + DESIGN_THEME_COUNT) || index in FOOD_THEME_FIRST until (FOOD_THEME_FIRST + FOOD_THEME_COUNT) || index in CRYSTAL_THEME_FIRST until (CRYSTAL_THEME_FIRST + CRYSTAL_THEME_COUNT)
 
     /** True for the fixed-night picture levels. */
     fun isFixedNightTheme(index: Int): Boolean =
@@ -1524,7 +1624,8 @@ object GameCatalog {
             index in GRAVEYARD_THEME_INDEX..CRYSTAL_CRYPT_THEME_INDEX ||
             index == MARIGOLD_FESTIVAL_THEME_INDEX || index == LANTERN_FESTIVAL_THEME_INDEX ||
             index == HOLIDAY_TRAIN_THEME_INDEX || index == STORYBOOK_SKY_THEME_INDEX ||
-            index == NEON_CITY_THEME_INDEX || index == FOOD_THEME_FIRST + 3
+            index == NEON_CITY_THEME_INDEX || index == FOOD_THEME_FIRST + 3 ||
+            index in CRYSTAL_THEME_FIRST until (CRYSTAL_THEME_FIRST + CRYSTAL_THEME_COUNT)
 
     /** Theme index of the Candy Critter Kingdom city level. */
     const val CRITTER_KINGDOM_THEME_INDEX = 33
@@ -1770,6 +1871,39 @@ object GameCatalog {
     fun foodStyle(levelIndex: Int): Int =
         if (isFoodLevel(levelIndex)) (levelIndex - FOOD_FIRST_INDEX) / 2 else -1
 
+    /**
+     * Crystal-gummy family appended after the food stages: 4 crystal themes
+     * (109-112) and 12 stages (indices 695-706, ids lv696-lv707), 3 stages
+     * per theme. Existing stage ids, order and progression are untouched.
+     * In-level design: faceted crystal track with gem inlays, shard rails,
+     * geode arches, glowing side formations, crystal shard/gate hazards and
+     * richer candy-crystal collectible spawns.
+     */
+    const val CRYSTAL_THEME_FIRST = 109
+    const val CRYSTAL_THEME_COUNT = 4
+    const val AMETHYST_GEODE_THEME_INDEX = 109
+    const val PRISM_FALLS_THEME_INDEX = 110
+    const val EMERALD_HOLLOW_THEME_INDEX = 111
+    const val OBSIDIAN_DEPTHS_THEME_INDEX = 112
+    const val CRYSTAL_FIRST_INDEX = FOOD_FIRST_INDEX + FOOD_LEVEL_COUNT
+    const val CRYSTAL_LEVEL_COUNT = 12
+    private val CRYSTAL_THEME_INDICES = intArrayOf(
+        AMETHYST_GEODE_THEME_INDEX, AMETHYST_GEODE_THEME_INDEX, AMETHYST_GEODE_THEME_INDEX,
+        PRISM_FALLS_THEME_INDEX, PRISM_FALLS_THEME_INDEX, PRISM_FALLS_THEME_INDEX,
+        EMERALD_HOLLOW_THEME_INDEX, EMERALD_HOLLOW_THEME_INDEX, EMERALD_HOLLOW_THEME_INDEX,
+        OBSIDIAN_DEPTHS_THEME_INDEX, OBSIDIAN_DEPTHS_THEME_INDEX, OBSIDIAN_DEPTHS_THEME_INDEX
+    )
+
+    fun isCrystalTheme(index: Int): Boolean =
+        index in CRYSTAL_THEME_FIRST until (CRYSTAL_THEME_FIRST + CRYSTAL_THEME_COUNT)
+
+    fun isCrystalLevel(levelIndex: Int): Boolean =
+        levelIndex in CRYSTAL_FIRST_INDEX until (CRYSTAL_FIRST_INDEX + CRYSTAL_LEVEL_COUNT)
+
+    /** Crystal world family 0-3 for a crystal stage, or -1 elsewhere. */
+    fun crystalStyle(levelIndex: Int): Int =
+        if (isCrystalLevel(levelIndex)) (levelIndex - CRYSTAL_FIRST_INDEX) / 3 else -1
+
     private val WEATHER_LEVEL_TYPES = arrayOf(
         CandyWeather.RAIN, CandyWeather.SNOW, CandyWeather.THUNDER,
         CandyWeather.WIND, CandyWeather.SANDSTORM, CandyWeather.METEOR
@@ -2011,7 +2145,12 @@ object GameCatalog {
         "Cotton Candy Comet Trail",
         "Grand Sugar Prism Finale",
         "Marigold Festival Street", "Marigold Petal Parade", "Lantern Festival Street", "Lantern Sky Celebration", "Ice Castle Christmas", "Ice Castle Crystal Halls", "Santa Toy Workshop Dash", "Toy Workshop Wonderland", "Holiday Train Station", "Christmas Train Ride", "Storybook Sky Library", "Floating Book Islands", "Bamboo Forest Path", "Bamboo Lantern Grove", "Desert Oasis Run", "Golden Dune Treasure", "Autumn Maple Forest", "Maple Leaf Bridge", "Pirate Cove Treasure", "Pirate Ship Boardwalk", "Snowy Hills Sleigh Run", "Snowy Hill Village", "Neon City Night Drive", "Neon Rooftop Rush",
-        "Pizza Party Slice Run", "Cheesy Pizza Speedway", "Sushi Roll River", "Wasabi Wave Dash", "Taco Fiesta Street", "Crunchy Taco Canyon", "Popcorn Movie Night", "Buttery Popcorn Premiere", "Bubble Gum Pop Park", "Bubblegum Balloon Ride", "Sour Candy Splash", "Sour Gummy Waterfall", "Rock Candy Crystal Cave", "Crystal Sugar Spires", "Jellybean Falls", "Jellybean Rainbow Rapids", "Lollipop Lane Parade", "Swirl Lollipop Speedway", "Caramel River Cruise", "Golden Caramel Falls", "Pretzel Twist Trail", "Salted Pretzel Loop", "Honeycomb Hive Hop", "Golden Honeycomb Garden"
+        "Pizza Party Slice Run", "Cheesy Pizza Speedway", "Sushi Roll River", "Wasabi Wave Dash", "Taco Fiesta Street", "Crunchy Taco Canyon", "Popcorn Movie Night", "Buttery Popcorn Premiere", "Bubble Gum Pop Park", "Bubblegum Balloon Ride", "Sour Candy Splash", "Sour Gummy Waterfall", "Rock Candy Crystal Cave", "Crystal Sugar Spires", "Jellybean Falls", "Jellybean Rainbow Rapids", "Lollipop Lane Parade", "Swirl Lollipop Speedway", "Caramel River Cruise", "Golden Caramel Falls", "Pretzel Twist Trail", "Salted Pretzel Loop", "Honeycomb Hive Hop", "Golden Honeycomb Garden",
+        // Crystal-gummy family: 12 stages in 4 crystal worlds (in-level design).
+        "Amethyst Geode Gate", "Grape Crystal Grotto", "Geode Heart Hollow",
+        "Prism Sugar Falls", "Rainbow Shard Rapids", "Opal Light Cascade",
+        "Mint Emerald Hollow", "Lime Crystal Canopy", "Emerald Geode Grove",
+        "Obsidian Cola Depths", "Cola Crystal Cavern", "Onyx Prism Throne"
     )
 
     private val LEVEL_TINTS = listOf(
@@ -2038,6 +2177,7 @@ object GameCatalog {
             index = i,
             name = if (rainbow) "Rainbow $name" else name,
             themeIndex = when {
+                i >= CRYSTAL_FIRST_INDEX -> CRYSTAL_THEME_INDICES[i - CRYSTAL_FIRST_INDEX]
                 i in KINGDOM_FIRST_INDEX until (KINGDOM_FIRST_INDEX + KINGDOM_LEVEL_COUNT) ->
                     LEVEL_THEMES[((i - KINGDOM_FIRST_INDEX) / 4) % LEVEL_THEMES.size]
                 i >= FOOD_FIRST_INDEX -> FOOD_THEME_INDICES[i - FOOD_FIRST_INDEX]
@@ -2127,6 +2267,68 @@ object GameCatalog {
         TreeKind.MACARON, TreeKind.CANE, TreeKind.GUM, TreeKind.CUPCAKE, TreeKind.LOLLIPOP
     )
 
+    /**
+     * 10 original crystal-gummy characters (translucent faceted gummy bodies
+     * with glowing cores). Each has its own crown geometry, proportions,
+     * facet count and colors in the renderer; none is a recolor of another.
+     */
+    val CRYSTAL_CHARACTERS = listOf(
+        CrystalCharacterDef("crystal_amethyst", "Amethyst Gummi", 550, "Grape", 0x9B5DE5, 0xE0AAFF, 0xFFD166, CrystalCrownKind.MOHAWK, 2, hue = 0.76f, bodyWidth = 0.96f, bodyHeight = 1.06f, facetCount = 9),
+        CrystalCharacterDef("crystal_ruby", "Ruby Razzle", 600, "Berry", 0xE63950, 0xFF8FA3, 0xFFE066, CrystalCrownKind.GEM_CROWN, 2, hue = 0.98f, bodyWidth = 1.04f, bodyHeight = 0.96f, facetCount = 8),
+        CrystalCharacterDef("crystal_sapphire", "Sapphire Minty", 600, "Mint", 0x2E7DE0, 0x8FE3FF, 0xA7FFD4, CrystalCrownKind.FIN_CREST, 2, hue = 0.58f, bodyWidth = 0.92f, bodyHeight = 1.08f, facetCount = 7),
+        CrystalCharacterDef("crystal_emerald", "Emerald Limey", 550, "Lime", 0x2FBF71, 0xB8FFC9, 0xFFF3A8, CrystalCrownKind.HORNS, 2, hue = 0.38f, bodyWidth = 1.02f, bodyHeight = 1.0f, facetCount = 8),
+        CrystalCharacterDef("crystal_citrine", "Citrine Sunny", 500, "Lemon", 0xF2B705, 0xFFE98A, 0xFF8C42, CrystalCrownKind.STAR_ANTENNA, 1, hue = 0.13f, bodyWidth = 0.98f, bodyHeight = 1.02f, facetCount = 6),
+        CrystalCharacterDef("crystal_rose", "Quartz Poppy", 650, "Strawberry", 0xF78FB3, 0xFFD6E8, 0xFF4D8D, CrystalCrownKind.BLOOM, 2, hue = 0.93f, bodyWidth = 1.06f, bodyHeight = 0.94f, facetCount = 10),
+        CrystalCharacterDef("crystal_aqua", "Aqua Fizz", 500, "Soda", 0x2ED3C6, 0xB8FFF4, 0x5EE8FF, CrystalCrownKind.BUBBLES, 1, hue = 0.48f, bodyWidth = 1.0f, bodyHeight = 1.0f, facetCount = 7),
+        CrystalCharacterDef("crystal_obsidian", "Onyx Cola", 750, "Cola", 0x3A2E4A, 0xB07CFF, 0xFFB36B, CrystalCrownKind.BACK_SPIKES, 3, hue = 0.75f, sat = 0.55f, light = 0.55f, bodyWidth = 1.08f, bodyHeight = 0.98f, facetCount = 9),
+        CrystalCharacterDef("crystal_opal", "Opal Swirl", 800, "Rainbow", 0xF4E8FF, 0xFFC2E8, 0x7AF0FF, CrystalCrownKind.HALO, 3, hue = 0.85f, sat = 0.65f, light = 1.18f, bodyWidth = 0.94f, bodyHeight = 1.04f, facetCount = 12),
+        CrystalCharacterDef("crystal_diamond", "Sugar Diamond", 900, "Sugar", 0xDFF4FF, 0xFFFFFF, 0x8FE3FF, CrystalCrownKind.DIAMOND_CROWN, 3, hue = 0.54f, sat = 0.45f, light = 1.22f, bodyWidth = 0.96f, bodyHeight = 1.1f, facetCount = 12)
+    )
+
+    fun crystalCharacterById(id: String): CrystalCharacterDef? =
+        CRYSTAL_CHARACTERS.firstOrNull { it.id == id }
+
+    fun isCrystalCharacter(id: String): Boolean = crystalCharacterById(id) != null
+
+    /**
+     * 12 original candy crystal collectible types, rarity-weighted for
+     * in-run spawns. Each has its own 3D shape, colors and glow in the
+     * renderer, and its own persistent count in the crystal collection.
+     */
+    val CANDY_CRYSTALS = listOf(
+        CandyCrystalDef("crystal_grape_shard", "Grape Amethyst Shard", "Grape", CrystalRarity.COMMON, CrystalShape.SHARD, 0x9B5DE5, 0xE0AAFF, gemReward = 8, scoreReward = 40, spawnWeight = 100),
+        CandyCrystalDef("crystal_lemon_point", "Lemon Citrine Point", "Lemon", CrystalRarity.COMMON, CrystalShape.POINT, 0xF2B705, 0xFFE98A, gemReward = 8, scoreReward = 40, spawnWeight = 100),
+        CandyCrystalDef("crystal_lime_spike", "Lime Emerald Spike", "Lime", CrystalRarity.COMMON, CrystalShape.SPIKE, 0x2FBF71, 0xB8FFC9, gemReward = 9, scoreReward = 45, spawnWeight = 90),
+        CandyCrystalDef("crystal_mint_prism", "Mint Sapphire Prism", "Mint", CrystalRarity.COMMON, CrystalShape.PRISM, 0x2E7DE0, 0x8FE3FF, gemReward = 9, scoreReward = 45, spawnWeight = 90),
+        CandyCrystalDef("crystal_berry_cluster", "Berry Ruby Cluster", "Berry", CrystalRarity.RARE, CrystalShape.CLUSTER, 0xE63950, 0xFF8FA3, gemReward = 16, scoreReward = 80, spawnWeight = 45),
+        CandyCrystalDef("crystal_strawberry_heart", "Strawberry Quartz Heart", "Strawberry", CrystalRarity.RARE, CrystalShape.HEART, 0xF78FB3, 0xFFD6E8, gemReward = 16, scoreReward = 80, spawnWeight = 45),
+        CandyCrystalDef("crystal_soda_geode", "Soda Aqua Geode", "Soda", CrystalRarity.RARE, CrystalShape.GEODE, 0x2ED3C6, 0xB8FFF4, gemReward = 18, scoreReward = 90, spawnWeight = 40),
+        CandyCrystalDef("crystal_cola_chunk", "Cola Obsidian Chunk", "Cola", CrystalRarity.RARE, CrystalShape.CHUNK, 0x4A3558, 0xFFB36B, gemReward = 20, scoreReward = 100, spawnWeight = 35),
+        CandyCrystalDef("crystal_rainbow_orb", "Rainbow Opal Orb", "Rainbow", CrystalRarity.EPIC, CrystalShape.ORB, 0xF4E8FF, 0xFF8FE3, gemReward = 32, scoreReward = 160, spawnWeight = 16),
+        CandyCrystalDef("crystal_sugar_star", "Sugar Diamond Star", "Sugar", CrystalRarity.EPIC, CrystalShape.STAR, 0xDFF4FF, 0x8FE3FF, gemReward = 36, scoreReward = 180, spawnWeight = 14),
+        CandyCrystalDef("crystal_vanilla_crescent", "Vanilla Moonstone Crescent", "Vanilla", CrystalRarity.EPIC, CrystalShape.CRESCENT, 0xFFF3D6, 0xFFD166, gemReward = 34, scoreReward = 170, spawnWeight = 12),
+        CandyCrystalDef("crystal_prism_teardrop", "Prism Sugarheart Drop", "Rainbow Sugar", CrystalRarity.LEGENDARY, CrystalShape.TEARDROP, 0xFF8FE3, 0x7AF0FF, gemReward = 75, scoreReward = 300, spawnWeight = 5)
+    )
+
+    fun candyCrystalById(id: String): CandyCrystalDef? =
+        CANDY_CRYSTALS.firstOrNull { it.id == id }
+
+    val CANDY_CRYSTAL_TOTAL_WEIGHT: Int = CANDY_CRYSTALS.sumOf { it.spawnWeight }
+
+    /**
+     * Deterministic rarity-weighted pick: [roll] is taken modulo the total
+     * spawn weight, so every roll in `0 until CANDY_CRYSTAL_TOTAL_WEIGHT`
+     * maps to exactly one crystal type in proportion to its weight.
+     */
+    fun pickCandyCrystal(roll: Int): CandyCrystalDef {
+        var r = Math.floorMod(roll, CANDY_CRYSTAL_TOTAL_WEIGHT)
+        for (crystal in CANDY_CRYSTALS) {
+            if (r < crystal.spawnWeight) return crystal
+            r -= crystal.spawnWeight
+        }
+        return CANDY_CRYSTALS.last()
+    }
+
     val BASE_SKINS = listOf(
         SkinDef("puff", "Puff", 0, 0xB07CF0, 0x7A5AA8),
         SkinDef("plush", "Plush Puff", 0, 0x9A6CE0, 0x6A4A98),
@@ -2146,26 +2348,26 @@ object GameCatalog {
         SkinDef("slime_ghoul", "Slime Ghoul", 460, 0x63D66B, 0x2F8D52),
         SkinDef("phantom", "Phantom Carnival", 480, 0x9A68D8, 0xFF6FA8),
         SkinDef("crystal_wraith", "Crystal Wraith", 520, 0x5AD8E8, 0x8C6FE8)
-    )
+    ) + CRYSTAL_CHARACTERS.map { SkinDef(it.id, it.name, it.price, it.bodyColor, it.coreColor) }
 
     val SKIN_HUES = mapOf(
         "puff" to 0.76f, "plush" to 0.75f, "galaxy" to 0.69f, "lava" to 0.02f, "gold" to 0.13f,
         "mist" to 0.50f, "cotton" to 0.91f, "ocean" to 0.52f, "slime" to 0.34f, "steam" to 0.08f,
         "sunset" to 0.07f, "mush" to 0.00f, "neon" to 0.50f, "crystal" to 0.52f,
         "ghost" to 0.46f, "slime_ghoul" to 0.34f, "phantom" to 0.82f, "crystal_wraith" to 0.52f
-    )
+    ) + CRYSTAL_CHARACTERS.associate { it.id to it.hue }
     val SKIN_SAT = mapOf(
         "puff" to 1.00f, "plush" to 1.10f, "galaxy" to 1.40f, "lava" to 1.45f, "gold" to 1.45f,
         "mist" to 1.15f, "cotton" to 1.35f, "ocean" to 1.25f, "slime" to 1.25f, "steam" to 0.85f,
         "sunset" to 1.40f, "mush" to 1.45f, "neon" to 0.45f, "crystal" to 1.35f,
         "ghost" to 0.52f, "slime_ghoul" to 1.35f, "phantom" to 1.20f, "crystal_wraith" to 1.40f
-    )
+    ) + CRYSTAL_CHARACTERS.associate { it.id to it.sat }
     val SKIN_LIGHT = mapOf(
         "puff" to 1.00f, "plush" to 0.98f, "galaxy" to 0.72f, "lava" to 0.92f, "gold" to 1.05f,
         "mist" to 1.06f, "cotton" to 1.02f, "ocean" to 1.04f, "slime" to 0.96f, "steam" to 1.00f,
         "sunset" to 1.00f, "mush" to 1.02f, "neon" to 0.34f, "crystal" to 1.12f,
         "ghost" to 1.18f, "slime_ghoul" to 0.92f, "phantom" to 0.82f, "crystal_wraith" to 1.15f
-    )
+    ) + CRYSTAL_CHARACTERS.associate { it.id to it.light }
 
     const val MAKER_SKIN_PRICE = 500
     val MAKER_SKINS = listOf(
@@ -2345,7 +2547,9 @@ object GameCatalog {
      * The skins that every custom 3D model can wear. The Puff only skins (its own fur, the plush
      * photo and the uploaded UV skin) are not here, because those need the Puff texture.
      */
-    val CHARACTER_SKINS = BASE_SKINS.filter { it.id !in setOf("puff", "plush", "custom") }
+    val CHARACTER_SKINS = BASE_SKINS.filter {
+        it.id !in setOf("puff", "plush", "custom") && !isCrystalCharacter(it.id)
+    }
 
     /** One owned skin of one custom model, for example "char_donut3::galaxy". */
     fun characterSkinKey(characterId: String, skinId: String): String = "$characterId::$skinId"

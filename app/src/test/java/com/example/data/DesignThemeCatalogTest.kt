@@ -8,8 +8,8 @@ import org.junit.Test
 class DesignThemeCatalogTest {
     @Test
     fun designPictureWorldsArePlayableThemesWithTwoStagesEach() {
-        assertEquals(109, GameCatalog.THEMES.size)
-        assertEquals(695, GameCatalog.LEVELS.size)
+        assertEquals(113, GameCatalog.THEMES.size)
+        assertEquals(707, GameCatalog.LEVELS.size)
         assertEquals(647, GameCatalog.DESIGN_FIRST_INDEX)
         assertEquals(24, GameCatalog.DESIGN_LEVEL_COUNT)
         val design = GameCatalog.LEVELS.drop(GameCatalog.DESIGN_FIRST_INDEX).take(GameCatalog.DESIGN_LEVEL_COUNT)
@@ -54,7 +54,7 @@ class FoodThemeCatalogTest {
     fun foodCandyWorldsArePlayableThemesWithTwoStagesEach() {
         assertEquals(671, GameCatalog.FOOD_FIRST_INDEX)
         assertEquals(24, GameCatalog.FOOD_LEVEL_COUNT)
-        val food = GameCatalog.LEVELS.drop(GameCatalog.FOOD_FIRST_INDEX)
+        val food = GameCatalog.LEVELS.drop(GameCatalog.FOOD_FIRST_INDEX).take(GameCatalog.FOOD_LEVEL_COUNT)
         assertEquals(24, food.size)
         assertEquals(12, food.map { it.themeIndex }.distinct().size)
         food.forEachIndexed { offset, level ->
@@ -72,7 +72,7 @@ class FoodThemeCatalogTest {
             ),
             food.filterIndexed { i, _ -> i % 2 == 0 }.map { GameCatalog.THEMES[it.themeIndex].name }
         )
-        assertEquals("Golden Honeycomb Garden", GameCatalog.LEVELS.last().name)
+        assertEquals("Golden Honeycomb Garden", food.last().name)
     }
 }
 

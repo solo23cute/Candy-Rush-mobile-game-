@@ -704,7 +704,7 @@ private fun SkinsGrid(
             }
         }
 
-        items(baseSkins, key = { it.id }) { skin ->
+        items(baseSkins.filter { !GameCatalog.isCrystalCharacter(it.id) }, key = { it.id }) { skin ->
             val equipped = uiState.save.skin == skin.id
             val owned = skin.id in uiState.save.skins
             val thumb = if (skin.isCustom) uiState.makerThumbs["custom"] else uiState.skinThumbs[skin.id]
@@ -735,6 +735,94 @@ private fun SkinsGrid(
                     }
                 },
                 onClick = { onChoose(true, skin.id) }
+            )
+        }
+
+        // Crystal-gummy characters: full 3D characters with a crystal trait.
+        item(span = { GridItemSpan(3) }) {
+            WorldSectionHeader("Crystal Gummy Characters")
+        }
+        item(span = { GridItemSpan(3) }) {
+            Text(
+                text = "Translucent crystal-gummy heroes. They attract candy crystals and earn bonus gems for each one collected.",
+                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp),
+                color = CandyPalette.IceBlue
+            )
+        }
+        items(GameCatalog.CRYSTAL_CHARACTERS, key = { "crystal_char:" + it.id }) { ch ->
+            val equipped = uiState.save.skin == ch.id
+            val owned = ch.id in uiState.save.skins
+            ShopItemCard(
+                name = ch.name,
+                stateText = when {
+                    equipped -> "Equipped · +${ch.crystalBonus}◆/crystal"
+                    owned -> "Equip · +${ch.crystalBonus}◆/crystal"
+                    else -> "${ch.price} ◆ · ${ch.flavor}"
+                },
+                equipped = equipped,
+                art = {
+                    Box(
+                        modifier = Modifier
+                            .size(52.dp)
+                            .clip(CircleShape)
+                            .background(opaqueColor(ch.bodyColor)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(26.dp)
+                                .clip(CircleShape)
+                                .background(opaqueColor(ch.coreColor)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = "◆",
+                                style = MaterialTheme.typography.labelLarge.copy(fontSize = 15.sp),
+                                color = opaqueColor(ch.accentColor)
+                            )
+                        }
+                    }
+                },
+                onClick = { onChoose(true, ch.id) }
+            )
+        }
+
+        // Candy crystal collection: counts persist across runs.
+        item(span = { GridItemSpan(3) }) {
+            WorldSectionHeader(
+                "Candy Crystal Collection ${uiState.save.distinctCrystalsCollected()}/${GameCatalog.CANDY_CRYSTALS.size} · ${uiState.save.totalCrystalsCollected()} found"
+            )
+        }
+        item(span = { GridItemSpan(3) }) {
+            Text(
+                text = "Find candy crystals during runs. Rarer crystals pay more gems. Crystal worlds hide the most.",
+                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp),
+                color = CandyPalette.IceBlue
+            )
+        }
+        items(GameCatalog.CANDY_CRYSTALS, key = { "candy_crystal:" + it.id }) { crystal ->
+            val count = uiState.save.crystalCount(crystal.id)
+            ShopItemCard(
+                name = crystal.name,
+                stateText = if (count > 0) "×$count · ${crystal.rarity.label}" else "Not found · ${crystal.rarity.label}",
+                equipped = count > 0,
+                locked = count == 0,
+                art = {
+                    Box(
+                        modifier = Modifier
+                            .size(52.dp)
+                            .clip(CircleShape)
+                            .background(opaqueColor(crystal.color).copy(alpha = if (count > 0) 1f else 0.35f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = "◆",
+                            style = MaterialTheme.typography.titleLarge.copy(fontSize = 24.sp),
+                            color = opaqueColor(crystal.accent)
+                        )
+                    }
+                },
+                onClick = { }
             )
         }
     }

@@ -6,6 +6,7 @@ import com.example.data.GameCatalog
 import com.example.data.GameMode
 import com.example.data.PhysicsConfig
 import com.example.data.SaveData
+import com.example.data.collectCandyCrystal
 import com.example.data.recordRunProgress
 import com.example.data.TrailKind
 import com.example.data.TreeKind
@@ -107,21 +108,21 @@ val CRUSH_POWER_CANDIES = setOf(
     ObstacleKind.CARAMEL_CUBE, ObstacleKind.MARSHMALLOW, ObstacleKind.SOUR_WORM, ObstacleKind.HARD_CANDY
 )
 enum class BoosterKind { PAD, RAMP, BOUNCY, SUGAR_RAIL, SPRING_COIL }
-enum class PickupKind { COIN, SPARK, JELLYBEAN, POWERUP, BOOSTER }
+enum class PickupKind { COIN, SPARK, JELLYBEAN, POWERUP, BOOSTER, CRYSTAL }
 
 /** Base wallet payout by collectible type, before temporary score/reward multipliers. */
 internal fun collectibleCurrencyValue(kind: PickupKind): Int = when (kind) {
     PickupKind.COIN -> 3
     PickupKind.SPARK -> 6
     PickupKind.JELLYBEAN -> 1
-    PickupKind.POWERUP, PickupKind.BOOSTER -> 0
+    PickupKind.POWERUP, PickupKind.BOOSTER, PickupKind.CRYSTAL -> 0
 }
 
 internal fun collectibleScoreValue(kind: PickupKind): Int = when (kind) {
     PickupKind.COIN -> 15
     PickupKind.SPARK -> 30
     PickupKind.JELLYBEAN -> 8
-    PickupKind.POWERUP, PickupKind.BOOSTER -> 0
+    PickupKind.POWERUP, PickupKind.BOOSTER, PickupKind.CRYSTAL -> 0
 }
 
 /** One-time gem payouts for crossing increasingly demanding single-run combo milestones. */
@@ -230,7 +231,9 @@ data class PickupObj(
     var rotZ: Float = 0f,
     val variant: Int = 0,
     val powerUpKind: PowerUpKind? = null,
-    var magnetized: Boolean = false
+    var magnetized: Boolean = false,
+    /** Candy crystal type id when [kind] is [PickupKind.CRYSTAL], else "". */
+    val crystalId: String = ""
 )
 
 /** True when a grounded runner reaches the playable launch surface of a ramp. */
@@ -1481,6 +1484,9 @@ class CandyRushEngine(
         }
         if (isPowerUpActive(PowerUpKind.MAGNET)) {
             attractNearbyPickups(dt)
+        } else if (GameCatalog.isCrystalCharacter(save.skin)) {
+            // Crystal-gummy trait: nearby candy crystals drift toward you.
+            attractNearbyPickups(dt, crystalsOnly = true, range = 9f)
         }
 
         // Unlock custom characters with a SCORE milestone as the player passes them
@@ -2058,6 +2064,38 @@ class CandyRushEngine(
                     }
                     continue
                 }
+                if (p.kind == PickupKind.CRYSTAL) {
+                    val vertTolC = if (p.magnetized) 2.0f else 1.5f
+                    if (abs(p.y - ballY) > vertTolC) continue
+                    val pickTolC = if (p.magnetized) PhysicsConfig.PICK_R * 1.25f else PhysicsConfig.PICK_R
+                    if (hits(p.x, seg.z + p.z, pickTolC)) {
+                        p.visible = false
+                        val result = save.collectCandyCrystal(p.crystalId)
+                        if (result != null) {
+                            save = result.save
+                            runGems += result.gemsAwarded
+                            val rarity = result.crystal.rarity
+                            registerComboAction(
+                                streakGain = when (rarity) {
+                                    com.example.data.CrystalRarity.LEGENDARY -> 4
+                                    com.example.data.CrystalRarity.EPIC -> 3
+                                    else -> 2
+                                },
+                                basePoints = result.crystal.scoreReward,
+                                boostGain = 0.16f,
+                                calloutLabel = if (result.firstOfType) {
+                                    "NEW ${result.crystal.name.uppercase()} +${result.gemsAwarded}!"
+                                } else {
+                                    "${result.crystal.name.uppercase()} +${result.gemsAwarded}!"
+                                },
+                                spawnBurst = true
+                            )
+                            audio.sfxGem()
+                            listener.onSaveMutated(save)
+                        }
+                    }
+                    continue
+                }
                 val vertTol = if (p.magnetized) 2.0f else 1.5f
                 val pickTol = if (p.magnetized) PhysicsConfig.PICK_R * 1.25f else PhysicsConfig.PICK_R
                 if (abs(p.y - ballY) > vertTol) continue
@@ -2157,13 +2195,13 @@ class CandyRushEngine(
         listener.onVibrate(28L)
     }
 
-    private fun attractNearbyPickups(dt: Float) {
-        val range = 24f
+    private fun attractNearbyPickups(dt: Float, crystalsOnly: Boolean = false, range: Float = 24f) {
         val rangeSq = range * range
         for (seg in segments) {
             if (abs(seg.z - ballZ) > 36f) continue
             for (p in seg.pickups) {
                 if (!p.visible || p.kind == PickupKind.POWERUP) continue
+                if (crystalsOnly && p.kind != PickupKind.CRYSTAL) continue
                 val wz = seg.z + p.z
                 val dx = ballX - p.x
                 val dy = ballY - p.y
@@ -4077,6 +4115,35 @@ class CandyRushEngine(
 
         if (seg.z > -PhysicsConfig.SPAWN_SAFE_ZONE) return
 
+        // Candy crystal collectibles: rarity-weighted type, richer in the
+        // crystal worlds (and a possible second crystal there).
+        val crystalLevel = GameCatalog.isCrystalLevel(lv.index)
+        val crystalChance = if (crystalLevel) 0.65f else 0.30f
+        if (Random.nextFloat() < crystalChance) {
+            val crystal = GameCatalog.pickCandyCrystal(Random.nextInt(GameCatalog.CANDY_CRYSTAL_TOTAL_WEIGHT))
+            seg.pickups.add(
+                PickupObj(
+                    kind = PickupKind.CRYSTAL,
+                    x = laneOptions[Random.nextInt(laneOptions.size)],
+                    y = 1.35f,
+                    z = rand(-6f, 6f),
+                    crystalId = crystal.id
+                )
+            )
+            if (crystalLevel && Random.nextFloat() < 0.25f) {
+                val second = GameCatalog.pickCandyCrystal(Random.nextInt(GameCatalog.CANDY_CRYSTAL_TOTAL_WEIGHT))
+                seg.pickups.add(
+                    PickupObj(
+                        kind = PickupKind.CRYSTAL,
+                        x = laneOptions[Random.nextInt(laneOptions.size)],
+                        y = 1.5f,
+                        z = rand(-6f, 6f),
+                        crystalId = second.id
+                    )
+                )
+            }
+        }
+
         // Center lane Chevron Boost Pad or Ramp
         var avoidX: Float? = null
         if (Random.nextFloat() <= 0.45f) {
@@ -4211,7 +4278,7 @@ class CandyRushEngine(
         // junction planner owns its own route-aligned rewards, so those stay on their decks.
         if (createBranchRoutePlan(lv.index, segIndex, laneOptions.size) == null) {
             val laneCenters = laneOptions.toList()
-            seg.pickups.filter { it.kind == PickupKind.COIN || it.kind == PickupKind.JELLYBEAN || it.kind == PickupKind.SPARK }
+            seg.pickups.filter { it.kind == PickupKind.COIN || it.kind == PickupKind.JELLYBEAN || it.kind == PickupKind.SPARK || it.kind == PickupKind.CRYSTAL }
                 .forEach { pickup ->
                     pickup.x = coinLaneAvoidingObstacles(
                         pickup.x, pickup.y, pickup.z, laneCenters, seg.obstacles
@@ -4522,6 +4589,12 @@ class CandyRushEngine(
         val designPool = designObstaclePool(designStyle)
         val foodStyle = GameCatalog.foodStyle(save.currentLevel().index)
         val foodPool = foodObstaclePool(foodStyle)
+        val crystalStyle = GameCatalog.crystalStyle(save.currentLevel().index)
+        // Crystal worlds: shard fences, geode gates, crystal chunks/discs/orbs.
+        val crystalPool = if (crystalStyle >= 0) arrayOf(
+            ObstacleKind.FENCE, ObstacleKind.BAR, ObstacleKind.HARD_CANDY,
+            ObstacleKind.PEPPERMINT, ObstacleKind.JAWBREAKER, ObstacleKind.NEON_GATE
+        ) else null
         val weatherPool = when (weatherType) {
             CandyWeather.RAIN -> arrayOf(ObstacleKind.CLOUD, ObstacleKind.FENCE, ObstacleKind.SOUR_WORM, ObstacleKind.BAR)
             CandyWeather.SNOW -> arrayOf(ObstacleKind.MARSHMALLOW, ObstacleKind.PEPPERMINT, ObstacleKind.FENCE, ObstacleKind.CLOUD)
@@ -4535,6 +4608,7 @@ class CandyRushEngine(
             weatherPool != null -> weatherPool
             kingdomPool != null -> kingdomPool
             expansionPool != null -> expansionPool
+            crystalPool != null -> crystalPool
             designPool != null -> designPool
             foodPool != null -> foodPool
             christmasStyle == 0 -> arrayOf(ObstacleKind.PEPPERMINT, ObstacleKind.LOLLIPOP, ObstacleKind.FENCE, ObstacleKind.MARSHMALLOW, ObstacleKind.BAR)
@@ -4560,6 +4634,7 @@ class CandyRushEngine(
         // Bonus stages use four distinct obstacle-density tiers without changing the
         // baseline count expression consumed by the spawn-safety simulation.
         val difficultyTier = when {
+            crystalStyle >= 0 -> crystalStyle.coerceAtMost(3)
             foodStyle >= 0 -> (foodStyle / 4).coerceAtMost(3)
             designStyle >= 0 -> (designStyle / 4).coerceAtMost(3)
             expansionStyle >= 0 -> (expansionStyle / 5).coerceAtMost(3)
@@ -4568,7 +4643,7 @@ class CandyRushEngine(
             else -> Math.floorMod(save.currentLevel().index - GameCatalog.BONUS_LEVEL_FIRST_INDEX, 4)
         }
         val obstacleCount = when {
-            bonusStyle < 0 && halloweenStyle < 0 && christmasStyle < 0 && expansionStyle < 0 && designStyle < 0 && foodStyle < 0 -> count
+            bonusStyle < 0 && halloweenStyle < 0 && christmasStyle < 0 && expansionStyle < 0 && designStyle < 0 && foodStyle < 0 && crystalStyle < 0 -> count
             difficultyTier == 0 -> 1
             difficultyTier == 1 -> count.coerceAtMost(2)
             difficultyTier == 2 -> (count + 1).coerceAtMost(3)

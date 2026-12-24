@@ -54,8 +54,19 @@ data class SaveData(
     val lastClaimEpochDay: Long = -1L,
     val bestStreak: Int = 0,
     /** UTC day on which the rotating daily course reward was last earned. */
-    val dailyChallengeClaimEpochDay: Long = -1L
+    val dailyChallengeClaimEpochDay: Long = -1L,
+    /**
+     * Candy crystal collection: collected count per crystal type id.
+     * Additive and back-compatible: older saves have no such field and load
+     * as an empty collection; unknown ids / negative counts are dropped.
+     */
+    val candyCrystals: Map<String, Int> = emptyMap()
 ) {
+    fun crystalCount(crystalId: String): Int = candyCrystals[crystalId] ?: 0
+    fun totalCrystalsCollected(): Int = candyCrystals.values.sum()
+    fun distinctCrystalsCollected(): Int =
+        GameCatalog.CANDY_CRYSTALS.count { crystalCount(it.id) > 0 }
+
     fun currentLevel(): GameLevel = GameCatalog.LEVELS.find { it.id == level } ?: GameCatalog.LEVELS.first()
     /** Levels unlock from the best lifetime score; a high score can open multiple stages. */
     fun isLevelOpen(lv: GameLevel): Boolean = best >= lv.goal
@@ -128,6 +139,42 @@ fun SaveData.claimDailyReward(todayEpochDay: Long): DailyRewardClaimResult {
         lastClaimEpochDay = todayEpochDay
     )
     return DailyRewardClaimResult(updated, claimed = true, reward = reward, prizeCharacterName = prize?.name)
+}
+
+/** Result of collecting one candy crystal during a run. */
+data class CrystalCollectResult(
+    val save: SaveData,
+    val crystal: CandyCrystalDef,
+    /** Gems actually awarded: type reward plus any crystal-character trait bonus. */
+    val gemsAwarded: Int,
+    val characterBonus: Int,
+    val firstOfType: Boolean,
+    val newCount: Int
+)
+
+/**
+ * Collects one candy crystal by id: bumps its persistent collection count
+ * and awards its gem reward, plus the equipped crystal-gummy character's
+ * trait bonus when one is equipped. Unknown ids return null and change
+ * nothing, so a stale pickup can never corrupt the collection or wallet.
+ */
+fun SaveData.collectCandyCrystal(crystalId: String): CrystalCollectResult? {
+    val crystal = GameCatalog.candyCrystalById(crystalId) ?: return null
+    val bonus = GameCatalog.crystalCharacterById(skin)?.crystalBonus ?: 0
+    val previous = crystalCount(crystalId)
+    val nextCount = previous + 1
+    val awarded = crystal.gemReward + bonus
+    return CrystalCollectResult(
+        save = copy(
+            gems = gems + awarded,
+            candyCrystals = candyCrystals + (crystalId to nextCount)
+        ),
+        crystal = crystal,
+        gemsAwarded = awarded,
+        characterBonus = bonus,
+        firstOfType = previous == 0,
+        newCount = nextCount
+    )
 }
 
 /** Result of settling one completed run against lifetime progression. */
@@ -403,7 +450,10 @@ class SaveRepository(private val context: Context) {
             gem = gem,
             level = validLevel.id,
             musicVolume = input.musicVolume.coerceIn(0f, 1f),
-            customCharacters = validChars
+            customCharacters = validChars,
+            candyCrystals = input.candyCrystals.filterKeys { id ->
+                GameCatalog.candyCrystalById(id) != null
+            }.mapValues { it.value.coerceAtLeast(0) }.filterValues { it > 0 }
         )
     }
 
@@ -420,6 +470,18 @@ class SaveRepository(private val context: Context) {
             while (keys.hasNext()) {
                 val k = keys.next()
                 levelBest[k] = levelBestObj.optInt(k, 0)
+            }
+        }
+        val crystalsObj = obj.optJSONObject("candyCrystals")
+        val candyCrystals = mutableMapOf<String, Int>()
+        if (crystalsObj != null) {
+            val crystalKeys = crystalsObj.keys()
+            while (crystalKeys.hasNext()) {
+                val id = crystalKeys.next()
+                val count = crystalsObj.optInt(id, 0)
+                if (GameCatalog.candyCrystalById(id) != null && count > 0) {
+                    candyCrystals[id] = count
+                }
             }
         }
         val charsArr = obj.optJSONArray("customCharacters")
@@ -476,7 +538,8 @@ class SaveRepository(private val context: Context) {
             dailyStreak = obj.optInt("dailyStreak", 0),
             lastClaimEpochDay = obj.optLong("lastClaimEpochDay", -1L),
             bestStreak = obj.optInt("bestStreak", 0),
-            dailyChallengeClaimEpochDay = obj.optLong("dailyChallengeClaimEpochDay", -1L)
+            dailyChallengeClaimEpochDay = obj.optLong("dailyChallengeClaimEpochDay", -1L),
+            candyCrystals = candyCrystals
         )
     }.getOrNull()
 
@@ -507,6 +570,11 @@ class SaveRepository(private val context: Context) {
         obj.put("lastClaimEpochDay", data.lastClaimEpochDay)
         obj.put("bestStreak", data.bestStreak)
         obj.put("dailyChallengeClaimEpochDay", data.dailyChallengeClaimEpochDay)
+        val crystalsJson = JSONObject()
+        data.candyCrystals.forEach { (id, count) ->
+            if (GameCatalog.candyCrystalById(id) != null && count > 0) crystalsJson.put(id, count)
+        }
+        obj.put("candyCrystals", crystalsJson)
         val lb = JSONObject()
         data.levelBest.forEach { (k, v) -> lb.put(k, v) }
         obj.put("levelBest", lb)
