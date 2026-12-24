@@ -139,7 +139,7 @@ data class PatternDef(
 )
 
 enum class TrailKind {
-    NONE, DOT, BUBBLE, STAR, HEART, FIREWORK, DRIZZLE
+    NONE, DOT, BUBBLE, STAR, HEART, FIREWORK, DRIZZLE, GROUND_RIBBON, FIRE, LIGHTNING
 }
 
 enum class PetAbility { COIN_BONUS, MAGNET, BOUNCE, SHIELD_CHANCE, SCORE_BONUS, SPARK_BONUS }
@@ -1521,6 +1521,42 @@ object GameCatalog {
             sponge = 0xFF382A4A.toInt(), spongeLight = 0xFF4E3A66.toInt(), spongeDark = 0xFF20162E.toInt(),
             skyTint = 0xFF140E20.toInt(), rail = 0xFFFFB36B.toInt(), hurdle = 0xFFB07CFF.toInt(),
             grav = 1.0f, jump = 1.03f
+        ),
+        // Candy-alien family (themes 113-116): Candy Rush's own style --
+        // frosting pastels, sprinkles and gummy shapes, just on alien
+        // planets with UFOs, ringed sugar planets and glowing crystals
+        // built inside the playable level. Floaty low gravity.
+        BiomeTheme(
+            name = "Gummy UFO Landing",
+            fogColor = 0xFFD8FFE8.toInt(), waterColor = 0xFF7AE08A.toInt(), grassBase = 0xFFB8F0C8.toInt(),
+            stripeColor = 0x33FF5C8A, sprinkles = listOf(0xFFFF5C8A.toInt(), 0xFF7AF0FF.toInt(), 0xFFFFE94D.toInt(), 0xFFB07CFF.toInt()),
+            sponge = 0xFF8AD8A8.toInt(), spongeLight = 0xFFB8F0C8.toInt(), spongeDark = 0xFF5CA87A.toInt(),
+            skyTint = 0xFFC8F8E0.toInt(), rail = 0xFF5CE0A8.toInt(), hurdle = 0xFFFF5C8A.toInt(),
+            grav = 0.82f, jump = 1.16f
+        ),
+        BiomeTheme(
+            name = "Sugar Saturn Rings",
+            fogColor = 0xFFFFE8F4.toInt(), waterColor = 0xFFFFB3D9.toInt(), grassBase = 0xFFFFD6E8.toInt(),
+            stripeColor = 0x33B07CFF, sprinkles = listOf(0xFFFF8FE3.toInt(), 0xFFFFD166.toInt(), 0xFF7AF0FF.toInt(), 0xFFFFFFFF.toInt()),
+            sponge = 0xFFE8B8D8.toInt(), spongeLight = 0xFFFFD6E8.toInt(), spongeDark = 0xFFC88AB0.toInt(),
+            skyTint = 0xFFFFE0F0.toInt(), rail = 0xFFFF8FE3.toInt(), hurdle = 0xFFB07CFF.toInt(),
+            grav = 0.80f, jump = 1.18f
+        ),
+        BiomeTheme(
+            name = "Nebula Lollipop Planet",
+            fogColor = 0xFF2A1A5A.toInt(), waterColor = 0xFF4A2A8A.toInt(), grassBase = 0xFF3A2568.toInt(),
+            stripeColor = 0x33FF8FE3, sprinkles = listOf(0xFFFF8FE3.toInt(), 0xFF7AF0FF.toInt(), 0xFFFFE94D.toInt(), 0xFF5CE07A.toInt()),
+            sponge = 0xFF4A3578.toInt(), spongeLight = 0xFF6A4A9A.toInt(), spongeDark = 0xFF2E1F52.toInt(),
+            skyTint = 0xFF241448.toInt(), rail = 0xFF7AF0FF.toInt(), hurdle = 0xFFFF8FE3.toInt(),
+            grav = 0.84f, jump = 1.14f
+        ),
+        BiomeTheme(
+            name = "Crystal Comet Colony",
+            fogColor = 0xFFD8F8FF.toInt(), waterColor = 0xFF5EE8FF.toInt(), grassBase = 0xFFC8F0F8.toInt(),
+            stripeColor = 0x339B5DE5, sprinkles = listOf(0xFF5EE8FF.toInt(), 0xFFE0AAFF.toInt(), 0xFFFF8FE3.toInt(), 0xFFFFFFFF.toInt()),
+            sponge = 0xFFA8D8E8.toInt(), spongeLight = 0xFFD8F8FF.toInt(), spongeDark = 0xFF78A8C0.toInt(),
+            skyTint = 0xFFBFEFFF.toInt(), rail = 0xFF5EE8FF.toInt(), hurdle = 0xFF9B5DE5.toInt(),
+            grav = 0.86f, jump = 1.12f
         )
     )
 
@@ -1908,6 +1944,37 @@ object GameCatalog {
     fun crystalStyle(levelIndex: Int): Int =
         if (isCrystalLevel(levelIndex)) (levelIndex - CRYSTAL_FIRST_INDEX) / 3 else -1
 
+    /**
+     * Candy-alien family appended after the crystal stages: 4 themes
+     * (113-116) and 12 stages (indices 707-718, ids lv708-lv719), 3 stages
+     * per theme. Existing ids/order/saves untouched. In-level design:
+     * candy UFOs hovering over the track, ringed sugar planets, glowing
+     * space-candy crystals and alien puffle statues in Candy Rush style.
+     */
+    const val SPACE_CANDY_THEME_FIRST = 113
+    const val SPACE_CANDY_THEME_COUNT = 4
+    const val GUMMY_UFO_THEME_INDEX = 113
+    const val SUGAR_SATURN_THEME_INDEX = 114
+    const val NEBULA_LOLLIPOP_THEME_INDEX = 115
+    const val CRYSTAL_COMET_THEME_INDEX = 116
+    const val SPACE_CANDY_FIRST_INDEX = CRYSTAL_FIRST_INDEX + CRYSTAL_LEVEL_COUNT
+    const val SPACE_CANDY_LEVEL_COUNT = 12
+    private val SPACE_CANDY_THEME_INDICES = intArrayOf(
+        GUMMY_UFO_THEME_INDEX, GUMMY_UFO_THEME_INDEX, GUMMY_UFO_THEME_INDEX,
+        SUGAR_SATURN_THEME_INDEX, SUGAR_SATURN_THEME_INDEX, SUGAR_SATURN_THEME_INDEX,
+        NEBULA_LOLLIPOP_THEME_INDEX, NEBULA_LOLLIPOP_THEME_INDEX, NEBULA_LOLLIPOP_THEME_INDEX,
+        CRYSTAL_COMET_THEME_INDEX, CRYSTAL_COMET_THEME_INDEX, CRYSTAL_COMET_THEME_INDEX
+    )
+
+    fun isSpaceCandyTheme(index: Int): Boolean =
+        index in SPACE_CANDY_THEME_FIRST until (SPACE_CANDY_THEME_FIRST + SPACE_CANDY_THEME_COUNT)
+
+    fun isSpaceCandyLevel(levelIndex: Int): Boolean =
+        levelIndex in SPACE_CANDY_FIRST_INDEX until (SPACE_CANDY_FIRST_INDEX + SPACE_CANDY_LEVEL_COUNT)
+
+    fun spaceCandyStyle(levelIndex: Int): Int =
+        if (isSpaceCandyLevel(levelIndex)) (levelIndex - SPACE_CANDY_FIRST_INDEX) / 3 else -1
+
     private val WEATHER_LEVEL_TYPES = arrayOf(
         CandyWeather.RAIN, CandyWeather.SNOW, CandyWeather.THUNDER,
         CandyWeather.WIND, CandyWeather.SANDSTORM, CandyWeather.METEOR
@@ -2154,7 +2221,12 @@ object GameCatalog {
         "Amethyst Geode Gate", "Grape Crystal Grotto", "Geode Heart Hollow",
         "Prism Sugar Falls", "Rainbow Shard Rapids", "Opal Light Cascade",
         "Mint Emerald Hollow", "Lime Crystal Canopy", "Emerald Geode Grove",
-        "Obsidian Cola Depths", "Cola Crystal Cavern", "Onyx Prism Throne"
+        "Obsidian Cola Depths", "Cola Crystal Cavern", "Onyx Prism Throne",
+        // Candy-alien family: 12 stages in 4 alien candy worlds (in-level design).
+        "Gummy UFO Landing", "Alien Puffle Picnic", "Saucer Sprinkle Strip",
+        "Sugar Saturn Rings", "Ringed Lollipop Orbit", "Cotton Candy Moonbase",
+        "Nebula Lollipop Planet", "Starlight Gummy Galaxy", "Alien Candy Observatory",
+        "Crystal Comet Colony", "Glowing Space Candy Caves", "Rainbow UFO Finale"
     )
 
     private val LEVEL_TINTS = listOf(
@@ -2181,6 +2253,7 @@ object GameCatalog {
             index = i,
             name = if (rainbow) "Rainbow $name" else name,
             themeIndex = when {
+                i >= SPACE_CANDY_FIRST_INDEX -> SPACE_CANDY_THEME_INDICES[i - SPACE_CANDY_FIRST_INDEX]
                 i >= CRYSTAL_FIRST_INDEX -> CRYSTAL_THEME_INDICES[i - CRYSTAL_FIRST_INDEX]
                 i in KINGDOM_FIRST_INDEX until (KINGDOM_FIRST_INDEX + KINGDOM_LEVEL_COUNT) ->
                     LEVEL_THEMES[((i - KINGDOM_FIRST_INDEX) / 4) % LEVEL_THEMES.size]
@@ -2352,26 +2425,27 @@ object GameCatalog {
         SkinDef("slime_ghoul", "Slime Ghoul", 460, 0x63D66B, 0x2F8D52),
         SkinDef("phantom", "Phantom Carnival", 480, 0x9A68D8, 0xFF6FA8),
         SkinDef("crystal_wraith", "Crystal Wraith", 520, 0x5AD8E8, 0x8C6FE8)
-    ) + CRYSTAL_CHARACTERS.map { SkinDef(it.id, it.name, it.price, it.bodyColor, it.coreColor) }
+    ) + CRYSTAL_CHARACTERS.map { SkinDef(it.id, it.name, it.price, it.bodyColor, it.coreColor) } +
+        RushFeatures.VARIANT_SKINS
 
     val SKIN_HUES = mapOf(
         "puff" to 0.76f, "plush" to 0.75f, "galaxy" to 0.69f, "lava" to 0.02f, "gold" to 0.13f,
         "mist" to 0.50f, "cotton" to 0.91f, "ocean" to 0.52f, "slime" to 0.34f, "steam" to 0.08f,
         "sunset" to 0.07f, "mush" to 0.00f, "neon" to 0.50f, "crystal" to 0.52f,
         "ghost" to 0.46f, "slime_ghoul" to 0.34f, "phantom" to 0.82f, "crystal_wraith" to 0.52f
-    ) + CRYSTAL_CHARACTERS.associate { it.id to it.hue }
+    ) + CRYSTAL_CHARACTERS.associate { it.id to it.hue } + RushFeatures.VARIANT_HUES
     val SKIN_SAT = mapOf(
         "puff" to 1.00f, "plush" to 1.10f, "galaxy" to 1.40f, "lava" to 1.45f, "gold" to 1.45f,
         "mist" to 1.15f, "cotton" to 1.35f, "ocean" to 1.25f, "slime" to 1.25f, "steam" to 0.85f,
         "sunset" to 1.40f, "mush" to 1.45f, "neon" to 0.45f, "crystal" to 1.35f,
         "ghost" to 0.52f, "slime_ghoul" to 1.35f, "phantom" to 1.20f, "crystal_wraith" to 1.40f
-    ) + CRYSTAL_CHARACTERS.associate { it.id to it.sat }
+    ) + CRYSTAL_CHARACTERS.associate { it.id to it.sat } + RushFeatures.VARIANT_SAT
     val SKIN_LIGHT = mapOf(
         "puff" to 1.00f, "plush" to 0.98f, "galaxy" to 0.72f, "lava" to 0.92f, "gold" to 1.05f,
         "mist" to 1.06f, "cotton" to 1.02f, "ocean" to 1.04f, "slime" to 0.96f, "steam" to 1.00f,
         "sunset" to 1.00f, "mush" to 1.02f, "neon" to 0.34f, "crystal" to 1.12f,
         "ghost" to 1.18f, "slime_ghoul" to 0.92f, "phantom" to 0.82f, "crystal_wraith" to 1.15f
-    ) + CRYSTAL_CHARACTERS.associate { it.id to it.light }
+    ) + CRYSTAL_CHARACTERS.associate { it.id to it.light } + RushFeatures.VARIANT_LIGHT
 
     const val MAKER_SKIN_PRICE = 500
     val MAKER_SKINS = listOf(
@@ -2453,7 +2527,7 @@ object GameCatalog {
         TrailDef("slime_drip", "Slime Drip", 400, TrailKind.DRIZZLE, listOf(0x63D66B, 0xA7FF70, 0x2F8D52), 0.9f, 0.85f, 0.03f),
         TrailDef("phantom_sparks", "Phantom Sparks", 460, TrailKind.FIREWORK, listOf(0x9A68D8, 0xFF6FA8, 0xFFD166, 0xD8C4FF), 0.9f, 0.7f, 0.022f),
         TrailDef("crystal_shards", "Crystal Shards", 500, TrailKind.STAR, listOf(0x5AD8E8, 0x8C6FE8, 0xE8F8FF), 0.9f, 0.8f, 0.024f)
-    )
+    ) + RushFeatures.RUSH_TRAILS
 
     /** Native pet companions: 47 distinct 3D models that follow the runner, each with one ability. */
     private val BASE_PETS = listOf(
@@ -2509,11 +2583,11 @@ object GameCatalog {
     )
 
     /**
-     * Every pet companion: 47 native + 377 SpriteHollow Puffle Book
-     * pets (380 book creatures; Christmas/Valentine/Rainbow already
-     * existed above) = 424 total.
+     * Every pet companion: 47 native + 377 SpriteHollow Puffle Book pets
+     * (380 book creatures; Christmas/Valentine/Rainbow already existed
+     * above) + 12 alien puffles = 436 total.
      */
-    val PETS: List<PetDef> = BASE_PETS + SpriteHollowPets.PETS
+    val PETS: List<PetDef> = BASE_PETS + SpriteHollowPets.PETS + RushFeatures.ALIEN_PUFFLE_PETS
 
     fun petById(id: String): PetDef = PETS.firstOrNull { it.id == id } ?: PETS.first()
 

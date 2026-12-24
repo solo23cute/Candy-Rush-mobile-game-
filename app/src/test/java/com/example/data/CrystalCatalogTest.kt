@@ -149,8 +149,8 @@ class CrystalCatalogTest {
 
     @Test
     fun crystalWorldsAppendTwelveStagesWithoutRenumbering() {
-        assertEquals(113, GameCatalog.THEMES.size)
-        assertEquals(707, GameCatalog.LEVELS.size)
+        assertEquals(117, GameCatalog.THEMES.size)
+        assertEquals(719, GameCatalog.LEVELS.size)
         assertEquals(695, GameCatalog.CRYSTAL_FIRST_INDEX)
         assertEquals(12, GameCatalog.CRYSTAL_LEVEL_COUNT)
         assertEquals(109, GameCatalog.CRYSTAL_THEME_FIRST)
@@ -165,7 +165,7 @@ class CrystalCatalogTest {
             assertEquals("lv${i + 1}", level.id)
             assertTrue(level.themeIndex in GameCatalog.THEMES.indices)
         }
-        val crystal = GameCatalog.LEVELS.drop(GameCatalog.CRYSTAL_FIRST_INDEX)
+        val crystal = GameCatalog.LEVELS.drop(GameCatalog.CRYSTAL_FIRST_INDEX).take(GameCatalog.CRYSTAL_LEVEL_COUNT)
         assertEquals(12, crystal.size)
         assertEquals(4, crystal.map { it.themeIndex }.distinct().size)
         crystal.forEachIndexed { offset, level ->
