@@ -220,24 +220,20 @@ fun StartOverlay(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
-            // Each letter hops on its own, so the title keeps moving
-            CandyBouncingText(
+            // Retro brick-drop title: letters fall in like bricks, squash
+            // when they land, then hold still. RUSH drops in after CANDY.
+            CandyBrickDropText(
                 text = "CANDY",
-                fontSize = 40.sp,
+                fontSize = 42.sp,
                 fillColors = listOf(Color(0xFFFF7AC8), Color(0xFFFFE066), Color(0xFF6EF0FF)),
-                outlineColor = PixelPalette.Outline,
-                bounceDp = 4f,
-                tiltDeg = 4f,
-                strokeWidthDp = 4.dp
+                outlineColor = PixelPalette.Outline
             )
-            CandyBouncingText(
+            CandyBrickDropText(
                 text = "RUSH",
-                fontSize = 40.sp,
+                fontSize = 42.sp,
                 fillColors = listOf(Color(0xFFFFF27A), Color(0xFFFFB02E), Color(0xFFFF8A00)),
                 outlineColor = PixelPalette.Outline,
-                bounceDp = 4f,
-                tiltDeg = 4f,
-                strokeWidthDp = 4.dp
+                startDelayMs = 750f
             )
 
             PixelPanel {
