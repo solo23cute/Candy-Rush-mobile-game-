@@ -7,7 +7,9 @@ import com.example.data.GameMode
 import com.example.data.PhysicsConfig
 import com.example.data.SaveData
 import com.example.data.collectCandyCrystal
+import com.example.data.recordPlayTime
 import com.example.data.recordRunProgress
+import com.example.data.RushFeatures
 import com.example.data.TrailKind
 import com.example.data.TreeKind
 import com.example.data.UnlockRuleType
@@ -145,6 +147,7 @@ enum class PowerUpKind(
     MAGNET("CANDY MAGNET!", "MAGNET", 9.5f, 0xFFFF3E8E, 0xFF5EE8FF),
     SHIELD("BUBBLEGUM SHIELD!", "SHIELD", 14.0f, 0xFFFF7AE0, 0xFF9DFBFF),
     DOUBLE_SCORE("2X SUGAR FEVER!", "2X SUGAR", 10.0f, 0xFFFFD84D, 0xFFFF8833),
+    DOUBLE_COINS("2X COINS!", "2X COINS", 10.0f, 0xFFFFE94D, 0xFFFFB02E),
     SUPER_JUMP("GUMMY BOUNCE!", "BOUNCE+", 10.0f, 0xFF6EF5A8, 0xFFFFF066),
     SUGAR_RUSH("SUGAR RUSH!", "RUSH", 6.5f, 0xFFFF4D9E, 0xFF6EFAFF),
     CANDY_RAIN("CANDY RAIN!", "RAIN", 7.0f, 0xFFB366FF, 0xFFFFD84D),
@@ -196,7 +199,8 @@ enum class SceneryKind {
     STAR_CLOUD_CASTLE, STAR_MOON_ARCH, STAR_PILLAR, STAR_SLEEP_CLOUD, STAR_HANGING_STAR,
     TEMPLE_GUARDIAN, TEMPLE_ARCH, TEMPLE_RUNE_BLOCK, TEMPLE_LANTERN, TEMPLE_ISLAND, TEMPLE_PORTAL,
     RUN_TUNNEL_FRAME, RUN_CAVE_ROCK, RUN_BRIDGE_SUPPORT,
-    PRISM_CRYSTAL_TOWER, GUMMY_GEAR_ORBIT, RAINBOW_FOUNTAIN
+    PRISM_CRYSTAL_TOWER, GUMMY_GEAR_ORBIT, RAINBOW_FOUNTAIN,
+    CANDY_UFO, SUGAR_PLANET, SPACE_CANDY_CRYSTAL, ALIEN_PUFFLE_STATUE
 }
 
 data class ObstacleObj(
@@ -980,7 +984,7 @@ class CandyRushEngine(
     var ballSquash = 0f
     var ballDuck = 0f
 
-    // RolloRushController visual state
+    // Puffle roll controller visual state
     var heroScaleX = 1f
     var heroScaleY = 1f
     var heroScaleZ = 1f
@@ -991,8 +995,8 @@ class CandyRushEngine(
     var heroGroupRotZ = 0f
     var heroRenderY = PhysicsConfig.BALL_R
     var heroBobY = 0f
-    var rolloSpin = 0f
-    var rolloCurl = 0f
+    var puffleSpin = 0f
+    var puffleCurl = 0f
     var curlRotZ = 0f
     var emoteT = 0f
     var emoteName = ""
@@ -1057,14 +1061,14 @@ class CandyRushEngine(
     /**
      * Day and night cycle clock in [0, 1): 0 is sunrise, 0.25 is noon, 0.5 is sunset and
      * 0.75 is midnight. It moves forward during a run, so the sky changes from day to
-     * sunset, to night, to sunrise, like the endless road in Rollo Rush.
+     * sunset, to night, to sunrise, like an endless candy road.
      */
     var dayCycle = 0.16f
         private set
 
     // World segments & trails
     val segments = List(PhysicsConfig.SEG_COUNT) { TrackSegment(0f) }
-    val trailPool = Array(64) { TrailParticle() }
+    val trailPool = Array(192) { TrailParticle() }
     private var trailTimer = 0f
     private var trailIndex = 0
     // Lateral movement since the previous simulation tick, used to angle ground trails.
@@ -1267,7 +1271,8 @@ class CandyRushEngine(
         introT = 0f
         score = 0f
         runGems = 0
-        val startSpeed = PhysicsConfig.BASE_SPEED + (lv.index * 0.45f).coerceAtMost(8f)
+        val startSpeed = (PhysicsConfig.BASE_SPEED + (lv.index * 0.45f).coerceAtMost(8f)) *
+            if (save.rushMode) RushFeatures.SPEED_RUSH_MULTIPLIER else 1f
         speed = startSpeed
         activeForwardSpeed = startSpeed
         sugarRailTimer = 0f
@@ -1305,7 +1310,7 @@ class CandyRushEngine(
         clearBranchRouteState()
         heroGroupRotY = 0f; heroGroupRotZ = 0f
         heroRotX = 0f; heroRotY = 0f; heroRotZ = 0f
-        rolloSpin = 0f; rolloCurl = 0f; emoteT = 0f
+        puffleSpin = 0f; puffleCurl = 0f; emoteT = 0f
         heroRenderY = PhysicsConfig.BALL_R
         dayCycle = 0.16f
 
@@ -1389,8 +1394,18 @@ class CandyRushEngine(
         val tierBonus = (currentTier * 1.15f).coerceAtMost(8f)
         val comboBonus = (multiplier - 1) * 0.65f
         runT += dt
-        // Bonus levels shift through a mixed-biome palette as the runner advances.
-        if (GameCatalog.isBonusLevel(save.currentLevel().index)) {
+        // Speed Rush rotates frosty -> volcanic -> jungle -> crystal ... biomes
+        // every band; bonus levels shift through their mixed-biome palette.
+        if (save.rushMode) {
+            val band = (-ballZ / RushFeatures.BIOME_BAND_METERS).toInt().coerceAtLeast(0)
+            if (band != lastBonusEnvironmentBand) {
+                val keepGravity = gravMult; val keepJump = jumpMult
+                applyTheme(RushFeatures.rushBiomeThemeIndex(-ballZ), silent = band == 0,
+                    toast = "Speed Rush: ${RushFeatures.rushBiomeForDistance(-ballZ).label} biome!")
+                gravMult = keepGravity; jumpMult = keepJump
+                lastBonusEnvironmentBand = band
+            }
+        } else if (GameCatalog.isBonusLevel(save.currentLevel().index)) {
             val environmentBand = (-ballZ / 260f).toInt().coerceAtLeast(0)
             if (environmentBand != lastBonusEnvironmentBand) {
                 val palette = intArrayOf(
@@ -1413,7 +1428,8 @@ class CandyRushEngine(
         val goalSpeed = min(
             PhysicsConfig.MAX_SPEED + levelBonus * 0.5f,
             PhysicsConfig.BASE_SPEED + levelBonus + tierBonus + comboBonus + runT * PhysicsConfig.SPEED_INCREASE_RATE
-        ) * (if (sugarRailTimer > 0f) 1.28f else 1f)
+        ) * (if (sugarRailTimer > 0f) 1.28f else 1f) *
+            if (save.rushMode) RushFeatures.SPEED_RUSH_MULTIPLIER else 1f
         val rate = if (goalSpeed > speed) PhysicsConfig.ACCELERATION else PhysicsConfig.DECELERATION
         speed = if (goalSpeed > speed) min(goalSpeed, speed + rate * dt) else max(goalSpeed, speed - rate * dt)
 
@@ -1472,7 +1488,8 @@ class CandyRushEngine(
         }
         activeForwardSpeed = spd
         val scoreDouble = scoreMultiplierInt().toFloat()
-        score += spd * dt * (1f + (multiplier - 1) * 0.25f) * scoreDouble
+        score += spd * dt * (1f + (multiplier - 1) * 0.25f) * scoreDouble *
+            if (save.rushMode) RushFeatures.SPEED_RUSH_SCORE_MULTIPLIER else 1f
         ballZ -= spd * dt
 
         if (isPowerUpActive(PowerUpKind.CANDY_RAIN)) {
@@ -1649,13 +1666,13 @@ class CandyRushEngine(
         heroScaleY = (1f - pop + stretch) * low
         heroScaleZ = 1f + pop * 0.6f + ballDuck * 0.18f
 
-        rolloCurl = max(0f, rolloCurl - dt * 1.8f)
+        puffleCurl = max(0f, puffleCurl - dt * 1.8f)
         val spinSpeed = if (mode == GameMode.PLAYING) activeForwardSpeed else speed
         if (spinSpeed > 0.1f) {
             val mul = PhysicsConfig.ANGULAR_SPEED_MULT * PhysicsConfig.VISUAL_SPIN_MULT
-            rolloSpin -= (spinSpeed * dt * mul) / PhysicsConfig.BALL_R
+            puffleSpin -= (spinSpeed * dt * mul) / PhysicsConfig.BALL_R
         }
-        heroRotX = rolloSpin
+        heroRotX = puffleSpin
         // Pet curls up and spin-dashes alongside: roll rate follows the
         // runner's speed, faster while boosting or sliding/dashing.
         petSpinPose = petSpin.update(
@@ -1709,7 +1726,7 @@ class CandyRushEngine(
         if (mode != GameMode.PLAYING) return
         duckTimer = PhysicsConfig.DUCK_TIME
         ballSquash = 0.18f
-        rolloCurl = (rolloCurl + 0.4f * 0.8f).coerceIn(0f, 1f)
+        puffleCurl = (puffleCurl + 0.4f * 0.8f).coerceIn(0f, 1f)
         audio.sfxDuck()
     }
 
@@ -1776,11 +1793,11 @@ class CandyRushEngine(
         if (ballAir) {
             ballSlam = true
             ballVy = min(ballVy, -PhysicsConfig.SLAM_VY)
-            rolloCurl = (rolloCurl + 0.4f).coerceIn(0f, 1f)
+            puffleCurl = (puffleCurl + 0.4f).coerceIn(0f, 1f)
             return
         }
         ballSquash = 0.2f
-        rolloCurl = (rolloCurl + 0.4f).coerceIn(0f, 1f)
+        puffleCurl = (puffleCurl + 0.4f).coerceIn(0f, 1f)
         smashNearby()
         dustBurst()
         audio.sfxSmash()
@@ -1888,7 +1905,7 @@ class CandyRushEngine(
         if (slammed) {
             smashNearby()
             dustBurst()
-            rolloCurl = (rolloCurl + 0.4f).coerceIn(0f, 1f)
+            puffleCurl = (puffleCurl + 0.4f).coerceIn(0f, 1f)
             audio.sfxSmash()
             listener.onVibrate(40L)
         } else if (impact > 4f) {
@@ -2105,12 +2122,14 @@ class CandyRushEngine(
                     // Coins now feel like the primary wallet collectible; jellybeans remain
                     // common combo fuel while rare sparks deliver a premium payout.
                     val berryBonus = if (isPowerUpActive(PowerUpKind.BERRY_BONUS)) 3 else 1
+                    val coinBonus = if (p.kind == PickupKind.COIN &&
+                        isPowerUpActive(PowerUpKind.DOUBLE_COINS)) 2 else 1
                     val petBonus = when {
                         activePet.ability == com.example.data.PetAbility.COIN_BONUS && p.kind == PickupKind.COIN -> 1
                         activePet.ability == com.example.data.PetAbility.SPARK_BONUS && p.kind == PickupKind.SPARK -> 2
                         else -> 0
                     }
-                    val value = (collectibleCurrencyValue(p.kind) + petBonus) * scoreDouble * berryBonus
+                    val value = (collectibleCurrencyValue(p.kind) + petBonus) * scoreDouble * berryBonus * coinBonus
                     runGems += value
                     val streakInc = if (isSpark) 2 else 1
                     val boostInc = when (p.kind) {
@@ -2223,7 +2242,10 @@ class CandyRushEngine(
     private fun nextLevelUnlocked(): Boolean {
         val cur = save.currentLevel()
         val next = GameCatalog.LEVELS.getOrNull(cur.index + 1) ?: return false
-        return save.isLevelOpen(next)
+        // A new high score earned in THIS run counts immediately, so hitting
+        // the goal mid-run can warp/unlock instead of soft-locking until the
+        // run ends and the best score is saved.
+        return maxOf(save.best, score.toInt()) >= next.goal
     }
 
     /** Moves the run into the next level without ending it: new biome, new track, same score. */
@@ -2373,6 +2395,7 @@ class CandyRushEngine(
         // Settle records and unlocks in one pure progression operation. This keeps
         // replaying a previously selected level from ever reducing lifetime progress.
         val progress = save.recordRunProgress(finalScore, maxComboStreak)
+            .let { it.copy(save = it.save.recordPlayTime(runT.toLong())) }
         unlockedLevelName = progress.newlyUnlockedLevel?.name ?: ""
         save = progress.save
         overTitle = if (isBest) "New best!" else "Crash!"
@@ -2444,55 +2467,66 @@ class CandyRushEngine(
         val dot = trailPool[trailIndex++ % trailPool.size]
         val kind = def.kind
         dot.kind = kind
-        dot.color = def.colors[Random.nextInt(def.colors.size)]
+        // Ribbon/fire/lightning cycle their palette in order along the path,
+        // so rainbow variants paint a real rainbow sequence on the ground.
+        dot.color = when (kind) {
+            TrailKind.GROUND_RIBBON, TrailKind.FIRE, TrailKind.LIGHTNING ->
+                def.colors[Math.floorMod(trailIndex, def.colors.size)]
+            else -> def.colors[Random.nextInt(def.colors.size)]
+        }
         dot.opacity = when (kind) {
-            TrailKind.BUBBLE -> 0.75f
-            TrailKind.DRIZZLE -> 0.80f
+            TrailKind.BUBBLE -> 0.80f
+            TrailKind.DRIZZLE -> 0.85f
+            TrailKind.GROUND_RIBBON, TrailKind.FIRE, TrailKind.LIGHTNING -> 0.98f
             else -> 0.95f
         }
         dot.rotZ = when (kind) {
             TrailKind.HEART -> rand(-0.25f, 0.25f)
-            TrailKind.DRIZZLE -> 0f
+            TrailKind.DRIZZLE, TrailKind.GROUND_RIBBON, TrailKind.FIRE, TrailKind.LIGHTNING -> 0f
             TrailKind.FIREWORK -> rand(0f, (2.0 * PI).toFloat())
             else -> rand(0f, PI.toFloat())
         }
-        dot.x = ballX + rand(-0.48f, 0.48f)
-        dot.z = ballZ + rand(0.72f, 1.22f)
-        // Ground marks are only stamped while the runner is physically in contact with the track.
-        // Bubbles, hearts, fireworks and airborne movement keep their particles above the surface.
-        val floatingKind = kind == TrailKind.BUBBLE || kind == TrailKind.HEART || kind == TrailKind.FIREWORK
-        val groundContact = !ballAir && ballY <= PhysicsConfig.groundY(ballX) + PhysicsConfig.BALL_R + 0.28f
-        dot.groundLocked = groundContact && !floatingKind
-        dot.groundOffset = if (kind == TrailKind.DRIZZLE) 0.095f else 0.045f
-        dot.y = if (dot.groundLocked) PhysicsConfig.groundY(dot.x) + dot.groundOffset else ballY + rand(-0.55f, -0.2f)
-        dot.size = def.size * rand(0.82f, 1.12f)
+        // Painted ground trail: every trail kind is stamped ON the track
+        // surface at the runner's actual path position (tight jitter for the
+        // ribbon/fire/lightning styles so the line stays smooth through lane
+        // changes, looser scatter for sprinkle-style stamps). Nothing floats
+        // at body height and nothing scrapes below the surface: the stamp
+        // sits a hair above the local ground profile, even while jumping,
+        // where it paints the path projection on the track below.
+        val jitter = when (kind) {
+            TrailKind.GROUND_RIBBON, TrailKind.FIRE, TrailKind.LIGHTNING -> 0.10f
+            else -> 0.42f
+        }
+        dot.x = ballX + rand(-jitter, jitter)
+        dot.z = ballZ + rand(0.55f, 0.85f)
+        dot.groundLocked = true
+        dot.groundOffset = when (kind) {
+            TrailKind.DRIZZLE -> 0.095f
+            TrailKind.GROUND_RIBBON, TrailKind.FIRE, TrailKind.LIGHTNING -> 0.055f
+            else -> 0.045f
+        }
+        dot.y = PhysicsConfig.groundY(dot.x) + dot.groundOffset
+        dot.size = def.size * rand(0.92f, 1.08f)
         dot.life = def.life
         dot.maxLife = def.life
         dot.pulsePhase = rand(0f, (2f * PI).toFloat())
-        // The mark is laid along the runner's real steering vector. Sliding/rolling presses
-        // a wider stamp into the road; boost increases the length and brightness.
         val contact = buildTrailContactShape(
-            groundLocked = dot.groundLocked,
+            groundLocked = true,
             slidePressure = duckTimer,
-            rollPressure = rolloCurl,
+            rollPressure = puffleCurl,
             speedRatio = speed / max(PhysicsConfig.BASE_SPEED, 1f),
             boostActive = boost > 0f,
             lateralDelta = trailLateralDelta
         )
-        dot.contactPressure = contact.pressure
+        // Painted trails always press visibly into the track; steering, roll
+        // and boost press harder and stretch the stamp along the path.
+        dot.contactPressure = max(contact.pressure, 0.62f)
         dot.contactWidth = contact.width
         dot.contactLength = contact.length
         dot.contactAngle = contact.angle
-        // Momentum carries the mark backward and bends it with lane changes.
-        dot.driftX = contact.lateralDriftX + rand(-0.035f, 0.035f)
-        dot.driftZ = if (dot.groundLocked) rand(0.18f, 0.38f) else rand(0.05f, 0.2f)
-        dot.rise = when (kind) {
-            TrailKind.BUBBLE -> 0.6f
-            TrailKind.FIREWORK -> 0.7f
-            TrailKind.HEART -> 0.45f
-            TrailKind.DRIZZLE -> 0.015f
-            else -> 0.01f
-        }
+        dot.driftX = contact.lateralDriftX * 0.35f
+        dot.driftZ = rand(0.05f, 0.16f)
+        dot.rise = 0f
         dot.active = true
     }
 
@@ -2508,10 +2542,13 @@ class CandyRushEngine(
             dot.z += dot.driftZ * dt
             dot.pulsePhase = (dot.pulsePhase + dt * 5.2f) % (2f * PI.toFloat())
             if (dot.groundLocked) {
-                // Keep the visible imprint glued to the local ground profile as it fades.
+                // Painted on the track: re-sample the ground profile every
+                // frame so the stamp hugs slopes/curbs and never clips or
+                // floats as it tapers and fades behind the runner.
                 dot.y = PhysicsConfig.groundY(dot.x) + dot.groundOffset
-                dot.contactPressure = max(0f, dot.contactPressure - dt * 0.42f)
+                dot.contactPressure = max(0.35f, dot.contactPressure - dt * 0.30f)
             } else {
+                // Combo bursts only (not trails) float and rise.
                 dot.y += dt * dot.rise
             }
         }
@@ -3129,6 +3166,22 @@ class CandyRushEngine(
                 seg.scenery.add(SceneryObj(SceneryKind.CRYSTAL_CLUSTER, s * rand(14.6f, 16.8f), 0f, rand(-8f, 8f), rand(1.1f, 1.55f), variant = Random.nextInt(4)))
             }
             seg.scenery.add(SceneryObj(SceneryKind.CRYSTAL_CEILING, 0f, 0f, 0f))
+        }
+
+        // Candy-alien worlds (themes 113-116): in-level UFOs, ringed sugar
+        // planets, glowing space-candy crystals and alien puffle statues,
+        // all in Candy Rush frosting/sprinkle style.
+        if (GameCatalog.isSpaceCandyLevel(lv.index)) {
+            for (s in intArrayOf(-1, 1)) {
+                seg.scenery.add(SceneryObj(SceneryKind.CANDY_UFO, s * rand(17f, 23f), rand(7f, 11f), rand(-8f, 8f), rand(1.0f, 1.45f), variant = Random.nextInt(4), side = s))
+                if (Random.nextFloat() < 0.85f) seg.scenery.add(SceneryObj(SceneryKind.SPACE_CANDY_CRYSTAL, s * rand(12.5f, 16f), 0f, rand(-8f, 8f), rand(0.95f, 1.4f), variant = Random.nextInt(4), side = s))
+                if (Random.nextFloat() < 0.65f) seg.scenery.add(SceneryObj(SceneryKind.ALIEN_PUFFLE_STATUE, s * rand(13f, 15.5f), 0f, rand(-8f, 8f), rand(0.9f, 1.25f), variant = Random.nextInt(4), side = s))
+                if (Random.nextFloat() < 0.55f) seg.scenery.add(SceneryObj(SceneryKind.GIANT_LOLLIPOP, s * rand(19f, 24f), 0f, rand(-8f, 8f), rand(1.0f, 1.4f), variant = Random.nextInt(3), side = s))
+            }
+            val segIdxA = ((-seg.z) / PhysicsConfig.SEG_LEN).roundToInt()
+            if (segIdxA % 2 == 0) {
+                seg.scenery.add(SceneryObj(SceneryKind.SUGAR_PLANET, if (segIdxA % 4 == 0) -26f else 26f, rand(13f, 18f), rand(-6f, 6f), rand(1.2f, 1.7f), variant = Random.nextInt(4)))
+            }
         }
 
         // Gingerbread Aurora (level 260): a snowy village at night with icing-roofed gingerbread
@@ -4165,8 +4218,12 @@ class CandyRushEngine(
         if (segIndex == 2 || segIndex % 2 == 0) {
             val allKinds = PowerUpKind.entries
             val themedKinds = themedPowerUpsForCurrentLevel()
-            val pKind = if (powerUpSpawnSeq == 0) {
-                PowerUpKind.MAGNET
+            val coreKinds = listOf(
+                PowerUpKind.MAGNET, PowerUpKind.SHIELD,
+                PowerUpKind.SUGAR_RUSH, PowerUpKind.DOUBLE_COINS
+            )
+            val pKind = if (powerUpSpawnSeq < coreKinds.size) {
+                coreKinds[powerUpSpawnSeq]
             } else if (themedKinds.isNotEmpty() && Random.nextFloat() < 0.48f) {
                 themedKinds[(powerUpSpawnSeq + Random.nextInt(themedKinds.size)) % themedKinds.size]
             } else {

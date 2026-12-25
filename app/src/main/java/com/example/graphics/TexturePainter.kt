@@ -1394,6 +1394,46 @@ object TexturePainter {
                 c.drawCircle(w * 0.72f, h * 0.72f, w * 0.07f, p)
                 c.drawCircle(w * 0.24f, h * 0.46f, w * 0.06f, p)
             }
+            TrailKind.GROUND_RIBBON -> {
+                // Soft painted ribbon stamp: bright core fading to the edges.
+                p.shader = RadialGradient(
+                    w / 2f, h / 2f, w / 2f,
+                    intArrayOf(Color.WHITE, Color.argb(235, 255, 255, 255), Color.TRANSPARENT),
+                    floatArrayOf(0f, 0.62f, 1f), Shader.TileMode.CLAMP
+                )
+                c.drawOval(w * 0.08f, h * 0.02f, w * 0.92f, h * 0.98f, p)
+            }
+            TrailKind.FIRE -> {
+                // Original flame teardrop with a hotter inner core.
+                p.color = Color.WHITE
+                val flame = Path()
+                flame.moveTo(w * 0.50f, h * 0.02f)
+                flame.cubicTo(w * 0.78f, h * 0.34f, w * 0.88f, h * 0.58f, w * 0.76f, h * 0.80f)
+                flame.cubicTo(w * 0.64f, h * 0.98f, w * 0.36f, h * 0.98f, w * 0.24f, h * 0.80f)
+                flame.cubicTo(w * 0.12f, h * 0.58f, w * 0.30f, h * 0.34f, w * 0.50f, h * 0.02f)
+                c.drawPath(flame, p)
+                p.color = Color.argb(220, 255, 255, 255)
+                val core = Path()
+                core.moveTo(w * 0.50f, h * 0.38f)
+                core.cubicTo(w * 0.66f, h * 0.58f, w * 0.68f, h * 0.78f, w * 0.58f, h * 0.90f)
+                core.cubicTo(w * 0.48f, h * 0.99f, w * 0.36f, h * 0.92f, w * 0.36f, h * 0.76f)
+                core.cubicTo(w * 0.36f, h * 0.60f, w * 0.44f, h * 0.48f, w * 0.50f, h * 0.38f)
+                c.drawPath(core, p)
+            }
+            TrailKind.LIGHTNING -> {
+                // Original jagged lightning bolt.
+                p.color = Color.WHITE
+                p.strokeJoin = Paint.Join.ROUND
+                val bolt = Path()
+                bolt.moveTo(w * 0.58f, h * 0.02f)
+                bolt.lineTo(w * 0.30f, h * 0.52f)
+                bolt.lineTo(w * 0.48f, h * 0.52f)
+                bolt.lineTo(w * 0.38f, h * 0.98f)
+                bolt.lineTo(w * 0.74f, h * 0.42f)
+                bolt.lineTo(w * 0.55f, h * 0.42f)
+                bolt.close()
+                c.drawPath(bolt, p)
+            }
             else -> {
                 p.shader = RadialGradient(
                     w / 2f, h / 2f, w / 2f,

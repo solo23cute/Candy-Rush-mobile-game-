@@ -27,8 +27,8 @@ android {
         // targetSdk 36 = Android 16; Android 15 is API 35. Edge-to-edge is
         // already handled via enableEdgeToEdge() in MainActivity.
         targetSdk = 36
-        versionCode = 53
-        versionName = "1.4.50"
+        versionCode = 54
+        versionName = "1.4.51"
     }
 
     signingConfigs {

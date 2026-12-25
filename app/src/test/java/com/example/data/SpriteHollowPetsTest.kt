@@ -9,7 +9,7 @@ class SpriteHollowPetsTest {
     fun allSpriteHollowBookPufflesArePets() {
         // 47 native + 377 book pets = 424; the other 3 book creatures
         // (Christmas, Valentine, Rainbow) already existed by name.
-        assertEquals(424, GameCatalog.PETS.size)
+        assertEquals(436, GameCatalog.PETS.size) // 424 book/native + 12 alien puffles
         assertEquals(377, SpriteHollowPets.PETS.size)
         assertEquals(380, SpriteHollowPets.BOOK_TOTAL)
         assertEquals(380, GameCatalog.PETS.count { it.bookId.isNotEmpty() })

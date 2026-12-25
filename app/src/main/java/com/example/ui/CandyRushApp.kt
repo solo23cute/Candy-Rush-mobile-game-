@@ -201,7 +201,9 @@ fun CandyRushApp(
                 onOpenCharacterLab = { viewModel.openShop(ShopTab.MAKER) },
                 onOpenLevels = { viewModel.openLevels() },
                 onStartPlinko = { viewModel.startPlinkoRun() },
-                onStartGame = { viewModel.startGame() }
+                onStartGame = { viewModel.startGame() },
+                onToggleRushMode = { viewModel.toggleRushMode() },
+                onClaimLuckyDrop = { viewModel.claimLuckyDrop() }
             )
         }
 
@@ -1199,6 +1201,7 @@ private fun ActivePowerUpBadge(power: ActivePowerUpHud) {
         PowerUpKind.MAGNET -> "🧲"
         PowerUpKind.SHIELD -> "🫧"
         PowerUpKind.DOUBLE_SCORE -> "2×"
+        PowerUpKind.DOUBLE_COINS -> "🪙2×"
         PowerUpKind.SUPER_JUMP -> "▲"
         PowerUpKind.SUGAR_RUSH -> "🚀"
         PowerUpKind.CANDY_RAIN -> "🍬"

@@ -8,8 +8,8 @@ import org.junit.Test
 class DesignThemeCatalogTest {
     @Test
     fun designPictureWorldsArePlayableThemesWithTwoStagesEach() {
-        assertEquals(113, GameCatalog.THEMES.size)
-        assertEquals(707, GameCatalog.LEVELS.size)
+        assertEquals(117, GameCatalog.THEMES.size)
+        assertEquals(719, GameCatalog.LEVELS.size)
         assertEquals(647, GameCatalog.DESIGN_FIRST_INDEX)
         assertEquals(24, GameCatalog.DESIGN_LEVEL_COUNT)
         val design = GameCatalog.LEVELS.drop(GameCatalog.DESIGN_FIRST_INDEX).take(GameCatalog.DESIGN_LEVEL_COUNT)
@@ -79,8 +79,8 @@ class FoodThemeCatalogTest {
 class PetCatalogTest {
     @Test
     fun petsAreDistinctModelsWithAbilitiesAndFreeStarter() {
-        assertEquals(424, GameCatalog.PETS.size)
-        assertEquals(424, GameCatalog.PETS.map { it.id }.distinct().size)
+        assertEquals(436, GameCatalog.PETS.size)
+        assertEquals(436, GameCatalog.PETS.map { it.id }.distinct().size)
         assertEquals(0, GameCatalog.PETS.first().price)
         assertTrue(GameCatalog.PETS.all { it.abilityLabel.isNotBlank() })
         assertEquals(GameCatalog.PETS.first(), GameCatalog.petById("missing"))
@@ -97,8 +97,8 @@ class PetCatalogTest {
     private val newPets get() = GameCatalog.PETS.filter { it.bookId.isEmpty() && it.body != PetBodyKind.ROUND }
 
     @Test
-    fun catalogHas424PetsWithUniqueIdsAndNames() {
-        assertEquals(424, GameCatalog.PETS.size)
+    fun catalogHas436PetsWithUniqueIdsAndNames() {
+        assertEquals(436, GameCatalog.PETS.size)
         assertEquals(GameCatalog.PETS.size, GameCatalog.PETS.map { it.id }.distinct().size)
         assertEquals(GameCatalog.PETS.size, GameCatalog.PETS.map { it.name }.distinct().size)
     }
