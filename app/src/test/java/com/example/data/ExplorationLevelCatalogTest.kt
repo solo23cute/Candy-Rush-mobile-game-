@@ -18,7 +18,7 @@ class ExplorationLevelCatalogTest {
         assertEquals("Grand Sugar Prism Finale", GameCatalog.LEVELS[646].name)
         assertEquals("Neon Rooftop Rush", GameCatalog.LEVELS[670].name)
         assertEquals("Golden Honeycomb Garden", GameCatalog.LEVELS[694].name)
-        assertEquals("Rainbow UFO Finale", GameCatalog.LEVELS.last().name)
+        assertEquals("Rainbow UFO Finale", GameCatalog.LEVELS[718].name)
         assertEquals(18, GameCatalog.LEVELS.drop(GameCatalog.EXPANSION_FIRST_INDEX)
             .take(GameCatalog.EXPANSION_LEVEL_COUNT)
             .map { it.themeIndex }.distinct().size)
