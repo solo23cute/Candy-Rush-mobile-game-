@@ -256,3 +256,10 @@ Make every level feel alive and give each stage its own movement style, environm
 - [x] 12 design-picture biome themes (Marigold/Lantern Festival, Ice Castle, Toy Workshop, Holiday Train, Storybook Sky, Bamboo, Desert Oasis, Autumn Maple, Pirate Cove, Snowy Hills, Neon City) as playable in-level designs with 24 stages.
 - [x] 12 food/candy biome themes (Pizza, Sushi, Taco, Popcorn Movie, Bubble Gum, Sour Candy, Rock Candy, Jellybean, Lollipop, Caramel, Pretzel, Honeycomb) as playable in-level designs with 24 stages.
 - [ ] Remaining roadmap: real curved/sloped track geometry, timed gaps, separate branch roads, moving platforms/elevated shortcuts, per-level music, device playtest, signed APK release.
+
+## Puffle Rush native worlds cross-port (2026-12-25)
+
+- [x] Reverse audit against Puffle Rush v1.44 (752 levels, 92 level types, 188 realm biomes): every Candy Rush design was already represented in Puffle Rush (PR #133), and 104 Puffle-original designs had no Candy Rush counterpart.
+- [x] Ported the 104 missing Puffle-native designs into Candy Rush as biome themes 117-220 (18 Puffle level types such as Spooky Wonderland, Lighthouse Beach, Mirror Dimension and Rainbow Waterpark, plus 86 Sprite Hollow realm designs such as Sugar Shores, Radioactive Wasteland, Spaghetti Skies and the food/fruit realm set), each keeping its own Puffle palette and identity, re-implemented in Candy Rush's theme system so the design dresses the inside of its levels — never world banners.
+- [x] 8 stages per design = 832 new stages appended after stage 719 (indices 719-1550, ids lv720-lv1551); all existing stage ids, order, unlocks and saves untouched. New totals: 1,551 stages, 221 themes. Version 1.4.52 (code 55).
+- [ ] Device playtest of the new Puffle worlds still outstanding; signed release not published (waits on Solo's release process).

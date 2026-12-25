@@ -7,7 +7,7 @@ import org.junit.Test
 class ExplorationLevelCatalogTest {
     @Test
     fun newWorldsAppendWithoutReindexingExistingStages() {
-        assertEquals(719, GameCatalog.LEVELS.size)
+        assertEquals(1551, GameCatalog.LEVELS.size)
         assertEquals(617, GameCatalog.LEVELS[617].index)
         assertEquals("Marigold Sugar Fiesta", GameCatalog.LEVELS[617].name)
         assertEquals(GameCatalog.EXPLORATION_FIRST_INDEX, 618)

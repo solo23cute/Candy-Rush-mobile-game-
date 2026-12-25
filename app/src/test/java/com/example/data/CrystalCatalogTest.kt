@@ -149,8 +149,8 @@ class CrystalCatalogTest {
 
     @Test
     fun crystalWorldsAppendTwelveStagesWithoutRenumbering() {
-        assertEquals(117, GameCatalog.THEMES.size)
-        assertEquals(719, GameCatalog.LEVELS.size)
+        assertEquals(221, GameCatalog.THEMES.size)
+        assertEquals(1551, GameCatalog.LEVELS.size)
         assertEquals(695, GameCatalog.CRYSTAL_FIRST_INDEX)
         assertEquals(12, GameCatalog.CRYSTAL_LEVEL_COUNT)
         assertEquals(109, GameCatalog.CRYSTAL_THEME_FIRST)
