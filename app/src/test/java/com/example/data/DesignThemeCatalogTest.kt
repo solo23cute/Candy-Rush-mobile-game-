@@ -8,8 +8,8 @@ import org.junit.Test
 class DesignThemeCatalogTest {
     @Test
     fun designPictureWorldsArePlayableThemesWithTwoStagesEach() {
-        assertEquals(117, GameCatalog.THEMES.size)
-        assertEquals(719, GameCatalog.LEVELS.size)
+        assertEquals(221, GameCatalog.THEMES.size)
+        assertEquals(1551, GameCatalog.LEVELS.size)
         assertEquals(647, GameCatalog.DESIGN_FIRST_INDEX)
         assertEquals(24, GameCatalog.DESIGN_LEVEL_COUNT)
         val design = GameCatalog.LEVELS.drop(GameCatalog.DESIGN_FIRST_INDEX).take(GameCatalog.DESIGN_LEVEL_COUNT)

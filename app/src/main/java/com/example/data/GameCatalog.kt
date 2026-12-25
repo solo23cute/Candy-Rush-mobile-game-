@@ -1557,6 +1557,838 @@ object GameCatalog {
             sponge = 0xFFA8D8E8.toInt(), spongeLight = 0xFFD8F8FF.toInt(), spongeDark = 0xFF78A8C0.toInt(),
             skyTint = 0xFFBFEFFF.toInt(), rail = 0xFF5EE8FF.toInt(), hurdle = 0xFF9B5DE5.toInt(),
             grav = 0.86f, jump = 1.12f
+        ),
+        BiomeTheme(
+            name = "Spooky Wonderland",
+            fogColor = 0xFF3A215E.toInt(), waterColor = 0xFF7DFF4A.toInt(), grassBase = 0xFF3D2B4F.toInt(),
+            stripeColor = 0x262E1F3D, sprinkles = listOf(0xFFFF8C1A.toInt(), 0xFF7DFF4A.toInt(), 0xFF2F5D3A.toInt(), 0xFF5A446E.toInt(), 0xFFFFFFFF.toInt()),
+            sponge = 0xFF241A2E.toInt(), spongeLight = 0xFF5A446E.toInt(), spongeDark = 0xFF1A1226.toInt(),
+            skyTint = 0xFF1B1035.toInt(), rail = 0xFF7DFF4A.toInt(), hurdle = 0xFFFF8C1A.toInt(),
+            grav = 0.95f, jump = 1.00f
+        ),
+        BiomeTheme(
+            name = "Lighthouse Beach",
+            fogColor = 0xFFE6F7FF.toInt(), waterColor = 0xFF7CE8FF.toInt(), grassBase = 0xFFFFE8B3.toInt(),
+            stripeColor = 0x26FFD98A, sprinkles = listOf(0xFFFF9EB5.toInt(), 0xFF7CE8FF.toInt(), 0xFF2EAA62.toInt(), 0xFFE0A878.toInt(), 0xFFFFFFFF.toInt()),
+            sponge = 0xFFD9A05B.toInt(), spongeLight = 0xFFE0A878.toInt(), spongeDark = 0xFFA66A3E.toInt(),
+            skyTint = 0xFF8FD4FF.toInt(), rail = 0xFF7CE8FF.toInt(), hurdle = 0xFFFF9EB5.toInt(),
+            grav = 0.97f, jump = 1.02f
+        ),
+        BiomeTheme(
+            name = "Cookie Galaxy",
+            fogColor = 0xFF3A2A77.toInt(), waterColor = 0xFFB8A7FF.toInt(), grassBase = 0xFFA67C52.toInt(),
+            stripeColor = 0x268A623E, sprinkles = listOf(0xFFFFF6D8.toInt(), 0xFFB8A7FF.toInt(), 0xFFFF9EB5.toInt(), 0xFFC89A6A.toInt(), 0xFFFFFFFF.toInt()),
+            sponge = 0xFF6E4A2E.toInt(), spongeLight = 0xFFC89A6A.toInt(), spongeDark = 0xFF4A3220.toInt(),
+            skyTint = 0xFF1B0D4A.toInt(), rail = 0xFFB8A7FF.toInt(), hurdle = 0xFFFFF6D8.toInt(),
+            grav = 0.99f, jump = 1.04f
+        ),
+        BiomeTheme(
+            name = "Gumdrop Galaxy",
+            fogColor = 0xFF3A2A77.toInt(), waterColor = 0xFF8FF0FF.toInt(), grassBase = 0xFF7A4AC8.toInt(),
+            stripeColor = 0x265E35A8, sprinkles = listOf(0xFFFFF6D8.toInt(), 0xFF8FF0FF.toInt(), 0xFFFF8FD0.toInt(), 0xFF9D7BFF.toInt(), 0xFFFFFFFF.toInt()),
+            sponge = 0xFF8A5A3A.toInt(), spongeLight = 0xFF9D7BFF.toInt(), spongeDark = 0xFF3A2A77.toInt(),
+            skyTint = 0xFF1B0D4A.toInt(), rail = 0xFF8FF0FF.toInt(), hurdle = 0xFFFFF6D8.toInt(),
+            grav = 1.01f, jump = 1.06f
+        ),
+        BiomeTheme(
+            name = "Cupcake Castle",
+            fogColor = 0xFFFFEEF7.toInt(), waterColor = 0xFFFF6FAE.toInt(), grassBase = 0xFFFFB3D9.toInt(),
+            stripeColor = 0x26FF8FC0, sprinkles = listOf(0xFFFFFFFF.toInt(), 0xFFFF6FAE.toInt(), 0xFF7BE495.toInt(), 0xFFF7C8DC.toInt(), 0xFFFFFFFF.toInt()),
+            sponge = 0xFFC89A6A.toInt(), spongeLight = 0xFFF7C8DC.toInt(), spongeDark = 0xFFA86A8A.toInt(),
+            skyTint = 0xFFBFE3FF.toInt(), rail = 0xFFFF6FAE.toInt(), hurdle = 0xFFFFFFFF.toInt(),
+            grav = 1.03f, jump = 1.00f
+        ),
+        BiomeTheme(
+            name = "Donut Dimension",
+            fogColor = 0xFFFFF3E0.toInt(), waterColor = 0xFF7CE8FF.toInt(), grassBase = 0xFFF7D8A8.toInt(),
+            stripeColor = 0x26EEC88A, sprinkles = listOf(0xFFFFFFFF.toInt(), 0xFF7CE8FF.toInt(), 0xFFFF9EB5.toInt(), 0xFFE8B88A.toInt(), 0xFFFFFFFF.toInt()),
+            sponge = 0xFFC89A6A.toInt(), spongeLight = 0xFFE8B88A.toInt(), spongeDark = 0xFFA67C52.toInt(),
+            skyTint = 0xFFC8ECFF.toInt(), rail = 0xFF7CE8FF.toInt(), hurdle = 0xFFFFFFFF.toInt(),
+            grav = 0.95f, jump = 1.02f
+        ),
+        BiomeTheme(
+            name = "Crystal Dragon Valley",
+            fogColor = 0xFFE8F9FF.toInt(), waterColor = 0xFF6EE7FF.toInt(), grassBase = 0xFF8FD8C8.toInt(),
+            stripeColor = 0x266EC8B0, sprinkles = listOf(0xFFFFB3D9.toInt(), 0xFF6EE7FF.toInt(), 0xFF2EAA8A.toInt(), 0xFFB8E8FF.toInt(), 0xFFFFFFFF.toInt()),
+            sponge = 0xFF6A8AA8.toInt(), spongeLight = 0xFFB8E8FF.toInt(), spongeDark = 0xFF4A6A8A.toInt(),
+            skyTint = 0xFFA8E6FF.toInt(), rail = 0xFF6EE7FF.toInt(), hurdle = 0xFFFFB3D9.toInt(),
+            grav = 0.97f, jump = 1.04f
+        ),
+        BiomeTheme(
+            name = "Cosmic Candy Speedway",
+            fogColor = 0xFF241447.toInt(), waterColor = 0xFF8FF0FF.toInt(), grassBase = 0xFF3A2A77.toInt(),
+            stripeColor = 0x262C1F63, sprinkles = listOf(0xFFFFF6D8.toInt(), 0xFF8FF0FF.toInt(), 0xFFFF6FD8.toInt(), 0xFF6A5ACD.toInt(), 0xFFFFFFFF.toInt()),
+            sponge = 0xFF8A5A3A.toInt(), spongeLight = 0xFF6A5ACD.toInt(), spongeDark = 0xFF1B0D4A.toInt(),
+            skyTint = 0xFF0A0A2E.toInt(), rail = 0xFF8FF0FF.toInt(), hurdle = 0xFFFFF6D8.toInt(),
+            grav = 0.99f, jump = 1.06f
+        ),
+        BiomeTheme(
+            name = "Ice Cream Glacier",
+            fogColor = 0xFFEAF9FF.toInt(), waterColor = 0xFFB3F0FF.toInt(), grassBase = 0xFFFFFFFF.toInt(),
+            stripeColor = 0x26FFE0F0, sprinkles = listOf(0xFFFFFFFF.toInt(), 0xFFB3F0FF.toInt(), 0xFFFFB3D9.toInt(), 0xFFCFEFFF.toInt(), 0xFFFFFFFF.toInt()),
+            sponge = 0xFFD9A05B.toInt(), spongeLight = 0xFFCFEFFF.toInt(), spongeDark = 0xFF7FB2D9.toInt(),
+            skyTint = 0xFFBFEFFF.toInt(), rail = 0xFFB3F0FF.toInt(), hurdle = 0xFFFFFFFF.toInt(),
+            grav = 1.01f, jump = 1.00f
+        ),
+        BiomeTheme(
+            name = "Steampunk Sugar Factory",
+            fogColor = 0xFFF2E8D0.toInt(), waterColor = 0xFFFFD34A.toInt(), grassBase = 0xFFA67C52.toInt(),
+            stripeColor = 0x268A623E, sprinkles = listOf(0xFFE8A86E.toInt(), 0xFFFFD34A.toInt(), 0xFF8A8A6A.toInt(), 0xFFC8A86A.toInt(), 0xFFFFFFFF.toInt()),
+            sponge = 0xFF6E4A2E.toInt(), spongeLight = 0xFFC8A86A.toInt(), spongeDark = 0xFF5E4A2E.toInt(),
+            skyTint = 0xFFD9C8A8.toInt(), rail = 0xFFFFD34A.toInt(), hurdle = 0xFFE8A86E.toInt(),
+            grav = 1.03f, jump = 1.02f
+        ),
+        BiomeTheme(
+            name = "Cloud Carnival",
+            fogColor = 0xFFEAF7FF.toInt(), waterColor = 0xFF7CE8FF.toInt(), grassBase = 0xFFFFFFFF.toInt(),
+            stripeColor = 0x26FFE0F0, sprinkles = listOf(0xFFFFD34A.toInt(), 0xFF7CE8FF.toInt(), 0xFFFFB3D9.toInt(), 0xFFE8D8FF.toInt(), 0xFFFFFFFF.toInt()),
+            sponge = 0xFFD9B8E8.toInt(), spongeLight = 0xFFE8D8FF.toInt(), spongeDark = 0xFFA88AC0.toInt(),
+            skyTint = 0xFFA8E6FF.toInt(), rail = 0xFF7CE8FF.toInt(), hurdle = 0xFFFFD34A.toInt(),
+            grav = 0.95f, jump = 1.04f
+        ),
+        BiomeTheme(
+            name = "Rainbow Glass City",
+            fogColor = 0xFFE8F9FF.toInt(), waterColor = 0xFFB8A7FF.toInt(), grassBase = 0xFFC8E8F7.toInt(),
+            stripeColor = 0x26A8D8EC, sprinkles = listOf(0xFFFF9EB5.toInt(), 0xFFB8A7FF.toInt(), 0xFF7BE495.toInt(), 0xFFD8F0FF.toInt(), 0xFFFFFFFF.toInt()),
+            sponge = 0xFF8AA8C0.toInt(), spongeLight = 0xFFD8F0FF.toInt(), spongeDark = 0xFF6A8AA8.toInt(),
+            skyTint = 0xFFBFEFFF.toInt(), rail = 0xFFB8A7FF.toInt(), hurdle = 0xFFFF9EB5.toInt(),
+            grav = 0.97f, jump = 1.06f
+        ),
+        BiomeTheme(
+            name = "Robot Candy Factory",
+            fogColor = 0xFFE0ECF7.toInt(), waterColor = 0xFF7CE8FF.toInt(), grassBase = 0xFF8AA8C0.toInt(),
+            stripeColor = 0x266E8AA8, sprinkles = listOf(0xFFFF9E5E.toInt(), 0xFF7CE8FF.toInt(), 0xFF2EC4B6.toInt(), 0xFFB8C8D8.toInt(), 0xFFFFFFFF.toInt()),
+            sponge = 0xFF4A5E6E.toInt(), spongeLight = 0xFFB8C8D8.toInt(), spongeDark = 0xFF3A4A5E.toInt(),
+            skyTint = 0xFFA8C8E8.toInt(), rail = 0xFF7CE8FF.toInt(), hurdle = 0xFFFF9E5E.toInt(),
+            grav = 0.99f, jump = 1.00f
+        ),
+        BiomeTheme(
+            name = "Music Candy World",
+            fogColor = 0xFF3A2A5E.toInt(), waterColor = 0xFF8FF0FF.toInt(), grassBase = 0xFF4A3577.toInt(),
+            stripeColor = 0x263A2A63, sprinkles = listOf(0xFFFF9EB5.toInt(), 0xFF8FF0FF.toInt(), 0xFFFFD34A.toInt(), 0xFF6A5ACD.toInt(), 0xFFFFFFFF.toInt()),
+            sponge = 0xFF1A1226.toInt(), spongeLight = 0xFF6A5ACD.toInt(), spongeDark = 0xFF241447.toInt(),
+            skyTint = 0xFF241447.toInt(), rail = 0xFF8FF0FF.toInt(), hurdle = 0xFFFF9EB5.toInt(),
+            grav = 1.01f, jump = 1.02f
+        ),
+        BiomeTheme(
+            name = "Prehistoric Candy Jungle",
+            fogColor = 0xFFEEF7E0.toInt(), waterColor = 0xFFFFD34A.toInt(), grassBase = 0xFF5EA83A.toInt(),
+            stripeColor = 0x264A8A2E, sprinkles = listOf(0xFFFFB347.toInt(), 0xFFFFD34A.toInt(), 0xFF2E7D3A.toInt(), 0xFFB8C8A0.toInt(), 0xFFFFFFFF.toInt()),
+            sponge = 0xFF8A6A3E.toInt(), spongeLight = 0xFFB8C8A0.toInt(), spongeDark = 0xFF5E6E4A.toInt(),
+            skyTint = 0xFFC8ECB0.toInt(), rail = 0xFFFFD34A.toInt(), hurdle = 0xFFFFB347.toInt(),
+            grav = 1.03f, jump = 1.04f
+        ),
+        BiomeTheme(
+            name = "Sweet Space Station",
+            fogColor = 0xFF1A2A4A.toInt(), waterColor = 0xFF8FF0FF.toInt(), grassBase = 0xFF2E3A5E.toInt(),
+            stripeColor = 0x26242E4A, sprinkles = listOf(0xFFFF9EB5.toInt(), 0xFF8FF0FF.toInt(), 0xFF38E8D8.toInt(), 0xFF5E7A9E.toInt(), 0xFFFFFFFF.toInt()),
+            sponge = 0xFF3A4A6E.toInt(), spongeLight = 0xFF5E7A9E.toInt(), spongeDark = 0xFF141E33.toInt(),
+            skyTint = 0xFF0A1226.toInt(), rail = 0xFF8FF0FF.toInt(), hurdle = 0xFFFF9EB5.toInt(),
+            grav = 0.95f, jump = 1.06f
+        ),
+        BiomeTheme(
+            name = "Mirror Dimension",
+            fogColor = 0xFFF0EAFF.toInt(), waterColor = 0xFFE8DCFF.toInt(), grassBase = 0xFFB8A7E8.toInt(),
+            stripeColor = 0x269D8AD8, sprinkles = listOf(0xFFFF9EB5.toInt(), 0xFFE8DCFF.toInt(), 0xFF7CE8FF.toInt(), 0xFFE8D8FF.toInt(), 0xFFFFFFFF.toInt()),
+            sponge = 0xFF6A5A9E.toInt(), spongeLight = 0xFFE8D8FF.toInt(), spongeDark = 0xFF4A3A7A.toInt(),
+            skyTint = 0xFFD8C8FF.toInt(), rail = 0xFFE8DCFF.toInt(), hurdle = 0xFFFF9EB5.toInt(),
+            grav = 0.97f, jump = 1.00f
+        ),
+        BiomeTheme(
+            name = "Rainbow Waterpark",
+            fogColor = 0xFFE6F7FF.toInt(), waterColor = 0xFF7CE8FF.toInt(), grassBase = 0xFF7CE8E8.toInt(),
+            stripeColor = 0x265ED0DC, sprinkles = listOf(0xFFFFD34A.toInt(), 0xFF7CE8FF.toInt(), 0xFF2EC4B6.toInt(), 0xFFBFEFFF.toInt(), 0xFFFFFFFF.toInt()),
+            sponge = 0xFF38A8C8.toInt(), spongeLight = 0xFFBFEFFF.toInt(), spongeDark = 0xFF2A7A9E.toInt(),
+            skyTint = 0xFF8FD4FF.toInt(), rail = 0xFF7CE8FF.toInt(), hurdle = 0xFFFFD34A.toInt(),
+            grav = 0.99f, jump = 1.02f
+        ),
+        BiomeTheme(
+            name = "Sugar Shores",
+            fogColor = 0xFFFFE0F0.toInt(), waterColor = 0xFF8FD8FF.toInt(), grassBase = 0xFFFFC8E6.toInt(),
+            stripeColor = 0x26F5ABD8, sprinkles = listOf(0xFFFFF0F8.toInt(), 0xFF8FD8FF.toInt(), 0xFFFF78AD.toInt(), 0xFFFF9ECF.toInt(), 0xFFFFFFFF.toInt()),
+            sponge = 0xFFE8A47F.toInt(), spongeLight = 0xFFFF9ECF.toInt(), spongeDark = 0xFFD96EAA.toInt(),
+            skyTint = 0xFFFFD6EA.toInt(), rail = 0xFF8FD8FF.toInt(), hurdle = 0xFFFFF0F8.toInt(),
+            grav = 1.01f, jump = 1.04f
+        ),
+        BiomeTheme(
+            name = "Prismatic Nebula",
+            fogColor = 0xFFE0A8F0.toInt(), waterColor = 0xFF8FF0FF.toInt(), grassBase = 0xFFC58AFF.toInt(),
+            stripeColor = 0x26A86EF0, sprinkles = listOf(0xFFFFF0FF.toInt(), 0xFF8FF0FF.toInt(), 0xFFFF8FD0.toInt(), 0xFFB48AFF.toInt(), 0xFFFFFFFF.toInt()),
+            sponge = 0xFF5F3A8A.toInt(), spongeLight = 0xFFB48AFF.toInt(), spongeDark = 0xFF7A4FC0.toInt(),
+            skyTint = 0xFFD06AE8.toInt(), rail = 0xFF8FF0FF.toInt(), hurdle = 0xFFFFF0FF.toInt(),
+            grav = 1.03f, jump = 1.06f
+        ),
+        BiomeTheme(
+            name = "Opal Moon Bay",
+            fogColor = 0xFFFFE4F4.toInt(), waterColor = 0xFFC6F6FF.toInt(), grassBase = 0xFFFFD6EC.toInt(),
+            stripeColor = 0x26F5BDE0, sprinkles = listOf(0xFFFFF0FA.toInt(), 0xFFC6F6FF.toInt(), 0xFFFFA8D8.toInt(), 0xFFF0C6F0.toInt(), 0xFFFFFFFF.toInt()),
+            sponge = 0xFFB98AC8.toInt(), spongeLight = 0xFFF0C6F0.toInt(), spongeDark = 0xFFB98AC8.toInt(),
+            skyTint = 0xFFFFD0EA.toInt(), rail = 0xFFC6F6FF.toInt(), hurdle = 0xFFFFF0FA.toInt(),
+            grav = 0.95f, jump = 1.00f
+        ),
+        BiomeTheme(
+            name = "Silk Veil Nebula",
+            fogColor = 0xFFD0C0F8.toInt(), waterColor = 0xFF8AE8FF.toInt(), grassBase = 0xFFA888E8.toInt(),
+            stripeColor = 0x268A6AD8, sprinkles = listOf(0xFFF0E8FF.toInt(), 0xFF8AE8FF.toInt(), 0xFF8AC0FF.toInt(), 0xFFB8A8FF.toInt(), 0xFFFFFFFF.toInt()),
+            sponge = 0xFF4A2A80.toInt(), spongeLight = 0xFFB8A8FF.toInt(), spongeDark = 0xFF6A4AB0.toInt(),
+            skyTint = 0xFFA888F0.toInt(), rail = 0xFF8AE8FF.toInt(), hurdle = 0xFFF0E8FF.toInt(),
+            grav = 0.97f, jump = 1.02f
+        ),
+        BiomeTheme(
+            name = "Starwish Night",
+            fogColor = 0xFFA8B0F0.toInt(), waterColor = 0xFFA8F0FF.toInt(), grassBase = 0xFF7A90E8.toInt(),
+            stripeColor = 0x266A7AD8, sprinkles = listOf(0xFFF0F0FF.toInt(), 0xFFA8F0FF.toInt(), 0xFFFFB8E8.toInt(), 0xFFA8B0FF.toInt(), 0xFFFFFFFF.toInt()),
+            sponge = 0xFF2A2A70.toInt(), spongeLight = 0xFFA8B0FF.toInt(), spongeDark = 0xFF4A4A9A.toInt(),
+            skyTint = 0xFF5A70E0.toInt(), rail = 0xFFA8F0FF.toInt(), hurdle = 0xFFF0F0FF.toInt(),
+            grav = 0.99f, jump = 1.04f
+        ),
+        BiomeTheme(
+            name = "Rainbow Veil",
+            fogColor = 0xFFA898E0.toInt(), waterColor = 0xFF9AF0FF.toInt(), grassBase = 0xFF6A5AB8.toInt(),
+            stripeColor = 0x265A4AA8, sprinkles = listOf(0xFFE8E0FF.toInt(), 0xFF9AF0FF.toInt(), 0xFF8AE8C0.toInt(), 0xFF9A8AD8.toInt(), 0xFFFFFFFF.toInt()),
+            sponge = 0xFF2A1A58.toInt(), spongeLight = 0xFF9A8AD8.toInt(), spongeDark = 0xFF4A3A88.toInt(),
+            skyTint = 0xFF4A3A9A.toInt(), rail = 0xFF9AF0FF.toInt(), hurdle = 0xFFE8E0FF.toInt(),
+            grav = 1.01f, jump = 1.06f
+        ),
+        BiomeTheme(
+            name = "Starlight Crochet Cosmos",
+            fogColor = 0xFF6A5ACD.toInt(), waterColor = 0xFFFFEAA7.toInt(), grassBase = 0xFFDCD6FF.toInt(),
+            stripeColor = 0x26C8B8F8, sprinkles = listOf(0xFFFFF6D8.toInt(), 0xFFFFEAA7.toInt(), 0xFFCFC6FF.toInt(), 0xFFA898E0.toInt(), 0xFFFFFFFF.toInt()),
+            sponge = 0xFF5A4A9A.toInt(), spongeLight = 0xFFA898E0.toInt(), spongeDark = 0xFF6A5ACD.toInt(),
+            skyTint = 0xFF3B2D71.toInt(), rail = 0xFFFFEAA7.toInt(), hurdle = 0xFFFFF6D8.toInt(),
+            grav = 1.03f, jump = 1.00f
+        ),
+        BiomeTheme(
+            name = "Bubblegum Bayou",
+            fogColor = 0xFFFFD8F0.toInt(), waterColor = 0xFF9FF0FF.toInt(), grassBase = 0xFFFFD6EF.toInt(),
+            stripeColor = 0x26FFC0E4, sprinkles = listOf(0xFFFFF0FB.toInt(), 0xFF9FF0FF.toInt(), 0xFF8FF0D0.toInt(), 0xFFE0A8D8.toInt(), 0xFFFFFFFF.toInt()),
+            sponge = 0xFFC89AC0.toInt(), spongeLight = 0xFFE0A8D8.toInt(), spongeDark = 0xFFB878B8.toInt(),
+            skyTint = 0xFFFFC8E8.toInt(), rail = 0xFF9FF0FF.toInt(), hurdle = 0xFFFFF0FB.toInt(),
+            grav = 0.95f, jump = 1.02f
+        ),
+        BiomeTheme(
+            name = "Neon Nectar Meadow",
+            fogColor = 0xFF5A4A9A.toInt(), waterColor = 0xFF7CFFE8.toInt(), grassBase = 0xFFC6FF8A.toInt(),
+            stripeColor = 0x26A8F06A, sprinkles = listOf(0xFFFFF6A8.toInt(), 0xFF7CFFE8.toInt(), 0xFFFF6FD8.toInt(), 0xFF7AE0C0.toInt(), 0xFFFFFFFF.toInt()),
+            sponge = 0xFF6AA85A.toInt(), spongeLight = 0xFF7AE0C0.toInt(), spongeDark = 0xFF3AA890.toInt(),
+            skyTint = 0xFF3A2A6E.toInt(), rail = 0xFF7CFFE8.toInt(), hurdle = 0xFFFFF6A8.toInt(),
+            grav = 0.97f, jump = 1.04f
+        ),
+        BiomeTheme(
+            name = "Lagoon Lace",
+            fogColor = 0xFFDFF8FF.toInt(), waterColor = 0xFF9FF6FF.toInt(), grassBase = 0xFFD8FFF6.toInt(),
+            stripeColor = 0x26C0F6E8, sprinkles = listOf(0xFFFFFFFF.toInt(), 0xFF9FF6FF.toInt(), 0xFF8FF0D8.toInt(), 0xFFA8F0E8.toInt(), 0xFFFFFFFF.toInt()),
+            sponge = 0xFF8AC8C0.toInt(), spongeLight = 0xFFA8F0E8.toInt(), spongeDark = 0xFF6AB8B0.toInt(),
+            skyTint = 0xFFBFF2FF.toInt(), rail = 0xFF9FF6FF.toInt(), hurdle = 0xFFFFFFFF.toInt(),
+            grav = 0.99f, jump = 1.06f
+        ),
+        BiomeTheme(
+            name = "Peach Parfait Peaks",
+            fogColor = 0xFFFFE8D8.toInt(), waterColor = 0xFFFFD166.toInt(), grassBase = 0xFFFFE4D0.toInt(),
+            stripeColor = 0x26FFD0B8, sprinkles = listOf(0xFFFFF4E8.toInt(), 0xFFFFD166.toInt(), 0xFFFFB0A0.toInt(), 0xFFFFC6A8.toInt(), 0xFFFFFFFF.toInt()),
+            sponge = 0xFFD89878.toInt(), spongeLight = 0xFFFFC6A8.toInt(), spongeDark = 0xFFD09070.toInt(),
+            skyTint = 0xFFFFD0B0.toInt(), rail = 0xFFFFD166.toInt(), hurdle = 0xFFFFF4E8.toInt(),
+            grav = 1.01f, jump = 1.00f
+        ),
+        BiomeTheme(
+            name = "Mint Meridian",
+            fogColor = 0xFFE0FFF8.toInt(), waterColor = 0xFFC8FFF0.toInt(), grassBase = 0xFFD8FFE8.toInt(),
+            stripeColor = 0x26C0F6D8, sprinkles = listOf(0xFFFFFFFF.toInt(), 0xFFC8FFF0.toInt(), 0xFF8FF0C0.toInt(), 0xFFC8F6E0.toInt(), 0xFFFFFFFF.toInt()),
+            sponge = 0xFF88B8A8.toInt(), spongeLight = 0xFFC8F6E0.toInt(), spongeDark = 0xFF88C8B0.toInt(),
+            skyTint = 0xFFC0F6FF.toInt(), rail = 0xFFC8FFF0.toInt(), hurdle = 0xFFFFFFFF.toInt(),
+            grav = 1.03f, jump = 1.02f
+        ),
+        BiomeTheme(
+            name = "Violet Vortex",
+            fogColor = 0xFFDCC0FF.toInt(), waterColor = 0xFFC8B0FF.toInt(), grassBase = 0xFFE0D0FF.toInt(),
+            stripeColor = 0x26D0B8FF, sprinkles = listOf(0xFFFFE8FF.toInt(), 0xFFC8B0FF.toInt(), 0xFFFF9EE8.toInt(), 0xFFC0A0FF.toInt(), 0xFFFFFFFF.toInt()),
+            sponge = 0xFF6A4A9A.toInt(), spongeLight = 0xFFC0A0FF.toInt(), spongeDark = 0xFF8A68C8.toInt(),
+            skyTint = 0xFFB88AFF.toInt(), rail = 0xFFC8B0FF.toInt(), hurdle = 0xFFFFE8FF.toInt(),
+            grav = 0.95f, jump = 1.04f
+        ),
+        BiomeTheme(
+            name = "Lemon Lane",
+            fogColor = 0xFFFFF8D8.toInt(), waterColor = 0xFFFFF0A0.toInt(), grassBase = 0xFFFFF6C0.toInt(),
+            stripeColor = 0x26FFEAA0, sprinkles = listOf(0xFFFFFFFF.toInt(), 0xFFFFF0A0.toInt(), 0xFFC6F070.toInt(), 0xFFFFF2A8.toInt(), 0xFFFFFFFF.toInt()),
+            sponge = 0xFFD8C070.toInt(), spongeLight = 0xFFFFF2A8.toInt(), spongeDark = 0xFFD0B858.toInt(),
+            skyTint = 0xFFFFF0B8.toInt(), rail = 0xFFFFF0A0.toInt(), hurdle = 0xFFFFFFFF.toInt(),
+            grav = 0.97f, jump = 1.06f
+        ),
+        BiomeTheme(
+            name = "Frost Fern",
+            fogColor = 0xFFE4F6FF.toInt(), waterColor = 0xFFBFF6FF.toInt(), grassBase = 0xFFD8F0FF.toInt(),
+            stripeColor = 0x26C0E8F8, sprinkles = listOf(0xFFFFFFFF.toInt(), 0xFFBFF6FF.toInt(), 0xFF8FF0D0.toInt(), 0xFFC0E8FF.toInt(), 0xFFFFFFFF.toInt()),
+            sponge = 0xFF8AB0C8.toInt(), spongeLight = 0xFFC0E8FF.toInt(), spongeDark = 0xFF88B8D8.toInt(),
+            skyTint = 0xFFC6E8FF.toInt(), rail = 0xFFBFF6FF.toInt(), hurdle = 0xFFFFFFFF.toInt(),
+            grav = 0.99f, jump = 1.00f
+        ),
+        BiomeTheme(
+            name = "Glitter Swirl",
+            fogColor = 0xFFFFD0F0.toInt(), waterColor = 0xFFFFD166.toInt(), grassBase = 0xFFFFB0E0.toInt(),
+            stripeColor = 0x26FF98D8, sprinkles = listOf(0xFFFFF0B8.toInt(), 0xFFFFD166.toInt(), 0xFF8FF0C0.toInt(), 0xFFFFD0F0.toInt(), 0xFFFFFFFF.toInt()),
+            sponge = 0xFFB05AC0.toInt(), spongeLight = 0xFFFFD0F0.toInt(), spongeDark = 0xFFC05AA8.toInt(),
+            skyTint = 0xFFFF9AD8.toInt(), rail = 0xFFFFD166.toInt(), hurdle = 0xFFFFF0B8.toInt(),
+            grav = 1.01f, jump = 1.02f
+        ),
+        BiomeTheme(
+            name = "Iridescent Ribbons",
+            fogColor = 0xFFE8E0FF.toInt(), waterColor = 0xFF8FF0FF.toInt(), grassBase = 0xFFC6F0FF.toInt(),
+            stripeColor = 0x26D8E8FF, sprinkles = listOf(0xFFFFFFFF.toInt(), 0xFF8FF0FF.toInt(), 0xFFFFD0F0.toInt(), 0xFFE0D0FF.toInt(), 0xFFFFFFFF.toInt()),
+            sponge = 0xFFA88AD8.toInt(), spongeLight = 0xFFE0D0FF.toInt(), spongeDark = 0xFFB0A0E0.toInt(),
+            skyTint = 0xFFB8E0FF.toInt(), rail = 0xFF8FF0FF.toInt(), hurdle = 0xFFFFFFFF.toInt(),
+            grav = 1.03f, jump = 1.04f
+        ),
+        BiomeTheme(
+            name = "Candy Moon Drift",
+            fogColor = 0xFFFFD0F8.toInt(), waterColor = 0xFFBFF6FF.toInt(), grassBase = 0xFFFFB8E0.toInt(),
+            stripeColor = 0x26FFA0D8, sprinkles = listOf(0xFFFFFFFF.toInt(), 0xFFBFF6FF.toInt(), 0xFF8FF0FF.toInt(), 0xFFFFD0F0.toInt(), 0xFFFFFFFF.toInt()),
+            sponge = 0xFFC078B0.toInt(), spongeLight = 0xFFFFD0F0.toInt(), spongeDark = 0xFFD088C0.toInt(),
+            skyTint = 0xFFFF8FD8.toInt(), rail = 0xFFBFF6FF.toInt(), hurdle = 0xFFFFFFFF.toInt(),
+            grav = 0.95f, jump = 1.06f
+        ),
+        BiomeTheme(
+            name = "Candyfloss Nebula",
+            fogColor = 0xFFDED0FF.toInt(), waterColor = 0xFFFFE0A0.toInt(), grassBase = 0xFFD8C8FF.toInt(),
+            stripeColor = 0x26C8B8FF, sprinkles = listOf(0xFFFFF0D8.toInt(), 0xFFFFE0A0.toInt(), 0xFFFFD0C0.toInt(), 0xFFE0D8FF.toInt(), 0xFFFFFFFF.toInt()),
+            sponge = 0xFF8A6AB0.toInt(), spongeLight = 0xFFE0D8FF.toInt(), spongeDark = 0xFFA898D0.toInt(),
+            skyTint = 0xFFB8A8FF.toInt(), rail = 0xFFFFE0A0.toInt(), hurdle = 0xFFFFF0D8.toInt(),
+            grav = 0.97f, jump = 1.00f
+        ),
+        BiomeTheme(
+            name = "Gummy Star Sky",
+            fogColor = 0xFFE8D8FF.toInt(), waterColor = 0xFFFFE08A.toInt(), grassBase = 0xFFD8C8FF.toInt(),
+            stripeColor = 0x26C8B8FF, sprinkles = listOf(0xFFFFF6C0.toInt(), 0xFFFFE08A.toInt(), 0xFFA8E8FF.toInt(), 0xFFFFE0F8.toInt(), 0xFFFFFFFF.toInt()),
+            sponge = 0xFF8A7AC0.toInt(), spongeLight = 0xFFFFE0F8.toInt(), spongeDark = 0xFFC8A8D8.toInt(),
+            skyTint = 0xFFC8B0FF.toInt(), rail = 0xFFFFE08A.toInt(), hurdle = 0xFFFFF6C0.toInt(),
+            grav = 0.99f, jump = 1.02f
+        ),
+        BiomeTheme(
+            name = "Pastel Fruit Parade",
+            fogColor = 0xFFF4E8FF.toInt(), waterColor = 0xFFFFE08A.toInt(), grassBase = 0xFFE0D8FF.toInt(),
+            stripeColor = 0x26D0C8FF, sprinkles = listOf(0xFFFFF0F0.toInt(), 0xFFFFE08A.toInt(), 0xFFA8F0A8.toInt(), 0xFFFFD0E0.toInt(), 0xFFFFFFFF.toInt()),
+            sponge = 0xFFA898C0.toInt(), spongeLight = 0xFFFFD0E0.toInt(), spongeDark = 0xFFD0A0B8.toInt(),
+            skyTint = 0xFFE8D8FF.toInt(), rail = 0xFFFFE08A.toInt(), hurdle = 0xFFFFF0F0.toInt(),
+            grav = 1.01f, jump = 1.04f
+        ),
+        BiomeTheme(
+            name = "Cream Rainbow",
+            fogColor = 0xFFFFF0F8.toInt(), waterColor = 0xFFFFE8A0.toInt(), grassBase = 0xFFFFE0F0.toInt(),
+            stripeColor = 0x26FFD0E8, sprinkles = listOf(0xFFFFFAF0.toInt(), 0xFFFFE8A0.toInt(), 0xFFA8E8D8.toInt(), 0xFFE8F0C0.toInt(), 0xFFFFFFFF.toInt()),
+            sponge = 0xFFD8A8B8.toInt(), spongeLight = 0xFFE8F0C0.toInt(), spongeDark = 0xFFB8C898.toInt(),
+            skyTint = 0xFFFFC8E8.toInt(), rail = 0xFFFFE8A0.toInt(), hurdle = 0xFFFFFAF0.toInt(),
+            grav = 1.03f, jump = 1.06f
+        ),
+        BiomeTheme(
+            name = "Cuddle Cloud Garden",
+            fogColor = 0xFFFFE4F4.toInt(), waterColor = 0xFFFFE08A.toInt(), grassBase = 0xFFFFD0E8.toInt(),
+            stripeColor = 0x26FFC0DC, sprinkles = listOf(0xFFFFF4D8.toInt(), 0xFFFFE08A.toInt(), 0xFFA8E8FF.toInt(), 0xFFE8F4FF.toInt(), 0xFFFFFFFF.toInt()),
+            sponge = 0xFFC090C0.toInt(), spongeLight = 0xFFE8F4FF.toInt(), spongeDark = 0xFFB0C8E0.toInt(),
+            skyTint = 0xFFE8C8FF.toInt(), rail = 0xFFFFE08A.toInt(), hurdle = 0xFFFFF4D8.toInt(),
+            grav = 0.95f, jump = 1.00f
+        ),
+        BiomeTheme(
+            name = "Palmie Plains",
+            fogColor = 0xFFD6F0CF.toInt(), waterColor = 0xFF74D9EC.toInt(), grassBase = 0xFF8DDD59.toInt(),
+            stripeColor = 0x2671CA48, sprinkles = listOf(0xFFFFE49A.toInt(), 0xFF74D9EC.toInt(), 0xFF42B85A.toInt(), 0xFFE7BD83.toInt(), 0xFFFFFFFF.toInt()),
+            sponge = 0xFFD5A66B.toInt(), spongeLight = 0xFFE7BD83.toInt(), spongeDark = 0xFFAA794B.toInt(),
+            skyTint = 0xFFC3ECC0.toInt(), rail = 0xFF74D9EC.toInt(), hurdle = 0xFFFFE49A.toInt(),
+            grav = 0.97f, jump = 1.02f
+        ),
+        BiomeTheme(
+            name = "Radioactive Wasteland",
+            fogColor = 0xFFB3FF85.toInt(), waterColor = 0xFFC6FF4A.toInt(), grassBase = 0xFFB6E84A.toInt(),
+            stripeColor = 0x269FD83A, sprinkles = listOf(0xFFE0FF7A.toInt(), 0xFFC6FF4A.toInt(), 0xFFC6FF4A.toInt(), 0xFF8FAE4A.toInt(), 0xFFFFFFFF.toInt()),
+            sponge = 0xFF6A7A3A.toInt(), spongeLight = 0xFF8FAE4A.toInt(), spongeDark = 0xFF5F7A2A.toInt(),
+            skyTint = 0xFF8DFF4F.toInt(), rail = 0xFFC6FF4A.toInt(), hurdle = 0xFFE0FF7A.toInt(),
+            grav = 0.99f, jump = 1.04f
+        ),
+        BiomeTheme(
+            name = "Spirit Forest",
+            fogColor = 0xFFD3EFD8.toInt(), waterColor = 0xFFC6FFF6.toInt(), grassBase = 0xFFB0F0C0.toInt(),
+            stripeColor = 0x2698E0AC, sprinkles = listOf(0xFFE0FFF0.toInt(), 0xFFC6FFF6.toInt(), 0xFFC6FFD6.toInt(), 0xFF9FC6B0.toInt(), 0xFFFFFFFF.toInt()),
+            sponge = 0xFF7AA88A.toInt(), spongeLight = 0xFF9FC6B0.toInt(), spongeDark = 0xFF7AA08C.toInt(),
+            skyTint = 0xFFBFE9C8.toInt(), rail = 0xFFC6FFF6.toInt(), hurdle = 0xFFE0FFF0.toInt(),
+            grav = 1.01f, jump = 1.06f
+        ),
+        BiomeTheme(
+            name = "Time Rift",
+            fogColor = 0xFFE4D6FF.toInt(), waterColor = 0xFFE0D6FF.toInt(), grassBase = 0xFFE0D8F0.toInt(),
+            stripeColor = 0x26CFC6E6, sprinkles = listOf(0xFFFFD6FF.toInt(), 0xFFE0D6FF.toInt(), 0xFFE8E0FF.toInt(), 0xFF9A8AC6.toInt(), 0xFFFFFFFF.toInt()),
+            sponge = 0xFF7A6A9A.toInt(), spongeLight = 0xFF9A8AC6.toInt(), spongeDark = 0xFF6A5A96.toInt(),
+            skyTint = 0xFFD6C2FF.toInt(), rail = 0xFFE0D6FF.toInt(), hurdle = 0xFFFFD6FF.toInt(),
+            grav = 1.03f, jump = 1.00f
+        ),
+        BiomeTheme(
+            name = "Creator Realm",
+            fogColor = 0xFFFDF0FF.toInt(), waterColor = 0xFFFFFFFF.toInt(), grassBase = 0xFFFFFFFF.toInt(),
+            stripeColor = 0x26FFF2FF, sprinkles = listOf(0xFFFFE0FF.toInt(), 0xFFFFFFFF.toInt(), 0xFFFFFFFF.toInt(), 0xFFF0E0FF.toInt(), 0xFFFFFFFF.toInt()),
+            sponge = 0xFFD8C0E8.toInt(), spongeLight = 0xFFF0E0FF.toInt(), spongeDark = 0xFFC6A8D8.toInt(),
+            skyTint = 0xFFFFF8FF.toInt(), rail = 0xFFFFFFFF.toInt(), hurdle = 0xFFFFE0FF.toInt(),
+            grav = 0.95f, jump = 1.02f
+        ),
+        BiomeTheme(
+            name = "Donut Gardens",
+            fogColor = 0xFFFFD8D0.toInt(), waterColor = 0xFFFFE078.toInt(), grassBase = 0xFFFFC7A6.toInt(),
+            stripeColor = 0x26F5AA91, sprinkles = listOf(0xFFFFF0D6.toInt(), 0xFFFFE078.toInt(), 0xFFF278A2.toInt(), 0xFFE8A77D.toInt(), 0xFFFFFFFF.toInt()),
+            sponge = 0xFFBD7858.toInt(), spongeLight = 0xFFE8A77D.toInt(), spongeDark = 0xFFA75C4D.toInt(),
+            skyTint = 0xFFFFE0C9.toInt(), rail = 0xFFFFE078.toInt(), hurdle = 0xFFFFF0D6.toInt(),
+            grav = 0.97f, jump = 1.04f
+        ),
+        BiomeTheme(
+            name = "Gumdrop Lagoon",
+            fogColor = 0xFFE6FFF6.toInt(), waterColor = 0xFF8FF0FF.toInt(), grassBase = 0xFF94DFC0.toInt(),
+            stripeColor = 0x2673CFAE, sprinkles = listOf(0xFFFFE2F2.toInt(), 0xFF8FF0FF.toInt(), 0xFF79D99C.toInt(), 0xFFC18BD4.toInt(), 0xFFFFFFFF.toInt()),
+            sponge = 0xFF8F6C91.toInt(), spongeLight = 0xFFC18BD4.toInt(), spongeDark = 0xFF805B9B.toInt(),
+            skyTint = 0xFFD3FFF0.toInt(), rail = 0xFF8FF0FF.toInt(), hurdle = 0xFFFFE2F2.toInt(),
+            grav = 0.99f, jump = 1.06f
+        ),
+        BiomeTheme(
+            name = "Spaghetti Skies",
+            fogColor = 0xFFF6CFA2.toInt(), waterColor = 0xFFFF9D59.toInt(), grassBase = 0xFFF5CF73.toInt(),
+            stripeColor = 0x26E8B955, sprinkles = listOf(0xFFFFF0BD.toInt(), 0xFFFF9D59.toInt(), 0xFF69AD64.toInt(), 0xFFD99D57.toInt(), 0xFFFFFFFF.toInt()),
+            sponge = 0xFFAD573B.toInt(), spongeLight = 0xFFD99D57.toInt(), spongeDark = 0xFF874431.toInt(),
+            skyTint = 0xFFFFDAA6.toInt(), rail = 0xFFFF9D59.toInt(), hurdle = 0xFFFFF0BD.toInt(),
+            grav = 1.01f, jump = 1.00f
+        ),
+        BiomeTheme(
+            name = "Bramble Berry",
+            fogColor = 0xFFFFD0DD.toInt(), waterColor = 0xFFFF6F9C.toInt(), grassBase = 0xFFFFB3C7.toInt(),
+            stripeColor = 0x26FF9DB6, sprinkles = listOf(0xFFFFF0F4.toInt(), 0xFFFF6F9C.toInt(), 0xFF5FD08A.toInt(), 0xFFD94F74.toInt(), 0xFFFFFFFF.toInt()),
+            sponge = 0xFF8A3F52.toInt(), spongeLight = 0xFFD94F74.toInt(), spongeDark = 0xFF9C2B48.toInt(),
+            skyTint = 0xFFFFE0EA.toInt(), rail = 0xFFFF6F9C.toInt(), hurdle = 0xFFFFF0F4.toInt(),
+            grav = 1.03f, jump = 1.02f
+        ),
+        BiomeTheme(
+            name = "Tropical Fruit Isle",
+            fogColor = 0xFFD8FFF0.toInt(), waterColor = 0xFFFFE27A.toInt(), grassBase = 0xFF8FE2A8.toInt(),
+            stripeColor = 0x266FD090, sprinkles = listOf(0xFFFFE6A8.toInt(), 0xFFFFE27A.toInt(), 0xFF3FC07A.toInt(), 0xFFE08A4A.toInt(), 0xFFFFFFFF.toInt()),
+            sponge = 0xFFA9713F.toInt(), spongeLight = 0xFFE08A4A.toInt(), spongeDark = 0xFFA1502A.toInt(),
+            skyTint = 0xFFC8FFE4.toInt(), rail = 0xFFFFE27A.toInt(), hurdle = 0xFFFFE6A8.toInt(),
+            grav = 0.95f, jump = 1.04f
+        ),
+        BiomeTheme(
+            name = "Sunscar Savanna",
+            fogColor = 0xFFF5E0B5.toInt(), waterColor = 0xFFFFCF5A.toInt(), grassBase = 0xFFE8D07A.toInt(),
+            stripeColor = 0x26D9BD63, sprinkles = listOf(0xFFFFE6A0.toInt(), 0xFFFFCF5A.toInt(), 0xFF8FB04A.toInt(), 0xFFD9B878.toInt(), 0xFFFFFFFF.toInt()),
+            sponge = 0xFFB08A4A.toInt(), spongeLight = 0xFFD9B878.toInt(), spongeDark = 0xFFA1793F.toInt(),
+            skyTint = 0xFFFFE6B0.toInt(), rail = 0xFFFFCF5A.toInt(), hurdle = 0xFFFFE6A0.toInt(),
+            grav = 0.97f, jump = 1.06f
+        ),
+        BiomeTheme(
+            name = "Glass Marches",
+            fogColor = 0xFFEFFFFB.toInt(), waterColor = 0xFFC6FFF6.toInt(), grassBase = 0xFFF2F6F0.toInt(),
+            stripeColor = 0x26E3EBE6, sprinkles = listOf(0xFFFFFFFF.toInt(), 0xFFC6FFF6.toInt(), 0xFFC6E0D8.toInt(), 0xFFFFFFFF.toInt(), 0xFFFFFFFF.toInt()),
+            sponge = 0xFFB8B8A8.toInt(), spongeLight = 0xFFFFFFFF.toInt(), spongeDark = 0xFFB0B8B0.toInt(),
+            skyTint = 0xFFE6FFFF.toInt(), rail = 0xFFC6FFF6.toInt(), hurdle = 0xFFFFFFFF.toInt(),
+            grav = 0.99f, jump = 1.00f
+        ),
+        BiomeTheme(
+            name = "Steamspire Basin",
+            fogColor = 0xFFEEF4EA.toInt(), waterColor = 0xFFFFE08A.toInt(), grassBase = 0xFFC6D8C0.toInt(),
+            stripeColor = 0x26B0C6AB, sprinkles = listOf(0xFFFFF6C6.toInt(), 0xFFFFE08A.toInt(), 0xFFA8C8A0.toInt(), 0xFFE0D0A0.toInt(), 0xFFFFFFFF.toInt()),
+            sponge = 0xFF8A8F7A.toInt(), spongeLight = 0xFFE0D0A0.toInt(), spongeDark = 0xFF9A8F6A.toInt(),
+            skyTint = 0xFFE8F0E8.toInt(), rail = 0xFFFFE08A.toInt(), hurdle = 0xFFFFF6C6.toInt(),
+            grav = 1.01f, jump = 1.02f
+        ),
+        BiomeTheme(
+            name = "Mistveil Canopy",
+            fogColor = 0xFFD4EAD9.toInt(), waterColor = 0xFFA8F0D0.toInt(), grassBase = 0xFF5FBF8A.toInt(),
+            stripeColor = 0x264FA878, sprinkles = listOf(0xFFD8FFE8.toInt(), 0xFFA8F0D0.toInt(), 0xFF3FA86A.toInt(), 0xFF8FB89A.toInt(), 0xFFFFFFFF.toInt()),
+            sponge = 0xFF5F7A5A.toInt(), spongeLight = 0xFF8FB89A.toInt(), spongeDark = 0xFF557A66.toInt(),
+            skyTint = 0xFFBFE0CF.toInt(), rail = 0xFFA8F0D0.toInt(), hurdle = 0xFFD8FFE8.toInt(),
+            grav = 1.03f, jump = 1.04f
+        ),
+        BiomeTheme(
+            name = "Rain Terrace",
+            fogColor = 0xFFDCEFE2.toInt(), waterColor = 0xFFB8F0E8.toInt(), grassBase = 0xFF9FE0A0.toInt(),
+            stripeColor = 0x2686CF8A, sprinkles = listOf(0xFFE8FFE0.toInt(), 0xFFB8F0E8.toInt(), 0xFF6FD06A.toInt(), 0xFFA8C890.toInt(), 0xFFFFFFFF.toInt()),
+            sponge = 0xFF8A7A4A.toInt(), spongeLight = 0xFFA8C890.toInt(), spongeDark = 0xFF6F8A5A.toInt(),
+            skyTint = 0xFFCFE8D8.toInt(), rail = 0xFFB8F0E8.toInt(), hurdle = 0xFFE8FFE0.toInt(),
+            grav = 0.95f, jump = 1.06f
+        ),
+        BiomeTheme(
+            name = "Glowtide Bay",
+            fogColor = 0xFF5FD0D8.toInt(), waterColor = 0xFF7FFFE8.toInt(), grassBase = 0xFF4FC8B8.toInt(),
+            stripeColor = 0x263FB0A8, sprinkles = listOf(0xFFD8FFF8.toInt(), 0xFF7FFFE8.toInt(), 0xFF7FFFE0.toInt(), 0xFF5FE0D0.toInt(), 0xFFFFFFFF.toInt()),
+            sponge = 0xFF1F5F6A.toInt(), spongeLight = 0xFF5FE0D0.toInt(), spongeDark = 0xFF2F8A8A.toInt(),
+            skyTint = 0xFF2FA8B8.toInt(), rail = 0xFF7FFFE8.toInt(), hurdle = 0xFFD8FFF8.toInt(),
+            grav = 0.97f, jump = 1.00f
+        ),
+        BiomeTheme(
+            name = "Lavender Hush",
+            fogColor = 0xFFF0E6FF.toInt(), waterColor = 0xFFD8B8FF.toInt(), grassBase = 0xFFCBB8F0.toInt(),
+            stripeColor = 0x26B8A3E0, sprinkles = listOf(0xFFF0E0FF.toInt(), 0xFFD8B8FF.toInt(), 0xFFA88FE0.toInt(), 0xFFD8C6FF.toInt(), 0xFFFFFFFF.toInt()),
+            sponge = 0xFF8A7A9A.toInt(), spongeLight = 0xFFD8C6FF.toInt(), spongeDark = 0xFF9A86C0.toInt(),
+            skyTint = 0xFFE8D8FF.toInt(), rail = 0xFFD8B8FF.toInt(), hurdle = 0xFFF0E0FF.toInt(),
+            grav = 0.99f, jump = 1.02f
+        ),
+        BiomeTheme(
+            name = "Rootwater Mangrove",
+            fogColor = 0xFFD8E0C8.toInt(), waterColor = 0xFFA8E0C0.toInt(), grassBase = 0xFF8FB08A.toInt(),
+            stripeColor = 0x267A9A78, sprinkles = listOf(0xFFD8E8A8.toInt(), 0xFFA8E0C0.toInt(), 0xFF6FA85A.toInt(), 0xFF9A9A7A.toInt(), 0xFFFFFFFF.toInt()),
+            sponge = 0xFF5F5A44.toInt(), spongeLight = 0xFF9A9A7A.toInt(), spongeDark = 0xFF5F5F48.toInt(),
+            skyTint = 0xFFC6D8B8.toInt(), rail = 0xFFA8E0C0.toInt(), hurdle = 0xFFD8E8A8.toInt(),
+            grav = 1.01f, jump = 1.04f
+        ),
+        BiomeTheme(
+            name = "Thunder Crags",
+            fogColor = 0xFF8FA3C0.toInt(), waterColor = 0xFFA8C6FF.toInt(), grassBase = 0xFF5F6A8A.toInt(),
+            stripeColor = 0x264F5A78, sprinkles = listOf(0xFFD8E8FF.toInt(), 0xFFA8C6FF.toInt(), 0xFF8FA8C6.toInt(), 0xFF7A86A8.toInt(), 0xFFFFFFFF.toInt()),
+            sponge = 0xFF3A3F52.toInt(), spongeLight = 0xFF7A86A8.toInt(), spongeDark = 0xFF4A5266.toInt(),
+            skyTint = 0xFF6A7FA8.toInt(), rail = 0xFFA8C6FF.toInt(), hurdle = 0xFFD8E8FF.toInt(),
+            grav = 1.03f, jump = 1.06f
+        ),
+        BiomeTheme(
+            name = "Glacier Fang",
+            fogColor = 0xFFE0F6FF.toInt(), waterColor = 0xFF8FE8FF.toInt(), grassBase = 0xFFC6E8F5.toInt(),
+            stripeColor = 0x26AAD8EC, sprinkles = listOf(0xFFFFFFFF.toInt(), 0xFF8FE8FF.toInt(), 0xFFD8F6FF.toInt(), 0xFFBFE6F5.toInt(), 0xFFFFFFFF.toInt()),
+            sponge = 0xFF7A9AB0.toInt(), spongeLight = 0xFFBFE6F5.toInt(), spongeDark = 0xFF82A8BF.toInt(),
+            skyTint = 0xFFCFEEFF.toInt(), rail = 0xFF8FE8FF.toInt(), hurdle = 0xFFFFFFFF.toInt(),
+            grav = 0.95f, jump = 1.00f
+        ),
+        BiomeTheme(
+            name = "Painted Mesa",
+            fogColor = 0xFFF0C9A8.toInt(), waterColor = 0xFFFF9E5A.toInt(), grassBase = 0xFFD98A5A.toInt(),
+            stripeColor = 0x26C97A4A, sprinkles = listOf(0xFFFFE0A8.toInt(), 0xFFFF9E5A.toInt(), 0xFFB8A05A.toInt(), 0xFFE0A26A.toInt(), 0xFFFFFFFF.toInt()),
+            sponge = 0xFF8A4A30.toInt(), spongeLight = 0xFFE0A26A.toInt(), spongeDark = 0xFFA8663A.toInt(),
+            skyTint = 0xFFFFCFA8.toInt(), rail = 0xFFFF9E5A.toInt(), hurdle = 0xFFFFE0A8.toInt(),
+            grav = 0.97f, jump = 1.02f
+        ),
+        BiomeTheme(
+            name = "Starlit Steppe",
+            fogColor = 0xFF4A4A80.toInt(), waterColor = 0xFFFFE27A.toInt(), grassBase = 0xFF4A4A8A.toInt(),
+            stripeColor = 0x263F3F7A, sprinkles = listOf(0xFFFFF6C6.toInt(), 0xFFFFE27A.toInt(), 0xFF8F8FD8.toInt(), 0xFF6A6AA8.toInt(), 0xFFFFFFFF.toInt()),
+            sponge = 0xFF2F2F52.toInt(), spongeLight = 0xFF6A6AA8.toInt(), spongeDark = 0xFF454578.toInt(),
+            skyTint = 0xFF2F2F6A.toInt(), rail = 0xFFFFE27A.toInt(), hurdle = 0xFFFFF6C6.toInt(),
+            grav = 0.99f, jump = 1.04f
+        ),
+        BiomeTheme(
+            name = "Waffle Wolds",
+            fogColor = 0xFFFFEDCD.toInt(), waterColor = 0xFFFFD98A.toInt(), grassBase = 0xFFF0C079.toInt(),
+            stripeColor = 0x26E3AB60, sprinkles = listOf(0xFFFFF3D8.toInt(), 0xFFFFD98A.toInt(), 0xFFE8A95A.toInt(), 0xFFF5CD8E.toInt(), 0xFFFFFFFF.toInt()),
+            sponge = 0xFFA8703C.toInt(), spongeLight = 0xFFF5CD8E.toInt(), spongeDark = 0xFFB07F45.toInt(),
+            skyTint = 0xFFFFE2B3.toInt(), rail = 0xFFFFD98A.toInt(), hurdle = 0xFFFFF3D8.toInt(),
+            grav = 1.01f, jump = 1.06f
+        ),
+        BiomeTheme(
+            name = "Cupcake Cove",
+            fogColor = 0xFFFFF0F8.toInt(), waterColor = 0xFF9EE8FF.toInt(), grassBase = 0xFFFFC6DF.toInt(),
+            stripeColor = 0x26F7AED1, sprinkles = listOf(0xFFFFFFFF.toInt(), 0xFF9EE8FF.toInt(), 0xFFFF9ED0.toInt(), 0xFFFFD0E6.toInt(), 0xFFFFFFFF.toInt()),
+            sponge = 0xFFD48EA8.toInt(), spongeLight = 0xFFFFD0E6.toInt(), spongeDark = 0xFFDF94B6.toInt(),
+            skyTint = 0xFFFFE3F2.toInt(), rail = 0xFF9EE8FF.toInt(), hurdle = 0xFFFFFFFF.toInt(),
+            grav = 1.03f, jump = 1.00f
+        ),
+        BiomeTheme(
+            name = "Cookie Canyon",
+            fogColor = 0xFFF2DCC0.toInt(), waterColor = 0xFFFFCF7A.toInt(), grassBase = 0xFFD9A86A.toInt(),
+            stripeColor = 0x26C89453, sprinkles = listOf(0xFFFFE7BB.toInt(), 0xFFFFCF7A.toInt(), 0xFFA86B3A.toInt(), 0xFFC9985F.toInt(), 0xFFFFFFFF.toInt()),
+            sponge = 0xFF6B4327.toInt(), spongeLight = 0xFFC9985F.toInt(), spongeDark = 0xFF8A5C33.toInt(),
+            skyTint = 0xFFE8C79A.toInt(), rail = 0xFFFFCF7A.toInt(), hurdle = 0xFFFFE7BB.toInt(),
+            grav = 0.95f, jump = 1.02f
+        ),
+        BiomeTheme(
+            name = "Macaron Meadows",
+            fogColor = 0xFFFFF7FA.toInt(), waterColor = 0xFFFFE1F0.toInt(), grassBase = 0xFFFFD9C8.toInt(),
+            stripeColor = 0x26F5C4B3, sprinkles = listOf(0xFFFFF8FB.toInt(), 0xFFFFE1F0.toInt(), 0xFFA8E0D0.toInt(), 0xFFFFC6D8.toInt(), 0xFFFFFFFF.toInt()),
+            sponge = 0xFFC79A8C.toInt(), spongeLight = 0xFFFFC6D8.toInt(), spongeDark = 0xFFD88FA8.toInt(),
+            skyTint = 0xFFFFEEF3.toInt(), rail = 0xFFFFE1F0.toInt(), hurdle = 0xFFFFF8FB.toInt(),
+            grav = 0.97f, jump = 1.04f
+        ),
+        BiomeTheme(
+            name = "Croissant Crags",
+            fogColor = 0xFFFFF2DD.toInt(), waterColor = 0xFFFFD99B.toInt(), grassBase = 0xFFF2C07A.toInt(),
+            stripeColor = 0x26E5AC63, sprinkles = listOf(0xFFFFF4DC.toInt(), 0xFFFFD99B.toInt(), 0xFFE0A154.toInt(), 0xFFF7D29B.toInt(), 0xFFFFFFFF.toInt()),
+            sponge = 0xFFA87440.toInt(), spongeLight = 0xFFF7D29B.toInt(), spongeDark = 0xFFB4834C.toInt(),
+            skyTint = 0xFFFFE7BF.toInt(), rail = 0xFFFFD99B.toInt(), hurdle = 0xFFFFF4DC.toInt(),
+            grav = 0.99f, jump = 1.06f
+        ),
+        BiomeTheme(
+            name = "Pie Plateau",
+            fogColor = 0xFFFFE8C8.toInt(), waterColor = 0xFFFFBE6A.toInt(), grassBase = 0xFFE8B06A.toInt(),
+            stripeColor = 0x26D99A52, sprinkles = listOf(0xFFFFEDC2.toInt(), 0xFFFFBE6A.toInt(), 0xFFC9773A.toInt(), 0xFFE6B881.toInt(), 0xFFFFFFFF.toInt()),
+            sponge = 0xFF8A5A30.toInt(), spongeLight = 0xFFE6B881.toInt(), spongeDark = 0xFFA87A45.toInt(),
+            skyTint = 0xFFF5D5A2.toInt(), rail = 0xFFFFBE6A.toInt(), hurdle = 0xFFFFEDC2.toInt(),
+            grav = 1.01f, jump = 1.00f
+        ),
+        BiomeTheme(
+            name = "Muffin Hollow",
+            fogColor = 0xFFE0D8F7.toInt(), waterColor = 0xFFD8C8FF.toInt(), grassBase = 0xFFB8B0E0.toInt(),
+            stripeColor = 0x26A49BD6, sprinkles = listOf(0xFFF0E8FF.toInt(), 0xFFD8C8FF.toInt(), 0xFFC6A8F0.toInt(), 0xFF9E93D0.toInt(), 0xFFFFFFFF.toInt()),
+            sponge = 0xFF5F5480.toInt(), spongeLight = 0xFF9E93D0.toInt(), spongeDark = 0xFF6A5F96.toInt(),
+            skyTint = 0xFFCDC4EF.toInt(), rail = 0xFFD8C8FF.toInt(), hurdle = 0xFFF0E8FF.toInt(),
+            grav = 1.03f, jump = 1.02f
+        ),
+        BiomeTheme(
+            name = "Brownie Basin",
+            fogColor = 0xFFC9A084.toInt(), waterColor = 0xFFFFB877.toInt(), grassBase = 0xFF8A5A40.toInt(),
+            stripeColor = 0x266F4530, sprinkles = listOf(0xFFFFD6A8.toInt(), 0xFFFFB877.toInt(), 0xFFB87A4C.toInt(), 0xFF7A4C34.toInt(), 0xFFFFFFFF.toInt()),
+            sponge = 0xFF3D2418.toInt(), spongeLight = 0xFF7A4C34.toInt(), spongeDark = 0xFF42281C.toInt(),
+            skyTint = 0xFFA87A5C.toInt(), rail = 0xFFFFB877.toInt(), hurdle = 0xFFFFD6A8.toInt(),
+            grav = 0.95f, jump = 1.04f
+        ),
+        BiomeTheme(
+            name = "Fudge Falls",
+            fogColor = 0xFFE0B184.toInt(), waterColor = 0xFFFFB559.toInt(), grassBase = 0xFFA8672F.toInt(),
+            stripeColor = 0x268C5226, sprinkles = listOf(0xFFFFE0A8.toInt(), 0xFFFFB559.toInt(), 0xFFE0A052.toInt(), 0xFFB07539.toInt(), 0xFFFFFFFF.toInt()),
+            sponge = 0xFF4A2714.toInt(), spongeLight = 0xFFB07539.toInt(), spongeDark = 0xFF5E381C.toInt(),
+            skyTint = 0xFFC78C52.toInt(), rail = 0xFFFFB559.toInt(), hurdle = 0xFFFFE0A8.toInt(),
+            grav = 0.97f, jump = 1.06f
+        ),
+        BiomeTheme(
+            name = "Nougat Narrows",
+            fogColor = 0xFFFAEFDD.toInt(), waterColor = 0xFFFFE6B8.toInt(), grassBase = 0xFFE8CFAE.toInt(),
+            stripeColor = 0x26D9BD98, sprinkles = listOf(0xFFFFF6E6.toInt(), 0xFFFFE6B8.toInt(), 0xFFD9C08F.toInt(), 0xFFF0DCC0.toInt(), 0xFFFFFFFF.toInt()),
+            sponge = 0xFFA08A6A.toInt(), spongeLight = 0xFFF0DCC0.toInt(), spongeDark = 0xFFB09B7C.toInt(),
+            skyTint = 0xFFF2E2C8.toInt(), rail = 0xFFFFE6B8.toInt(), hurdle = 0xFFFFF6E6.toInt(),
+            grav = 0.99f, jump = 1.00f
+        ),
+        BiomeTheme(
+            name = "Taffy Tides",
+            fogColor = 0xFFFFE8F4.toInt(), waterColor = 0xFFB8F0FF.toInt(), grassBase = 0xFFFFB3D1.toInt(),
+            stripeColor = 0x26FF9EC4, sprinkles = listOf(0xFFFFF0F8.toInt(), 0xFFB8F0FF.toInt(), 0xFFA8E8FF.toInt(), 0xFFFFC6E0.toInt(), 0xFFFFFFFF.toInt()),
+            sponge = 0xFFC97F9C.toInt(), spongeLight = 0xFFFFC6E0.toInt(), spongeDark = 0xFFD98FB0.toInt(),
+            skyTint = 0xFFFFD9EC.toInt(), rail = 0xFFB8F0FF.toInt(), hurdle = 0xFFFFF0F8.toInt(),
+            grav = 1.01f, jump = 1.02f
+        ),
+        BiomeTheme(
+            name = "Smore Slopes",
+            fogColor = 0xFFE8C8A4.toInt(), waterColor = 0xFFFFC46A.toInt(), grassBase = 0xFFC99A63.toInt(),
+            stripeColor = 0x26B08350, sprinkles = listOf(0xFFFFE0B0.toInt(), 0xFFFFC46A.toInt(), 0xFF8A4F2C.toInt(), 0xFFA8763F.toInt(), 0xFFFFFFFF.toInt()),
+            sponge = 0xFF5E3B22.toInt(), spongeLight = 0xFFA8763F.toInt(), spongeDark = 0xFF66431F.toInt(),
+            skyTint = 0xFFD9AC78.toInt(), rail = 0xFFFFC46A.toInt(), hurdle = 0xFFFFE0B0.toInt(),
+            grav = 1.03f, jump = 1.04f
+        ),
+        BiomeTheme(
+            name = "Gelato Grotto",
+            fogColor = 0xFFF2FAFD.toInt(), waterColor = 0xFFC8F0FF.toInt(), grassBase = 0xFFF5E0C8.toInt(),
+            stripeColor = 0x26E8CFB0, sprinkles = listOf(0xFFFFFFFF.toInt(), 0xFFC8F0FF.toInt(), 0xFFFFE0B8.toInt(), 0xFFFFF0DC.toInt(), 0xFFFFFFFF.toInt()),
+            sponge = 0xFFB8A08A.toInt(), spongeLight = 0xFFFFF0DC.toInt(), spongeDark = 0xFFC8B09A.toInt(),
+            skyTint = 0xFFE8F2F8.toInt(), rail = 0xFFC8F0FF.toInt(), hurdle = 0xFFFFFFFF.toInt(),
+            grav = 0.95f, jump = 1.06f
+        ),
+        BiomeTheme(
+            name = "Sorbet Springs",
+            fogColor = 0xFFF0F9FF.toInt(), waterColor = 0xFFB8E8FF.toInt(), grassBase = 0xFFE0F0FF.toInt(),
+            stripeColor = 0x26CFE6FF, sprinkles = listOf(0xFFFFFFFF.toInt(), 0xFFB8E8FF.toInt(), 0xFFFFD0E8.toInt(), 0xFFE8F6FF.toInt(), 0xFFFFFFFF.toInt()),
+            sponge = 0xFFA8BCD6.toInt(), spongeLight = 0xFFE8F6FF.toInt(), spongeDark = 0xFFB0C8E0.toInt(),
+            skyTint = 0xFFE6F4FF.toInt(), rail = 0xFFB8E8FF.toInt(), hurdle = 0xFFFFFFFF.toInt(),
+            grav = 0.97f, jump = 1.00f
+        ),
+        BiomeTheme(
+            name = "Milkshake Mills",
+            fogColor = 0xFFFFFAFC.toInt(), waterColor = 0xFFFFD9EA.toInt(), grassBase = 0xFFFFEEF2.toInt(),
+            stripeColor = 0x26FFDCE6, sprinkles = listOf(0xFFFFFFFF.toInt(), 0xFFFFD9EA.toInt(), 0xFFFFC6DD.toInt(), 0xFFFFF6F8.toInt(), 0xFFFFFFFF.toInt()),
+            sponge = 0xFFD9B8C4.toInt(), spongeLight = 0xFFFFF6F8.toInt(), spongeDark = 0xFFE0C4D0.toInt(),
+            skyTint = 0xFFFFF4F8.toInt(), rail = 0xFFFFD9EA.toInt(), hurdle = 0xFFFFFFFF.toInt(),
+            grav = 0.99f, jump = 1.02f
+        ),
+        BiomeTheme(
+            name = "Fizz Springs",
+            fogColor = 0xFFDCF6FB.toInt(), waterColor = 0xFFD8FFF8.toInt(), grassBase = 0xFF8FD9E8.toInt(),
+            stripeColor = 0x2673C6DA, sprinkles = listOf(0xFFFFFFFF.toInt(), 0xFFD8FFF8.toInt(), 0xFFC6F6FF.toInt(), 0xFFA8E8F0.toInt(), 0xFFFFFFFF.toInt()),
+            sponge = 0xFF5F8A9A.toInt(), spongeLight = 0xFFA8E8F0.toInt(), spongeDark = 0xFF6FA8B8.toInt(),
+            skyTint = 0xFFBFEAF5.toInt(), rail = 0xFFD8FFF8.toInt(), hurdle = 0xFFFFFFFF.toInt(),
+            grav = 1.01f, jump = 1.04f
+        ),
+        BiomeTheme(
+            name = "Cereal Swirl",
+            fogColor = 0xFFFFF8EC.toInt(), waterColor = 0xFFFFD98F.toInt(), grassBase = 0xFFF5D9A8.toInt(),
+            stripeColor = 0x26E8C68A, sprinkles = listOf(0xFFFFFFFF.toInt(), 0xFFFFD98F.toInt(), 0xFFFFC880.toInt(), 0xFFFFE8C6.toInt(), 0xFFFFFFFF.toInt()),
+            sponge = 0xFFB8935F.toInt(), spongeLight = 0xFFFFE8C6.toInt(), spongeDark = 0xFFC9A06A.toInt(),
+            skyTint = 0xFFFFF0D8.toInt(), rail = 0xFFFFD98F.toInt(), hurdle = 0xFFFFFFFF.toInt(),
+            grav = 1.03f, jump = 1.06f
+        ),
+        BiomeTheme(
+            name = "Toast Tundra",
+            fogColor = 0xFFFFF0D8.toInt(), waterColor = 0xFFFFE08A.toInt(), grassBase = 0xFFE8C99A.toInt(),
+            stripeColor = 0x26D9B884, sprinkles = listOf(0xFFFFF6C9.toInt(), 0xFFFFE08A.toInt(), 0xFFF7D98A.toInt(), 0xFFF0D6A8.toInt(), 0xFFFFFFFF.toInt()),
+            sponge = 0xFFA8804F.toInt(), spongeLight = 0xFFF0D6A8.toInt(), spongeDark = 0xFFB8935F.toInt(),
+            skyTint = 0xFFF7E0B8.toInt(), rail = 0xFFFFE08A.toInt(), hurdle = 0xFFFFF6C9.toInt(),
+            grav = 0.95f, jump = 1.00f
+        ),
+        BiomeTheme(
+            name = "Jam Jar Gully",
+            fogColor = 0xFFFFD0DC.toInt(), waterColor = 0xFFFFB3C9.toInt(), grassBase = 0xFFE05F7A.toInt(),
+            stripeColor = 0x26C94A63, sprinkles = listOf(0xFFFFE0E8.toInt(), 0xFFFFB3C9.toInt(), 0xFFFF9AB0.toInt(), 0xFFE87A92.toInt(), 0xFFFFFFFF.toInt()),
+            sponge = 0xFF7A2C3C.toInt(), spongeLight = 0xFFE87A92.toInt(), spongeDark = 0xFFA83A50.toInt(),
+            skyTint = 0xFFF5A8BC.toInt(), rail = 0xFFFFB3C9.toInt(), hurdle = 0xFFFFE0E8.toInt(),
+            grav = 0.97f, jump = 1.02f
+        ),
+        BiomeTheme(
+            name = "Peanut Butter Flats",
+            fogColor = 0xFFF2DCB8.toInt(), waterColor = 0xFFFFCF8A.toInt(), grassBase = 0xFFC9965A.toInt(),
+            stripeColor = 0x26B0804A, sprinkles = listOf(0xFFFFE6BC.toInt(), 0xFFFFCF8A.toInt(), 0xFFE8B877.toInt(), 0xFFD9A86A.toInt(), 0xFFFFFFFF.toInt()),
+            sponge = 0xFF6B4728.toInt(), spongeLight = 0xFFD9A86A.toInt(), spongeDark = 0xFF8A5C33.toInt(),
+            skyTint = 0xFFE8C49A.toInt(), rail = 0xFFFFCF8A.toInt(), hurdle = 0xFFFFE6BC.toInt(),
+            grav = 0.99f, jump = 1.04f
+        ),
+        BiomeTheme(
+            name = "Jelly Jiggle Fields",
+            fogColor = 0xFFFFD9EA.toInt(), waterColor = 0xFFFFE06A.toInt(), grassBase = 0xFFFF8FC4.toInt(),
+            stripeColor = 0x26FF79B5, sprinkles = listOf(0xFFFFF0F8.toInt(), 0xFFFFE06A.toInt(), 0xFFA8F0C6.toInt(), 0xFFFFA8D0.toInt(), 0xFFFFFFFF.toInt()),
+            sponge = 0xFFCF5F96.toInt(), spongeLight = 0xFFFFA8D0.toInt(), spongeDark = 0xFFD973A8.toInt(),
+            skyTint = 0xFFFFC0DD.toInt(), rail = 0xFFFFE06A.toInt(), hurdle = 0xFFFFF0F8.toInt(),
+            grav = 1.01f, jump = 1.06f
+        ),
+        BiomeTheme(
+            name = "Pudding Ponds",
+            fogColor = 0xFFFFF8D8.toInt(), waterColor = 0xFFFFE887.toInt(), grassBase = 0xFFF7D97A.toInt(),
+            stripeColor = 0x26E8C65F, sprinkles = listOf(0xFFFFF6C9.toInt(), 0xFFFFE887.toInt(), 0xFFFFD36E.toInt(), 0xFFFFE89A.toInt(), 0xFFFFFFFF.toInt()),
+            sponge = 0xFFB8952F.toInt(), spongeLight = 0xFFFFE89A.toInt(), spongeDark = 0xFFC9A83A.toInt(),
+            skyTint = 0xFFFFF0B5.toInt(), rail = 0xFFFFE887.toInt(), hurdle = 0xFFFFF6C9.toInt(),
+            grav = 1.03f, jump = 1.00f
+        ),
+        BiomeTheme(
+            name = "Cheesecake Cliffs",
+            fogColor = 0xFFFFF9EA.toInt(), waterColor = 0xFFFFD98F.toInt(), grassBase = 0xFFF5E6C6.toInt(),
+            stripeColor = 0x26E8D6AE, sprinkles = listOf(0xFFFFFFFF.toInt(), 0xFFFFD98F.toInt(), 0xFFE8C98A.toInt(), 0xFFFFF2D8.toInt(), 0xFFFFFFFF.toInt()),
+            sponge = 0xFFC0A87C.toInt(), spongeLight = 0xFFFFF2D8.toInt(), spongeDark = 0xFFCBB489.toInt(),
+            skyTint = 0xFFFDF0D6.toInt(), rail = 0xFFFFD98F.toInt(), hurdle = 0xFFFFFFFF.toInt(),
+            grav = 0.95f, jump = 1.02f
+        ),
+        BiomeTheme(
+            name = "Tiramisu Terrace",
+            fogColor = 0xFFE0C9B5.toInt(), waterColor = 0xFFE8C9A0.toInt(), grassBase = 0xFFA8836A.toInt(),
+            stripeColor = 0x268F6D56, sprinkles = listOf(0xFFFFF0D8.toInt(), 0xFFE8C9A0.toInt(), 0xFFF0DCC0.toInt(), 0xFFB8967C.toInt(), 0xFFFFFFFF.toInt()),
+            sponge = 0xFF4A3328.toInt(), spongeLight = 0xFFB8967C.toInt(), spongeDark = 0xFF6B4D3C.toInt(),
+            skyTint = 0xFFC9A88F.toInt(), rail = 0xFFE8C9A0.toInt(), hurdle = 0xFFFFF0D8.toInt(),
+            grav = 0.97f, jump = 1.04f
+        ),
+        BiomeTheme(
+            name = "Cannoli Caves",
+            fogColor = 0xFFFFF2DE.toInt(), waterColor = 0xFFFFE6B0.toInt(), grassBase = 0xFFE8D0A8.toInt(),
+            stripeColor = 0x26D9BD8F, sprinkles = listOf(0xFFFFFFFF.toInt(), 0xFFFFE6B0.toInt(), 0xFFF7E6C9.toInt(), 0xFFF0DCB8.toInt(), 0xFFFFFFFF.toInt()),
+            sponge = 0xFFA88A5F.toInt(), spongeLight = 0xFFF0DCB8.toInt(), spongeDark = 0xFFB89A6A.toInt(),
+            skyTint = 0xFFF5E6C9.toInt(), rail = 0xFFFFE6B0.toInt(), hurdle = 0xFFFFFFFF.toInt(),
+            grav = 0.99f, jump = 1.06f
+        ),
+        BiomeTheme(
+            name = "Baklava Bluffs",
+            fogColor = 0xFFFFF2C9.toInt(), waterColor = 0xFFFFE887.toInt(), grassBase = 0xFFE8C46A.toInt(),
+            stripeColor = 0x26D9B04F, sprinkles = listOf(0xFFFFF2C9.toInt(), 0xFFFFE887.toInt(), 0xFFA8D06A.toInt(), 0xFFF7D98A.toInt(), 0xFFFFFFFF.toInt()),
+            sponge = 0xFFA8802F.toInt(), spongeLight = 0xFFF7D98A.toInt(), spongeDark = 0xFFC09A3A.toInt(),
+            skyTint = 0xFFF7E0A8.toInt(), rail = 0xFFFFE887.toInt(), hurdle = 0xFFFFF2C9.toInt(),
+            grav = 1.01f, jump = 1.00f
+        ),
+        BiomeTheme(
+            name = "Marzipan Mesa",
+            fogColor = 0xFFFDF7EA.toInt(), waterColor = 0xFFFFE6B8.toInt(), grassBase = 0xFFF0DDC0.toInt(),
+            stripeColor = 0x26E0CBAA, sprinkles = listOf(0xFFFFFFFF.toInt(), 0xFFFFE6B8.toInt(), 0xFFF7E8C9.toInt(), 0xFFFBEED6.toInt(), 0xFFFFFFFF.toInt()),
+            sponge = 0xFFB8A082.toInt(), spongeLight = 0xFFFBEED6.toInt(), spongeDark = 0xFFC6B094.toInt(),
+            skyTint = 0xFFF8EED8.toInt(), rail = 0xFFFFE6B8.toInt(), hurdle = 0xFFFFFFFF.toInt(),
+            grav = 1.03f, jump = 1.02f
+        ),
+        BiomeTheme(
+            name = "Licorice Labyrinth",
+            fogColor = 0xFF5F5368.toInt(), waterColor = 0xFFFF8FB0.toInt(), grassBase = 0xFF3F3546.toInt(),
+            stripeColor = 0x26332A3A, sprinkles = listOf(0xFFFF6F9C.toInt(), 0xFFFF8FB0.toInt(), 0xFF6B5B78.toInt(), 0xFF4F4557.toInt(), 0xFFFFFFFF.toInt()),
+            sponge = 0xFF221A26.toInt(), spongeLight = 0xFF4F4557.toInt(), spongeDark = 0xFF2B2231.toInt(),
+            skyTint = 0xFF4A3F54.toInt(), rail = 0xFFFF8FB0.toInt(), hurdle = 0xFFFF6F9C.toInt(),
+            grav = 0.95f, jump = 1.04f
+        ),
+        BiomeTheme(
+            name = "Jawbreaker Jaws",
+            fogColor = 0xFFF5E6FB.toInt(), waterColor = 0xFFFFE06A.toInt(), grassBase = 0xFFF5B8D9.toInt(),
+            stripeColor = 0x26E8A0C9, sprinkles = listOf(0xFFFFFFFF.toInt(), 0xFFFFE06A.toInt(), 0xFFA8E8F5.toInt(), 0xFFFFE0F0.toInt(), 0xFFFFFFFF.toInt()),
+            sponge = 0xFFA87F96.toInt(), spongeLight = 0xFFFFE0F0.toInt(), spongeDark = 0xFFC9A0B8.toInt(),
+            skyTint = 0xFFE8D0F5.toInt(), rail = 0xFFFFE06A.toInt(), hurdle = 0xFFFFFFFF.toInt(),
+            grav = 0.97f, jump = 1.06f
+        ),
+        BiomeTheme(
+            name = "Banana Split Bay",
+            fogColor = 0xFFFFF8D9.toInt(), waterColor = 0xFFFFE6A0.toInt(), grassBase = 0xFFFFE07A.toInt(),
+            stripeColor = 0x26F7D05F, sprinkles = listOf(0xFFFFFFFF.toInt(), 0xFFFFE6A0.toInt(), 0xFFFFF2C0.toInt(), 0xFFFFE88F.toInt(), 0xFFFFFFFF.toInt()),
+            sponge = 0xFFB8952F.toInt(), spongeLight = 0xFFFFE88F.toInt(), spongeDark = 0xFFC9A83F.toInt(),
+            skyTint = 0xFFFFF2B8.toInt(), rail = 0xFFFFE6A0.toInt(), hurdle = 0xFFFFFFFF.toInt(),
+            grav = 0.99f, jump = 1.00f
+        ),
+        BiomeTheme(
+            name = "Cherry Chasm",
+            fogColor = 0xFFFFC9D6.toInt(), waterColor = 0xFFFF9AB0.toInt(), grassBase = 0xFFE85F7A.toInt(),
+            stripeColor = 0x26D94A68, sprinkles = listOf(0xFFFFE6EC.toInt(), 0xFFFF9AB0.toInt(), 0xFF5FC06A.toInt(), 0xFFF57A94.toInt(), 0xFFFFFFFF.toInt()),
+            sponge = 0xFF7A2C3C.toInt(), spongeLight = 0xFFF57A94.toInt(), spongeDark = 0xFFB03A52.toInt(),
+            skyTint = 0xFFF5A0B5.toInt(), rail = 0xFFFF9AB0.toInt(), hurdle = 0xFFFFE6EC.toInt(),
+            grav = 1.01f, jump = 1.02f
+        ),
+        BiomeTheme(
+            name = "Grape Gorge",
+            fogColor = 0xFFE0CBF5.toInt(), waterColor = 0xFFD8B0FF.toInt(), grassBase = 0xFFA86AD9.toInt(),
+            stripeColor = 0x269557C6, sprinkles = listOf(0xFFF0E0FF.toInt(), 0xFFD8B0FF.toInt(), 0xFF8FD06A.toInt(), 0xFFB885E8.toInt(), 0xFFFFFFFF.toInt()),
+            sponge = 0xFF5F3A80.toInt(), spongeLight = 0xFFB885E8.toInt(), spongeDark = 0xFF7A4AA8.toInt(),
+            skyTint = 0xFFC9A8E8.toInt(), rail = 0xFFD8B0FF.toInt(), hurdle = 0xFFF0E0FF.toInt(),
+            grav = 1.03f, jump = 1.04f
+        ),
+        BiomeTheme(
+            name = "Watermelon Wash",
+            fogColor = 0xFFE0F7E2.toInt(), waterColor = 0xFFFF9AB0.toInt(), grassBase = 0xFF6FC97A.toInt(),
+            stripeColor = 0x2657B864, sprinkles = listOf(0xFFFFF0F4.toInt(), 0xFFFF9AB0.toInt(), 0xFFFF7A8F.toInt(), 0xFF8FD98F.toInt(), 0xFFFFFFFF.toInt()),
+            sponge = 0xFF8F4A3A.toInt(), spongeLight = 0xFF8FD98F.toInt(), spongeDark = 0xFF4F8F57.toInt(),
+            skyTint = 0xFFC6F0C9.toInt(), rail = 0xFFFF9AB0.toInt(), hurdle = 0xFFFFF0F4.toInt(),
+            grav = 0.95f, jump = 1.06f
+        ),
+        BiomeTheme(
+            name = "Pineapple Pass",
+            fogColor = 0xFFFFF4C9.toInt(), waterColor = 0xFFFFE075.toInt(), grassBase = 0xFFE8D05A.toInt(),
+            stripeColor = 0x26D9BB45, sprinkles = listOf(0xFFFFF2B8.toInt(), 0xFFFFE075.toInt(), 0xFF5FA85F.toInt(), 0xFFF7E08F.toInt(), 0xFFFFFFFF.toInt()),
+            sponge = 0xFFA8802F.toInt(), spongeLight = 0xFFF7E08F.toInt(), spongeDark = 0xFFC9A83A.toInt(),
+            skyTint = 0xFFF7E8A8.toInt(), rail = 0xFFFFE075.toInt(), hurdle = 0xFFFFF2B8.toInt(),
+            grav = 0.97f, jump = 1.00f
+        ),
+        BiomeTheme(
+            name = "Coconut Cay",
+            fogColor = 0xFFF5FBFD.toInt(), waterColor = 0xFFD8F0FF.toInt(), grassBase = 0xFFE0D0B0.toInt(),
+            stripeColor = 0x26D0BD98, sprinkles = listOf(0xFFFFFFFF.toInt(), 0xFFD8F0FF.toInt(), 0xFF8FD0A8.toInt(), 0xFFF0E8D8.toInt(), 0xFFFFFFFF.toInt()),
+            sponge = 0xFF8F7A5F.toInt(), spongeLight = 0xFFF0E8D8.toInt(), spongeDark = 0xFFB0A08A.toInt(),
+            skyTint = 0xFFE8F4F8.toInt(), rail = 0xFFD8F0FF.toInt(), hurdle = 0xFFFFFFFF.toInt(),
+            grav = 0.99f, jump = 1.02f
+        ),
+        BiomeTheme(
+            name = "Kiwi Cliffs",
+            fogColor = 0xFFE2F2C9.toInt(), waterColor = 0xFFD9E86A.toInt(), grassBase = 0xFF8FD05F.toInt(),
+            stripeColor = 0x2678BD4A, sprinkles = listOf(0xFFFFF0C0.toInt(), 0xFFD9E86A.toInt(), 0xFFC6E89A.toInt(), 0xFFA8D97A.toInt(), 0xFFFFFFFF.toInt()),
+            sponge = 0xFF7A5F33.toInt(), spongeLight = 0xFFA8D97A.toInt(), spongeDark = 0xFF6B8F45.toInt(),
+            skyTint = 0xFFC9E8A8.toInt(), rail = 0xFFD9E86A.toInt(), hurdle = 0xFFFFF0C0.toInt(),
+            grav = 1.01f, jump = 1.04f
+        ),
+        BiomeTheme(
+            name = "Peach Peak",
+            fogColor = 0xFFFFEEDD.toInt(), waterColor = 0xFFFFE0C6.toInt(), grassBase = 0xFFFFC6A8.toInt(),
+            stripeColor = 0x26F7AC8F, sprinkles = listOf(0xFFFFF0E8.toInt(), 0xFFFFE0C6.toInt(), 0xFFFFB39A.toInt(), 0xFFFFD6BC.toInt(), 0xFFFFFFFF.toInt()),
+            sponge = 0xFFC98F75.toInt(), spongeLight = 0xFFFFD6BC.toInt(), spongeDark = 0xFFD9A085.toInt(),
+            skyTint = 0xFFFFDCC9.toInt(), rail = 0xFFFFE0C6.toInt(), hurdle = 0xFFFFF0E8.toInt(),
+            grav = 1.03f, jump = 1.06f
+        ),
+        BiomeTheme(
+            name = "Ramen Rapids",
+            fogColor = 0xFFFFF0D0.toInt(), waterColor = 0xFFFFD98F.toInt(), grassBase = 0xFFF0C98A.toInt(),
+            stripeColor = 0x26E0B56F, sprinkles = listOf(0xFFFFFFFF.toInt(), 0xFFFFD98F.toInt(), 0xFFFFF0C0.toInt(), 0xFFF7DCA8.toInt(), 0xFFFFFFFF.toInt()),
+            sponge = 0xFFA87A45.toInt(), spongeLight = 0xFFF7DCA8.toInt(), spongeDark = 0xFFC09A5F.toInt(),
+            skyTint = 0xFFF5D9A8.toInt(), rail = 0xFFFFD98F.toInt(), hurdle = 0xFFFFFFFF.toInt(),
+            grav = 0.95f, jump = 1.00f
+        ),
+        BiomeTheme(
+            name = "Prism Hollow",
+            fogColor = 0xFF514078.toInt(), waterColor = 0xFF7FF5FF.toInt(), grassBase = 0xFF39245F.toInt(),
+            stripeColor = 0x2651317E, sprinkles = listOf(0xFFF4DCFF.toInt(), 0xFF7FF5FF.toInt(), 0xFF62E8D0.toInt(), 0xFF8B6BCE.toInt(), 0xFFFFFFFF.toInt()),
+            sponge = 0xFF211638.toInt(), spongeLight = 0xFF8B6BCE.toInt(), spongeDark = 0xFF49316F.toInt(),
+            skyTint = 0xFF17112F.toInt(), rail = 0xFF7FF5FF.toInt(), hurdle = 0xFFF4DCFF.toInt(),
+            grav = 0.97f, jump = 1.02f
+        ),
+        BiomeTheme(
+            name = "Bubblegum Soda Volcano",
+            fogColor = 0xFFFFC8D8.toInt(), waterColor = 0xFFFFD84A.toInt(), grassBase = 0xFFFF9ECB.toInt(),
+            stripeColor = 0x26E6C38B, sprinkles = listOf(0xFFFFF0D8.toInt(), 0xFFFFD84A.toInt(), 0xFFFFB4D8.toInt(), 0xFF6B3B24.toInt(), 0xFFFFFFFF.toInt()),
+            sponge = 0xFF7A4527.toInt(), spongeLight = 0xFF6B3B24.toInt(), spongeDark = 0xFF3D2114.toInt(),
+            skyTint = 0xFFFF8F9F.toInt(), rail = 0xFFFFD84A.toInt(), hurdle = 0xFFFFF0D8.toInt(),
+            grav = 0.99f, jump = 1.04f
+        ),
+        BiomeTheme(
+            name = "Waffle Cone Skyway",
+            fogColor = 0xFFFFE4EC.toInt(), waterColor = 0xFF8FE6FF.toInt(), grassBase = 0xFFFFD0E0.toInt(),
+            stripeColor = 0x26E7B26F, sprinkles = listOf(0xFFFFF2DC.toInt(), 0xFF8FE6FF.toInt(), 0xFFFF9ECB.toInt(), 0xFFD99A5E.toInt(), 0xFFFFFFFF.toInt()),
+            sponge = 0xFFC98A50.toInt(), spongeLight = 0xFFD99A5E.toInt(), spongeDark = 0xFF9C6435.toInt(),
+            skyTint = 0xFF8FC8FF.toInt(), rail = 0xFF8FE6FF.toInt(), hurdle = 0xFFFFF2DC.toInt(),
+            grav = 1.01f, jump = 1.06f
         )
     )
 
@@ -1650,7 +2482,7 @@ object GameCatalog {
     const val NEW_SETS3_THEME_FIRST = 76
 
     /** True for the picture levels: Ice Cream, Boba, Marshmallow, Crystal Cave, Gingerbread Aurora, Neon Candy Arcade, Gummy Jungle, Churro Canyon, Pancake Hills, Cotton Candy Carnival, Candy Cove Boardwalk, Donut Factory, Patisserie City, Frost Crystal Grotto, Cloud Kingdom, Glowing Mushroom Grove, Rainbow Crystal Falls, Starlight Dreamland and Celestial Guardian Temple. */
-    fun isPictureTheme(index: Int): Boolean = index in ICE_CREAM_THEME_INDEX..CELESTIAL_TEMPLE_THEME_INDEX || index in NEW_SETS_THEME_FIRST..80 || index in GRAVEYARD_THEME_INDEX..CRYSTAL_CRYPT_THEME_INDEX || index in DESIGN_THEME_FIRST until (DESIGN_THEME_FIRST + DESIGN_THEME_COUNT) || index in FOOD_THEME_FIRST until (FOOD_THEME_FIRST + FOOD_THEME_COUNT) || index in CRYSTAL_THEME_FIRST until (CRYSTAL_THEME_FIRST + CRYSTAL_THEME_COUNT) || index in SPACE_CANDY_THEME_FIRST until (SPACE_CANDY_THEME_FIRST + SPACE_CANDY_THEME_COUNT)
+    fun isPictureTheme(index: Int): Boolean = index in ICE_CREAM_THEME_INDEX..CELESTIAL_TEMPLE_THEME_INDEX || index in NEW_SETS_THEME_FIRST..80 || index in GRAVEYARD_THEME_INDEX..CRYSTAL_CRYPT_THEME_INDEX || index in DESIGN_THEME_FIRST until (DESIGN_THEME_FIRST + DESIGN_THEME_COUNT) || index in FOOD_THEME_FIRST until (FOOD_THEME_FIRST + FOOD_THEME_COUNT) || index in CRYSTAL_THEME_FIRST until (CRYSTAL_THEME_FIRST + CRYSTAL_THEME_COUNT) || index in SPACE_CANDY_THEME_FIRST until (SPACE_CANDY_THEME_FIRST + SPACE_CANDY_THEME_COUNT) || index in PUFFLE_THEME_FIRST until (PUFFLE_THEME_FIRST + PUFFLE_THEME_COUNT)
 
     /** True for the fixed-night picture levels. */
     fun isFixedNightTheme(index: Int): Boolean =
@@ -1975,6 +2807,32 @@ object GameCatalog {
     fun spaceCandyStyle(levelIndex: Int): Int =
         if (isSpaceCandyLevel(levelIndex)) (levelIndex - SPACE_CANDY_FIRST_INDEX) / 3 else -1
 
+    /**
+     * Puffle Rush native family appended after the candy-alien stages: 104
+     * Puffle-original designs (themes 117-220) and 832 stages (indices
+     * 719-1550, ids lv720-lv1551), 8 stages per design. These are the
+     * designs Puffle Rush created natively (level types and Sprite Hollow
+     * realms) that Candy Rush never had; each keeps its own Puffle palette
+     * and identity, re-implemented as Candy Rush biome themes so the design
+     * dresses the inside of its levels. Existing stage ids, order and
+     * progression are untouched.
+     */
+    const val PUFFLE_THEME_FIRST = 117
+    const val PUFFLE_THEME_COUNT = 104
+    const val PUFFLE_FIRST_INDEX = SPACE_CANDY_FIRST_INDEX + SPACE_CANDY_LEVEL_COUNT
+    const val PUFFLE_LEVEL_COUNT = 832
+    private val PUFFLE_THEME_INDICES = IntArray(PUFFLE_LEVEL_COUNT) { PUFFLE_THEME_FIRST + it / 8 }
+
+    fun isPuffleTheme(index: Int): Boolean =
+        index in PUFFLE_THEME_FIRST until (PUFFLE_THEME_FIRST + PUFFLE_THEME_COUNT)
+
+    fun isPuffleLevel(levelIndex: Int): Boolean =
+        levelIndex in PUFFLE_FIRST_INDEX until (PUFFLE_FIRST_INDEX + PUFFLE_LEVEL_COUNT)
+
+    /** Puffle design family 0-103 for a Puffle stage, or -1 elsewhere. */
+    fun puffleStyle(levelIndex: Int): Int =
+        if (isPuffleLevel(levelIndex)) (levelIndex - PUFFLE_FIRST_INDEX) / 8 else -1
+
     private val WEATHER_LEVEL_TYPES = arrayOf(
         CandyWeather.RAIN, CandyWeather.SNOW, CandyWeather.THUNDER,
         CandyWeather.WIND, CandyWeather.SANDSTORM, CandyWeather.METEOR
@@ -2226,7 +3084,216 @@ object GameCatalog {
         "Gummy UFO Landing", "Alien Puffle Picnic", "Saucer Sprinkle Strip",
         "Sugar Saturn Rings", "Ringed Lollipop Orbit", "Cotton Candy Moonbase",
         "Nebula Lollipop Planet", "Starlight Gummy Galaxy", "Alien Candy Observatory",
-        "Crystal Comet Colony", "Glowing Space Candy Caves", "Rainbow UFO Finale"
+        "Crystal Comet Colony", "Glowing Space Candy Caves", "Rainbow UFO Finale",
+        // Puffle Rush native worlds: 832 stages in 104 Puffle-original designs (in-level design).
+        "Spooky Wonderland", "Spooky Wonderland Run", "Spooky Wonderland Dash", "Spooky Wonderland Trail",
+        "Spooky Wonderland Crossing", "Spooky Wonderland Climb", "Spooky Wonderland Loop", "Spooky Wonderland Finale",
+        "Lighthouse Beach", "Lighthouse Beach Run", "Lighthouse Beach Dash", "Lighthouse Beach Trail",
+        "Lighthouse Beach Crossing", "Lighthouse Beach Climb", "Lighthouse Beach Loop", "Lighthouse Beach Finale",
+        "Cookie Galaxy", "Cookie Galaxy Run", "Cookie Galaxy Dash", "Cookie Galaxy Trail",
+        "Cookie Galaxy Crossing", "Cookie Galaxy Climb", "Cookie Galaxy Loop", "Cookie Galaxy Finale",
+        "Gumdrop Galaxy Arrival", "Gumdrop Galaxy Run", "Gumdrop Galaxy Dash", "Gumdrop Galaxy Trail",
+        "Gumdrop Galaxy Crossing", "Gumdrop Galaxy Climb", "Gumdrop Galaxy Loop", "Gumdrop Galaxy Finale",
+        "Cupcake Castle Arrival", "Cupcake Castle Run", "Cupcake Castle Dash", "Cupcake Castle Trail",
+        "Cupcake Castle Crossing", "Cupcake Castle Climb Arrival", "Cupcake Castle Loop", "Cupcake Castle Finale",
+        "Donut Dimension Arrival", "Donut Dimension Run", "Donut Dimension Dash", "Donut Dimension Trail",
+        "Donut Dimension Crossing", "Donut Dimension Climb", "Donut Dimension Loop", "Donut Dimension Finale",
+        "Crystal Dragon Valley Arrival", "Crystal Dragon Valley Run", "Crystal Dragon Valley Dash", "Crystal Dragon Valley Trail",
+        "Crystal Dragon Valley Crossing", "Crystal Dragon Valley Climb", "Crystal Dragon Valley Loop", "Crystal Dragon Valley Finale",
+        "Cosmic Candy Speedway Arrival", "Cosmic Candy Speedway Run", "Cosmic Candy Speedway Dash", "Cosmic Candy Speedway Trail",
+        "Cosmic Candy Speedway Crossing", "Cosmic Candy Speedway Climb", "Cosmic Candy Speedway Loop", "Cosmic Candy Speedway Finale",
+        "Ice Cream Glacier Arrival", "Ice Cream Glacier Run", "Ice Cream Glacier Dash", "Ice Cream Glacier Trail",
+        "Ice Cream Glacier Crossing", "Ice Cream Glacier Climb", "Ice Cream Glacier Loop", "Ice Cream Glacier Finale",
+        "Steampunk Sugar Factory Arrival", "Steampunk Sugar Factory Run", "Steampunk Sugar Factory Dash", "Steampunk Sugar Factory Trail",
+        "Steampunk Sugar Factory Crossing", "Steampunk Sugar Factory Climb", "Steampunk Sugar Factory Loop", "Steampunk Sugar Factory Finale",
+        "Cloud Carnival Arrival", "Cloud Carnival Run", "Cloud Carnival Dash", "Cloud Carnival Trail",
+        "Cloud Carnival Crossing", "Cloud Carnival Climb", "Cloud Carnival Loop", "Cloud Carnival Finale",
+        "Rainbow Glass City Arrival", "Rainbow Glass City Run", "Rainbow Glass City Dash", "Rainbow Glass City Trail",
+        "Rainbow Glass City Crossing", "Rainbow Glass City Climb", "Rainbow Glass City Loop", "Rainbow Glass City Finale",
+        "Robot Candy Factory Arrival", "Robot Candy Factory Run", "Robot Candy Factory Dash", "Robot Candy Factory Trail",
+        "Robot Candy Factory Crossing", "Robot Candy Factory Climb", "Robot Candy Factory Loop", "Robot Candy Factory Finale",
+        "Music Candy World Arrival", "Music Candy World Run", "Music Candy World Dash", "Music Candy World Trail",
+        "Music Candy World Crossing", "Music Candy World Climb", "Music Candy World Loop", "Music Candy World Finale",
+        "Prehistoric Candy Jungle Arrival", "Prehistoric Candy Jungle Run", "Prehistoric Candy Jungle Dash", "Prehistoric Candy Jungle Trail",
+        "Prehistoric Candy Jungle Crossing", "Prehistoric Candy Jungle Climb", "Prehistoric Candy Jungle Loop", "Prehistoric Candy Jungle Finale",
+        "Sweet Space Station Arrival", "Sweet Space Station Run", "Sweet Space Station Dash", "Sweet Space Station Trail",
+        "Sweet Space Station Crossing", "Sweet Space Station Climb", "Sweet Space Station Loop", "Sweet Space Station Finale",
+        "Mirror Dimension Arrival", "Mirror Dimension Run", "Mirror Dimension Dash", "Mirror Dimension Trail",
+        "Mirror Dimension Crossing", "Mirror Dimension Climb", "Mirror Dimension Loop", "Mirror Dimension Finale",
+        "Rainbow Waterpark Arrival", "Rainbow Waterpark Run", "Rainbow Waterpark Dash", "Rainbow Waterpark Trail",
+        "Rainbow Waterpark Crossing", "Rainbow Waterpark Climb", "Rainbow Waterpark Loop", "Rainbow Waterpark Finale",
+        "Sugar Shores", "Sugar Shores Run", "Sugar Shores Dash", "Sugar Shores Trail",
+        "Sugar Shores Crossing", "Sugar Shores Climb", "Sugar Shores Loop", "Sugar Shores Finale",
+        "Prismatic Nebula", "Prismatic Nebula Run", "Prismatic Nebula Dash", "Prismatic Nebula Trail",
+        "Prismatic Nebula Crossing", "Prismatic Nebula Climb", "Prismatic Nebula Loop", "Prismatic Nebula Finale",
+        "Opal Moon Bay", "Opal Moon Bay Run", "Opal Moon Bay Dash", "Opal Moon Bay Trail",
+        "Opal Moon Bay Crossing", "Opal Moon Bay Climb", "Opal Moon Bay Loop", "Opal Moon Bay Finale",
+        "Silk Veil Nebula", "Silk Veil Nebula Run", "Silk Veil Nebula Dash", "Silk Veil Nebula Trail",
+        "Silk Veil Nebula Crossing", "Silk Veil Nebula Climb", "Silk Veil Nebula Loop", "Silk Veil Nebula Finale",
+        "Starwish Night", "Starwish Night Run", "Starwish Night Dash", "Starwish Night Trail",
+        "Starwish Night Crossing", "Starwish Night Climb", "Starwish Night Loop", "Starwish Night Finale",
+        "Rainbow Veil", "Rainbow Veil Run", "Rainbow Veil Dash", "Rainbow Veil Trail",
+        "Rainbow Veil Crossing", "Rainbow Veil Climb", "Rainbow Veil Loop", "Rainbow Veil Finale",
+        "Starlight Crochet Cosmos", "Starlight Crochet Cosmos Run", "Starlight Crochet Cosmos Dash", "Starlight Crochet Cosmos Trail",
+        "Starlight Crochet Cosmos Crossing", "Starlight Crochet Cosmos Climb", "Starlight Crochet Cosmos Loop", "Starlight Crochet Cosmos Finale",
+        "Bubblegum Bayou", "Bubblegum Bayou Run", "Bubblegum Bayou Dash", "Bubblegum Bayou Trail",
+        "Bubblegum Bayou Crossing", "Bubblegum Bayou Climb", "Bubblegum Bayou Loop", "Bubblegum Bayou Finale",
+        "Neon Nectar Meadow", "Neon Nectar Meadow Run", "Neon Nectar Meadow Dash", "Neon Nectar Meadow Trail",
+        "Neon Nectar Meadow Crossing", "Neon Nectar Meadow Climb", "Neon Nectar Meadow Loop", "Neon Nectar Meadow Finale",
+        "Lagoon Lace", "Lagoon Lace Run", "Lagoon Lace Dash", "Lagoon Lace Trail",
+        "Lagoon Lace Crossing", "Lagoon Lace Climb", "Lagoon Lace Loop", "Lagoon Lace Finale",
+        "Peach Parfait Peaks", "Peach Parfait Peaks Run", "Peach Parfait Peaks Dash", "Peach Parfait Peaks Trail",
+        "Peach Parfait Peaks Crossing", "Peach Parfait Peaks Climb", "Peach Parfait Peaks Loop", "Peach Parfait Peaks Finale",
+        "Mint Meridian", "Mint Meridian Run", "Mint Meridian Dash", "Mint Meridian Trail",
+        "Mint Meridian Crossing", "Mint Meridian Climb", "Mint Meridian Loop", "Mint Meridian Finale",
+        "Violet Vortex", "Violet Vortex Run", "Violet Vortex Dash", "Violet Vortex Trail",
+        "Violet Vortex Crossing", "Violet Vortex Climb", "Violet Vortex Loop", "Violet Vortex Finale",
+        "Lemon Lane", "Lemon Lane Run", "Lemon Lane Dash", "Lemon Lane Trail",
+        "Lemon Lane Crossing", "Lemon Lane Climb", "Lemon Lane Loop", "Lemon Lane Finale",
+        "Frost Fern", "Frost Fern Run", "Frost Fern Dash", "Frost Fern Trail",
+        "Frost Fern Crossing", "Frost Fern Climb", "Frost Fern Loop", "Frost Fern Finale",
+        "Glitter Swirl", "Glitter Swirl Run", "Glitter Swirl Dash", "Glitter Swirl Trail",
+        "Glitter Swirl Crossing", "Glitter Swirl Climb", "Glitter Swirl Loop", "Glitter Swirl Finale",
+        "Iridescent Ribbons", "Iridescent Ribbons Run", "Iridescent Ribbons Dash", "Iridescent Ribbons Trail",
+        "Iridescent Ribbons Crossing", "Iridescent Ribbons Climb", "Iridescent Ribbons Loop", "Iridescent Ribbons Finale",
+        "Candy Moon Drift", "Candy Moon Drift Run", "Candy Moon Drift Dash", "Candy Moon Drift Trail",
+        "Candy Moon Drift Crossing", "Candy Moon Drift Climb", "Candy Moon Drift Loop", "Candy Moon Drift Finale",
+        "Candyfloss Nebula", "Candyfloss Nebula Run", "Candyfloss Nebula Dash", "Candyfloss Nebula Trail",
+        "Candyfloss Nebula Crossing", "Candyfloss Nebula Climb", "Candyfloss Nebula Loop", "Candyfloss Nebula Finale",
+        "Gummy Star Sky", "Gummy Star Sky Run", "Gummy Star Sky Dash", "Gummy Star Sky Trail",
+        "Gummy Star Sky Crossing", "Gummy Star Sky Climb", "Gummy Star Sky Loop", "Gummy Star Sky Finale",
+        "Pastel Fruit Parade", "Pastel Fruit Parade Run", "Pastel Fruit Parade Dash", "Pastel Fruit Parade Trail",
+        "Pastel Fruit Parade Crossing", "Pastel Fruit Parade Climb", "Pastel Fruit Parade Loop", "Pastel Fruit Parade Finale",
+        "Cream Rainbow", "Cream Rainbow Run", "Cream Rainbow Dash", "Cream Rainbow Trail",
+        "Cream Rainbow Crossing", "Cream Rainbow Climb", "Cream Rainbow Loop", "Cream Rainbow Finale",
+        "Cuddle Cloud Garden", "Cuddle Cloud Garden Run", "Cuddle Cloud Garden Dash", "Cuddle Cloud Garden Trail",
+        "Cuddle Cloud Garden Crossing", "Cuddle Cloud Garden Climb", "Cuddle Cloud Garden Loop", "Cuddle Cloud Garden Finale",
+        "Palmie Plains", "Palmie Plains Run", "Palmie Plains Dash", "Palmie Plains Trail",
+        "Palmie Plains Crossing", "Palmie Plains Climb", "Palmie Plains Loop", "Palmie Plains Finale",
+        "Radioactive Wasteland", "Radioactive Wasteland Run", "Radioactive Wasteland Dash", "Radioactive Wasteland Trail",
+        "Radioactive Wasteland Crossing", "Radioactive Wasteland Climb", "Radioactive Wasteland Loop", "Radioactive Wasteland Finale",
+        "Spirit Forest", "Spirit Forest Run", "Spirit Forest Dash", "Spirit Forest Trail",
+        "Spirit Forest Crossing", "Spirit Forest Climb", "Spirit Forest Loop", "Spirit Forest Finale",
+        "Time Rift", "Time Rift Run", "Time Rift Dash", "Time Rift Trail",
+        "Time Rift Crossing", "Time Rift Climb", "Time Rift Loop", "Time Rift Finale",
+        "Creator Realm", "Creator Realm Run", "Creator Realm Dash", "Creator Realm Trail",
+        "Creator Realm Crossing", "Creator Realm Climb", "Creator Realm Loop", "Creator Realm Finale",
+        "Donut Gardens", "Donut Gardens Run", "Donut Gardens Dash", "Donut Gardens Trail",
+        "Donut Gardens Crossing", "Donut Gardens Climb", "Donut Gardens Loop", "Donut Gardens Finale",
+        "Gumdrop Lagoon", "Gumdrop Lagoon Run", "Gumdrop Lagoon Dash", "Gumdrop Lagoon Trail",
+        "Gumdrop Lagoon Crossing", "Gumdrop Lagoon Climb", "Gumdrop Lagoon Loop", "Gumdrop Lagoon Finale",
+        "Spaghetti Skies", "Spaghetti Skies Run", "Spaghetti Skies Dash", "Spaghetti Skies Trail",
+        "Spaghetti Skies Crossing", "Spaghetti Skies Climb", "Spaghetti Skies Loop", "Spaghetti Skies Finale",
+        "Bramble Berry", "Bramble Berry Run", "Bramble Berry Dash", "Bramble Berry Trail",
+        "Bramble Berry Crossing", "Bramble Berry Climb", "Bramble Berry Loop", "Bramble Berry Finale",
+        "Tropical Fruit Isle", "Tropical Fruit Isle Run", "Tropical Fruit Isle Dash", "Tropical Fruit Isle Trail",
+        "Tropical Fruit Isle Crossing", "Tropical Fruit Isle Climb", "Tropical Fruit Isle Loop", "Tropical Fruit Isle Finale",
+        "Sunscar Savanna", "Sunscar Savanna Run", "Sunscar Savanna Dash", "Sunscar Savanna Trail",
+        "Sunscar Savanna Crossing", "Sunscar Savanna Climb", "Sunscar Savanna Loop", "Sunscar Savanna Finale",
+        "Glass Marches", "Glass Marches Run", "Glass Marches Dash", "Glass Marches Trail",
+        "Glass Marches Crossing", "Glass Marches Climb", "Glass Marches Loop", "Glass Marches Finale",
+        "Steamspire Basin", "Steamspire Basin Run", "Steamspire Basin Dash", "Steamspire Basin Trail",
+        "Steamspire Basin Crossing", "Steamspire Basin Climb", "Steamspire Basin Loop", "Steamspire Basin Finale",
+        "Mistveil Canopy", "Mistveil Canopy Run", "Mistveil Canopy Dash", "Mistveil Canopy Trail",
+        "Mistveil Canopy Crossing", "Mistveil Canopy Climb", "Mistveil Canopy Loop", "Mistveil Canopy Finale",
+        "Rain Terrace", "Rain Terrace Run", "Rain Terrace Dash", "Rain Terrace Trail",
+        "Rain Terrace Crossing", "Rain Terrace Climb", "Rain Terrace Loop", "Rain Terrace Finale",
+        "Glowtide Bay", "Glowtide Bay Run", "Glowtide Bay Dash", "Glowtide Bay Trail",
+        "Glowtide Bay Crossing", "Glowtide Bay Climb", "Glowtide Bay Loop", "Glowtide Bay Finale",
+        "Lavender Hush", "Lavender Hush Run", "Lavender Hush Dash", "Lavender Hush Trail",
+        "Lavender Hush Crossing", "Lavender Hush Climb", "Lavender Hush Loop", "Lavender Hush Finale",
+        "Rootwater Mangrove", "Rootwater Mangrove Run", "Rootwater Mangrove Dash", "Rootwater Mangrove Trail",
+        "Rootwater Mangrove Crossing", "Rootwater Mangrove Climb", "Rootwater Mangrove Loop", "Rootwater Mangrove Finale",
+        "Thunder Crags", "Thunder Crags Run", "Thunder Crags Dash", "Thunder Crags Trail",
+        "Thunder Crags Crossing", "Thunder Crags Climb", "Thunder Crags Loop", "Thunder Crags Finale",
+        "Glacier Fang", "Glacier Fang Run", "Glacier Fang Dash", "Glacier Fang Trail",
+        "Glacier Fang Crossing", "Glacier Fang Climb", "Glacier Fang Loop", "Glacier Fang Finale",
+        "Painted Mesa", "Painted Mesa Run", "Painted Mesa Dash", "Painted Mesa Trail",
+        "Painted Mesa Crossing", "Painted Mesa Climb", "Painted Mesa Loop", "Painted Mesa Finale",
+        "Starlit Steppe", "Starlit Steppe Run", "Starlit Steppe Dash", "Starlit Steppe Trail",
+        "Starlit Steppe Crossing", "Starlit Steppe Climb", "Starlit Steppe Loop", "Starlit Steppe Finale",
+        "Waffle Wolds", "Waffle Wolds Run", "Waffle Wolds Dash", "Waffle Wolds Trail",
+        "Waffle Wolds Crossing", "Waffle Wolds Climb", "Waffle Wolds Loop", "Waffle Wolds Finale",
+        "Cupcake Cove", "Cupcake Cove Run", "Cupcake Cove Dash", "Cupcake Cove Trail",
+        "Cupcake Cove Crossing", "Cupcake Cove Climb", "Cupcake Cove Loop", "Cupcake Cove Finale",
+        "Cookie Canyon", "Cookie Canyon Run", "Cookie Canyon Dash", "Cookie Canyon Trail",
+        "Cookie Canyon Crossing", "Cookie Canyon Climb", "Cookie Canyon Loop", "Cookie Canyon Finale",
+        "Macaron Meadows", "Macaron Meadows Run", "Macaron Meadows Dash", "Macaron Meadows Trail",
+        "Macaron Meadows Crossing", "Macaron Meadows Climb", "Macaron Meadows Loop", "Macaron Meadows Finale",
+        "Croissant Crags", "Croissant Crags Run", "Croissant Crags Dash", "Croissant Crags Trail",
+        "Croissant Crags Crossing", "Croissant Crags Climb", "Croissant Crags Loop", "Croissant Crags Finale",
+        "Pie Plateau", "Pie Plateau Run", "Pie Plateau Dash", "Pie Plateau Trail",
+        "Pie Plateau Crossing", "Pie Plateau Climb", "Pie Plateau Loop", "Pie Plateau Finale",
+        "Muffin Hollow", "Muffin Hollow Run", "Muffin Hollow Dash", "Muffin Hollow Trail",
+        "Muffin Hollow Crossing", "Muffin Hollow Climb", "Muffin Hollow Loop", "Muffin Hollow Finale",
+        "Brownie Basin", "Brownie Basin Run", "Brownie Basin Dash", "Brownie Basin Trail",
+        "Brownie Basin Crossing", "Brownie Basin Climb", "Brownie Basin Loop", "Brownie Basin Finale",
+        "Fudge Falls Arrival", "Fudge Falls Run", "Fudge Falls Dash", "Fudge Falls Trail",
+        "Fudge Falls Crossing", "Fudge Falls Climb", "Fudge Falls Loop", "Fudge Falls Finale",
+        "Nougat Narrows", "Nougat Narrows Run", "Nougat Narrows Dash", "Nougat Narrows Trail",
+        "Nougat Narrows Crossing", "Nougat Narrows Climb", "Nougat Narrows Loop", "Nougat Narrows Finale",
+        "Taffy Tides", "Taffy Tides Run", "Taffy Tides Dash", "Taffy Tides Trail",
+        "Taffy Tides Crossing", "Taffy Tides Climb", "Taffy Tides Loop", "Taffy Tides Finale",
+        "Smore Slopes", "Smore Slopes Run", "Smore Slopes Dash", "Smore Slopes Trail",
+        "Smore Slopes Crossing", "Smore Slopes Climb", "Smore Slopes Loop", "Smore Slopes Finale",
+        "Gelato Grotto", "Gelato Grotto Run", "Gelato Grotto Dash", "Gelato Grotto Trail",
+        "Gelato Grotto Crossing", "Gelato Grotto Climb", "Gelato Grotto Loop", "Gelato Grotto Finale",
+        "Sorbet Springs", "Sorbet Springs Run", "Sorbet Springs Dash", "Sorbet Springs Trail",
+        "Sorbet Springs Crossing", "Sorbet Springs Climb", "Sorbet Springs Loop", "Sorbet Springs Finale",
+        "Milkshake Mills", "Milkshake Mills Run", "Milkshake Mills Dash", "Milkshake Mills Trail",
+        "Milkshake Mills Crossing", "Milkshake Mills Climb", "Milkshake Mills Loop", "Milkshake Mills Finale",
+        "Fizz Springs", "Fizz Springs Run", "Fizz Springs Dash", "Fizz Springs Trail",
+        "Fizz Springs Crossing", "Fizz Springs Climb", "Fizz Springs Loop", "Fizz Springs Finale",
+        "Cereal Swirl", "Cereal Swirl Run", "Cereal Swirl Dash", "Cereal Swirl Trail",
+        "Cereal Swirl Crossing", "Cereal Swirl Climb", "Cereal Swirl Loop", "Cereal Swirl Finale",
+        "Toast Tundra", "Toast Tundra Run", "Toast Tundra Dash", "Toast Tundra Trail",
+        "Toast Tundra Crossing", "Toast Tundra Climb", "Toast Tundra Loop", "Toast Tundra Finale",
+        "Jam Jar Gully", "Jam Jar Gully Run", "Jam Jar Gully Dash", "Jam Jar Gully Trail",
+        "Jam Jar Gully Crossing", "Jam Jar Gully Climb", "Jam Jar Gully Loop", "Jam Jar Gully Finale",
+        "Peanut Butter Flats", "Peanut Butter Flats Run", "Peanut Butter Flats Dash", "Peanut Butter Flats Trail",
+        "Peanut Butter Flats Crossing", "Peanut Butter Flats Climb", "Peanut Butter Flats Loop", "Peanut Butter Flats Finale",
+        "Jelly Jiggle Fields", "Jelly Jiggle Fields Run", "Jelly Jiggle Fields Dash", "Jelly Jiggle Fields Trail",
+        "Jelly Jiggle Fields Crossing", "Jelly Jiggle Fields Climb", "Jelly Jiggle Fields Loop", "Jelly Jiggle Fields Finale",
+        "Pudding Ponds", "Pudding Ponds Run", "Pudding Ponds Dash", "Pudding Ponds Trail",
+        "Pudding Ponds Crossing", "Pudding Ponds Climb", "Pudding Ponds Loop", "Pudding Ponds Finale",
+        "Cheesecake Cliffs", "Cheesecake Cliffs Run", "Cheesecake Cliffs Dash", "Cheesecake Cliffs Trail",
+        "Cheesecake Cliffs Crossing", "Cheesecake Cliffs Climb", "Cheesecake Cliffs Loop", "Cheesecake Cliffs Finale",
+        "Tiramisu Terrace", "Tiramisu Terrace Run", "Tiramisu Terrace Dash", "Tiramisu Terrace Trail",
+        "Tiramisu Terrace Crossing", "Tiramisu Terrace Climb", "Tiramisu Terrace Loop", "Tiramisu Terrace Finale",
+        "Cannoli Caves", "Cannoli Caves Run", "Cannoli Caves Dash", "Cannoli Caves Trail",
+        "Cannoli Caves Crossing", "Cannoli Caves Climb", "Cannoli Caves Loop", "Cannoli Caves Finale",
+        "Baklava Bluffs", "Baklava Bluffs Run", "Baklava Bluffs Dash", "Baklava Bluffs Trail",
+        "Baklava Bluffs Crossing", "Baklava Bluffs Climb", "Baklava Bluffs Loop", "Baklava Bluffs Finale",
+        "Marzipan Mesa", "Marzipan Mesa Run", "Marzipan Mesa Dash", "Marzipan Mesa Trail",
+        "Marzipan Mesa Crossing", "Marzipan Mesa Climb", "Marzipan Mesa Loop", "Marzipan Mesa Finale",
+        "Licorice Labyrinth", "Licorice Labyrinth Run", "Licorice Labyrinth Dash", "Licorice Labyrinth Trail",
+        "Licorice Labyrinth Crossing", "Licorice Labyrinth Climb", "Licorice Labyrinth Loop", "Licorice Labyrinth Finale",
+        "Jawbreaker Jaws", "Jawbreaker Jaws Run", "Jawbreaker Jaws Dash", "Jawbreaker Jaws Trail",
+        "Jawbreaker Jaws Crossing", "Jawbreaker Jaws Climb", "Jawbreaker Jaws Loop", "Jawbreaker Jaws Finale",
+        "Banana Split Bay", "Banana Split Bay Run", "Banana Split Bay Dash", "Banana Split Bay Trail",
+        "Banana Split Bay Crossing", "Banana Split Bay Climb", "Banana Split Bay Loop", "Banana Split Bay Finale",
+        "Cherry Chasm", "Cherry Chasm Run", "Cherry Chasm Dash", "Cherry Chasm Trail",
+        "Cherry Chasm Crossing", "Cherry Chasm Climb", "Cherry Chasm Loop", "Cherry Chasm Finale",
+        "Grape Gorge", "Grape Gorge Run", "Grape Gorge Dash", "Grape Gorge Trail",
+        "Grape Gorge Crossing", "Grape Gorge Climb", "Grape Gorge Loop", "Grape Gorge Finale",
+        "Watermelon Wash", "Watermelon Wash Run", "Watermelon Wash Dash", "Watermelon Wash Trail",
+        "Watermelon Wash Crossing", "Watermelon Wash Climb", "Watermelon Wash Loop", "Watermelon Wash Finale",
+        "Pineapple Pass", "Pineapple Pass Run", "Pineapple Pass Dash", "Pineapple Pass Trail",
+        "Pineapple Pass Crossing", "Pineapple Pass Climb", "Pineapple Pass Loop", "Pineapple Pass Finale",
+        "Coconut Cay", "Coconut Cay Run", "Coconut Cay Dash", "Coconut Cay Trail",
+        "Coconut Cay Crossing", "Coconut Cay Climb", "Coconut Cay Loop", "Coconut Cay Finale",
+        "Kiwi Cliffs", "Kiwi Cliffs Run", "Kiwi Cliffs Dash", "Kiwi Cliffs Trail",
+        "Kiwi Cliffs Crossing", "Kiwi Cliffs Climb", "Kiwi Cliffs Loop", "Kiwi Cliffs Finale",
+        "Peach Peak", "Peach Peak Run", "Peach Peak Dash", "Peach Peak Trail",
+        "Peach Peak Crossing", "Peach Peak Climb", "Peach Peak Loop", "Peach Peak Finale",
+        "Ramen Rapids", "Ramen Rapids Run", "Ramen Rapids Dash", "Ramen Rapids Trail",
+        "Ramen Rapids Crossing", "Ramen Rapids Climb", "Ramen Rapids Loop", "Ramen Rapids Finale",
+        "Prism Hollow", "Prism Hollow Run", "Prism Hollow Dash", "Prism Hollow Trail",
+        "Prism Hollow Crossing", "Prism Hollow Climb", "Prism Hollow Loop", "Prism Hollow Finale",
+        "Bubblegum Soda Volcano", "Bubblegum Soda Volcano Run", "Bubblegum Soda Volcano Dash", "Bubblegum Soda Volcano Trail",
+        "Bubblegum Soda Volcano Crossing", "Bubblegum Soda Volcano Climb", "Bubblegum Soda Volcano Loop", "Bubblegum Soda Volcano Finale",
+        "Waffle Cone Skyway", "Waffle Cone Skyway Run", "Waffle Cone Skyway Dash", "Waffle Cone Skyway Trail",
+        "Waffle Cone Skyway Crossing", "Waffle Cone Skyway Climb", "Waffle Cone Skyway Loop", "Waffle Cone Skyway Finale"
     )
 
     private val LEVEL_TINTS = listOf(
@@ -2253,6 +3320,7 @@ object GameCatalog {
             index = i,
             name = if (rainbow) "Rainbow $name" else name,
             themeIndex = when {
+                i >= PUFFLE_FIRST_INDEX -> PUFFLE_THEME_INDICES[i - PUFFLE_FIRST_INDEX]
                 i >= SPACE_CANDY_FIRST_INDEX -> SPACE_CANDY_THEME_INDICES[i - SPACE_CANDY_FIRST_INDEX]
                 i >= CRYSTAL_FIRST_INDEX -> CRYSTAL_THEME_INDICES[i - CRYSTAL_FIRST_INDEX]
                 i in KINGDOM_FIRST_INDEX until (KINGDOM_FIRST_INDEX + KINGDOM_LEVEL_COUNT) ->

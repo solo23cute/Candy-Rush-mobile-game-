@@ -115,7 +115,7 @@ class RushFeaturesTest {
 
     @Test
     fun candyAlienLevelsAppendedWithoutRenumbering() {
-        assertEquals(719, GameCatalog.LEVELS.size)
+        assertEquals(1551, GameCatalog.LEVELS.size)
         assertEquals("lv707", GameCatalog.LEVELS[706].id)
         assertEquals("lv708", GameCatalog.LEVELS[707].id)
         assertEquals("Gummy UFO Landing", GameCatalog.LEVELS[707].name)
@@ -125,7 +125,7 @@ class RushFeaturesTest {
         assertFalse(GameCatalog.isSpaceCandyLevel(706))
         assertEquals(113, GameCatalog.LEVELS[707].themeIndex)
         assertEquals(116, GameCatalog.LEVELS[718].themeIndex)
-        assertEquals(117, GameCatalog.THEMES.size)
+        assertEquals(221, GameCatalog.THEMES.size)
     }
 
     @Test
