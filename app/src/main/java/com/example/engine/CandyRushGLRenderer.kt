@@ -1933,6 +1933,12 @@ class CandyRushGLRenderer(
                             drawMesh(mBox, tx = wx, ty = wy + bob, tz = wz, ry = spin, rz = 45f, sx = 0.72f, sy = 0.22f, sz = 0.34f, colorHex = 0xFFFFFF, unlit = true)
                             drawMesh(mBox, tx = wx, ty = wy + bob, tz = wz, ry = spin, rz = -45f, sx = 0.72f, sy = 0.22f, sz = 0.34f, colorHex = 0xFF942B, unlit = true)
                         }
+                        PowerUpKind.DOUBLE_COINS -> {
+                            // Twin gold coins: every coin pays double
+                            drawMesh(mCylinder, tx = wx - 0.30f, ty = wy + bob, tz = wz, rx = 90f, ry = spin, sx = 0.62f, sy = 0.20f, sz = 0.62f, colorHex = 0xFFE94D, unlit = true)
+                            drawMesh(mCylinder, tx = wx + 0.30f, ty = wy + bob + 0.18f, tz = wz, rx = 90f, ry = -spin, sx = 0.62f, sy = 0.20f, sz = 0.62f, colorHex = 0xFFB02E, unlit = true)
+                            drawMesh(mSphere, tx = wx, ty = wy + bob + 0.52f, tz = wz, sx = 0.18f, sy = 0.18f, sz = 0.18f, colorHex = 0xFFFFFF, unlit = true)
+                        }
                         PowerUpKind.SUPER_JUMP -> {
                             // Coiled lime-and-lemon sour gummy bounce spring
                             drawMesh(mTorusFull, tx = wx, ty = wy + bob - 0.28f, tz = wz, rx = 90f, sx = 0.62f, sy = 0.62f, sz = 0.62f, colorHex = 0x5CE07A)
