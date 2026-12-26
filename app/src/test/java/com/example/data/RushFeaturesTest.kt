@@ -10,11 +10,12 @@ class RushFeaturesTest {
 
     @Test
     fun collectionIsAtLeastNinetyVariantsAndPets() {
-        // 46 skins (28 existing incl. 10 crystal + 18 new) + 436 pets
-        // (424 native/SpriteHollow book + 12 alien puffles) = 482.
+        // 46 skins (28 existing incl. 10 crystal + 18 new) + 597 pets
+        // (424 native/SpriteHollow book + 12 alien puffles + 161 Companion
+        // Puffles) = 643.
         assertEquals(46, GameCatalog.BASE_SKINS.size)
-        assertEquals(436, GameCatalog.PETS.size)
-        assertEquals(482, RushFeatures.collectionCount())
+        assertEquals(597, GameCatalog.PETS.size)
+        assertEquals(643, RushFeatures.collectionCount())
         assertTrue(RushFeatures.collectionCount() >= 90)
         assertEquals(
             GameCatalog.BASE_SKINS.size,

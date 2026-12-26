@@ -79,8 +79,8 @@ class FoodThemeCatalogTest {
 class PetCatalogTest {
     @Test
     fun petsAreDistinctModelsWithAbilitiesAndFreeStarter() {
-        assertEquals(436, GameCatalog.PETS.size)
-        assertEquals(436, GameCatalog.PETS.map { it.id }.distinct().size)
+        assertEquals(597, GameCatalog.PETS.size)
+        assertEquals(597, GameCatalog.PETS.map { it.id }.distinct().size)
         assertEquals(0, GameCatalog.PETS.first().price)
         assertTrue(GameCatalog.PETS.all { it.abilityLabel.isNotBlank() })
         assertEquals(GameCatalog.PETS.first(), GameCatalog.petById("missing"))
@@ -97,8 +97,8 @@ class PetCatalogTest {
     private val newPets get() = GameCatalog.PETS.filter { it.bookId.isEmpty() && it.body != PetBodyKind.ROUND }
 
     @Test
-    fun catalogHas436PetsWithUniqueIdsAndNames() {
-        assertEquals(436, GameCatalog.PETS.size)
+    fun catalogHas597PetsWithUniqueIdsAndNames() {
+        assertEquals(597, GameCatalog.PETS.size)
         assertEquals(GameCatalog.PETS.size, GameCatalog.PETS.map { it.id }.distinct().size)
         assertEquals(GameCatalog.PETS.size, GameCatalog.PETS.map { it.name }.distinct().size)
     }

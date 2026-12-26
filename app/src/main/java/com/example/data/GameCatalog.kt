@@ -3653,9 +3653,10 @@ object GameCatalog {
     /**
      * Every pet companion: 47 native + 377 SpriteHollow Puffle Book pets
      * (380 book creatures; Christmas/Valentine/Rainbow already existed
-     * above) + 12 alien puffles = 436 total.
+     * above) + 12 alien puffles + 161 Companion Puffles (20 types × 8
+     * finishes + Mastered Dripple, see [CompanionPuffles]) = 597 total.
      */
-    val PETS: List<PetDef> = BASE_PETS + SpriteHollowPets.PETS + RushFeatures.ALIEN_PUFFLE_PETS
+    val PETS: List<PetDef> = BASE_PETS + SpriteHollowPets.PETS + RushFeatures.ALIEN_PUFFLE_PETS + CompanionPuffles.PETS
 
     fun petById(id: String): PetDef = PETS.firstOrNull { it.id == id } ?: PETS.first()
 
