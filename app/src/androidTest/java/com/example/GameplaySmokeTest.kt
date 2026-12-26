@@ -1,5 +1,6 @@
 package com.example
 
+import android.os.Environment
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -8,9 +9,12 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.UiDevice
 import com.example.data.SaveRepository
 import kotlinx.coroutines.runBlocking
+import java.io.File
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -64,4 +68,36 @@ class GameplaySmokeTest {
             .assertExists()
             .assertIsDisplayed()
     }
+
+    @Test
+    fun capturesMenuGameplayAndPausedScreenshotsForVisualReview() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val target = instrumentation.targetContext
+        val screenshotDir = File(
+            target.getExternalFilesDir(Environment.DIRECTORY_PICTURES),
+            "candy-rush-review"
+        ).apply { mkdirs() }
+        val device = UiDevice.getInstance(instrumentation)
+
+        composeRule.waitUntil(30_000) {
+            composeRule.onAllNodesWithTag("start_game_button")
+                .fetchSemanticsNodes().isNotEmpty()
+        }
+        assertTrue("Menu screenshot should be saved", device.takeScreenshot(File(screenshotDir, "01-menu.png")))
+
+        composeRule.onNodeWithTag("start_game_button")
+            .assertIsDisplayed()
+            .performClick()
+        composeRule.waitUntil(30_000) {
+            composeRule.onAllNodesWithTag("pause_button")
+                .fetchSemanticsNodes().isNotEmpty()
+        }
+        Thread.sleep(1_200)
+        assertTrue("Gameplay screenshot should be saved", device.takeScreenshot(File(screenshotDir, "02-gameplay.png")))
+
+        composeRule.onNodeWithTag("pause_button").performClick()
+        composeRule.onNodeWithText("Paused").assertExists()
+        assertTrue("Paused screenshot should be saved", device.takeScreenshot(File(screenshotDir, "03-paused.png")))
+    }
+
 }
