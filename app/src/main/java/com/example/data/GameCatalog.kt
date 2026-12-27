@@ -3393,6 +3393,8 @@ object GameCatalog {
         )
     }
 
+    } + ArmyverseCosmosCatalog.levels(THEMES.size)
+
     /** Stable daily challenge: the selected bonus stage changes at midnight UTC. */
     fun dailyChallengeDay(utcEpochDay: Long = System.currentTimeMillis() / 86_400_000L): Long = utcEpochDay
     fun dailyChallengeLevel(utcEpochDay: Long = dailyChallengeDay()): GameLevel {
