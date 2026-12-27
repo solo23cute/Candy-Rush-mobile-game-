@@ -121,7 +121,7 @@ jobs:
           AAB="app/build/outputs/bundle/release/app-release.aab"
           test -s "$AAB"
           jarsigner -verify -verbose -certs "$AAB" >/dev/null
-          VERSION=$(grep -oP 'versionName = "\\K[^" ]+' app/build.gradle.kts)
+          VERSION=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)
           cp "$AAB" "CandyRush-v${VERSION}.aab"
           echo "Verified signed Play Store bundle for version ${VERSION}."
 
