@@ -41,7 +41,9 @@ jobs:
           set -eu
           sdkmanager --install "platforms;android-36" "build-tools;36.0.0"
           # Do not enable pipefail for yes: sdkmanager exits after all licenses are accepted.
+          set +o pipefail
           yes | sdkmanager --licenses >/dev/null
+          set -o pipefail
           sdkmanager --list_installed
 
       - name: Validate Companion Puffle model assets
