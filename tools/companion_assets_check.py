@@ -12,8 +12,8 @@ SOURCE_DIR = ROOT / "app/src/main/assets/model_sources"
 MODEL_DIR = ROOT / "app/src/main/assets/models"
 
 source = CATALOG.read_text(encoding="utf-8")
-referenced = set(re.findall(r'"(models/companion_[a-z0-9_]+\\.glb)"', source))
-mastered = re.search(r'MASTERED_DRIPPLE_MODEL\\s*=\\s*"(models/companion_[a-z0-9_]+\\.glb)"', source)
+referenced = set(re.findall(r'"(models/companion_[a-z0-9_]+\.glb)"', source))
+mastered = re.search(r'MASTERED_DRIPPLE_MODEL\s*=\s*"(models/companion_[a-z0-9_]+\.glb)"', source)
 if mastered:
     referenced.add(mastered.group(1))
 
@@ -34,7 +34,7 @@ for relative in sorted(referenced):
         failures.append(f"missing encoded source: {encoded.relative_to(ROOT)}")
         continue
     try:
-        payload = re.sub(r"\\s+", "", encoded.read_text(encoding="ascii"))
+        payload = re.sub(r"\s+", "", encoded.read_text(encoding="ascii"))
         data = base64.b64decode(payload, validate=True)
     except Exception as exc:
         failures.append(f"invalid base64 source {encoded.relative_to(ROOT)}: {exc}")
@@ -53,7 +53,7 @@ for relative in sorted(referenced):
         failures.append(f"materialized model differs from source: {output.relative_to(ROOT)}")
 
 if failures:
-    print("\\n".join(failures), file=sys.stderr)
+    print("\n".join(failures), file=sys.stderr)
     sys.exit(1)
 
 print(f"COMPANION_GLB_ASSETS_OK: {len(referenced)} encoded sources contain valid GLB v2 payloads.")
