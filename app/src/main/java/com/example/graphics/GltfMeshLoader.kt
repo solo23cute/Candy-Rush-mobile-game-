@@ -240,6 +240,24 @@ object GltfMeshLoader {
      */
     enum class UvMode { AUTO, BOX, SPHERE, CYLINDER, PLANAR }
 
+    /**
+     * Load a bundled GLB pet model from Android assets. Results are cached so
+     * the renderer does not re-parse the same companion model on every frame.
+     */
+    private val bundledModelCache = mutableMapOf<String, LoadedGltfHero>()
+
+    fun loadModelFromAsset(context: Context, assetPath: String): LoadedGltfHero? =
+        synchronized(this) {
+            bundledModelCache[assetPath]?.let { return@synchronized it }
+            val loaded = runCatching {
+                val bytes = context.assets.open(assetPath).use { it.readBytes() }
+                if (bytes.size < 12) return@runCatching null
+                parseGlbBytes(bytes)
+            }.getOrNull()
+            if (loaded != null) bundledModelCache[assetPath] = loaded
+            loaded
+        }
+
     fun loadCustomModelFromUri(
         context: Context,
         uri: Uri,
