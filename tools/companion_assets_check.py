@@ -10,8 +10,8 @@ CATALOG = ROOT / "app/src/main/java/com/example/data/CompanionPuffles.kt"
 MODEL_DIR = ROOT / "app/src/main/assets/models"
 
 source = CATALOG.read_text(encoding="utf-8")
-referenced = set(re.findall(r'"(models/companion_[a-z0-9_]+\\.glb)"', source))
-mastered = re.search(r'MASTERED_DRIPPLE_MODEL\\s*=\\s*"(models/companion_[a-z0-9_]+\\.glb)"', source)
+referenced = set(re.findall(r'"(models/companion_[a-z0-9_]+\.glb)"', source))
+mastered = re.search(r'MASTERED_DRIPPLE_MODEL\s*=\s*"(models/companion_[a-z0-9_]+\.glb)"', source)
 if mastered:
     referenced.add(mastered.group(1))
 
@@ -36,13 +36,13 @@ for relative in sorted(referenced):
             f"(magic={magic!r}, version={version}, declared={total_length}, actual={len(data)})"
         )
 
-actual = {p.relative_to(ROOT / "app/src/main/assets").as_posix() for p in MODEL_DIR.glob("companion_*.glb")}
-expected = {p.removeprefix("models/") for p in referenced}
+actual = {p.name for p in MODEL_DIR.glob("companion_*.glb")}
+expected = {Path(p).name for p in referenced}
 if actual != expected:
     failures.append(f"catalog/file mismatch: expected={sorted(expected)}, actual={sorted(actual)}")
 
 if failures:
-    print("\\n".join(failures), file=sys.stderr)
+    print("\n".join(failures), file=sys.stderr)
     sys.exit(1)
 
 print(f"COMPANION_GLB_ASSETS_OK: {len(referenced)} catalog models exist and have valid GLB v2 headers.")
