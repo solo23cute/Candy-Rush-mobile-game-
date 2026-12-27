@@ -110,10 +110,20 @@ jobs:
       - name: Run shop and progression unit tests
         run: ./gradlew :app:testDebugUnitTest --no-daemon --stacktrace
 
-      - name: Build the release APK
+      - name: Build signed release APK and Android App Bundle
         run: |
           chmod +x gradlew
-          ./gradlew :app:assembleRelease --no-daemon --stacktrace
+          ./gradlew :app:assembleRelease :app:bundleRelease --no-daemon --stacktrace
+
+      - name: Verify and name the Android App Bundle
+        run: |
+          set -euo pipefail
+          AAB="app/build/outputs/bundle/release/app-release.aab"
+          test -s "$AAB"
+          jarsigner -verify -verbose -certs "$AAB" >/dev/null
+          VERSION=$(grep -oP 'versionName = "\\K[^" ]+' app/build.gradle.kts)
+          cp "$AAB" "CandyRush-v${VERSION}.aab"
+          echo "Verified signed Play Store bundle for version ${VERSION}."
 
       - name: Build the side-by-side QA APK
         run: ./gradlew :app:assembleDebug --no-daemon --stacktrace
@@ -163,11 +173,13 @@ jobs:
           SAFE_REF="${GITHUB_REF_NAME//\//-}"
           echo "safe_ref=${SAFE_REF}" >> "$GITHUB_OUTPUT"
 
-      - name: Upload the APK as a workflow artifact
+      - name: Upload APK and Play Store App Bundle as workflow artifacts
         uses: actions/upload-artifact@v6
         with:
           name: CandyRush-v${{ steps.apk.outputs.version }}-${{ steps.apk.outputs.safe_ref }}
-          path: ${{ steps.apk.outputs.file }}
+          path: |
+            ${{ steps.apk.outputs.file }}
+            CandyRush-v${{ steps.apk.outputs.version }}.aab
 
       - name: Write the release notes
         if: startsWith(github.ref, 'refs/tags/')
@@ -183,7 +195,9 @@ jobs:
           tag_name: v${{ steps.apk.outputs.version }}
           name: Candy Rush ${{ steps.apk.outputs.version }}
           body_path: release_notes.md
-          files: ${{ steps.apk.outputs.file }}
+          files: |
+            ${{ steps.apk.outputs.file }}
+            CandyRush-v${{ steps.apk.outputs.version }}.aab
 
       - name: Fast-forward main to the released commit
         if: startsWith(github.ref, 'refs/tags/')
