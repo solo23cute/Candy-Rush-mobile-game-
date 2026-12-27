@@ -669,6 +669,12 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
     fun choosePet(id: String) {
         val cur = _uiState.value.save
         val pet = GameCatalog.PETS.find { it.id == id } ?: return
+        if (id == CompanionPuffles.MASTERED_DRIPPLE_PET_ID &&
+            !cur.isMastered(CompanionPuffles.key("dripple", CompanionFinish.CLASSIC))) {
+            showToast("Master Dripple by completing a Dripple Static Duet first.")
+            audio.sfxUiClick()
+            return
+        }
         val transaction = cur.purchaseShopItem(ShopCategory.PET, id, pet.price)
         if (!transaction.success) {
             _uiState.update { it.copy(walletShakeTick = it.walletShakeTick + 1) }
@@ -676,7 +682,11 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
             return
         }
         if (transaction.purchased) audio.sfxUnlock() else audio.sfxUiClick()
-        updateSaveAndSync(transaction.save)
+        val updated = if (transaction.purchased && id.startsWith("pet_companion_") &&
+            id != CompanionPuffles.MASTERED_DRIPPLE_PET_ID) {
+            transaction.save.bondYoungCompanion(id.removePrefix("pet_companion_"))
+        } else transaction.save
+        updateSaveAndSync(updated)
         showToast(if (transaction.purchased) "${pet.name} purchased and following you! ${pet.abilityLabel}" else "${pet.name} is following you! ${pet.abilityLabel}")
     }
 
