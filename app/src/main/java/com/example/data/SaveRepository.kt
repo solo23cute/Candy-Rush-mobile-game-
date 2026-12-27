@@ -24,6 +24,13 @@ import java.io.FileOutputStream
 
 private val Context.candyDataStore: DataStore<Preferences> by preferencesDataStore(name = "candy_rush_save")
 
+data class CompanionInstance(
+    val instanceId: String,
+    val companionKey: String,
+    val friendship: Int = 0,
+    val mastered: Boolean = false
+)
+
 data class SaveData(
     val best: Int = 0,
     val crowns: Int = 0,
@@ -71,6 +78,8 @@ data class SaveData(
     val youngCompanions: List<String> = emptyList(),
     val masteredCompanions: List<String> = emptyList(),
     val candyTreats: Int = 0,
+    /** Distinct owned copies with independent friendship and mastery. */
+    val companionInstances: List<CompanionInstance> = emptyList(),
     /** Local best scores (top 10, this device only; there is no online backend). */
     val localLeaderboard: List<LeaderboardEntry> = emptyList(),
     /** UTC/local epoch day the daily Lucky Drop was last claimed. */
@@ -90,30 +99,39 @@ data class SaveData(
 
     fun isMastered(companionKey: String): Boolean = companionKey in masteredCompanions
 
-    /** Raises one companion's friendship (playing/feeding/adventuring together), capped at fully raised. */
+    /** Add one independently tracked copy; IDs must be unique within this save. */
+    fun bondCompanion(companionKey: String, instanceId: String): SaveData {
+        if (!CompanionPuffles.isCompanionKey(companionKey) || instanceId.isBlank() || companionInstances.any { it.instanceId == instanceId }) return this
+        return copy(companionInstances = companionInstances + CompanionInstance(instanceId, companionKey))
+    }
+
+    fun raiseCompanionInstance(instanceId: String, points: Int): SaveData {
+        if (points <= 0) return this
+        return copy(companionInstances = companionInstances.map { instance ->
+            if (instance.instanceId == instanceId && !instance.mastered) instance.copy(friendship = (instance.friendship + points).coerceAtMost(PuffleGlitch.MAX_FRIENDSHIP)) else instance
+        })
+    }
+
+    /** Compatibility helper advances one unmastered copy, never a species-wide shared meter. */
     fun raiseCompanion(companionKey: String, points: Int): SaveData {
-        if (!CompanionPuffles.isCompanionKey(companionKey) || points <= 0) return this
-        val next = (companionFriendshipPoints(companionKey) + points).coerceAtMost(PuffleGlitch.MAX_FRIENDSHIP)
-        return copy(companionFriendship = companionFriendship + (companionKey to next))
+        val instance = companionInstances.firstOrNull { it.companionKey == companionKey && !it.mastered } ?: return this
+        return raiseCompanionInstance(instance.instanceId, points)
     }
 
-    /** Bonds a newly arrived young companion of the given key (never removes anything). */
-    fun bondYoungCompanion(companionKey: String): SaveData {
-        if (!CompanionPuffles.isCompanionKey(companionKey) || companionKey in youngCompanions) return this
-        return copy(youngCompanions = youngCompanions + companionKey)
-    }
+    fun bondYoungCompanion(companionKey: String): SaveData =
+        if (!CompanionPuffles.isCompanionKey(companionKey)) this
+        else bondCompanion(companionKey, companionKey + "_" + (companionInstances.size + 1))
 
-    /**
-     * Plays the Static Duet in the candy-static grotto for one companion
-     * key. Returns the updated save, or null when no young + fully-raised
-     * pair is ready. On success BOTH puffles are Mastered (the key gains
-     * its pet-book stamp) and the Mastered Sparkle drops bonus candy
-     * treats. It never takes a puffle away and never costs anything.
-     */
-    fun performStaticDuet(companionKey: String): SaveData? {
-        if (!PuffleGlitch.canDuet(companionKey, youngCompanions, companionFriendship, masteredCompanions)) return null
+    /** A duet requires two distinct copies of the same companion key. */
+    fun performStaticDuet(youngInstanceId: String, raisedInstanceId: String): SaveData? {
+        val young = companionInstances.firstOrNull { it.instanceId == youngInstanceId } ?: return null
+        val raised = companionInstances.firstOrNull { it.instanceId == raisedInstanceId } ?: return null
+        if (young.instanceId == raised.instanceId || young.companionKey != raised.companionKey) return null
+        if (young.mastered || raised.mastered || !PuffleGlitch.isYoung(young.friendship) || !PuffleGlitch.isFullyRaised(raised.friendship)) return null
+        val key = young.companionKey
         return copy(
-            masteredCompanions = masteredCompanions + companionKey,
+            companionInstances = companionInstances.map { if (it.instanceId == youngInstanceId || it.instanceId == raisedInstanceId) it.copy(mastered = true) else it },
+            masteredCompanions = (masteredCompanions + key).distinct(),
             candyTreats = candyTreats + PuffleGlitch.duetBonusTreats()
         )
     }
@@ -526,6 +544,7 @@ class SaveRepository(private val context: Context) {
             youngCompanions = input.youngCompanions.filter { CompanionPuffles.isCompanionKey(it) }.distinct(),
             masteredCompanions = input.masteredCompanions.filter { CompanionPuffles.isCompanionKey(it) }.distinct(),
             candyTreats = input.candyTreats.coerceAtLeast(0),
+            companionInstances = input.companionInstances.filter { CompanionPuffles.isCompanionKey(it.companionKey) && it.instanceId.isNotBlank() }.distinctBy { it.instanceId }.map { it.copy(friendship = it.friendship.coerceIn(0, PuffleGlitch.MAX_FRIENDSHIP)) },
             localLeaderboard = input.localLeaderboard
                 .filter { it.score > 0 }
                 .sortedByDescending { it.score }
@@ -576,6 +595,20 @@ class SaveRepository(private val context: Context) {
             .filter { CompanionPuffles.isCompanionKey(it) }.distinct()
         val masteredCompanions = obj.optJSONArray("masteredCompanions").toStringList()
             .filter { CompanionPuffles.isCompanionKey(it) }.distinct()
+        val instancesArray = obj.optJSONArray("companionInstances")
+        val parsedInstances = mutableListOf<CompanionInstance>()
+        if (instancesArray != null) {
+            for (i in 0 until instancesArray.length()) {
+                val item = instancesArray.optJSONObject(i) ?: continue
+                val key = item.optString("companionKey")
+                val id = item.optString("instanceId")
+                if (CompanionPuffles.isCompanionKey(key) && id.isNotBlank()) parsedInstances.add(CompanionInstance(id, key, item.optInt("friendship", 0).coerceIn(0, PuffleGlitch.MAX_FRIENDSHIP), item.optBoolean("mastered", false)))
+            }
+        } else {
+            // Legacy key-based saves represented at most one individual; never invent a duet pair.
+            youngCompanions.forEach { key -> parsedInstances.add(CompanionInstance("legacy-young_" + key, key)) }
+            companionFriendship.filterKeys { it !in youngCompanions }.forEach { (key, points) -> parsedInstances.add(CompanionInstance("legacy-raised_" + key, key, points)) }
+        }
         val charsArr = obj.optJSONArray("customCharacters")
         val chars = mutableListOf<CustomCharacterDef>()
         if (charsArr != null) {
@@ -636,6 +669,7 @@ class SaveRepository(private val context: Context) {
             youngCompanions = youngCompanions,
             masteredCompanions = masteredCompanions,
             candyTreats = obj.optInt("candyTreats", 0).coerceAtLeast(0),
+            companionInstances = parsedInstances,
             localLeaderboard = parseLeaderboard(obj.optJSONArray("localLeaderboard")),
             luckyDropEpochDay = obj.optLong("luckyDropEpochDay", -1L),
             rushMode = obj.optBoolean("rushMode", false),
@@ -691,6 +725,14 @@ class SaveRepository(private val context: Context) {
         obj.put("youngCompanions", JSONArray(data.youngCompanions.filter { CompanionPuffles.isCompanionKey(it) }.distinct()))
         obj.put("masteredCompanions", JSONArray(data.masteredCompanions.filter { CompanionPuffles.isCompanionKey(it) }.distinct()))
         obj.put("candyTreats", data.candyTreats.coerceAtLeast(0))
+        val instancesJson = JSONArray()
+        data.companionInstances.forEach { instance ->
+            if (CompanionPuffles.isCompanionKey(instance.companionKey) && instance.instanceId.isNotBlank()) instancesJson.put(JSONObject().apply {
+                put("instanceId", instance.instanceId); put("companionKey", instance.companionKey)
+                put("friendship", instance.friendship.coerceIn(0, PuffleGlitch.MAX_FRIENDSHIP)); put("mastered", instance.mastered)
+            })
+        }
+        obj.put("companionInstances", instancesJson)
         val boardJson = JSONArray()
         data.localLeaderboard.take(RushFeatures.LEADERBOARD_LIMIT).forEach { entry ->
             boardJson.put(JSONObject().apply {
