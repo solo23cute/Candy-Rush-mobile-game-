@@ -3391,9 +3391,7 @@ object GameCatalog {
             tintColor = if (rainbow) 0xFFFFFFFF.toInt() else LEVEL_TINTS[i % LEVEL_TINTS.size],
             isRainbow = rainbow
         )
-    }
-
-    } + ArmyverseCosmosCatalog.levels(THEMES.size)
+    } + ArmyverseCosmosCatalog.levels(THEMES.size, LEVEL_NAMES.size)
 
     /** Stable daily challenge: the selected bonus stage changes at midnight UTC. */
     fun dailyChallengeDay(utcEpochDay: Long = System.currentTimeMillis() / 86_400_000L): Long = utcEpochDay
