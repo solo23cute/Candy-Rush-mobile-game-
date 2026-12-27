@@ -70,11 +70,11 @@ object ArmyverseCosmosCatalog {
             listOf("blue_puffle", "crystal_creature", "fluffy_creature", "donut_sphere", "puffle", "penguin2")[n % 6])
     }
 
-    fun levels(themeCount: Int): List<GameLevel> = List(WORLD_COUNT) { offset ->
+    fun levels(themeCount: Int, firstIndex: Int): List<GameLevel> = List(WORLD_COUNT) { offset ->
         val w = world(offset + 1)
         GameLevel(
             id = "armyverse-galaxy-%03d-world-%03d".format(w.galaxyId, w.stage),
-            index = offset,
+            index = firstIndex + offset,
             name = "${galaxy(w.galaxyId).name}: ${w.name}",
             themeIndex = Math.floorMod(w.galaxyId * 7 + w.stage, themeCount.coerceAtLeast(1)),
             goal = 900 + w.stage * 35,
