@@ -186,68 +186,43 @@ object CompanionPuffles {
  * anything, once per companion key, friendly hint when there is no pair.
  */
 object PuffleGlitch {
-    /** Friendship points at which a companion counts as fully raised. */
     const val MAX_FRIENDSHIP = 100
-
-    /** At or below this, a companion still counts as young (newly bonded). */
     const val YOUNG_MAX_FRIENDSHIP = 10
-
-    /** Bonus candy treats the Mastered Sparkle drops per Mastered puffle. */
     const val SPARKLE_TREATS_PER_PUFFLE = 3
 
     fun isYoung(friendship: Int): Boolean = friendship in 0..YOUNG_MAX_FRIENDSHIP
-
     fun isFullyRaised(friendship: Int): Boolean = friendship >= MAX_FRIENDSHIP
 
-    /**
-     * A duet needs, for the same companion key: one young companion and
-     * one fully-raised companion, and that key not already Mastered.
-     * [youngKeys] holds newly bonded companions; [friendship] holds the
-     * raised track per key.
-     */
-    fun canDuet(
-        companionKey: String,
-        youngKeys: Collection<String>,
-        friendship: Map<String, Int>,
-        masteredKeys: Collection<String>
-    ): Boolean =
-        companionKey in CompanionPuffles.KEYS &&
-            companionKey in youngKeys &&
-            isFullyRaised(friendship[companionKey] ?: 0) &&
-            companionKey !in masteredKeys
+    /** The two arguments must be different owned copies of the same companion. */
+    fun canDuet(young: CompanionInstance, raised: CompanionInstance): Boolean =
+        young.instanceId.isNotBlank() && raised.instanceId.isNotBlank() &&
+            young.instanceId != raised.instanceId &&
+            young.companionKey == raised.companionKey &&
+            CompanionPuffles.isCompanionKey(young.companionKey) &&
+            !young.mastered && !raised.mastered &&
+            isYoung(young.friendship) && isFullyRaised(raised.friendship)
 
-    fun duetReadyKeys(
-        youngKeys: Collection<String>,
-        friendship: Map<String, Int>,
-        masteredKeys: Collection<String>
-    ): List<String> = CompanionPuffles.KEYS.filter { canDuet(it, youngKeys, friendship, masteredKeys) }
+    fun readyPairs(instances: Collection<CompanionInstance>): List<Pair<CompanionInstance, CompanionInstance>> {
+        val pairs = mutableListOf<Pair<CompanionInstance, CompanionInstance>>()
+        instances.filter { !it.mastered }.groupBy { it.companionKey }.values.forEach { copies ->
+            val young = copies.filter { isYoung(it.friendship) }
+            val raised = copies.filter { isFullyRaised(it.friendship) }
+            young.forEach { y -> raised.filter { it.instanceId != y.instanceId }.forEach { r -> pairs.add(y to r) } }
+        }
+        return pairs
+    }
 
-    /** The pet-book stamp written when a duet Masters a companion key. */
+    fun duetBonusTreats(): Int = SPARKLE_TREATS_PER_PUFFLE * 2
+
     fun masteredStamp(companionKey: String): String {
         val pet = CompanionPuffles.petByKey(companionKey)
         return "Mastered · ${pet?.name ?: companionKey}"
     }
 
-    /** Bonus candy treats from one duet: both puffles sparkle. */
-    fun duetBonusTreats(): Int = SPARKLE_TREATS_PER_PUFFLE * 2
-
-    /**
-     * Friendly grotto hint, shown instead of an error when no pair can
-     * duet yet (DESIGN.md §4). Names the first companion that is closest
-     * to a pair, in the design's own words.
-     */
-    fun hintFor(
-        youngKeys: Collection<String>,
-        friendship: Map<String, Int>,
-        masteredKeys: Collection<String>
-    ): String {
-        if (duetReadyKeys(youngKeys, friendship, masteredKeys).isNotEmpty()) {
-            return "The candy-static is humming — a Static Duet is ready in the grotto!"
+    fun hintFor(instances: Collection<CompanionInstance>): String =
+        if (readyPairs(instances).isNotEmpty()) {
+            "The candy-static is humming — a Static Duet is ready in the grotto!"
+        } else {
+            "Bond two copies of the same Puffle: raise one together, keep the other young, then bring them to the grotto."
         }
-        val candidate = CompanionPuffles.KEYS.firstOrNull { k ->
-            k !in masteredKeys && (k in youngKeys || (friendship[k] ?: 0) > 0)
-        } ?: CompanionPuffles.KEYS.first()
-        val name = CompanionPuffles.petByKey(candidate)?.name ?: candidate
-        return "$name is humming… a young $name and a raised $name can duet here"
-    }
 }
