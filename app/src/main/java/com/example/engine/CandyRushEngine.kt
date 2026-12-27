@@ -1,6 +1,7 @@
 package com.example.engine
 
 import com.example.audio.CandyAudio
+import com.example.data.ArmyverseCosmosCatalog
 import com.example.data.CandyWeather
 import com.example.data.GameCatalog
 import com.example.data.GameMode
@@ -237,7 +238,8 @@ data class PickupObj(
     val powerUpKind: PowerUpKind? = null,
     var magnetized: Boolean = false,
     /** Candy crystal type id when [kind] is [PickupKind.CRYSTAL], else "". */
-    val crystalId: String = ""
+    val crystalId: String = "",
+    val dishId: Int = 0
 )
 
 /** True when a grounded runner reaches the playable launch surface of a ramp. */
@@ -2077,7 +2079,8 @@ class CandyRushEngine(
                     if (abs(p.y - ballY) > 1.9f) continue
                     if (hits(p.x, seg.z + p.z, PhysicsConfig.PICK_R * 1.25f)) {
                         p.visible = false
-                        activatePowerUp(p.powerUpKind)
+                        activatePowerUp(if (p.dishId in 1..ArmyverseCosmosCatalog.DISH_COUNT) ArmyverseCosmosCatalog.dishPowerUpKind(p.dishId) else p.powerUpKind)
+                        if (p.dishId in 1..ArmyverseCosmosCatalog.DISH_COUNT) showComboCallout(ArmyverseCosmosCatalog.dish(p.dishId).name.uppercase() + "!")
                     }
                     continue
                 }
@@ -4214,22 +4217,12 @@ class CandyRushEngine(
             avoidX = bx
         }
 
-        // Spawn all 7 Candy Power-Ups regularly across segments (guaranteed early Magnet, then cycling through all power-ups)
-        if (segIndex == 2 || segIndex % 2 == 0) {
+                    // 400 food-themed Armyverse dishes are real pickup variants.
+            // Their IDs cycle deterministically through the campaign and map to existing balanced effects.
             val allKinds = PowerUpKind.entries
-            val themedKinds = themedPowerUpsForCurrentLevel()
-            val coreKinds = listOf(
-                PowerUpKind.MAGNET, PowerUpKind.SHIELD,
-                PowerUpKind.SUGAR_RUSH, PowerUpKind.DOUBLE_COINS
-            )
-            val pKind = if (powerUpSpawnSeq < coreKinds.size) {
-                coreKinds[powerUpSpawnSeq]
-            } else if (themedKinds.isNotEmpty() && Random.nextFloat() < 0.48f) {
-                themedKinds[(powerUpSpawnSeq + Random.nextInt(themedKinds.size)) % themedKinds.size]
-            } else {
-                val idx = (powerUpSpawnSeq + Random.nextInt(2)) % allKinds.size
-                allKinds[idx]
-            }
+            val dishId = Math.floorMod(lv.index * 17 + segIndex * 13 + powerUpSpawnSeq, ArmyverseCosmosCatalog.DISH_COUNT) + 1
+            val dishPower = ArmyverseCosmosCatalog.dish(dishId)
+            val pKind = dishPower.effect
             powerUpSpawnSeq += 1
             val px = if (avoidX != null) {
                 laneOptions.filter { abs(it - avoidX) > 2f }.random()
@@ -4243,7 +4236,8 @@ class CandyRushEngine(
                     x = px,
                     y = 1.45f,
                     z = pz,
-                    powerUpKind = pKind
+                    powerUpKind = pKind,
+                    dishId = dishId
                 )
             )
             if (avoidX == null) avoidX = px
