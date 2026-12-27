@@ -4219,7 +4219,6 @@ class CandyRushEngine(
 
                     // 400 food-themed Armyverse dishes are real pickup variants.
             // Their IDs cycle deterministically through the campaign and map to existing balanced effects.
-            val allKinds = PowerUpKind.entries
             val dishId = Math.floorMod(lv.index * 17 + segIndex * 13 + powerUpSpawnSeq, ArmyverseCosmosCatalog.DISH_COUNT) + 1
             val dishPower = ArmyverseCosmosCatalog.dish(dishId)
             val pKind = dishPower.effect
