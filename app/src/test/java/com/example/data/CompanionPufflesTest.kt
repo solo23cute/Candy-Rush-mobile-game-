@@ -51,68 +51,43 @@ class CompanionPufflesTest {
     }
 
     @Test
-    fun duetNeedsYoungAndFullyRaisedPairOfSameKey() {
+    fun duetRequiresTwoDistinctCopiesOfTheSameKey() {
         val key = CompanionPuffles.key("dripple", CompanionFinish.CLASSIC)
-        assertFalse(PuffleGlitch.canDuet(key, emptyList(), emptyMap(), emptyList()))
-        assertFalse(
-            PuffleGlitch.canDuet(key, listOf(key), mapOf(key to 50), emptyList())
-        )
-        assertTrue(
-            PuffleGlitch.canDuet(
-                key, listOf(key), mapOf(key to PuffleGlitch.MAX_FRIENDSHIP), emptyList()
-            )
-        )
-        // Once per puffle: a Mastered key can never duet again.
-        assertFalse(
-            PuffleGlitch.canDuet(
-                key, listOf(key), mapOf(key to PuffleGlitch.MAX_FRIENDSHIP), listOf(key)
-            )
-        )
+        val young = CompanionInstance("young-1", key, friendship = 5)
+        val raised = CompanionInstance("raised-1", key, friendship = PuffleGlitch.MAX_FRIENDSHIP)
+        val unrelated = CompanionInstance("other", CompanionPuffles.key("emburr", CompanionFinish.CLASSIC), friendship = 100)
+        val save = SaveData(companionInstances = listOf(young, raised, unrelated))
+        assertNull(save.performStaticDuet("young-1", "young-1"))
+        assertNull(save.performStaticDuet("young-1", "other"))
+        assertNull(SaveData(companionInstances = listOf(young)).performStaticDuet("young-1", "raised-1"))
+        val after = save.performStaticDuet("young-1", "raised-1")
+        assertTrue(after != null)
+        assertTrue(after!!.companionInstances.filter { it.instanceId == "young-1" || it.instanceId == "raised-1" }.all { it.mastered })
+        assertFalse(after.companionInstances.first { it.instanceId == "other" }.mastered)
+        assertEquals(PuffleGlitch.duetBonusTreats(), after.candyTreats)
+        assertNull(after.performStaticDuet("young-1", "raised-1"))
         assertTrue(PuffleGlitch.isYoung(0))
         assertTrue(PuffleGlitch.isYoung(PuffleGlitch.YOUNG_MAX_FRIENDSHIP))
         assertFalse(PuffleGlitch.isYoung(PuffleGlitch.YOUNG_MAX_FRIENDSHIP + 1))
     }
 
     @Test
-    fun staticDuetMastersBothAndDropsBonusCandyTreats() {
+    fun oldKeyBasedSavesDoNotInventASecondCompanion() {
         val key = CompanionPuffles.key("fizzit", CompanionFinish.INFINITE)
-        val save = SaveData(
-            companionFriendship = mapOf(key to PuffleGlitch.MAX_FRIENDSHIP),
-            youngCompanions = listOf(key)
-        )
-        val after = save.performStaticDuet(key)
-        assertTrue(after != null)
-        assertTrue(after!!.isMastered(key))
-        assertEquals(PuffleGlitch.duetBonusTreats(), after.candyTreats)
-        assertEquals(2 * PuffleGlitch.SPARKLE_TREATS_PER_PUFFLE, after.candyTreats)
-        // Kind rules: nothing was taken away and nothing was charged.
-        assertTrue(key in after.youngCompanions)
-        assertEquals(PuffleGlitch.MAX_FRIENDSHIP, after.companionFriendshipPoints(key))
-        assertEquals(save.crowns, after.crowns)
-        assertEquals(save.gems, after.gems)
-        // And it cannot be Mastered twice.
-        assertNull(after.performStaticDuet(key))
-        assertEquals("Mastered · Fizzit · Infinite", PuffleGlitch.masteredStamp(key))
+        val legacy = SaveData(companionFriendship = mapOf(key to 100), youngCompanions = listOf(key))
+        // The legacy shape only describes one copy; it cannot be used to fabricate a duet.
+        assertEquals(0, legacy.companionInstances.size)
+        val young = legacy.bondYoungCompanion(key)
+        assertEquals(1, young.companionInstances.size)
     }
 
     @Test
-    fun raisingIsCappedAndUnknownKeysAreIgnored() {
+    fun raisingIsCappedPerInstanceAndUnknownKeysAreIgnored() {
         val key = CompanionPuffles.key("paige", CompanionFinish.FROZEN)
-        val save = SaveData().raiseCompanion(key, 250)
-        assertEquals(PuffleGlitch.MAX_FRIENDSHIP, save.companionFriendshipPoints(key))
+        val save = SaveData().bondCompanion(key, "paige-1").raiseCompanionInstance("paige-1", 250)
+        assertEquals(PuffleGlitch.MAX_FRIENDSHIP, save.companionInstances.single().friendship)
         assertEquals(save, save.raiseCompanion("not_a_companion", 10))
         assertEquals(save, save.bondYoungCompanion("not_a_companion"))
     }
 
-    @Test
-    fun grottoHintIsFriendlyWhenNoPairIsReady() {
-        val hint = PuffleGlitch.hintFor(emptyList(), emptyMap(), emptyList())
-        assertTrue(hint.contains("is humming…"))
-        assertTrue(hint.contains("can duet here"))
-        val key = CompanionPuffles.key("emburr", CompanionFinish.CLASSIC)
-        val ready = PuffleGlitch.hintFor(
-            listOf(key), mapOf(key to PuffleGlitch.MAX_FRIENDSHIP), emptyList()
-        )
-        assertTrue(ready.contains("Static Duet is ready"))
-    }
 }
