@@ -34,7 +34,7 @@ for relative in sorted(referenced):
         failures.append(f"missing encoded source: {encoded.relative_to(ROOT)}")
         continue
     try:
-        data = base64.b64decode(encoded.read_text(encoding="ascii"), validate=True)
+        data = base64.b64decode(re.sub(r"\\s+", "", encoded.read_text(encoding="ascii")), validate=True)
     except Exception as exc:
         failures.append(f"invalid base64 source {encoded.relative_to(ROOT)}: {exc}")
         continue
