@@ -288,7 +288,9 @@ fun SaveData.recordRunProgress(
             LeaderboardEntry(safeScore, level, epochDay, rushMode)
         )
     )
-    return RunProgressResult(updated, newlyUnlocked)
+    val equippedCompanionKey = pet.removePrefix("pet_companion_").takeIf { pet.startsWith("pet_companion_") && CompanionPuffles.isCompanionKey(it) }
+    val progressed = if (equippedCompanionKey != null) updated.raiseCompanion(equippedCompanionKey, 1 + (comboStreak.coerceAtLeast(0) / 10)) else updated
+    return RunProgressResult(progressed, newlyUnlocked)
 }
 
 /**
