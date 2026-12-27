@@ -266,6 +266,9 @@ class CandyRushGLRenderer(
     private var heroInfo: LoadedGltfHero? = null
     private var mCustomHero: GpuMesh? = null
     private var customHeroInfo: LoadedGltfHero? = null
+    // Bundled approved Companion Puffle GLBs, uploaded lazily on the GL thread.
+    private val companionModelMeshes = mutableMapOf<String, GpuMesh>()
+    private val companionModelTextures = mutableMapOf<String, Int>()
 
     // Textures
     private val frostingTex = IntArray(GameCatalog.THEMES.size)
@@ -390,6 +393,8 @@ class CandyRushGLRenderer(
         // Reset GL IDs on new EGL surface
         mHero = null
         mCustomHero = null
+        companionModelMeshes.clear()
+        companionModelTextures.clear()
         frostingTex.fill(0)
         spongeTex.fill(0)
         signTex.fill(0)
@@ -7560,6 +7565,38 @@ class CandyRushGLRenderer(
                     alpha = taperA * 0.55f * pose.trailIntensity,
                     unlit = true
                 )
+            }
+        }
+
+        // Approved Companion Puffle variants use their real bundled GLB
+        // instead of the generic procedural round-pet placeholder.
+        val companionAsset = pet.modelAsset
+        if (companionAsset.startsWith("models/companion_") && companionAsset.endsWith(".glb")) {
+            val info = GltfMeshLoader.loadModelFromAsset(context, companionAsset)
+            if (info != null) {
+                val companionMesh = companionModelMeshes.getOrPut(companionAsset) {
+                    GpuMesh(info.mesh)
+                }
+                val companionTexture = companionModelTextures.getOrPut(companionAsset) {
+                    info.baseColor?.let {
+                        GlHelper.uploadTexture(it, repeat = false, recycleAfter = false)
+                    } ?: 0
+                }
+                val localY = info.offsetY * s * info.scale
+                val localZ = info.offsetZ * s * info.scale
+                drawMesh(
+                    companionMesh,
+                    tex = companionTexture,
+                    tx = x + info.offsetX * s * info.scale,
+                    ty = y + PetSpinDashMath.rotateOffsetY(localY, localZ, pose.angleRad),
+                    tz = z + PetSpinDashMath.rotateOffsetZ(localY, localZ, pose.angleRad),
+                    rx = pose.angleDeg,
+                    sx = s * info.scale * pose.scaleX,
+                    sy = s * info.scale * pose.scaleY,
+                    sz = s * info.scale * pose.scaleZ,
+                    colorHex = 0xFFFFFF
+                )
+                return
             }
         }
 
