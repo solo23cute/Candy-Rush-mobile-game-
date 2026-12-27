@@ -670,7 +670,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
         val cur = _uiState.value.save
         val pet = GameCatalog.PETS.find { it.id == id } ?: return
         if (id == CompanionPuffles.MASTERED_DRIPPLE_PET_ID &&
-            !cur.isMastered(CompanionPuffles.key("dripple", CompanionFinish.CLASSIC))) {
+            cur.masteredCompanions.none { it.startsWith("dripple_") }) {
             showToast("Master Dripple by completing a Dripple Static Duet first.")
             audio.sfxUiClick()
             return
