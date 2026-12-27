@@ -50,10 +50,10 @@ jobs:
       - name: Create temporary debug keystore
         run: |
           set -euo pipefail
-          keytool -genkeypair -noprompt -v \\
-            -keystore "$GITHUB_WORKSPACE/debug.keystore" \\
-            -storepass android -alias androiddebugkey -keypass android \\
-            -keyalg RSA -keysize 2048 -validity 10000 \\
+          keytool -genkeypair -noprompt -v \
+            -keystore "$GITHUB_WORKSPACE/debug.keystore" \
+            -storepass android -alias androiddebugkey -keypass android \
+            -keyalg RSA -keysize 2048 -validity 10000 \
             -dname "CN=Android Debug,O=Android,C=US"
 
       - name: Run unit tests
