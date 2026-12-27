@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate the bundled Companion Puffle GLBs against the Kotlin catalog."""
+"""Validate Companion Puffle catalog references and bundled GLB v2 files."""
 from pathlib import Path
 import re
 import struct
