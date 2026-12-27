@@ -13,7 +13,7 @@ object ArmyverseCosmosCatalog {
     data class Galaxy(val id: Int, val name: String, val element: String, val firstWorld: Int, val lastWorld: Int)
     data class World(val id: Int, val name: String, val galaxyId: Int, val element: String, val dishId: Int, val stage: Int)
     data class DishPowerUp(val id: Int, val name: String, val kind: String, val effect: PowerUpKind, val durationSeconds: Float, val potency: Int, val worldId: Int, val galaxyId: Int)
-    data class Bloodline(val id: Int, val name: String, val element: String, val rarity: String, val familyId: Int, val galaxyId: Int, val worldId: Int, val modelArchetype: String)
+    data class Bloodline(val id: Int, val name: String, val element: String, val rarity: String, val familyId: Int, val modelFamilyId: Int, val galaxyId: Int, val worldId: Int, val modelArchetype: String)
 
     private val stems = listOf("Star", "Moon", "Nova", "Void", "Frost", "Ember", "Tide", "Grove", "Storm", "Prism")
     private val suffixA = listOf("", "a", "ion", "is", "yx", "ora", "ine", "ath", "ul", "eth")
@@ -66,7 +66,7 @@ object ArmyverseCosmosCatalog {
         val worldId = n / 100 + 1
         val rarity = listOf("common", "uncommon", "rare", "epic", "legendary", "mythic", "ancient", "divine", "cosmic", "celestial")[Math.floorMod(seed, 10)]
         val name = token(n % 100, suffixA) + " " + token((n / 100) % 100, suffixB) + " " + token((n / 10_000) % 100, suffixC)
-        return Bloodline(n + 1, name, elements[n % elements.size], rarity, n % 300 + 1, galaxyId, worldId,
+        return Bloodline(n + 1, name, elements[n % elements.size], rarity, n + 1, n % 300 + 1, galaxyId, worldId,
             listOf("blue_puffle", "crystal_creature", "fluffy_creature", "donut_sphere", "puffle", "penguin2")[n % 6])
     }
 
