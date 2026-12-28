@@ -12,6 +12,10 @@ on:
       - 'main'
   workflow_dispatch:
 
+concurrency:
+  group: candy-rush-release-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: write
 
