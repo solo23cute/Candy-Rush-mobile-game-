@@ -177,7 +177,7 @@ def parse_engine(engine, catalog=""):
     # older revisions gated power-ups behind an explicit segment cadence.
     powerup_mod = int(powerup_odd.group(1)) if powerup_odd else 1
     powerup_gap = float(
-        need(r"laneOptions\.filter \{ abs\(it - avoidX\) > ([\d.]+)f \}", engine, "the power-up lane filter").group(1)
+        need(r"laneOptions\.filter\s*\{\s*abs\(it\s*-\s*avoidX\)\s*>\s*([\d.]+)f", engine, "the power-up lane filter").group(1)
     )
 
     return {
