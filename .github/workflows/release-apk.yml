@@ -109,7 +109,7 @@ jobs:
             -dname "CN=Android Debug,O=Android,C=US"
 
       - name: Run shop and progression unit tests
-        run: ./gradlew :app:testDebugUnitTest --no-daemon --stacktrace
+        run: chmod +x gradlew && ./gradlew :app:testDebugUnitTest --no-daemon --stacktrace
 
       - name: Build signed release APK and Android App Bundle
         run: |
