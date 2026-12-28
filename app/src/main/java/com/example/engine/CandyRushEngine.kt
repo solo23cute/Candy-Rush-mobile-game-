@@ -4240,7 +4240,6 @@ class CandyRushEngine(
                 )
             )
             if (avoidX == null) avoidX = px
-        }
 
         // Endless-runner set pieces: tunnel frames, cave ribs and elevated bridge supports.
         // These are spaced independently of hazards so they change the route's atmosphere
