@@ -8,6 +8,7 @@ on:
       - 'v*'
     branches:
       - 'feature/**'
+      - 'release/**'
       - 'main'
   workflow_dispatch:
 
@@ -77,7 +78,7 @@ jobs:
           "$SDK/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK" "platform-tools" "platforms;android-36" "build-tools;36.0.0"
 
       - name: Decrypt the release keystore
-        if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feature/release-cert-verification' || startsWith(github.ref, 'refs/tags/')
+        if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feature/release-cert-verification' || startsWith(github.ref, 'refs/heads/release/') || startsWith(github.ref, 'refs/tags/')
         env:
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
@@ -138,7 +139,7 @@ jobs:
       - name: Upload the side-by-side QA APK
         uses: actions/upload-artifact@v6
         with:
-          name: CandyRush-v1.4.44-side-by-side-test
+          name: CandyRush-side-by-side-test-${{ github.ref_name }}
           path: app/build/outputs/apk/debug/app-debug.apk
 
       # Device gameplay testing is deferred to the user's release-device test.
@@ -193,7 +194,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ steps.apk.outputs.version }}
-          name: Candy Rush ${{ steps.apk.outputs.version }}
+          name: Candy Rush Game ${{ steps.apk.outputs.version }}
           body_path: release_notes.md
           files: |
             ${{ steps.apk.outputs.file }}
