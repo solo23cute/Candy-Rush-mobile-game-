@@ -8,7 +8,7 @@ class PuffleThemeCatalogTest {
     @Test
     fun puffleNativeWorldsArePlayableThemesWithEightStagesEach() {
         assertEquals(221, GameCatalog.THEMES.size)
-        assertEquals(1551, GameCatalog.LEVELS.size)
+        assertEquals(1551 + ArmyverseCosmosCatalog.WORLD_COUNT, GameCatalog.LEVELS.size)
         assertEquals(719, GameCatalog.PUFFLE_FIRST_INDEX)
         assertEquals(832, GameCatalog.PUFFLE_LEVEL_COUNT)
         assertEquals(117, GameCatalog.PUFFLE_THEME_FIRST)
