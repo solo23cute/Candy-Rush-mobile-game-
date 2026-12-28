@@ -26,6 +26,8 @@ class ArmyverseCosmosCatalogTest {
         assertEquals(originalCount, generated.first().index)
         assertEquals(originalCount + 9_999, generated.last().index)
         assertEquals(10_000, generated.map { it.id }.distinct().size)
+        assertTrue(generated.first().goal > GameCatalog.LEVELS[originalCount - 1].goal)
+        assertTrue(generated.zipWithNext().all { (a, b) -> a.goal < b.goal })
     }
 
     @Test
