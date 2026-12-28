@@ -1,3 +1,7 @@
+import java.util.Base64
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -96,21 +100,21 @@ val decodeCompanionModels by tasks.registering {
     inputs.files(encodedFiles)
     outputs.files(modelNames.map { modelDir.file("companion_$it.glb") })
     doLast {
-        val decoder = java.util.Base64.getMimeDecoder()
+        val decoder = Base64.getMimeDecoder()
         modelNames.forEach { name ->
             val source = encodedDir.file("$name.glb.b64").asFile
             check(source.isFile) { "Missing Companion Puffle source model: ${source.path}" }
-            val bytes = decoder.decode(source.readText(Charsets.US_ASCII))
-            check(bytes.size >= 20) { "Companion model is too small: $name" }
-            val header = java.nio.ByteBuffer.wrap(bytes).order(java.nio.ByteOrder.LITTLE_ENDIAN)
-            check(byteArrayOf(bytes[0], bytes[1], bytes[2], bytes[3]).contentEquals(
-                byteArrayOf(0x67, 0x6C, 0x54, 0x46)
+            val decodedBytes: ByteArray = decoder.decode(source.readText(Charsets.US_ASCII))
+            check(decodedBytes.size >= 20) { "Companion model is too small: $name" }
+            val header = ByteBuffer.wrap(decodedBytes).order(ByteOrder.LITTLE_ENDIAN)
+            check(decodedBytes.copyOfRange(0, 4).contentEquals(
+                byteArrayOf(0x67.toByte(), 0x6C.toByte(), 0x54.toByte(), 0x46.toByte())
             )) { "Invalid GLB magic for $name" }
             check(header.getInt(4) == 2) { "Expected GLB v2 for $name" }
-            check(header.getInt(8) == bytes.size) { "GLB length mismatch for $name" }
+            check(header.getInt(8) == decodedBytes.size) { "GLB length mismatch for $name" }
             val output = modelDir.file("companion_$name.glb").asFile
             output.parentFile.mkdirs()
-            output.writeBytes(bytes)
+            output.writeBytes(decodedBytes)
         }
         logger.lifecycle("Decoded and validated 13 Companion Puffle GLB models.")
     }
