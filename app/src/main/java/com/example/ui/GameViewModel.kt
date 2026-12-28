@@ -17,6 +17,7 @@ import androidx.core.graphics.scale
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.audio.CandyAudio
+import com.example.data.CompanionPuffles
 import com.example.data.CustomCharacterDef
 import com.example.data.CustomModelKind
 import com.example.data.GameCatalog
