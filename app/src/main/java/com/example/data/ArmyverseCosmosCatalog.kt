@@ -77,7 +77,9 @@ object ArmyverseCosmosCatalog {
             index = firstIndex + offset,
             name = "${galaxy(w.galaxyId).name}: ${w.name}",
             themeIndex = Math.floorMod(w.galaxyId * 7 + w.stage, themeCount.coerceAtLeast(1)),
-            goal = 900 + w.stage * 35,
+            // Keep the 10,000 added worlds in the same monotonic score-unlock sequence as the campaign.
+            // Repeating the 1..100 stage goals across galaxies would accidentally unlock every galaxy at once.
+            goal = 100 + (firstIndex + offset) * 1200,
             tintColor = when (w.element) {
                 "star", "prism" -> 0xFFFFD166.toInt()
                 "moon", "void" -> 0xFFB39DFF.toInt()
