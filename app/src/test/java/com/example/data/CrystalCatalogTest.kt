@@ -160,9 +160,16 @@ class CrystalCatalogTest {
         assertEquals("lv695", GameCatalog.LEVELS[694].id)
         assertEquals("Golden Honeycomb Garden", GameCatalog.LEVELS[694].name)
         assertEquals(GameCatalog.LEVELS.size, GameCatalog.LEVELS.map { it.id }.distinct().size)
-        GameCatalog.LEVELS.forEachIndexed { i, level ->
+        GameCatalog.LEVELS.take(1551).forEachIndexed { i, level ->
             assertEquals(i, level.index)
             assertEquals("lv${i + 1}", level.id)
+            assertTrue(level.themeIndex in GameCatalog.THEMES.indices)
+        }
+        val cosmos = GameCatalog.LEVELS.drop(1551)
+        assertEquals(ArmyverseCosmosCatalog.WORLD_COUNT, cosmos.size)
+        cosmos.forEachIndexed { offset, level ->
+            assertEquals(1551 + offset, level.index)
+            assertTrue(level.id.startsWith("armyverse-galaxy-"))
             assertTrue(level.themeIndex in GameCatalog.THEMES.indices)
         }
         val crystal = GameCatalog.LEVELS.drop(GameCatalog.CRYSTAL_FIRST_INDEX).take(GameCatalog.CRYSTAL_LEVEL_COUNT)
