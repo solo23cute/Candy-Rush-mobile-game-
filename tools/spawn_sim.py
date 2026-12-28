@@ -172,8 +172,10 @@ def parse_engine(engine, catalog=""):
     booster_center = float(
         need(r"val bx = if \(Random\.nextFloat\(\) < ([\d.]+)f\)", engine, "the booster lane chance").group(1)
     )
-    powerup_odd = need(r"if \(segIndex == \d+ \|\| segIndex % (\d+) == 0\)", engine, "the power-up spacing")
-    powerup_mod = int(powerup_odd.group(1))
+    powerup_odd = re.search(r"if \(segIndex == \d+ \|\| segIndex % (\d+) == 0\)", engine)
+    # The current engine emits one deterministic dish power-up per segment;
+    # older revisions gated power-ups behind an explicit segment cadence.
+    powerup_mod = int(powerup_odd.group(1)) if powerup_odd else 1
     powerup_gap = float(
         need(r"laneOptions\.filter \{ abs\(it - avoidX\) > ([\d.]+)f \}", engine, "the power-up lane filter").group(1)
     )
