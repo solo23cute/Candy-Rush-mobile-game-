@@ -78,6 +78,7 @@ import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.data.CustomModelKind
 import com.example.data.GameCatalog
+import com.example.data.PuffleGlitch
 import com.example.data.RecolorMode
 import com.example.data.UnlockRuleType
 import com.example.engine.MakerPreviewGLRenderer
@@ -103,6 +104,7 @@ fun ShopOverlay(
     onSelectTab: (ShopTab) -> Unit,
     onChooseSkinOrTrail: (isSkin: Boolean, id: String) -> Unit,
     onChoosePet: (String) -> Unit,
+    onOpenGrotto: () -> Unit,
     onPlayAsPuff: () -> Unit,
     onChooseCharSkin: (String) -> Unit,
     onCloseCharSkins: () -> Unit,
@@ -315,7 +317,7 @@ fun ShopOverlay(
                             }
                         }
                         ShopTab.TRAILS -> TrailsGrid(uiState, onChooseSkinOrTrail)
-                        ShopTab.PETS -> PetsGrid(uiState, onChoosePet)
+                        ShopTab.PETS -> PetsGrid(uiState, onChoosePet, onOpenGrotto)
                         ShopTab.WORLD -> WorldGrid(uiState, onChooseWorld)
                         ShopTab.MAKER -> Spacer(Modifier.height(460.dp))
                     }
@@ -897,7 +899,8 @@ private fun TrailsGrid(
 @Composable
 private fun PetsGrid(
     uiState: CandyUiState,
-    onChoosePet: (String) -> Unit
+    onChoosePet: (String) -> Unit,
+    onOpenGrotto: () -> Unit
 ) {
     var query by remember { mutableStateOf("") }
     var tier by remember { mutableStateOf("All") }
@@ -909,6 +912,30 @@ private fun PetsGrid(
                 .contains(query, ignoreCase = true))
     }
     Column {
+        // Entry to the candy-static grotto, where owned companion copies
+        // pair up for the Static Duet.
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(14.dp))
+                .background(Color(0xFF3B2064))
+                .clickable { onOpenGrotto() }
+                .padding(12.dp)
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    "✦ Candy-Static Grotto",
+                    color = Color.White,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 16.sp
+                )
+                Text(
+                    PuffleGlitch.hintFor(uiState.save.companionInstances),
+                    color = Color(0xFFE8D8FF),
+                    fontSize = 12.sp
+                )
+            }
+        }
         OutlinedTextField(
             value = query,
             onValueChange = { query = it },

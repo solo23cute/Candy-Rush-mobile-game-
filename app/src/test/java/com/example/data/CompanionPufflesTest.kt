@@ -82,6 +82,48 @@ class CompanionPufflesTest {
     }
 
     @Test
+    fun secondCopyNeedsOwnershipAndGemsAndBondsAYoungInstance() {
+        val key = CompanionPuffles.key("emburr", CompanionFinish.GOLDEN)
+        val pet = CompanionPuffles.petByKey(key)!!
+        // Not owned yet: refused even with plenty of gems, and nothing is charged.
+        val stranger = SaveData(gems = 10_000)
+        val refused = stranger.purchaseCompanionCopy(key)
+        assertFalse(refused.success)
+        assertEquals(stranger, refused.save)
+        // Owned but short on gems: refused, save untouched.
+        val poor = SaveData(gems = pet.price - 1, pets = listOf(pet.id))
+        val poorResult = poor.purchaseCompanionCopy(key)
+        assertFalse(poorResult.success)
+        assertEquals(poor, poorResult.save)
+        // Owned with exactly the price: charged once, one young copy bonded.
+        val rich = SaveData(gems = pet.price, pets = listOf(pet.id))
+        val first = rich.purchaseCompanionCopy(key)
+        assertTrue(first.success)
+        assertEquals(0, first.save.gems)
+        assertEquals(1, first.save.companionInstances.size)
+        assertTrue(PuffleGlitch.isYoung(first.save.companionInstances.single().friendship))
+        // A second purchase bonds a distinct copy; raising one of them makes
+        // a real Static Duet possible (the gap this feature closes).
+        val second = first.save.copy(gems = pet.price).purchaseCompanionCopy(key)
+        assertTrue(second.success)
+        assertEquals(2, second.save.companionInstances.map { it.instanceId }.distinct().size)
+        val youngId = second.instance!!.instanceId
+        val raisedId = second.save.companionInstances.first { it.instanceId != youngId }.instanceId
+        val raised = second.save.raiseCompanionInstance(raisedId, PuffleGlitch.MAX_FRIENDSHIP)
+        assertTrue(raised.performStaticDuet(youngId, raisedId) != null)
+    }
+
+    @Test
+    fun secondCopyRejectsMasteredDrippleAndUnknownKeys() {
+        val save = SaveData(gems = 100_000, pets = listOf(CompanionPuffles.MASTERED_DRIPPLE_PET_ID))
+        // Mastered Dripple is earned through a duet, never bought as a copy.
+        assertFalse(save.purchaseCompanionCopy("dripple_mastered").success)
+        assertFalse(save.purchaseCompanionCopy("not_a_companion").success)
+        assertEquals(100_000, save.gems)
+        assertTrue(save.companionInstances.isEmpty())
+    }
+
+    @Test
     fun raisingIsCappedPerInstanceAndUnknownKeysAreIgnored() {
         val key = CompanionPuffles.key("paige", CompanionFinish.FROZEN)
         val save = SaveData().bondCompanion(key, "paige-1").raiseCompanionInstance("paige-1", 250)

@@ -29,7 +29,10 @@ import com.example.data.claimDailyReward
 import com.example.data.claimLuckyDrop
 import com.example.data.recordAppOpen
 import com.example.data.SaveRepository
+import com.example.data.CompanionPuffles
+import com.example.data.PuffleGlitch
 import com.example.data.ShopCategory
+import com.example.data.purchaseCompanionCopy
 import com.example.data.purchaseShopItem
 import com.example.data.UnlockRuleType
 import com.example.engine.CandyRushEngine
@@ -141,6 +144,8 @@ data class CandyUiState(
     val patternSpinEnabled: Boolean = true,
     val patternKeepEyes: Boolean = true,
     val patternThumbs: Map<String, Bitmap> = emptyMap(),
+    // Candy-static grotto state
+    val grottoOpen: Boolean = false,
     // Daily awards state
     val dailyOpen: Boolean = false,
     val dailyClaimable: Boolean = false,
@@ -688,6 +693,61 @@ class GameViewModel(application: Application) : AndroidViewModel(application), E
         } else transaction.save
         updateSaveAndSync(updated)
         showToast(if (transaction.purchased) "${pet.name} purchased and following you! ${pet.abilityLabel}" else "${pet.name} is following you! ${pet.abilityLabel}")
+    }
+
+    /** Opens the candy-static grotto from the Pets tab of the shop. */
+    fun openGrotto() {
+        audio.sfxUiClick()
+        _uiState.update { it.copy(grottoOpen = true) }
+    }
+
+    fun closeGrotto() {
+        audio.sfxUiClick()
+        _uiState.update { it.copy(grottoOpen = false) }
+    }
+
+    /**
+     * Bonds another individual copy of an owned companion (second-copy
+     * acquisition), charged in gems at the companion's shop price. The new
+     * copy starts young, so a Static Duet pair can actually be assembled.
+     */
+    fun bondCompanionCopy(companionKey: String) {
+        val cur = _uiState.value.save
+        val pet = CompanionPuffles.petByKey(companionKey)
+        val result = cur.purchaseCompanionCopy(companionKey)
+        if (!result.success) {
+            _uiState.update { it.copy(walletShakeTick = it.walletShakeTick + 1) }
+            showToast(
+                if (pet != null && pet.id !in cur.pets) {
+                    "Adopt ${pet.name} in the Pets tab first, then bond more copies here."
+                } else {
+                    "Not enough gems. Need ${pet?.price ?: 0} ◆, you have ${cur.gems}."
+                }
+            )
+            return
+        }
+        audio.sfxUnlock()
+        updateSaveAndSync(result.save)
+        showToast("A young ${pet?.name ?: companionKey} bonded to you! Keep it young — raise a different copy, then duet in the grotto.")
+    }
+
+    /**
+     * Runs the Static Duet for the two selected companion copies. On success
+     * both come out Mastered, the pet-book stamp is recorded and the Mastered
+     * Sparkle treats land (all inside [SaveData.performStaticDuet]).
+     */
+    fun performStaticDuet(youngInstanceId: String, raisedInstanceId: String) {
+        val cur = _uiState.value.save
+        val updated = cur.performStaticDuet(youngInstanceId, raisedInstanceId)
+        if (updated == null) {
+            audio.sfxUiClick()
+            showToast(PuffleGlitch.hintFor(cur.companionInstances))
+            return
+        }
+        audio.sfxUnlock()
+        updateSaveAndSync(updated)
+        val key = cur.companionInstances.firstOrNull { it.instanceId == youngInstanceId }?.companionKey ?: ""
+        showToast("Static Duet! ${PuffleGlitch.masteredStamp(key)} — both Mastered ✦ +${PuffleGlitch.duetBonusTreats()} candy treats")
     }
 
     /** Opens or closes the skin list of one custom model. */

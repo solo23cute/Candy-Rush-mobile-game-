@@ -77,3 +77,46 @@ fun SaveData.purchaseShopItem(category: ShopCategory, id: String, price: Int): S
     }
     return ShopPurchaseResult(next, purchased = purchased, success = true)
 }
+
+data class CompanionCopyResult(
+    val save: SaveData,
+    val success: Boolean,
+    /** The newly bonded copy, present only when [success]. */
+    val instance: CompanionInstance? = null
+)
+
+/**
+ * Second-copy acquisition for Companion Puffles: bonds one more individual
+ * copy of a companion the player already owns, charged once in gems at the
+ * companion's normal shop price (in-game currency only, never real money).
+ *
+ * The Static Duet needs two distinct copies of the same companion — one
+ * young, one fully raised — but the pet shop charges only on first purchase,
+ * so without this there was no legitimate way to ever own a second copy.
+ * The new copy starts young (friendship 0), ready to stay young for a duet
+ * while an older copy is raised, or to be raised itself. Mastered Dripple is
+ * excluded: it is earned through a Dripple duet, never bought.
+ */
+fun SaveData.purchaseCompanionCopy(companionKey: String): CompanionCopyResult {
+    val pet = CompanionPuffles.petByKey(companionKey)
+    if (pet == null || pet.id == CompanionPuffles.MASTERED_DRIPPLE_PET_ID) {
+        return CompanionCopyResult(this, success = false)
+    }
+    // Only copies of an already-owned companion can be bonded.
+    if (pet.id !in pets) return CompanionCopyResult(this, success = false)
+    if (gems < pet.price) return CompanionCopyResult(this, success = false)
+
+    var n = companionInstances.count { it.companionKey == companionKey } + 1
+    var instanceId = "${companionKey}_copy$n"
+    while (companionInstances.any { it.instanceId == instanceId }) {
+        n++
+        instanceId = "${companionKey}_copy$n"
+    }
+    val bonded = copy(gems = gems - pet.price).bondCompanion(companionKey, instanceId)
+    val instance = bonded.companionInstances.firstOrNull { it.instanceId == instanceId }
+    return if (instance != null) {
+        CompanionCopyResult(bonded, success = true, instance = instance)
+    } else {
+        CompanionCopyResult(this, success = false)
+    }
+}

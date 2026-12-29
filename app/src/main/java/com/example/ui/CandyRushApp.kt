@@ -120,7 +120,7 @@ fun CandyRushApp(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val hud = uiState.hud
     val isModalOpen by rememberUpdatedState(
-        uiState.shopOpen || uiState.levelsOpen || uiState.dailyOpen || uiState.quitMenuOpen
+        uiState.shopOpen || uiState.levelsOpen || uiState.dailyOpen || uiState.quitMenuOpen || uiState.grottoOpen
     )
     val context = LocalContext.current
     val activity = remember(context) { context.findActivity() }
@@ -317,6 +317,7 @@ fun CandyRushApp(
                 onSelectTab = { viewModel.selectShopTab(it) },
                 onChooseSkinOrTrail = { isSkin, id -> viewModel.chooseSkinOrTrail(isSkin, id) },
                 onChoosePet = { id -> viewModel.choosePet(id) },
+                onOpenGrotto = { viewModel.openGrotto() },
                 onPlayAsPuff = { viewModel.playAsPuff() },
                 onChooseCharSkin = { viewModel.chooseCharSkin(it) },
                 onCloseCharSkins = { viewModel.closeCharSkins() },
@@ -368,6 +369,16 @@ fun CandyRushApp(
                 onSaveAll12UvSkins = { viewModel.saveAll12UvSkinsToPictures() },
                 onCreateCharacter = { viewModel.createAndAddCharacter() },
                 onSaveMakerPng = { viewModel.saveMakerPngToPictures() }
+            )
+        }
+
+        // Candy-Static Grotto Overlay (opened from the shop's Pets tab)
+        if (uiState.grottoOpen) {
+            GrottoOverlay(
+                uiState = uiState,
+                onClose = { viewModel.closeGrotto() },
+                onBondCopy = { key -> viewModel.bondCompanionCopy(key) },
+                onPerformDuet = { youngId, raisedId -> viewModel.performStaticDuet(youngId, raisedId) }
             )
         }
 
