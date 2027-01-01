@@ -22,8 +22,10 @@ if len(referenced) != 13:
     sys.exit(1)
 
 failures = []
-expected_sources = {Path(p).name + ".b64" for p in referenced}
-actual_sources = {p.name for p in SOURCE_DIR.glob("companion_*.glb.b64")}
+# The checked-in source payloads intentionally omit the generated "companion_"
+# prefix; Gradle adds that prefix when materializing the final .glb filenames.
+expected_sources = {Path(p).name.removeprefix("companion_") + ".b64" for p in referenced}
+actual_sources = {p.name for p in SOURCE_DIR.glob("*.glb.b64")}
 if actual_sources != expected_sources:
     failures.append(f"source/catalog mismatch: expected={sorted(expected_sources)}, actual={sorted(actual_sources)}")
 
